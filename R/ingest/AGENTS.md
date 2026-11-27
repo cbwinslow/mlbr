@@ -26,6 +26,7 @@
   - `ingest_mlb_meta.R`: MLB draft, schedules, park dimensions, and advanced metric tables.
   - `ingest_espn.R`: ESPN schedules and boxscores.
   - `archive_market_snapshots.py`: Async read-only Python archiver for MLB Stats API probable pitchers/lineups (`data/raw/mlb_lineups/`) and Polymarket Gamma / Kalshi public v2 market snapshots (`data/raw/markets/`) in ZSTD Parquet (`pytest` suite in `tests/test_archive_market_snapshots.py`).
+  - `export_market_history.py`: Read-only copy of Kalshi and Polymarket history from the `mlb-baseball` Postgres database into `data/raw/markets_history/` (ADR-021). Run `--smoke` (temp dir) then `--full`. The two trade tables come last and fail the run until the collector has created them. Existing table directories are skipped; delete one to refresh it. Tests: `tests/test_export_market_history.py`. Data is local research only: never publish or commit it.
 
 ## Verification
 - Inspect output counts: `Rscript -e 'mlbr::lake_status()'`

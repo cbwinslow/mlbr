@@ -660,6 +660,8 @@ test_that("EXP-016 Silver statcast_biomechanics & Dynamic State-Space NegBin K-P
 test_that("EXP-017 Native v_statcast_biomechanics View & Batter HR/TB Props satisfy OOS invariants", {
   skip_if_not_installed("arrow")
   lake <- default_lake()
+  bio_dir <- file.path(lake, "data/features/statcast_biomechanics")
+  skip_if_not(dir.exists(bio_dir), "EXP-017 Silver biomechanics not materialized")
   con <- lake_duckdb(lake)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   expect_true("v_statcast_biomechanics" %in% DBI::dbListTables(con))
