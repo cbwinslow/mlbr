@@ -847,7 +847,7 @@ window.Quarto = {
 <ol type="1">
 <li>Solve a first-principles 2-asset <strong>Multivariate Kelly</strong> problem under positive (<code>+0.20</code>) and negative (<code>-0.20</code>) return correlation.</li>
 <li>Query the <code>EXP-020</code> interior half-life and dynamic <code>BF/GS</code> workload ablation table via zero-copy <strong>DuckDB SQL</strong>.</li>
-<li>Render a <strong>Dark Cyber</strong> diagnostic chart visualizing the massive jump in NegBin dispersion <span class="math inline">\(\hat{\theta}\)</span> (<code>51.8 -&gt; 84.3</code>) unlocked by causal starter workload tracking.</li>
+<li>Render a <strong>Dark Cyber</strong> diagnostic chart visualizing the massive jump in NegBin dispersion <span class="math inline">\(\hat{\theta}\)</span> (<code>51.8 -&gt; 89.3</code>) unlocked by causal starter workload tracking.</li>
 </ol>
 </section>
 <section id="run-locally-in-rstudio-server" class="level2">
@@ -904,7 +904,7 @@ window.Quarto = {
 <span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(kp_sql)</span>
 <span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="co"># MENTOR CHECKPOINT 2:</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="co"># Notice how NegBin dispersion theta jumps from ~53 to ~84 when has_dyn_bf = TRUE!</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="co"># Notice how NegBin dispersion theta jumps from ~53 to ~89 when has_dyn_bf = TRUE!</span></span>
 <span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="co"># Why does modeling causal BF/GS cut extra-Poisson strikeout overdispersion by ~40%?</span></span>
 <span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(kp_sql<span class="sc">$</span>has_dyn_bf[<span class="dv">1</span>] <span class="sc">==</span> <span class="cn">TRUE</span> <span class="sc">&amp;&amp;</span> kp_sql<span class="sc">$</span>theta_nb[<span class="dv">1</span>] <span class="sc">&gt;</span> <span class="dv">75</span>)</span>
 <span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"CHECKPOINT 2 PASS: Dynamic BF/GS workload strictly leads locked 2025 OOS NLL &amp; AUC.</span><span class="sc">\n</span><span class="st">"</span>)</span>
@@ -936,7 +936,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="mentor-checkpoints">Mentor Checkpoints</h2>
 <ol type="1">
 <li><strong>Checkpoint 1 (Multivariate Kelly Directionality):</strong> Verify that positive off-diagonal covariance shrinks combined Kelly stake while negative covariance expands it.</li>
-<li><strong>Checkpoint 2 (Overdispersion Compression):</strong> Explain why adding causal in-season <code>BF/GS</code> lifts NegBin <span class="math inline">\(\hat{\theta}\)</span> from <code>51.8</code> to <code>84.3</code> and cuts locked <code>2025</code> OOS Count NLL from <code>2.2301</code> to <code>2.2260</code>.</li>
+<li><strong>Checkpoint 2 (Overdispersion Compression):</strong> Explain why adding causal in-season <code>BF/GS</code> lifts NegBin <span class="math inline">\(\hat{\theta}\)</span> from <code>51.8</code> to <code>89.3</code> and cuts locked <code>2025</code> OOS Count NLL from <code>2.2301</code> to <code>2.2252</code>.</li>
 <li><strong>Checkpoint 3 (Synthetic vs.&nbsp;Live CLV Hygiene):</strong> Explain why synthetic prior-baseline benchmarks (<code>ADR-009</code>) measure relative staking geometry while live archived closing odds (<code>mlbr-market-archive.timer</code>) are required to prove realized market ROI.</li>
 </ol>
 
@@ -1427,7 +1427,7 @@ window.Quarto = {
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Solve a first-principles 2-asset **Multivariate Kelly** problem under positive (<span class="in">`+0.20`</span>) and negative (<span class="in">`-0.20`</span>) return correlation.</span>
 <span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Query the <span class="in">`EXP-020`</span> interior half-life and dynamic <span class="in">`BF/GS`</span> workload ablation table via zero-copy **DuckDB SQL**.</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Render a **Dark Cyber** diagnostic chart visualizing the massive jump in NegBin dispersion $\hat{\theta}$ (<span class="in">`51.8 -&gt; 84.3`</span>) unlocked by causal starter workload tracking.</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Render a **Dark Cyber** diagnostic chart visualizing the massive jump in NegBin dispersion $\hat{\theta}$ (<span class="in">`51.8 -&gt; 89.3`</span>) unlocked by causal starter workload tracking.</span>
 <span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="fu">## Run Locally in RStudio Server</span></span>
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
@@ -1445,7 +1445,7 @@ window.Quarto = {
 <span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## Mentor Checkpoints</span></span>
 <span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Checkpoint 1 (Multivariate Kelly Directionality):** Verify that positive off-diagonal covariance shrinks combined Kelly stake while negative covariance expands it.</span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Checkpoint 2 (Overdispersion Compression):** Explain why adding causal in-season <span class="in">`BF/GS`</span> lifts NegBin $\hat{\theta}$ from <span class="in">`51.8`</span> to <span class="in">`84.3`</span> and cuts locked <span class="in">`2025`</span> OOS Count NLL from <span class="in">`2.2301`</span> to <span class="in">`2.2260`</span>.</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Checkpoint 2 (Overdispersion Compression):** Explain why adding causal in-season <span class="in">`BF/GS`</span> lifts NegBin $\hat{\theta}$ from <span class="in">`51.8`</span> to <span class="in">`89.3`</span> and cuts locked <span class="in">`2025`</span> OOS Count NLL from <span class="in">`2.2301`</span> to <span class="in">`2.2252`</span>.</span>
 <span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Checkpoint 3 (Synthetic vs. Live CLV Hygiene):** Explain why synthetic prior-baseline benchmarks (<span class="in">`ADR-009`</span>) measure relative staking geometry while live archived closing odds (<span class="in">`mlbr-market-archive.timer`</span>) are required to prove realized market ROI.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>

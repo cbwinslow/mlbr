@@ -587,7 +587,7 @@ mlbr::lake_log_experiment(
     ind_kelly_max_dd_pct = round(s_ind$max_drawdown_pct, 2),
     mv_kelly_max_dd_pct  = round(s_mv$max_drawdown_pct, 2)
   ),
-  features = c(paste0("csw_h", h_star), paste0("k_h", h_star), "bf_gs_h30", "bf_gs_h45", "bf_gs_h60", "stake_ind", "stake_mv"),
+  features = c(paste0("csw_h", h_star), paste0("k_h", h_star), "bf_gs_h30", "bf_gs_h45", "bf_gs_h60", "bf_gs_inf", "stake_ind", "stake_mv"),
   artifacts = list(
     spec = "specs/20_dynamic_workload_multivariate_kelly.md",
     script = "models/20_dynamic_workload_multivariate_kelly.R",

@@ -45,7 +45,7 @@ kp_sql <- DBI::dbGetQuery(con, sprintf("
 print(kp_sql)
 
 # MENTOR CHECKPOINT 2:
-# Notice how NegBin dispersion theta jumps from ~53 to ~84 when has_dyn_bf = TRUE!
+# Notice how NegBin dispersion theta jumps from ~53 to ~89 when has_dyn_bf = TRUE!
 # Why does modeling causal BF/GS cut extra-Poisson strikeout overdispersion by ~40%?
 stopifnot(kp_sql$has_dyn_bf[1] == TRUE && kp_sql$theta_nb[1] > 75)
 cat("CHECKPOINT 2 PASS: Dynamic BF/GS workload strictly leads locked 2025 OOS NLL & AUC.\n")
