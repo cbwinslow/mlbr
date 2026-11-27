@@ -97,6 +97,16 @@ d <- d |>
 inc <- filter(d, status == "included")
 
 check(all(inc$cutoff < inc$first_pitch), "every cutoff is before first pitch")
+
+actual <- arrow::read_parquet(file.path(lake, "data/raw/mlbmeta/first_pitch-2026.parquet")) |>
+  transmute(game_pk, actual = utc(first_pitch_utc))
+timed <- left_join(inc, actual, by = "game_pk", relationship = "many-to-one")
+lead_hours <- as.numeric(difftime(timed$actual, timed$cutoff, units = "hours"))
+check(!anyNA(lead_hours) && all(lead_hours > 0),
+      sprintf("every cutoff is before the actual first pitch (closest %.0f minutes)",
+              60 * min(lead_hours)))
+cat(sprintf("NOTE: %d markets (%d settled yes/no) were entered over 12 hours before their game was played\n",
+            sum(lead_hours > 12), sum(lead_hours > 12 & timed$outcome == "yes_no")))
 check(all(inc$quote_ts <= as.numeric(inc$cutoff) & inc$quote_ts >= as.numeric(inc$cutoff) - 1800),
       "every quote is at or before its cutoff and at most 30 minutes older")
 check(all(inc$bid >= 0 & inc$ask <= 1 & inc$bid <= inc$ask),

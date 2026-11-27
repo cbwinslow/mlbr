@@ -172,6 +172,13 @@ quote in the window. Start times come from the MLB schedule, which lists the sec
 traditional doubleheader earlier than it starts; that only moves the cutoff earlier. Part 2 (the
 2025 reconciliation of derived inputs) is not done.
 
+**Actual first-pitch check (2026-11-27).** `R/ingest/fetch_first_pitch.py 2026` saved the MLB
+Stats API first-pitch time for all 2,469 played games. Every included market's cutoff precedes
+the actual first pitch (closest: 29 minutes). 312 included markets (112 settled yes/no) were
+entered over 12 hours before their game was played (postponements). **Proposed, pending owner
+approval:** exclude them, because the realized starter and lineup may not have been known at the
+cutoff.
+
 ### 8.2 Gate results, part 2 (`models/25_reconcile_inputs_2025.R`, 2026-11-27)
 
 All 4,859 games of 2025 map to a `game_pk`. Starter, catcher, batters faced and strikeouts match
