@@ -189,7 +189,7 @@ run_exp015 <- function(smoke = FALSE, lake = NULL) {
         p.BAT_ID AS bat_retro,
         p.BAT_HAND_CD AS bat_hand,
         p.PIT_HAND_CD AS opp_pit_hand,
-        ROW_NUMBER() OVER (PARTITION BY p.GAME_ID, p.BAT_HOME_ID, p.BAT_LINEUP_ID ORDER BY p.EVENT_ID) AS rn
+        ROW_NUMBER() OVER (PARTITION BY p.GAME_ID, p.BAT_HOME_ID, p.BAT_LINEUP_ID ORDER BY CAST(p.EVENT_ID AS INTEGER)) AS rn
       FROM v_retrosheet_plays p
       WHERE CAST(SUBSTR(p.GAME_ID, 4, 4) AS INTEGER) IN (2024, 2025)
         AND p.BAT_EVENT_FL = 'T'

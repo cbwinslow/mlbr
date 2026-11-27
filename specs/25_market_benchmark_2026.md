@@ -172,6 +172,19 @@ quote in the window. Start times come from the MLB schedule, which lists the sec
 traditional doubleheader earlier than it starts; that only moves the cutoff earlier. Part 2 (the
 2025 reconciliation of derived inputs) is not done.
 
+### 8.2 Gate results, part 2 (`models/25_reconcile_inputs_2025.R`, 2026-11-27)
+
+All 4,859 games of 2025 map to a `game_pk`. Starter, catcher, batters faced and strikeouts match
+the Retrosheet inputs on all 4,859 starts; 6 of 43,740 lineup slots differ (spec threshold 0.5%:
+passed). Park ids from a 2024 venue mapping differ only for the 165 games at four venues absent in
+2024. Still to build for 2026: bullpen fatigue, venue-to-park mapping, plate umpire (source:
+`raw.mlb_umpire`), and the feature tables.
+
+**Defect found (ADR-022):** `models/15` and `models/17` ordered `EVENT_ID` as text, so some
+"starting" lineups held later substitutes. The code is fixed; **saved results of EXP-015 to
+EXP-020 still come from the old code.** Proposed, pending owner approval: re-publish them and fit
+the frozen 2026 models on the corrected 2024 rows.
+
 ## 9. Constraints
 
 Market prices are `local_research` only (ADR-021). Do not publish raw or row-level prices.
