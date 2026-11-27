@@ -22,8 +22,8 @@ Bronze market history (ADR-021): `data/raw/markets_history/kalshi/{kalshi_market
 
 `M6_DynWorkload_H180_BFInf` is the variant with the lowest 2024 training NLL in
 `dynamic_workload_kprop_ablation_2025.parquet`, and the one the registry metrics describe.
-`ADR-016` and Study 20 describe the `bf_gs_h60` variant instead; that mismatch must be resolved
-in the records. The 180-day half-life sits on the edge of the tested range.
+`ADR-016` and Study 20 described the `bf_gs_h60` variant instead; both were corrected on
+2026-11-27 to match the saved results. The 180-day half-life sits on the edge of the tested range.
 
 The post-IL multipliers (`EXP-022`) are excluded from the primary test and may be reported as a
 secondary variant. Inputs that come from other fitted models (`p_m3`, `p_m4`) use the same code and
@@ -39,6 +39,13 @@ saved 2025 metrics.
   (date, teams, game number) keys, so the market-to-game join must be asserted unique.
 - Cross-check `t0` against the Eastern start time encoded in the market ticker and list every
   disagreement over 15 minutes. The earlier of the two is used for the cutoff.
+- Matching (`match_kalshi_events()`): away club, home club and Eastern date. Without a `G1`/`G2`
+  suffix a game that was never postponed is preferred over a same-day makeup, then the nearest
+  start. Postponed originals match their game and keep the earlier ticker time as the cutoff.
+- When two events for one game and series both settle `yes`/`no` (re-listed after a schedule
+  change), only the one whose ticker time is nearest the first pitch is used.
+- A market that closed at or before its cutoff is excluded. Events with no game on their ticker
+  date in the schedule (games moved to another day) are excluded.
 - **Do not use `occurrence_datetime` or `close_time` as `t0`.** In the July 2026 rows sampled,
   `occurrence_datetime` was 3 hours after the start time encoded in the ticker.
 - The entry quote is the last 1-minute candle with `ts <= t0 - 30 min`, no older than 30 minutes
@@ -145,6 +152,25 @@ Otherwise the result is logged in `experiments/registry.json` as `REJECTED`.
 - `models/25_market_benchmark_2026.R` with `--smoke` and `--full`.
 - Gold outputs in `data/processed/` (contain market prices: local only).
 - Study 25 plus Lab 25 (1:1 parity), published figures limited to aggregates.
+
+### 8.1 Gate results, part 1 (`models/25_market_benchmark_gate.R`, 2026-11-27)
+
+Passed: one entry quote per market; every cutoff before the scheduled first pitch; every quote
+inside its 30-minute window; at most one settled event per game and series; all 4,934 settled
+game-winner results agree with final scores. No model was scored and no price was compared with an
+outcome.
+
+| Series | Window | Included `yes`/`no` | Included `scalar` | Excluded |
+|:---|:---|---:|---:|---:|
+| `KXMLBGAME` | development | 2,561 | 0 | 1 |
+| `KXMLBGAME` | test | 2,360 | 14 | 30 |
+| `KXMLBKS` | development | 15,672 | 196 | 2,260 |
+| `KXMLBKS` | test | 15,394 | 162 | 995 |
+
+Rows are markets (two per game for `KXMLBGAME`). Most exclusions are strikeout strikes with no
+quote in the window. Start times come from the MLB schedule, which lists the second game of a
+traditional doubleheader earlier than it starts; that only moves the cutoff earlier. Part 2 (the
+2025 reconciliation of derived inputs) is not done.
 
 ## 9. Constraints
 

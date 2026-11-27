@@ -1,0 +1,123 @@
+sched_row <- function(game_pk, start, away = 145L, home = 110L, status = "Final",
+                      game_number = 1L, game_type = "R", resumed_from = NA_character_,
+                      official_date = substr(start, 1, 10)) {
+  data.frame(
+    game_pk = game_pk, game_date = start, official_date = official_date,
+    game_type = game_type, status_detailed_state = status, game_number = game_number,
+    teams_away_team_id = away, teams_home_team_id = home, resumed_from = resumed_from
+  )
+}
+
+utc <- function(x) as.POSIXct(x, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
+
+test_that("event tickers give Eastern start, teams and doubleheader game number", {
+  p <- parse_kalshi_event_ticker(c(
+    "KXMLBGAME-26JUL011235CWSBAL", "KXMLBKS-26AUG171340STLCING2",
+    "KXMLBGAME-26APR011215ATHATL", "KXMLBGAME-26JUL142000ALNL", "KXMLBGAME-26JUL01XXXYYY"
+  ))
+  expect_equal(p$series, c("KXMLBGAME", "KXMLBKS", "KXMLBGAME", "KXMLBGAME", "KXMLBGAME"))
+  expect_equal(p$ticker_start[1], utc("2026-07-01T16:35:00Z"))
+  expect_equal(p$ticker_date[1], as.Date("2026-07-01"))
+  expect_equal(p$away_code[1:3], c("CWS", "STL", "ATH"))
+  expect_equal(p$home_code[1:3], c("BAL", "CIN", "ATL"))
+  expect_equal(p$game_number[1:2], c(NA_integer_, 2L))
+  expect_true(is.na(p$away_code[4]))
+  expect_true(is.na(p$ticker_start[5]))
+})
+
+test_that("a market matches its game and the cutoff is 30 minutes before the earlier start", {
+  sched <- sched_row(1L, "2026-07-01T16:40:00Z")
+  m <- match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched)
+  expect_equal(m$match_status, "matched")
+  expect_equal(m$game_pk, 1L)
+  expect_equal(m$first_pitch, utc("2026-07-01T16:40:00Z"))
+  expect_equal(m$cutoff, utc("2026-07-01T16:05:00Z"))
+  expect_equal(m$start_gap_min, 5)
+
+  early <- match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched_row(1L, "2026-07-01T16:05:00Z"))
+  expect_equal(early$cutoff, utc("2026-07-01T15:35:00Z"))
+})
+
+test_that("home and away order must agree", {
+  sched <- sched_row(1L, "2026-07-01T16:35:00Z", away = 110L, home = 145L)
+  m <- match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched)
+  expect_equal(m$match_status, "no_scheduled_game")
+  expect_true(is.na(m$game_pk))
+})
+
+test_that("a late Eastern start matches on the Eastern date, not the UTC date", {
+  sched <- sched_row(7L, "2026-07-02T02:05:00Z", official_date = "2026-07-01")
+  m <- match_kalshi_events("KXMLBGAME-26JUL012205CWSBAL", sched)
+  expect_equal(m$game_pk, 7L)
+})
+
+test_that("doubleheaders use the game suffix, otherwise the nearest start", {
+  sched <- rbind(
+    sched_row(1L, "2026-07-01T16:35:00Z", game_number = 1L),
+    sched_row(2L, "2026-07-01T23:05:00Z", game_number = 2L)
+  )
+  m <- match_kalshi_events(
+    c("KXMLBGAME-26JUL011235CWSBALG2", "KXMLBGAME-26JUL011905CWSBAL"), sched
+  )
+  expect_equal(m$game_pk, c(2L, 2L))
+  expect_equal(
+    match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched)$game_pk, 1L
+  )
+})
+
+test_that("without a suffix the originally scheduled game wins over a same-day makeup", {
+  # 2026-04-05 CHC at CLE: the makeup is listed 5 minutes later and is nearer the ticker time.
+  sched <- rbind(
+    sched_row(9L, "2026-04-04T23:15:00Z", away = 112L, home = 114L, status = "Postponed"),
+    sched_row(8L, "2026-04-05T17:10:00Z", away = 112L, home = 114L),
+    sched_row(9L, "2026-04-05T17:15:00Z", away = 112L, home = 114L, game_number = 2L)
+  )
+  m <- match_kalshi_events(c(
+    "KXMLBGAME-26APR051340CHCCLE", "KXMLBGAME-26APR041915CHCCLE", "KXMLBGAME-26APR051315CHCCLEG2"
+  ), sched)
+  expect_equal(m$game_pk, c(8L, 9L, 9L))
+})
+
+test_that("a postponed game keeps the original ticker time as its cutoff", {
+  sched <- rbind(
+    sched_row(5L, "2026-07-01T16:35:00Z", status = "Postponed"),
+    sched_row(5L, "2026-07-02T17:00:00Z")
+  )
+  m <- match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched)
+  expect_equal(m$game_pk, 5L)
+  expect_equal(m$first_pitch, utc("2026-07-02T17:00:00Z"))
+  expect_equal(m$cutoff, utc("2026-07-01T16:05:00Z"))
+  expect_true(m$postponed)
+})
+
+test_that("a resumed game starts at its original first pitch", {
+  sched <- rbind(
+    sched_row(6L, "2026-07-01T16:35:00Z", status = "Final"),
+    sched_row(6L, "2026-07-02T17:00:00Z", resumed_from = "2026-07-01T16:35:00Z")
+  )
+  m <- match_kalshi_events("KXMLBGAME-26JUL021300CWSBAL", sched)
+  expect_equal(m$first_pitch, utc("2026-07-01T16:35:00Z"))
+  expect_equal(m$cutoff, utc("2026-07-01T16:05:00Z"))
+})
+
+test_that("excluded events carry a reason", {
+  sched <- rbind(
+    sched_row(1L, "2026-03-05T18:05:00Z", game_type = "S"),
+    sched_row(2L, "2026-07-01T16:35:00Z", status = "Cancelled")
+  )
+  m <- match_kalshi_events(c(
+    "KXMLBGAME-26JUL142000ALNL", "KXMLBGAME-26MAR051305CWSBAL", "KXMLBGAME-26JUL011235CWSBAL"
+  ), sched)
+  expect_equal(m$match_status, c("not_two_clubs", "no_scheduled_game", "no_scheduled_game"))
+  expect_equal(nrow(m), 3L)
+})
+
+test_that("two games equally close to the ticker time are reported as ambiguous", {
+  sched <- rbind(
+    sched_row(1L, "2026-07-01T16:35:00Z"),
+    sched_row(2L, "2026-07-01T16:35:00Z", game_number = 2L)
+  )
+  m <- match_kalshi_events("KXMLBGAME-26JUL011235CWSBAL", sched)
+  expect_equal(m$match_status, "ambiguous")
+  expect_true(is.na(m$game_pk))
+})
