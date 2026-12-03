@@ -1529,5 +1529,50 @@
       "study": "site/analyses/28_paper_trading_settlement_markout.qmd",
       "workbook": "workbooks/lab28_paper_trading_settlement_markout_workbook.R"
     }
+  },
+  {
+    "id": "EXP-029-KPROP-LADDER-HETERO-DISPERSION",
+    "title": "Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Starter-Conditioned Dispersion Calibration",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 14:25:45 UTC",
+    "summary": "Audited 4 dispersion families on locked 2025 OOS across all 6 Kalshi KXMLBKS ladder rungs (4+ to 9+ K; n=4,859 starts, 29,154 contracts; 100.0% monotonic via mlbr::kalshi_k_ladder_probs()). 2024 MLE dispersions: Global=136.67, Normal=304.42, Post-IL #1=18.01, Opener=8.73. Best locked 2025 OOS model: M3_Hetero_Disp_NegBin (Count NLL=2.21421, RPS=1.26430, 6-rung Brier=0.16147, 6-rung LL=0.48870, max abs bias=2.14 pp) vs M0_Poisson (NLL=2.21686, RPS=1.26485) and M1_Global_NegBin (NLL=2.21585, RPS=1.26463).",
+    "hypotheses": [
+      "Parametric NegBin survival ladders (mlbr::kalshi_k_ladder_probs()) guarantee 100% monotonicity across 4+ to 9+ K and beat equidispersed Poisson on full-PMF Count NLL and RPS.",
+      "Starter-conditioned heteroscedastic dispersion (M2_Regime_NegBin / M3_Hetero_Disp_NegBin) improves tail calibration over a single global theta."
+    ],
+    "formulas": {
+      "ladder_survival": "P(SO >= k) = 1 - F_NegBin(k - 1; mu_i, theta_i), k in {4..9}",
+      "hetero_theta": "log(theta_i) = g0 + g1*(log(mu_i) - mu_0) + g2*I_IL1 + g3*I_Opener"
+    },
+    "metrics": {
+      "best_model": "M3_Hetero_Disp_NegBin",
+      "theta_global_2024": 136.67,
+      "theta_normal_2024": 304.42,
+      "theta_il1_2024": 18.01,
+      "theta_opener_2024": 8.73,
+      "nll_poisson": 2.21686,
+      "nll_global_nb": 2.21585,
+      "nll_regime_nb": 2.21446,
+      "nll_hetero_nb": 2.21421,
+      "rps_best": 1.2643,
+      "ladder_brier_best": 0.16147,
+      "max_abs_bias_pp_best": 2.14
+    },
+    "features": [
+      "mu_m7",
+      "theta_global",
+      "theta_regime",
+      "theta_hetero",
+      "is_il_1",
+      "is_opener_prior"
+    ],
+    "artifacts": {
+      "spec": "specs/29_kprop_ladder_hetero_dispersion.md",
+      "script": "models/29_kprop_ladder_hetero_dispersion.R",
+      "study": "site/analyses/29_kprop_ladder_hetero_dispersion.qmd",
+      "workbook": "workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.R"
+    }
   }
 ]

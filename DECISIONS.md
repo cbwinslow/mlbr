@@ -193,6 +193,17 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   2. **2025 Full-Season Replay Findings:** Across `4,859` K-Prop starts (`182` game dates, `$10,000` start, `100`-contract flat size, `2c` spread, `0.5c` markout), `KXMLBKS Maker @ Mid` generated `+$8,590.2` (`+12.29%` ROI, 95% game-date block-bootstrap CI `[+7.43%, +17.18%]`, `MaxDD = -6.85%`) vs. `Taker @ Ask` `+$4,410.3` (`+12.39%` ROI, `MaxDD = -4.04%`), and stayed statistically positive even at `2.0c` markout (`+8.88%`, `[+4.03%, +13.78%]`). `KXMLBGAME` 2nd-Half ML had much thinner headroom (`+3.73%`, `[-3.39%, +11.57%]`, crossing zero near `2.4c` markout).
 - **Consequences:** Establishes `KXMLBKS` Maker-first paper-trading as the primary 2027 prospective testbed with automated pre-game logging (`R/price_daily_slate.R`) and post-game settlement (`R/settle_paper_ledger.R`).
 
+## ADR-027: Multi-Threshold Strikeout Ladder & Starter-Conditioned Heteroscedastic Dispersion (`EXP-029`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-029` `VALIDATED` on locked `2025` OOS)
+- **Context:** Kalshi `KXMLBKS` prices 6 simultaneous thresholds (`4+` to `9+ K`) per starter (`29,154` contracts/season), while `EXP-026` (`M7_LeashAware_KProp_v2`) used a single global NegBin dispersion $\theta = 136.67$ across all starter archetypes and leash regimes.
+- **Decision:**
+  1. **Package Primitive:** Export `mlbr::kalshi_k_ladder_probs(mu, theta, thresholds = 4:9)` guaranteeing `100.00%` monotonic survival ladders.
+  2. **Heteroscedastic Dispersion Discovery:** `2024` MLE revealed `Normal` starts are near-Poisson ($\theta = 304.42$), whereas `Post-IL #1` ($\theta = 18.01$, `16.9x` more overdispersed) and `Opener/Reliever` starts ($\theta = 8.73$, `34.9x` more overdispersed) have heavy count variance.
+  3. **Promote `M3_Hetero_Disp_NegBin`:** On locked `2025` OOS (`n = 4,859` starts, `29,154` ladder contracts), `M3_Hetero_Disp_NegBin` ($\log \theta_i = 4.709 + 2.775(\log \mu_i - \bar{\ell}) - 0.959\,\mathbb{I}_{\text{IL1}} - 1.565\,\mathbb{I}_{\text{Opener}}$) beat `M1_Global_NegBin` on Count NLL (`2.21585 -> 2.21421`), 6-rung Log-Loss (`0.48935 -> 0.48870`), and upper-tail bias (`6+` to `9+ K`).
+- **Consequences:** All 2027 `KXMLBKS` multi-threshold ladder quotes will use `M3_Hetero_Disp_NegBin` dispersion via `mlbr::kalshi_k_ladder_probs()`.
+
+
 
 
 

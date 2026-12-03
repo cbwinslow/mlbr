@@ -413,6 +413,17 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 [Read Study 28 ->](analyses/28_paper_trading_settlement_markout.qmd) | [Interactive K-Prop Equity Curve ->](assets/stl28_01_equity_drawdown_curve.html) | [Run Lab 28 ->](workbooks/lab28_paper_trading_settlement_markout_workbook.qmd)
 
+### Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion (EXP-029)
+
+::: {layout-ncol=2}
+![Locked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)](assets/kld29_01_ladder_threshold_calibration.png)
+
+![Locked 2025 OOS Count NLL & Ranked Probability Score](assets/kld29_02_dispersion_regime_tail_lift.png)
+:::
+
+[Read Study 29 ->](analyses/29_kprop_ladder_hetero_dispersion.qmd) | [Interactive Ladder Calibration ->](assets/kld29_01_ladder_threshold_calibration.html) | [Run Lab 29 ->](workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.qmd)
+
+
 
 
 

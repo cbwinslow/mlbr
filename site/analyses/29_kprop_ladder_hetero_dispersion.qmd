@@ -1,0 +1,79 @@
+---
+title: "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion"
+subtitle: "EXP-029 — Discovering 17x–35x Overdispersion in Post-IL & Opener Starts Across 29,154 KXMLBKS Ladder Contracts"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-029-KPROP-LADDER-HETERO-DISPERSION` | `ADR-027`)  
+**Scope:** Strictly chronological (`2024` train $\to$ locked `2025` OOS) audit of 4 count-dispersion families across all 6 Kalshi `KXMLBKS` ladder rungs (`4+` through `9+ K`; `n = 4,859` starts = `29,154` ladder contracts, `100.00%` monotonic via `mlbr::kalshi_k_ladder_probs()`).
+:::
+
+## 1. Business & Quantitative Understanding
+
+In [Study 28](28_paper_trading_settlement_markout.qmd) (`EXP-028`), `KXMLBKS` Maker-first execution emerged as `mlbr`'s highest-margin 2027 prospective paper-trading market. Kalshi lists a **6-rung strikeout ladder** (`4+`, `5+`, `6+`, `7+`, `8+`, `9+ K`) per starter.
+
+While [Study 26](26_dynamic_inseason_team_kprop_v2.qmd) (`M7_LeashAware_KProp_v2`) improved the mean strikeout projection $\mu_i$ and raised global NegBin dispersion $\theta$ from `89.25` to `136.67`, a **single constant $\theta$** implicitly assumes that an ace throwing 100 pitches, a Post-IL starter on a 65-pitch leash, and a bullpen opener all share the same count variance-to-mean structure.
+
+## 2. Empirical Dispersion Discovery (`2024` MLE)
+
+Fitting exact Negative Binomial dispersion $\theta$ strictly on `2024` training starts (holding `M7_LeashAware_KProp_v2` mean $\mu_i$ fixed) exposes massive structural heteroscedasticity across starter regimes:
+
+| 2024 Starter Regime | MLE Dispersion ($\theta$) | Relative Overdispersion vs. Normal | Mechanism |
+| :--- | :---: | :---: | :--- |
+| **Normal Rotation Starts** | **`304.42`** | `1.0x` (Near-Poisson) | Stable 5–7 inning pitch-count distribution |
+| **Global Pooled (`EXP-026`)** | `136.67` | `2.2x` | Mixture of normal + high-variance regimes |
+| **Post-IL Return #1** | **`18.01`** | **`16.9x`** | Abrupt 60–75 pitch manager hooks create bimodal tails |
+| **Opener / Reliever Prior** | **`8.73`** | **`34.9x`** | Mixture of 1-inning openers and 4-inning spot starts |
+
+The continuous heteroscedastic model `M3_Hetero_Disp_NegBin` learns:
+$$\log(\theta_i) = 4.709 + 2.775 \cdot (\log \mu_i - \bar{\ell}) - 0.959 \cdot \mathbb{I}_{\text{IL1}, i} - 1.565 \cdot \mathbb{I}_{\text{Opener}, i}$$
+
+## 3. Locked `2025` OOS Multi-Threshold Ladder Shootout (`29,154` Contracts)
+
+| Model Family (`2024` Train $\to$ `2025` OOS) | Count NLL | RPS (`0..15 K`) | 6-Rung Brier | 6-Rung Log-Loss | Monotonicity |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `M0_Poisson` ($\theta = \infty$) | `2.21686` | `1.26485` | `0.16154` | `0.48962` | `100.0%` |
+| `M1_Global_NegBin` (`EXP-026`, $\theta = 136.67$) | `2.21585` | `1.26463` | `0.16151` | `0.48935` | `100.0%` |
+| `M2_Regime_NegBin` ($\theta \in \{304.4, 18.0, 8.7\}$) | `2.21446` | **`1.26403`** | **`0.16147`** | `0.48900` | `100.0%` |
+| **`M3_Hetero_Disp_NegBin`** (Continuous $\theta_i$) | **`2.21421`** | `1.26430` | **`0.16147`** | **`0.48870`** | `100.0%` |
+
+![Locked 2025 OOS Full-PMF Count NLL & Ranked Probability Score](../assets/kld29_02_dispersion_regime_tail_lift.png)
+
+## 4. Per-Threshold Calibration Across `4+` to `9+ K`
+
+`M3_Hetero_Disp_NegBin` cuts upper-tail calibration bias on every rung from `5+` through `9+ K` while maintaining `100.00%` survival monotonicity via `mlbr::kalshi_k_ladder_probs()`:
+
+| Rung | Realized Rate | `M1_Global_NegBin` Bias (pp) | `M3_Hetero_Disp_NegBin` Bias (pp) | `M3` Log-Loss |
+| :---: | :---: | :---: | :---: | :---: |
+| `4+ K` | `67.48%` | `+1.24 pp` | `+1.34 pp` | `0.58741` |
+| `5+ K` | `51.72%` | `+2.32 pp` | **`+2.14 pp`** | `0.63826` |
+| `6+ K` | `35.95%` | `+1.95 pp` | **`+1.62 pp`** | `0.59906` |
+| `7+ K` | `22.97%` | `+1.21 pp` | **`+0.89 pp`** | `0.49095` |
+| `8+ K` | `14.18%` | `+1.14 pp` | **`+0.91 pp`** | `0.37166` |
+| `9+ K` | `7.66%` | `+0.29 pp` | **`+0.16 pp`** | `0.24487` |
+
+![Locked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)](../assets/kld29_01_ladder_threshold_calibration.png)
+
+### Interactive Per-Threshold Calibration Explorer
+
+```{=html}
+<iframe src="../assets/kld29_01_ladder_threshold_calibration.html" width="100%" height="500" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 5. Package Primitive: `mlbr::kalshi_k_ladder_probs()`
+
+```r
+library(mlbr)
+# Guaranteed-monotonic 4+ to 9+ K survival ladder with starter-specific theta
+mlbr::kalshi_k_ladder_probs(mu = c(3.2, 5.2, 7.6), theta = c(18.0, 304.4, 304.4), thresholds = 4:9)
+```
+
+## 6. Key Findings & Next Steps
+
+1. **Regime Overdispersion Is Structural:** Post-IL #1 ($\theta = 18.0$) and Opener ($\theta = 8.7$) starts carry `17x–35x` more count overdispersion than normal rotation starts ($\theta = 304.4$).
+2. **Adopt `M3_Hetero_Disp_NegBin` for 2027 `KXMLBKS` Ladders:** Cuts locked `2025` OOS Count NLL (`2.21585 -> 2.21421`) and 6-rung Log-Loss (`0.48935 -> 0.48870`) across all `29,154` contracts with zero monotonicity violations.
+3. **Interactive Workbook:** Complete [Lab 29: Multi-Threshold Strikeout Ladder & Dispersion Calibration](../workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.qmd).

@@ -1,0 +1,36 @@
+---
+title: "Lab 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Dispersion Calibration"
+subtitle: "Interactive Code-Along Workbook for Study 29 (EXP-029 / ADR-027)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 29](../analyses/29_kprop_ladder_hetero_dispersion.qmd), you will:
+
+1. Compute guaranteed-monotonic `4+` to `9+ K` survival ladders using `mlbr::kalshi_k_ladder_probs()`.
+2. Compare equidispersed Poisson, Global NegBin (`EXP-026`), Regime-Specific NegBin (`Normal` / `Post-IL #1` / `Opener`), and Heteroscedastic NegBin across `29,154` locked `2025` OOS ladder contracts.
+3. Evaluate full-PMF Count NLL, Ranked Probability Score (RPS), and per-rung calibration bias (`realized - predicted` in percentage points).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.R
+```
+
+## Quick Interactive Snippet
+
+```r
+library(mlbr)
+# Monotonic 4+ to 9+ K survival ladder for an ace (mu = 7.6, theta = 136.67)
+mlbr::kalshi_k_ladder_probs(mu = 7.6, theta = 136.67, thresholds = 4:9)
+```
+
+## Checkpoint Reflection
+
+- Why does fitting separate binary logistic regressions for `4+`, `5+`, ..., `9+ K` risk crossing probabilities (`P(6+) > P(5+)`), whereas `mlbr::kalshi_k_ladder_probs()` guarantees `100%` monotonicity?
+- What does a smaller NegBin dispersion parameter $\theta$ do to the upper tail (`8+`, `9+ K`) and lower tail (`4+ K`) at fixed mean $\mu$?
+- Why is Ranked Probability Score (RPS) preferred over single-threshold Brier when auditing multi-threshold ladders?

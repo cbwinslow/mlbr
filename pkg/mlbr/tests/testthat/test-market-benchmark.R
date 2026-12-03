@@ -182,5 +182,24 @@ test_that("score_paper_ledger validates inputs and computes exact PnL and drawdo
   expect_error(score_paper_ledger(led[, -1]), "missing required columns")
 })
 
+test_that("kalshi_k_ladder_probs produces exact monotonic survival ladders", {
+  mat <- kalshi_k_ladder_probs(c(3.5, 5.5, 8.0), theta = c(20, 136.67, Inf), thresholds = 4:9)
+  expect_equal(dim(mat), c(3L, 6L))
+  expect_equal(colnames(mat), paste0("p_ge_", 4:9))
+  # Strictly non-increasing across thresholds for every starter
+  for (i in 1:3) {
+    expect_true(all(diff(mat[i, ]) <= 0))
+  }
+  # Exact check against pnbinom and ppois
+  expect_equal(unname(mat[2, "p_ge_6"]), pnbinom(5L, size = 136.67, mu = 5.5, lower.tail = FALSE))
+  expect_equal(unname(mat[3, "p_ge_8"]), ppois(7L, lambda = 8.0, lower.tail = FALSE))
+  # Lower dispersion (theta=20) has fatter upper tail than Poisson (theta=Inf) at same mu=5.5
+  m_nb <- kalshi_k_ladder_probs(5.5, theta = 20, thresholds = 9L)
+  m_po <- kalshi_k_ladder_probs(5.5, theta = Inf, thresholds = 9L)
+  expect_gt(m_nb[1, 1], m_po[1, 1])
+  expect_error(kalshi_k_ladder_probs(-1, theta = 50), "positive numeric")
+})
+
+
 
 

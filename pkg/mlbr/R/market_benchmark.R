@@ -346,5 +346,55 @@ score_paper_ledger <- function(ledger, min_edge = 0.025, spread_cents = 2L,
   )
 }
 
+#' Multi-threshold Negative Binomial strikeout ladder probabilities
+#'
+#' Computes exact, guaranteed-monotonic survival probabilities
+#' \eqn{P(\text{SO} \ge k)} across a ladder of integer strikeout thresholds
+#' (default `4:9`, matching Kalshi `KXMLBKS` `4+` through `9+` contracts) for
+#' each starter given expected strikeouts `mu` and NegBin dispersion `theta`
+#' (scalar or per-starter vector).
+#'
+#' @param mu Numeric vector of expected starter strikeouts (> 0).
+#' @param theta Positive numeric scalar or vector of NegBin dispersion sizes
+#'   (higher `theta` approaches Poisson; `Inf` yields exact Poisson).
+#' @param thresholds Integer vector of `k+` thresholds (default `4:9`).
+#' @return A numeric matrix with `length(mu)` rows and `length(thresholds)`
+#'   columns named `p_ge_4`, `p_ge_5`, ..., guaranteed monotonically
+#'   non-increasing across columns.
+#' @export
+kalshi_k_ladder_probs <- function(mu, theta = 136.67, thresholds = 4:9) {
+  if (!is.numeric(mu) || any(is.na(mu)) || any(mu <= 0)) {
+    stop("mu must be a positive numeric vector without NAs.", call. = FALSE)
+  }
+  if (!is.numeric(theta) || any(is.na(theta)) || any(theta <= 0)) {
+    stop("theta must be positive without NAs.", call. = FALSE)
+  }
+  if (length(theta) != 1L && length(theta) != length(mu)) {
+    stop("theta must have length 1 or length(mu).", call. = FALSE)
+  }
+  thr <- as.integer(sort(unique(thresholds)))
+  if (length(thr) == 0L || any(is.na(thr)) || any(thr < 1L)) {
+    stop("thresholds must be positive integers.", call. = FALSE)
+  }
+  th_vec <- if (length(theta) == 1L) rep(theta, length(mu)) else theta
+  out <- matrix(NA_real_, nrow = length(mu), ncol = length(thr),
+                dimnames = list(NULL, paste0("p_ge_", thr)))
+  is_pois <- is.infinite(th_vec)
+  for (j in seq_along(thr)) {
+    k_minus_1 <- thr[j] - 1L
+    p_col <- numeric(length(mu))
+    if (any(is_pois)) {
+      p_col[is_pois] <- stats::ppois(k_minus_1, lambda = mu[is_pois], lower.tail = FALSE)
+    }
+    if (any(!is_pois)) {
+      p_col[!is_pois] <- stats::pnbinom(k_minus_1, size = th_vec[!is_pois],
+                                        mu = mu[!is_pois], lower.tail = FALSE)
+    }
+    out[, j] <- pmin(pmax(p_col, 0.0), 1.0)
+  }
+  out
+}
+
+
 
 

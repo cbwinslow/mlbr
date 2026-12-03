@@ -58,7 +58,8 @@
     - `26_dynamic_inseason_team_kprop_v2.qmd`: Study 26 — Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2 (`EXP-026`, `ADR-024`).
     - `27_maker_taker_execution_slate_v2.qmd`: Study 27 — Kalshi Maker vs. Taker Execution Surface, Unified Daily Slate v2 & 2027 Paper-Trading Ledger (`EXP-027`, `ADR-025`).
     - `28_paper_trading_settlement_markout.qmd`: Study 28 — Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Verification (`EXP-028`, `ADR-026`).
-  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab28`).
+    - `29_kprop_ladder_hetero_dispersion.qmd`: Study 29 — Multi-Threshold Strikeout Ladder (`4+` to `9+ K`) & Starter-Conditioned Heteroscedastic Dispersion (`EXP-029`, `ADR-027`).
+  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab29`).
 - Build command: `quarto render site/` from project root.
 
 ## Verification

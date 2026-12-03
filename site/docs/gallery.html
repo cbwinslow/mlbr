@@ -599,6 +599,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Lab 28: Paper Settlement &amp; Markout Audit</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -784,6 +790,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Study 28: Paper Settlement &amp; Markout Audit</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./analyses/29_kprop_ladder_hetero_dispersion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -846,6 +858,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" id="toc-study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" class="nav-link" data-scroll-target="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026">Study 26: Dynamic In-Season Team Strength (ML v2) &amp; Leash-Aware K-Prop v2 (EXP-026)</a></li>
   <li><a href="#study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027" id="toc-study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027" class="nav-link" data-scroll-target="#study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027">Study 27: Kalshi Maker vs.&nbsp;Taker Execution Surface, Daily Slate v2 &amp; 2027 Paper Ledger (EXP-027)</a></li>
   <li><a href="#study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028" id="toc-study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028" class="nav-link" data-scroll-target="#study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028">Study 28: Paper-Trading Settlement Engine, Markout Audit &amp; Bankroll Drawdown (EXP-028)</a></li>
+  <li><a href="#study-29-multi-threshold-strikeout-ladder-4-to-9-k-heteroscedastic-dispersion-exp-029" id="toc-study-29-multi-threshold-strikeout-ladder-4-to-9-k-heteroscedastic-dispersion-exp-029" class="nav-link" data-scroll-target="#study-29-multi-threshold-strikeout-ladder-4-to-9-k-heteroscedastic-dispersion-exp-029">Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) &amp; Heteroscedastic Dispersion (EXP-029)</a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
@@ -1356,6 +1369,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p><a href="./analyses/28_paper_trading_settlement_markout.html">Read Study 28 -&gt;</a> | <a href="assets/stl28_01_equity_drawdown_curve.html">Interactive K-Prop Equity Curve -&gt;</a> | <a href="./workbooks/lab28_paper_trading_settlement_markout_workbook.html">Run Lab 28 -&gt;</a></p>
+</section>
+<section id="study-29-multi-threshold-strikeout-ladder-4-to-9-k-heteroscedastic-dispersion-exp-029" class="level3">
+<h3 class="anchored" data-anchor-id="study-29-multi-threshold-strikeout-ladder-4-to-9-k-heteroscedastic-dispersion-exp-029">Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) &amp; Heteroscedastic Dispersion (EXP-029)</h3>
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/kld29_01_ladder_threshold_calibration.png" class="img-fluid figure-img"></p>
+<figcaption>Locked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/kld29_02_dispersion_regime_tail_lift.png" class="img-fluid figure-img"></p>
+<figcaption>Locked 2025 OOS Count NLL &amp; Ranked Probability Score</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p><a href="./analyses/29_kprop_ladder_hetero_dispersion.html">Read Study 29 -&gt;</a> | <a href="assets/kld29_01_ladder_threshold_calibration.html">Interactive Ladder Calibration -&gt;</a> | <a href="./workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html">Run Lab 29 -&gt;</a></p>
 
 
 <!-- -->
@@ -2243,8 +2280,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 28 -&gt;</span><span class="co">](analyses/28_paper_trading_settlement_markout.qmd)</span> | <span class="co">[</span><span class="ot">Interactive K-Prop Equity Curve -&gt;</span><span class="co">](assets/stl28_01_equity_drawdown_curve.html)</span> | <span class="co">[</span><span class="ot">Run Lab 28 -&gt;</span><span class="co">](workbooks/lab28_paper_trading_settlement_markout_workbook.qmd)</span></span>
 <span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a><span class="fu">### Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) &amp; Heteroscedastic Dispersion (EXP-029)</span></span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a>::: {layout-ncol=2}</span>
+<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)](assets/kld29_01_ladder_threshold_calibration.png)</span></span>
+<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked 2025 OOS Count NLL &amp; Ranked Probability Score](assets/kld29_02_dispersion_regime_tail_lift.png)</span></span>
+<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 29 -&gt;</span><span class="co">](analyses/29_kprop_ladder_hetero_dispersion.qmd)</span> | <span class="co">[</span><span class="ot">Interactive Ladder Calibration -&gt;</span><span class="co">](assets/kld29_01_ladder_threshold_calibration.html)</span> | <span class="co">[</span><span class="ot">Run Lab 29 -&gt;</span><span class="co">](workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.qmd)</span></span>
+<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
