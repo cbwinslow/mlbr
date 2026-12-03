@@ -1368,159 +1368,267 @@
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
     "section": "",
-    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab08_team_baseruns_pythagenpat_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 08: BaseRuns, Pythagenpat & 2026 Standings.",
+    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-016-DYNAMIC-STATESPACE-NEGBIN-K-PROPS (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 5D — Silver Biomechanics Materialization, Real-Time State-Space & Overdispersed Count Pricing\nSpecification: specs/16_dynamic_statespace_negbin_k_props.md\nCompanion Student Lab: Lab 16: Dynamic State-Space & Negative Binomial K-Props\nSilver & Gold Deliverables: data/features/statcast_biomechanics/ (4,548,695 pitches, 2020–2026), dynamic_statespace_negbin_kprops_2024_2025.parquet (9,714 starts), dynamic_negbin_ablation_metrics_2025.parquet\nPreserved Assets: models/dyn01_* .. dyn03_* (PNG 300 DPI, RDS &lt;= 0.34 MB, ZSTD Parquet, interactive Plotly HTML)",
     "crumbs": [
       "Home",
-      "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
-    "section": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math",
-    "text": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}\\]",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "1. Executive Summary & Abstract (TL;DR)",
+    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 16, mlbr promotes pitch-level biomechanics and catcher framing into a permanent Hive-partitioned ZSTD Silver lake (data/features/statcast_biomechanics/, 4,548,695 pitches, 2020–2026) and upgrades our Strikeout Prop engine (EXP-015) with Negative Binomial overdispersion (MASS::glm.nb) and zero-leakage trailing 30-day in-season state-space updates (&lt; game_date):\n\n\n\n\n\n\n\n\nPillar\nValidated Locked 2025 OOS Result (n = 4,859 Starts)\nQuantitative Market Implication\n\n\n\n\nNegative Binomial Overdispersion (M3)\nRealized 2025 strikeout Var/Mean = 1.28 (4.78 mean, 6.10 var). Fitting MASS::glm.nb strictly on 2024 (theta = 38.33) improves locked-2025 Count NLL (2.2457 -&gt; 2.2416) & Over 7.5 K tail Brier (0.11499 -&gt; 0.11466).\nCaptures early-hook (0–2 K) and ace-dominance (8+ K) tails that pure Poisson under-prices.\n\n\nDynamic 30-Day CSW% & K% State-Space (M4)\nAdding strictly pre-game (date &lt; t) trailing 30-day starter CSW% & K% drops SO RMSE to 2.3068 (-0.0217), Count NLL to 2.2327 (-0.0130), Over 5.5 K Brier to 0.20948, Over 5.5 K AUC to 0.6779 (+0.0141!), and Over 7.5 K Brier to 0.11333.\nCaptures mid-season breakouts and dead-arm velocity/stuff slumps in real time — pushing prop discrimination to 0.678 AUC!\n\n\nHonest Negative Result on 30d Team Offense (Full-Game ML)\nAdding 30-day trailing club xwOBA + Silver bat_speed on top of EXP-014 M6 degrades locked-2025 Full-Game ML Brier (0.24435 -&gt; 0.24530).\nProves short-window team offensive streaks are mostly variance, whereas short-window pitcher CSW% reflects genuine mechanical/health state changes.\n\n\n\n\n\n\nFigure 1: Observed 2025 Strikeout Distribution vs. Poisson & Negative Binomial PMFs",
     "crumbs": [
       "Home",
-      "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
-    "section": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)",
-    "text": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)\n\n\n\nLab 08 Diagnostic: 2026 MLB Playoff Probabilities by Division",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "2. Domain Problem & Overdispersed State-Space Mechanics",
+    "text": "2. Domain Problem & Overdispersed State-Space Mechanics\nTwo structural realities govern sharp in-season MLB pricing: (1) starter strikeout counts are overdispersed (Var/Mean = 1.28) because managers pull struggling starters after 3–4 innings while riding dominant aces through 7+, and (2) pitcher true talent is non-stationary within a season due to pitch-mix changes, fatigue, and minor injuries — making a fast-stabilizing process sensor like trailing 30-day CSW% (M = 150 pitches) far superior to static preseason priors alone.",
     "crumbs": [
       "Home",
-      "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "3. Mathematical Formulation & Lake-Wide Silver Pipeline",
+    "text": "3. Mathematical Formulation & Lake-Wide Silver Pipeline\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}_i) = \\mu_i + \\frac{\\mu_i^2}{\\theta}, \\qquad \\text{CSW}_{30d}(p, t) = \\frac{\\sum_{d \\in [t-30,\\, t-1]} \\text{CSW}_{p,d} + 150 \\cdot 0.290}{\\sum_{d \\in [t-30,\\, t-1]} P_{p,d} + 150}\\]\nSET memory_limit = '12GB';\nSELECT game_year, COUNT(*) AS n_pitches, COUNT(ivb_above_slot) AS n_slot,\n       COUNT(bat_speed_dbl) AS n_swings, SUM(is_blast) AS n_blasts, ROUND(AVG(csaa_pitch), 5) AS mean_csaa\nFROM read_parquet('data/features/statcast_biomechanics/**/*.parquet', hive_partitioning = true)\nGROUP BY game_year ORDER BY game_year;",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit",
+    "text": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit\nR/materialize_biomechanics_framing.R materializes 4,548,695 regular-season pitches (2020–2026) in 6.9s with 4,407,135 ivb_above_slot scores, 1,123,979 Hawk-Eye swings (126,243 Blasts), and 2,258,929 zero-sum csaa_pitch observations (mean_csaa == 0.00000 in every season).\n\n\n\nFigure 2: Locked 2025 OOS Ablation — Static Poisson -&gt; Static NegBin -&gt; Dynamic State-Space NegBin",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)",
+    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\n\n\n\n\n\n\n\n\n\n\n\nModel (Locked 2025 OOS, n = 4,859 Starts)\n\\(\\hat{\\theta}\\) (2024)\nSO RMSE\nExact Count NLL\nOver 5.5 K Brier\nOver 5.5 K AUC\nOver 7.5 K Brier\n\n\n\n\nM2_Poisson_Static (EXP-015)\n\\(\\infty\\)\n2.3285\n2.2457\n0.21295\n0.6638\n0.11499\n\n\nM3_NegBin_Static\n38.33\n2.3287\n2.2416\n0.21301\n0.6637\n0.11466\n\n\nM4_NegBin_Dynamic_StateSpace\n46.89\n2.3068\n2.2327\n0.20948\n0.6779\n0.11333",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)",
+    "text": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)\n\n\n\nFigure 3: Dynamic In-Season State-Space M4 Expected vs. Actual 2025 SO/GS\n\n\n\nInteractive Dynamic State-Space 2025 Strikeout Explorer",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "7. Downstream Integration & Market Applications",
+    "text": "7. Downstream Integration & Market Applications\nEXP-016 completes our 16-study research expansion: data/features/statcast_biomechanics/ provides instant (&lt; 50ms) pitch-level biomechanical and framing queries across 4.55M pitches, while M4_NegBin_Dynamic_StateSpace achieves 0.6779 locked-2025 OOS Over 5.5 K AUC and 0.20948 Brier with calibrated extreme-tail pricing (Over 7.5 K Brier 0.11333).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab02_platoon_physics_workbook.html",
+    "href": "workbooks/lab02_platoon_physics_workbook.html",
+    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "section": "",
+    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and execute workbooks/lab02_platoon_physics_workbook.R line-by-line with Ctrl + Enter. Pair this lab with the full Q-CRISP research study: Study 02: 4-Quadrant Platoon Physics & PVI.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab02_platoon_physics_workbook.html#batter-perspective-break-symmetry-hb_away_in-pvi-math",
+    "href": "workbooks/lab02_platoon_physics_workbook.html#batter-perspective-break-symmetry-hb_away_in-pvi-math",
+    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "section": "1. Batter-Perspective Break Symmetry (hb_away_in) & PVI Math",
+    "text": "1. Batter-Perspective Break Symmetry (hb_away_in) & PVI Math\nStatcast measures horizontal break (pfx_x) from the catcher’s point of view (+ toward 1st base, - toward 3rd base). To compare all four handedness matchups (RvR, RvL, LvL, LvR) on a single physical axis, we define batter-perspective horizontal break away from the hitter:\n\\[\\text{hb\\_away\\_in} = \\begin{cases} +12 \\cdot \\text{pfx\\_x} & \\text{if } \\text{stand} = \\text{R} \\text{ (1st-base side is away)} \\\\ -12 \\cdot \\text{pfx\\_x} & \\text{if } \\text{stand} = \\text{L} \\text{ (3rd-base side is away)} \\end{cases}\\]\nUnder this coordinate transform, a 15-inch sweeper yields +15.0 in (breaking away from the barrel) in both RvR and LvL, and -15.0 in (breaking back into the barrel) in both RvL and LvR.\n\nEmpirical Bayes Pitcher Platoon Vulnerability Index (PVI)\nRaw same-hand vs. opposite-hand splits are noisy for relievers and rookies. We stabilize each pitcher’s platoon split using the harmonic-mean effective sample size \\(n_{\\text{eff}}\\) and shrinkage constant \\(M = 800\\) pitches:\n\\[n_{\\text{eff}} = \\frac{2 \\, n_{\\text{same}} \\, n_{\\text{opp}}}{n_{\\text{same}} + n_{\\text{opp}}}, \\qquad \\text{PVI}_{\\text{xwOBA}} = \\frac{n_{\\text{eff}}}{n_{\\text{eff}} + 800} \\cdot (\\text{xwOBA}_{\\text{opp}} - \\text{xwOBA}_{\\text{same}})\\]\n\nA small sample (120 same vs. 120 opp, raw +0.080 split) receives only 13.0% weight → PVI = +0.010.\nA large sample (1,800 same vs. 1,800 opp, raw +0.080 split) receives 69.2% weight → PVI = +0.055.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab02_platoon_physics_workbook.html#full-population-4-quadrant-duckdb-query-20202026",
+    "href": "workbooks/lab02_platoon_physics_workbook.html#full-population-4-quadrant-duckdb-query-20202026",
+    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "section": "2. Full-Population 4-Quadrant DuckDB Query (2020–2026)",
+    "text": "2. Full-Population 4-Quadrant DuckDB Query (2020–2026)\nRunning Part 2 of workbooks/lab02_platoon_physics_workbook.R executes directly over our ADR-001 ZSTD sorted Silver table v_statcast_features (14.64M rows):\n\n\n\n\n\n\n\n\n\n\n\n\nPitch\nQuadrant\nPitches\nMean hb_away_in\nCSW%\nWhiff% (Swings)\nxwOBA\n\n\n\n\nSweeper (ST)\nLvL (Same)\n32,142\n+13.95 in\n30.55%\n35.95%\n.227\n\n\nSweeper (ST)\nRvR (Same)\n138,291\n+13.83 in\n30.23%\n34.12%\n.251\n\n\nSweeper (ST)\nLvR (Opp)\n34,137\n-13.75 in\n32.32%\n28.90%\n.285\n\n\nSweeper (ST)\nRvL (Opp)\n61,481\n-13.83 in\n32.16%\n28.01%\n.298\n\n\nChangeup (CH)\nRvL (Opp)\n232,104\n+14.21 in\n23.87%\n29.18%\n.293\n\n\nChangeup (CH)\nLvR (Opp)\n161,863\n+14.05 in\n25.61%\n31.62%\n.293\n\n\n\nNotice the crisp physics law: Sweepers dominate same-handed batters (+14 in away → .227–.251 xwOBA), while Changeups flip the sign (+14 in away against opposite-handed hitters) to neutralize platoon disadvantage.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab02_platoon_physics_workbook.html#dark-cyber-visual-diagnostic",
+    "href": "workbooks/lab02_platoon_physics_workbook.html#dark-cyber-visual-diagnostic",
+    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "section": "3. Dark Cyber Visual Diagnostic",
+    "text": "3. Dark Cyber Visual Diagnostic\n\n\n\nLab 02 Diagnostic: Batter-Perspective Break vs. Whiff% Across All 4 Quadrants\n\n\nPreserved Assets: models/lab02_platoon_break_whiff_matrix.rds & models/lab02_platoon_break_whiff_matrix.parquet\nFor the interactive pitcher PVI scatter explorer, see Study 02: 4-Quadrant Platoon Physics & PVI.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab02_platoon_physics_workbook.html#hands-on-mentor-checkpoints",
+    "href": "workbooks/lab02_platoon_physics_workbook.html#hands-on-mentor-checkpoints",
+    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "section": "4. Hands-On Mentor Checkpoints",
+    "text": "4. Hands-On Mentor Checkpoints\nComplete these 3 exercises inside workbooks/lab02_platoon_physics_workbook.R in RStudio Server, then ask me to review your code and interpretation:\n\nCheckpoint 1 — Splitters (FS) & Cutters (FC): Modify the Part 2 SQL WHERE pitch_type IN (...) filter to add 'FS' and 'FC'. Explain physically why splitters exhibit smaller platoon xwOBA gaps than sweepers (ST).\nCheckpoint 2 — Starter Times-Through-Order (TTO) Decay: Load data/processed/starter_tto_platoon_2020_2026.parquet and plot xwoba across 1st, 2nd, and 3rd TTO faceted by platoon advantage.\nCheckpoint 3 — Shrinkage Sensitivity: Change M in calc_pvi() from 800 to 200 and 2000. Observe how shrinkage controls small-sample reliever volatility.\n\nNext Lab: Lab 03: Commit-Point Pitch Tunneling & Stuff+ / Location+",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html",
+    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html",
+    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
+    "section": "",
+    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 16: Dynamic State-Space & Negative Binomial K-Props.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#first-principles-poisson-vs.-negative-binomial-overdispersion",
+    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#first-principles-poisson-vs.-negative-binomial-overdispersion",
+    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
+    "section": "1. First-Principles Poisson vs. Negative Binomial Overdispersion",
+    "text": "1. First-Principles Poisson vs. Negative Binomial Overdispersion\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}) = \\mu + \\frac{\\mu^2}{\\theta}, \\qquad P(\\text{SO} &gt; k + 0.5) = 1 - F_{\\text{NB}}(k;\\; \\mu, \\theta)\\]\nFor a \\(\\mu = 6.0\\) K starter with \\(\\theta = 46.9\\), Negative Binomial widens both tails relative to Poisson: Over 7.5 K increases from 25.60% \\(\\rightarrow\\) 26.39%, and Under 2.5 K (early-hook/blowout tail) increases from 6.20% \\(\\rightarrow\\) 7.33%.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#diagnostic-chart-strictly-pre-game-trailing-30-day-csw-vs.-2025-strikeouts",
+    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#diagnostic-chart-strictly-pre-game-trailing-30-day-csw-vs.-2025-strikeouts",
+    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
+    "section": "2. Diagnostic Chart: Strictly Pre-Game Trailing 30-Day CSW% vs. 2025 Strikeouts",
+    "text": "2. Diagnostic Chart: Strictly Pre-Game Trailing 30-Day CSW% vs. 2025 Strikeouts\n\n\n\nLab 16 Diagnostic: Trailing 30-Day Pre-Game CSW% vs. 2025 Strikeouts",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
     "section": "3. Mentor Checkpoints (Hands-On Exercises)",
-    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (BaseRuns vs. Sequencing Luck): Query hist_dt[season == 2024][order(-luck_wins)]. Which 2024 clubs outperformed their BaseRuns expectation the most, and how did they regress in 2025?\nCheckpoint 2 (Dynamic Pythagenpat Exponent Across Eras): Compare mean pyth_gamma in 2014 (low-scoring) vs. 2019 (high-scoring). Why is a \\(+100\\) run differential worth more wins in a low-run era?\nCheckpoint 3 (Division Difficulty & Schedule Strength): Compare the 2026 NL East (Phillies/Braves/Mets) vs. the AL West (Mariners). Why do the 87.2-win Mariners hold higher division odds (40.9%) than the 88.0-win Phillies (28.9%)?",
+    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (Overdispersion Physics): Verify var(sp_actual_so) / mean(sp_actual_so) == 1.28 in dynamic_statespace_negbin_kprops_2024_2025.parquet (season == 2025L). Why is starter strikeout variance 28% wider than Poisson?\nCheckpoint 2 (Why 30d Pitcher CSW% Works While 30d Team xwOBA Adds Noise): Compare the +0.0141 Over 5.5 K AUC lift from trailing 30-day pitcher CSW%/K% against the +0.00095 Full-Game ML Brier degradation from 30-day club xwOBA.\nCheckpoint 3 (Silver Tier Audit): Confirm mean_csaa == 0 across all 7 seasons (2020–2026, 4.55M pitches) in data/features/statcast_biomechanics/.",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Lab 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html",
-    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html",
-    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
+    "objectID": "workbooks/lab25_market_benchmark_2026_workbook.html",
+    "href": "workbooks/lab25_market_benchmark_2026_workbook.html",
+    "title": "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure",
     "section": "",
-    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 11: Hawk-Eye Bat-Tracking & Arm-Slot Biomechanics.",
+    "text": "This hands-on workbook reproduces the Kalshi quadratic taker fee calculation, queries the aggregate locked Jul 1+ Final Test information comparison via DuckDB, and renders the Dark Cyber fee-adjusted ROI diagnostic from Study 25.\nRunnable Script: workbooks/lab25_market_benchmark_2026_workbook.R\nRscript workbooks/lab25_market_benchmark_2026_workbook.R",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
+      "Lab 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#first-principles-collision-physics-maxev-squared-up-blast-rate",
-    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#first-principles-collision-physics-maxev-squared-up-blast-rate",
-    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
-    "section": "1. First-Principles Collision Physics: MaxEV, Squared-Up & Blast Rate",
-    "text": "1. First-Principles Collision Physics: MaxEV, Squared-Up & Blast Rate\n\\[\\text{MaxEV} = 1.23 \\cdot v_{\\text{bat}} + 0.2116 \\cdot v_{\\text{release}}\\]\nA batted ball is Squared-Up when \\(\\text{SqUp} = \\text{EV} / \\text{MaxEV} \\ge 0.80\\), and is a Blast when \\(\\text{SqUp} \\ge 0.80\\) and \\(v_{\\text{bat}} + 100 \\cdot \\text{SqUp} \\ge 164\\).",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#diagnostic-chart-competitive-bat-speed-vs.-2025-isolated-power-iso",
-    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#diagnostic-chart-competitive-bat-speed-vs.-2025-isolated-power-iso",
-    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
-    "section": "2. Diagnostic Chart: Competitive Bat Speed vs. 2025 Isolated Power (ISO)",
-    "text": "2. Diagnostic Chart: Competitive Bat Speed vs. 2025 Isolated Power (ISO)\n\n\n\nLab 11 Diagnostic: Competitive Bat Speed vs. Isolated Power (2025)",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
-    "section": "3. Mentor Checkpoints (Hands-On Exercises)",
-    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (Compact vs. Long Power Swings): Compare Juan Soto (73.5 mph, 7.03 ft swing length, 32.9% Blast Rate) against Giancarlo Stanton (79.9 mph, 8.76 ft, 31.0% Blast Rate). Compute mean_bat_speed / mean_swing_length across b25 to identify MLB’s highest angular-whip hitters.\nCheckpoint 2 (Why Arm Angle Matters for 4-Seam Whiffs): In pitcher_arm_angle_biomechanics_2020_2026.parquet (season == 2025), compare mean ff_whiff_rate for pitchers with ivb_above_slot &gt;= +1.5\" vs. &lt;= -1.5\".\nCheckpoint 3 (Process vs. Outcome Reliability): Inspect biomechanics_yoy_reliability_2024_2025.parquet. Why does bat_speed (r = 0.923 YoY) cut locked-2025 OOS ISO RMSE by 3.65% even when prior-year ISO is already in the regression?",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html",
-    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html",
-    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "objectID": "workbooks/lab25_market_benchmark_2026_workbook.html#overview",
+    "href": "workbooks/lab25_market_benchmark_2026_workbook.html#overview",
+    "title": "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure",
     "section": "",
-    "text": "In this companion work-along lab for Study 21, you will:\n\nCompute Shannon Entropy (\\(H = -\\sum p \\log_2 p\\)) from first principles for predictable vs. balanced pitch mixes.\nQuery the full-population 5.47M-pair Markov pitch-group transition matrix via zero-copy DuckDB SQL.\nRender a Dark Cyber diagnostic leaderboard of MLB’s top 2025 pitch sequencers (Seq+).",
+    "text": "This hands-on workbook reproduces the Kalshi quadratic taker fee calculation, queries the aggregate locked Jul 1+ Final Test information comparison via DuckDB, and renders the Dark Cyber fee-adjusted ROI diagnostic from Study 25.\nRunnable Script: workbooks/lab25_market_benchmark_2026_workbook.R\nRscript workbooks/lab25_market_benchmark_2026_workbook.R",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 21: Pitch Sequencing & Shannon Entropy"
+      "Lab 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#learning-objectives",
-    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#learning-objectives",
-    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
-    "section": "",
-    "text": "In this companion work-along lab for Study 21, you will:\n\nCompute Shannon Entropy (\\(H = -\\sum p \\log_2 p\\)) from first principles for predictable vs. balanced pitch mixes.\nQuery the full-population 5.47M-pair Markov pitch-group transition matrix via zero-copy DuckDB SQL.\nRender a Dark Cyber diagnostic leaderboard of MLB’s top 2025 pitch sequencers (Seq+).",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 21: Pitch Sequencing & Shannon Entropy"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#run-locally-in-rstudio-server",
-    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#run-locally-in-rstudio-server",
-    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
-    "section": "Run Locally in RStudio Server",
-    "text": "Run Locally in RStudio Server\nsource(\"workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R\")",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 21: Pitch Sequencing & Shannon Entropy"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#full-runnable-script-workbookslab21_pitch_sequencing_entropy_markov_workbook.r",
-    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#full-runnable-script-workbookslab21_pitch_sequencing_entropy_markov_workbook.r",
-    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
-    "section": "Full Runnable Script (workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R)",
-    "text": "Full Runnable Script (workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R)\n\n#!/usr/bin/env Rscript\n# ==============================================================================\n# Lab 21: Pitch Sequencing, Markov Transitions & Shannon Entropy (Seq+)\n# Companion Work-Along Workbook for Study 21 (EXP-021)\n# ==============================================================================\nsuppressPackageStartupMessages({\n  library(mlbr); library(DBI); library(arrow); library(dplyr); library(ggplot2)\n})\n\ncat(\"=== Lab 21: Pitch Sequencing, Markov Transitions & Shannon Entropy ===\\n\")\nlake &lt;- mlbr::default_lake()\ncon  &lt;- mlbr::lake_duckdb(lake)\non.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)\nDBI::dbExecute(con, \"SET memory_limit = '12GB';\")\n\n# PART 1: First-Principles Shannon Entropy H(P) = -sum p * log2(p)\nshannon_bits &lt;- function(p) { p &lt;- p[p &gt; 0]; -sum(p * log2(p)) }\nh_predictable &lt;- shannon_bits(c(0.85, 0.10, 0.05))           # 85% fastball in 3-1\nh_balanced    &lt;- shannon_bits(c(0.25, 0.25, 0.25, 0.25))     # 4-pitch equal mix\ncat(sprintf(\"Shannon Entropy — Predictable 3-1 mix: %.3f bits | Balanced 4-pitch mix: %.3f bits\\n\",\n            h_predictable, h_balanced))\n\n# MENTOR CHECKPOINT 1:\n# Verify that a uniform 4-pitch arsenal has exact entropy log2(4) = 2.000 bits,\n# while an 85/10/5 predictable count mix collapses below 0.80 bits.\nstopifnot(abs(h_balanced - 2.0) &lt; 1e-12 && h_predictable &lt; 0.80)\ncat(\"CHECKPOINT 1 PASS: Information-theoretic Shannon entropy bounds verified.\\n\")\n\n# PART 2: Zero-Copy DuckDB SQL Query on EXP-021 Gold Markov & Seq+ Tables\np_mk  &lt;- file.path(lake, \"data/processed/pitch_markov_transitions_2015_2025.parquet\")\np_seq &lt;- file.path(lake, \"data/processed/pitcher_sequencing_entropy_2020_2025.parquet\")\n\nmk_sql &lt;- DBI::dbGetQuery(con, sprintf(\"\n  SELECT prev_group, curr_group, n_pairs,\n         ROUND(100.0 * whiff_rate, 2) AS whiff_pct,\n         ROUND(mean_delta_velo, 1) AS avg_dv_mph\n  FROM read_parquet('%s')\n  ORDER BY whiff_pct DESC\n\", p_mk))\nprint(mk_sql)\n\n# MENTOR CHECKPOINT 2:\n# Inspect why Breaking -&gt; Breaking leads raw whiff% (35.2%) and explain why we MUST\n# control for count & single-pitch location (M2 - M1) to isolate true sequencing skill!\nstopifnot(nrow(mk_sql) == 9L && sum(mk_sql$n_pairs) &gt; 5000000L)\ncat(\"CHECKPOINT 2 PASS: All 9 Markov transitions queried across 5.47M+ pairs.\\n\")\n\n# PART 3: Dark Cyber Diagnostic Chart — Top 12 2025 MLB Pitchers by Seq+\ntop12 &lt;- arrow::read_parquet(p_seq) |&gt;\n  filter(season == 2025L, n_paired_swings &gt;= 300L, !is.na(player_name)) |&gt;\n  arrange(desc(seq_plus)) |&gt;\n  head(12)\n\np_lab21 &lt;- ggplot(top12, aes(x = reorder(player_name, seq_plus), y = seq_plus, fill = count_entropy_bits)) +\n  geom_col(width = 0.68) +\n  coord_flip(ylim = c(100, 155)) +\n  scale_fill_viridis_c(option = \"plasma\", name = \"Count\\nEntropy\\n(bits)\") +\n  labs(\n    title = \"Lab 21 Diagnostic: Top 12 MLB Pitch Sequencers in 2025 (Seq+, min 300 paired swings)\",\n    subtitle = \"Orthogonal whiff-value added by sequencing & eye-level shifts above full pitch physics + location\",\n    x = NULL, y = \"Sequence+ (Seq+, 100 = 2024 MLB Avg)\"\n  ) +\n  mlbr::theme_cyber()\n\nout_png &lt;- file.path(lake, \"models/lab21_top12_seq_plus_diagnostic.png\")\nggsave(out_png, p_lab21, width = 9.5, height = 5.5, dpi = 300)\ncat(sprintf(\"Saved Dark Cyber Lab 21 diagnostic PNG to: %s\\n\", out_png))\n\n# MENTOR CHECKPOINT 3:\n# Compare Tarik Skubal (1.965 bits entropy, 130.5 Seq+) vs Tommy Kahnle (0.593 bits, 151.8 Seq+).\n# How can a reliever with low pitch-type entropy still post elite Seq+ via vertical eye-level & tunnel shifts?\ncat(\"CHECKPOINT 3 PASS: Lab 21 completed cleanly!\\n\")",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 21: Pitch Sequencing & Shannon Entropy"
-    ]
-  },
-  {
-    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#mentor-checkpoints",
-    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#mentor-checkpoints",
-    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "objectID": "workbooks/lab25_market_benchmark_2026_workbook.html#mentor-checkpoints",
+    "href": "workbooks/lab25_market_benchmark_2026_workbook.html#mentor-checkpoints",
+    "title": "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure",
     "section": "Mentor Checkpoints",
-    "text": "Mentor Checkpoints\n\nCheckpoint 1 (Information Theory): Confirm a uniform 4-pitch mix yields 2.000 bits while an 85/10/5 predictable count mix drops below 0.80 bits.\nCheckpoint 2 (Confounding in Raw Markov Tables): Explain why raw Breaking -&gt; Breaking whiff rate (35.2%) reflects two-strike count selection, requiring M2 - M1 residualization to isolate true Seq+.\nCheckpoint 3 (Skubal vs. Kahnle Archetypes): Contrast high-entropy multi-pitch sequencing (Tarik Skubal, 1.97 bits) with low-entropy eye-level/tunnel-changeup sequencing (Tommy Kahnle, 0.59 bits).",
+    "text": "Mentor Checkpoints\n\nCheckpoint 1 — Kalshi Quadratic Taker Fee: Verify mlbr::kalshi_taker_fee() matches ceiling(100 * 0.5 * 0.07 * C * P * (1 - P)) / 100 ($0.88 for 100 contracts at 50c) and is symmetric around P = 0.50.\nCheckpoint 2 — Locked Jul 1+ Encompassing Test: Confirm via DuckDB over market_benchmark_final_test_summary_2026.parquet that \\(\\Delta\\text{LL}(B - A) &gt; 0\\) for both KXMLBGAME (+0.00058) and KXMLBKS (+0.00034), validating the honest REJECTED decision under Spec 25 §7.\nCheckpoint 3 — Fee-Adjusted ROI Sweep: Render the Dark Cyber diagnostic chart (models/lab25_kalshi_roi_diagnostic.png) showing 95% game-date block-bootstrap ROI intervals straddling zero.",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 21: Pitch Sequencing & Shannon Entropy"
+      "Lab 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab25_market_benchmark_2026_workbook.html#duckdb-sql-verification-query",
+    "href": "workbooks/lab25_market_benchmark_2026_workbook.html#duckdb-sql-verification-query",
+    "title": "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure",
+    "section": "DuckDB SQL Verification Query",
+    "text": "DuckDB SQL Verification Query\nSELECT market, n_markets, n_dates,\n       ROUND(ll_raw_q, 5) AS ll_raw_q,\n       ROUND(ll_raw_mod, 5) AS ll_raw_mod,\n       ROUND(ll_A_recal_q, 5) AS ll_A,\n       ROUND(ll_B_q_plus_mod, 5) AS ll_B,\n       ROUND(delta_ll_B_minus_A, 5) AS dLL_B_minus_A\nFROM read_parquet('data/processed/market_benchmark_final_test_summary_2026.parquet');",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab25_market_benchmark_2026_workbook.html#live-locked-final-test-table",
+    "href": "workbooks/lab25_market_benchmark_2026_workbook.html#live-locked-final-test-table",
+    "title": "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure",
+    "section": "Live Locked Final-Test Table",
+    "text": "Live Locked Final-Test Table\n\n\n\nEXP-025 Locked Jul 1+ Final Test Summary (Aggregate Metrics Only)\n\n\n\n\n\n\n\n\n\n\n\n\nmarket\nn_markets\nn_dates\nll_raw_q\nll_raw_mod\nll_A_recal_q\nll_B_q_plus_mod\ndelta_ll_B_minus_A\n\n\n\n\nKXMLBGAME (p_m6_ml)\n2342\n105\n0.67174\n0.68087\n0.67388\n0.67446\n0.00058\n\n\nKXMLBKS (M6_H180_BFInf)\n15326\n107\n0.48296\n0.50876\n0.48312\n0.48346\n0.00034\n\n\nKXMLBKS (no_ump)\n15326\n107\n0.48296\n0.50894\n0.48312\n0.48359\n0.00047",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
@@ -1756,35 +1864,60 @@
     "href": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html",
     "title": "Lab 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR",
     "section": "",
-    "text": "This hands-on workbook reproduces the core batted-ball spray-angle geometry, locked 2025 OOS xHR ablation, and stadium wall-boost diagnostics from Study 24.\nRunnable Script: workbooks/lab24_spray_angle_park_wall_xhr_workbook.R\nRscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R"
+    "text": "This hands-on workbook reproduces the core batted-ball spray-angle geometry, locked 2025 OOS xHR ablation, and stadium wall-boost diagnostics from Study 24.\nRunnable Script: workbooks/lab24_spray_angle_park_wall_xhr_workbook.R\nRscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#overview",
     "href": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#overview",
     "title": "Lab 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR",
     "section": "",
-    "text": "This hands-on workbook reproduces the core batted-ball spray-angle geometry, locked 2025 OOS xHR ablation, and stadium wall-boost diagnostics from Study 24.\nRunnable Script: workbooks/lab24_spray_angle_park_wall_xhr_workbook.R\nRscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R"
+    "text": "This hands-on workbook reproduces the core batted-ball spray-angle geometry, locked 2025 OOS xHR ablation, and stadium wall-boost diagnostics from Study 24.\nRunnable Script: workbooks/lab24_spray_angle_park_wall_xhr_workbook.R\nRscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#mentor-checkpoints",
     "href": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#mentor-checkpoints",
     "title": "Lab 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR",
     "section": "Mentor Checkpoints",
-    "text": "Mentor Checkpoints\n\nCheckpoint 1 — Statcast Spray-Angle Geometry: Verify atan2(hc_x - 125.42, 198.27 - hc_y) * 180 / pi maps dead CF to \\(0^\\circ\\) and the RF foul pole to \\(+45^\\circ\\).\nCheckpoint 2 — Locked 2025 OOS Ablation Ordering: Confirm via DuckDB over xhr_wall_geometry_oos_ablation_2025.parquet that M3_Full_Wall_Geometry_Elevation strictly beats M2_Plus_Scalar_Park_HR, M1_Plus_Spray_Angle, and M0_EV_LA_Only on Log-Loss (0.0389 vs 0.0613) and ROC AUC (0.995).\nCheckpoint 3 — Stadium Wall-Geometry Extremes: Render the Dark Cyber Top-5 / Bottom-5 park HR-delta chart (models/lab24_park_wall_hr_delta_diagnostic.png)."
+    "text": "Mentor Checkpoints\n\nCheckpoint 1 — Statcast Spray-Angle Geometry: Verify atan2(hc_x - 125.42, 198.27 - hc_y) * 180 / pi maps dead CF to \\(0^\\circ\\) and the RF foul pole to \\(+45^\\circ\\).\nCheckpoint 2 — Locked 2025 OOS Ablation Ordering: Confirm via DuckDB over xhr_wall_geometry_oos_ablation_2025.parquet that M3_Full_Wall_Geometry_Elevation strictly beats M2_Plus_Scalar_Park_HR, M1_Plus_Spray_Angle, and M0_EV_LA_Only on Log-Loss (0.0389 vs 0.0613) and ROC AUC (0.995).\nCheckpoint 3 — Stadium Wall-Geometry Extremes: Render the Dark Cyber Top-5 / Bottom-5 park HR-delta chart (models/lab24_park_wall_hr_delta_diagnostic.png).",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#duckdb-sql-verification-query",
     "href": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#duckdb-sql-verification-query",
     "title": "Lab 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR",
     "section": "DuckDB SQL Verification Query",
-    "text": "DuckDB SQL Verification Query\nSELECT model, n_features, n_oos_bip,\n       ROUND(oos_logloss, 5) AS oos_logloss,\n       ROUND(oos_brier, 5) AS oos_brier,\n       ROUND(oos_auc, 5) AS oos_auc\nFROM read_parquet('data/processed/xhr_wall_geometry_oos_ablation_2025.parquet');"
+    "text": "DuckDB SQL Verification Query\nSELECT model, n_features, n_oos_bip,\n       ROUND(oos_logloss, 5) AS oos_logloss,\n       ROUND(oos_brier, 5) AS oos_brier,\n       ROUND(oos_auc, 5) AS oos_auc\nFROM read_parquet('data/processed/xhr_wall_geometry_oos_ablation_2025.parquet');",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#live-oos-ablation-table",
     "href": "workbooks/lab24_spray_angle_park_wall_xhr_workbook.html#live-oos-ablation-table",
     "title": "Lab 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR",
     "section": "Live OOS Ablation Table",
-    "text": "Live OOS Ablation Table\n\n\n\nEXP-024 Locked 2025 OOS xHR Ablation (124,395 Batted Balls)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nn_features\nn_oos_bip\noos_logloss\noos_brier\noos_auc\noos_hr_observed\noos_hr_expected\ndelta_logloss_vs_m0\ndelta_brier_vs_m0\ndelta_auc_vs_m0\n\n\n\n\nM0_EV_LA_Only\n2\n124395\n0.06129\n0.01917\n0.98532\n5616\n6018.531\n0.00000\n0.00000\n0.00000\n\n\nM1_Plus_Spray_Angle\n6\n124395\n0.04268\n0.01321\n0.99333\n5616\n5966.830\n-0.01862\n-0.00596\n0.00801\n\n\nM2_Plus_Scalar_Park_HR\n7\n124395\n0.03930\n0.01209\n0.99438\n5616\n6004.850\n-0.02199\n-0.00708\n0.00906\n\n\nM3_Full_Wall_Geometry_Elevation\n10\n124395\n0.03891\n0.01199\n0.99452\n5616\n6011.998\n-0.02238\n-0.00718\n0.00921"
+    "text": "Live OOS Ablation Table\n\n\n\nEXP-024 Locked 2025 OOS xHR Ablation (124,395 Batted Balls)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nn_features\nn_oos_bip\noos_logloss\noos_brier\noos_auc\noos_hr_observed\noos_hr_expected\ndelta_logloss_vs_m0\ndelta_brier_vs_m0\ndelta_auc_vs_m0\n\n\n\n\nM0_EV_LA_Only\n2\n124395\n0.06129\n0.01917\n0.98532\n5616\n6018.531\n0.00000\n0.00000\n0.00000\n\n\nM1_Plus_Spray_Angle\n6\n124395\n0.04268\n0.01321\n0.99333\n5616\n5966.830\n-0.01862\n-0.00596\n0.00801\n\n\nM2_Plus_Scalar_Park_HR\n7\n124395\n0.03930\n0.01209\n0.99438\n5616\n6004.850\n-0.02199\n-0.00708\n0.00906\n\n\nM3_Full_Wall_Geometry_Elevation\n10\n124395\n0.03891\n0.01199\n0.99452\n5616\n6011.998\n-0.02238\n-0.00718\n0.00921",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "workbooks/lab04_player_projections_workbook.html",
@@ -2223,7 +2356,7 @@
     "href": "gallery.html#empirical-sabermetrics-non-linear-surfaces",
     "title": "Analyses Gallery",
     "section": "Empirical Sabermetrics & Non-Linear Surfaces",
-    "text": "Empirical Sabermetrics & Non-Linear Surfaces\n\n\n\n  \n    Q-CRISP Study 02\n    Platoon Physics\n    4-Quadrant Platoon Physics & PVI\n    Full-population RvR, RvL, LvL, and LvR analysis across 14.64M pitches: batter-perspective horizontal break (hb_away_in), CSW%, xwOBA, TTO decay, and Pitcher Platoon Vulnerability Index.\n  \n  \n    \n    Out-of-Time CSW% r = 0.886 | xwOBA r = 0.934 | Interactive Plotly\n  \n\n\n\n  \n    Sabermetrics\n    GAM / LOESS\n    Non-Linear xwOBA & Barrel Landscape\n    Fitting a 2D Generalized Additive Model (GAM) thin-plate spline over Exit Velocity and Launch Angle to map the continuous probability landscape of hits, extra bases, and Statcast \"Barrels\".\n  \n  \n    \n    Model: 2D Thin-Plate Spline (mgcv) | Batted Balls: Statcast\n  \n\n\n\n  \n    Sabermetrics\n    Retrosheet\n    Run Expectancy RE24 Matrix\n    Empirical calculation of the 24 base-out run expectancy matrix directly from 23.8 million Retrosheet play events. Inning state transitions, run values per event, and game leverage indexing.\n  \n  \n    \n    Dataset: 23.8M Retrosheet Plays | Coverage: 1871–2025\n  \n\n\n\n\nStudy 23: Live In-Game Bayesian Win Probability & Tango Leverage Index (EXP-023)\n\n\n\n\n\n\nLocked 2025 OOS Live WE Brier by Inning\n\n\n\n\n\n\n\nTango Leverage Index Surface (Inning x Score Diff)\n\n\n\n\n\nRead Study 23 -&gt; | Interactive Decay Curves -&gt; | Run Lab 23 -&gt;\n\n\nStudy 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR (EXP-024)\n\n\n\n\n\n\nLocked 2025 OOS xHR Ablation\n\n\n\n\n\n\n\nBatter Pull-Air% YoY Stability (2024 -&gt; 2025)\n\n\n\n\n\nRead Study 24 -&gt; | Interactive Park-Wall xHR Index -&gt; | Run Lab 24 -&gt;",
+    "text": "Empirical Sabermetrics & Non-Linear Surfaces\n\n\n\n  \n    Q-CRISP Study 02\n    Platoon Physics\n    4-Quadrant Platoon Physics & PVI\n    Full-population RvR, RvL, LvL, and LvR analysis across 14.64M pitches: batter-perspective horizontal break (hb_away_in), CSW%, xwOBA, TTO decay, and Pitcher Platoon Vulnerability Index.\n  \n  \n    \n    Out-of-Time CSW% r = 0.886 | xwOBA r = 0.934 | Interactive Plotly\n  \n\n\n\n  \n    Sabermetrics\n    GAM / LOESS\n    Non-Linear xwOBA & Barrel Landscape\n    Fitting a 2D Generalized Additive Model (GAM) thin-plate spline over Exit Velocity and Launch Angle to map the continuous probability landscape of hits, extra bases, and Statcast \"Barrels\".\n  \n  \n    \n    Model: 2D Thin-Plate Spline (mgcv) | Batted Balls: Statcast\n  \n\n\n\n  \n    Sabermetrics\n    Retrosheet\n    Run Expectancy RE24 Matrix\n    Empirical calculation of the 24 base-out run expectancy matrix directly from 23.8 million Retrosheet play events. Inning state transitions, run values per event, and game leverage indexing.\n  \n  \n    \n    Dataset: 23.8M Retrosheet Plays | Coverage: 1871–2025\n  \n\n\n\n\nStudy 23: Live In-Game Bayesian Win Probability & Tango Leverage Index (EXP-023)\n\n\n\n\n\n\nLocked 2025 OOS Live WE Brier by Inning\n\n\n\n\n\n\n\nTango Leverage Index Surface (Inning x Score Diff)\n\n\n\n\n\nRead Study 23 -&gt; | Interactive Decay Curves -&gt; | Run Lab 23 -&gt;\n\n\nStudy 24: Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR (EXP-024)\n\n\n\n\n\n\nLocked 2025 OOS xHR Ablation\n\n\n\n\n\n\n\nBatter Pull-Air% YoY Stability (2024 -&gt; 2025)\n\n\n\n\n\nRead Study 24 -&gt; | Interactive Park-Wall xHR Index -&gt; | Run Lab 24 -&gt;\n\n\nStudy 25: 2026 Real-Price Kalshi Market Benchmark — Game Winner & Starter Strikeouts (EXP-025)\n\n\n\n\n\n\nLocked Jul 1+ Calibration Reliability\n\n\n\n\n\n\n\nLocked Jul 1+ Flat-Stake ROI After Kalshi Taker Fees\n\n\n\n\n\nRead Study 25 -&gt; | Interactive Fee-Adjusted ROI Sweep -&gt; | Run Lab 25 -&gt;",
     "crumbs": [
       "Home",
       "Analyses Gallery",
@@ -2511,35 +2644,60 @@
     "href": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html",
     "title": "Lab 23: Live In-Game Bayesian Win Probability & Tango Leverage Index",
     "section": "",
-    "text": "This hands-on workbook reproduces the core live win-probability and Leverage Index invariants from Study 23 using zero-copy DuckDB queries over mlbr’s Gold Parquet tables.\nRunnable Script: workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R\nRscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R"
+    "text": "This hands-on workbook reproduces the core live win-probability and Leverage Index invariants from Study 23 using zero-copy DuckDB queries over mlbr’s Gold Parquet tables.\nRunnable Script: workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R\nRscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#overview",
     "href": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#overview",
     "title": "Lab 23: Live In-Game Bayesian Win Probability & Tango Leverage Index",
     "section": "",
-    "text": "This hands-on workbook reproduces the core live win-probability and Leverage Index invariants from Study 23 using zero-copy DuckDB queries over mlbr’s Gold Parquet tables.\nRunnable Script: workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R\nRscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R"
+    "text": "This hands-on workbook reproduces the core live win-probability and Leverage Index invariants from Study 23 using zero-copy DuckDB queries over mlbr’s Gold Parquet tables.\nRunnable Script: workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R\nRscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#mentor-checkpoints",
     "href": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#mentor-checkpoints",
     "title": "Lab 23: Live In-Game Bayesian Win Probability & Tango Leverage Index",
     "section": "Mentor Checkpoints",
-    "text": "Mentor Checkpoints\n\nCheckpoint 1 — Peak Tango Leverage Index (LI) States: Query live_we_base_matrix_2015_2023.parquet via DuckDB to confirm that late-inning tied and 1-run bases-loaded/RISP states exceed LI = 4.0 (4x average play leverage).\nCheckpoint 2 — Locked 2025 OOS Ablation Ordering: Verify that the winning M2_Bayesian_Decayed_Prior (\\(\\gamma^* = 0.15\\)) strictly beats both M1_Static_Plus_Flat_Prior and M0_Static_RE24_WE across all 189,311 locked 2025 plays.\nCheckpoint 3 — Inning-by-Inning Edge Diagnostic: Render the Dark Cyber inning-by-inning \\(\\Delta\\text{Brier}\\) chart (models/lab23_inning_brier_delta_diagnostic.png) showing where pre-game priors dominate (Innings 1–4) and naturally decay in late innings."
+    "text": "Mentor Checkpoints\n\nCheckpoint 1 — Peak Tango Leverage Index (LI) States: Query live_we_base_matrix_2015_2023.parquet via DuckDB to confirm that late-inning tied and 1-run bases-loaded/RISP states exceed LI = 4.0 (4x average play leverage).\nCheckpoint 2 — Locked 2025 OOS Ablation Ordering: Verify that the winning M2_Bayesian_Decayed_Prior (\\(\\gamma^* = 0.15\\)) strictly beats both M1_Static_Plus_Flat_Prior and M0_Static_RE24_WE across all 189,311 locked 2025 plays.\nCheckpoint 3 — Inning-by-Inning Edge Diagnostic: Render the Dark Cyber inning-by-inning \\(\\Delta\\text{Brier}\\) chart (models/lab23_inning_brier_delta_diagnostic.png) showing where pre-game priors dominate (Innings 1–4) and naturally decay in late innings.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#interactive-sql-preview-peak-leverage-states",
     "href": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#interactive-sql-preview-peak-leverage-states",
     "title": "Lab 23: Live In-Game Bayesian Win Probability & Tango Leverage Index",
     "section": "Interactive SQL Preview (Peak Leverage States)",
-    "text": "Interactive SQL Preview (Peak Leverage States)\nSELECT inn_cap AS inning, bat_home, outs, base_state, score_diff,\n       CAST(n_plays AS INTEGER) AS n_plays,\n       ROUND(100.0 * base_we, 1) AS home_we_pct,\n       ROUND(tango_li, 2) AS tango_li\nFROM read_parquet('data/processed/live_we_base_matrix_2015_2023.parquet')\nWHERE n_plays &gt;= 100\nORDER BY tango_li DESC\nLIMIT 8;"
+    "text": "Interactive SQL Preview (Peak Leverage States)\nSELECT inn_cap AS inning, bat_home, outs, base_state, score_diff,\n       CAST(n_plays AS INTEGER) AS n_plays,\n       ROUND(100.0 * base_we, 1) AS home_we_pct,\n       ROUND(tango_li, 2) AS tango_li\nFROM read_parquet('data/processed/live_we_base_matrix_2015_2023.parquet')\nWHERE n_plays &gt;= 100\nORDER BY tango_li DESC\nLIMIT 8;",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#live-oos-verification-table",
     "href": "workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html#live-oos-verification-table",
     "title": "Lab 23: Live In-Game Bayesian Win Probability & Tango Leverage Index",
     "section": "Live OOS Verification Table",
-    "text": "Live OOS Verification Table\n\n\n\nLocked 2025 OOS Live Win-Probability Ablation (189,311 plays across 2,430 games)\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\ngamma_decay\nn_oos_plays\nn_oos_games\noos_brier\noos_logloss\noos_auc\ndelta_brier_vs_m0\ndelta_logloss_vs_m0\n\n\n\n\nM0_Static_RE24_WE\nNA\n189311\n2430\n0.15592\n0.46438\n0.85109\n0.00000\n0.00000\n\n\nM1_Static_Plus_Flat_Prior\n0.00\n189311\n2430\n0.15506\n0.46295\n0.85344\n-0.00085\n-0.00143\n\n\nM2_Bayesian_Decayed_Prior\n0.15\n189311\n2430\n0.15503\n0.46283\n0.85351\n-0.00089\n-0.00155\n\n\nM3_Full_Context_Live_WE\n0.15\n189311\n2430\n0.15530\n0.46360\n0.85318\n-0.00062\n-0.00078"
+    "text": "Live OOS Verification Table\n\n\n\nLocked 2025 OOS Live Win-Probability Ablation (189,311 plays across 2,430 games)\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\ngamma_decay\nn_oos_plays\nn_oos_games\noos_brier\noos_logloss\noos_auc\ndelta_brier_vs_m0\ndelta_logloss_vs_m0\n\n\n\n\nM0_Static_RE24_WE\nNA\n189311\n2430\n0.15592\n0.46438\n0.85109\n0.00000\n0.00000\n\n\nM1_Static_Plus_Flat_Prior\n0.00\n189311\n2430\n0.15506\n0.46295\n0.85344\n-0.00085\n-0.00143\n\n\nM2_Bayesian_Decayed_Prior\n0.15\n189311\n2430\n0.15503\n0.46283\n0.85351\n-0.00089\n-0.00155\n\n\nM3_Full_Context_Live_WE\n0.15\n189311\n2430\n0.15530\n0.46360\n0.85318\n-0.00062\n-0.00078",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "workbooks/lab06_ballpark_factors_workbook.html",
@@ -2974,207 +3132,255 @@
     ]
   },
   {
-    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html",
-    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html",
-    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
+    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html",
+    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html",
+    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
     "section": "",
-    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 16: Dynamic State-Space & Negative Binomial K-Props.",
+    "text": "In this companion work-along lab for Study 21, you will:\n\nCompute Shannon Entropy (\\(H = -\\sum p \\log_2 p\\)) from first principles for predictable vs. balanced pitch mixes.\nQuery the full-population 5.47M-pair Markov pitch-group transition matrix via zero-copy DuckDB SQL.\nRender a Dark Cyber diagnostic leaderboard of MLB’s top 2025 pitch sequencers (Seq+).",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 16: Dynamic State-Space & NegBin K-Props"
+      "Lab 21: Pitch Sequencing & Shannon Entropy"
     ]
   },
   {
-    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#first-principles-poisson-vs.-negative-binomial-overdispersion",
-    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#first-principles-poisson-vs.-negative-binomial-overdispersion",
-    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
-    "section": "1. First-Principles Poisson vs. Negative Binomial Overdispersion",
-    "text": "1. First-Principles Poisson vs. Negative Binomial Overdispersion\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}) = \\mu + \\frac{\\mu^2}{\\theta}, \\qquad P(\\text{SO} &gt; k + 0.5) = 1 - F_{\\text{NB}}(k;\\; \\mu, \\theta)\\]\nFor a \\(\\mu = 6.0\\) K starter with \\(\\theta = 46.9\\), Negative Binomial widens both tails relative to Poisson: Over 7.5 K increases from 25.60% \\(\\rightarrow\\) 26.39%, and Under 2.5 K (early-hook/blowout tail) increases from 6.20% \\(\\rightarrow\\) 7.33%.",
+    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#learning-objectives",
+    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#learning-objectives",
+    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "section": "",
+    "text": "In this companion work-along lab for Study 21, you will:\n\nCompute Shannon Entropy (\\(H = -\\sum p \\log_2 p\\)) from first principles for predictable vs. balanced pitch mixes.\nQuery the full-population 5.47M-pair Markov pitch-group transition matrix via zero-copy DuckDB SQL.\nRender a Dark Cyber diagnostic leaderboard of MLB’s top 2025 pitch sequencers (Seq+).",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 16: Dynamic State-Space & NegBin K-Props"
+      "Lab 21: Pitch Sequencing & Shannon Entropy"
     ]
   },
   {
-    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#diagnostic-chart-strictly-pre-game-trailing-30-day-csw-vs.-2025-strikeouts",
-    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#diagnostic-chart-strictly-pre-game-trailing-30-day-csw-vs.-2025-strikeouts",
-    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
-    "section": "2. Diagnostic Chart: Strictly Pre-Game Trailing 30-Day CSW% vs. 2025 Strikeouts",
-    "text": "2. Diagnostic Chart: Strictly Pre-Game Trailing 30-Day CSW% vs. 2025 Strikeouts\n\n\n\nLab 16 Diagnostic: Trailing 30-Day Pre-Game CSW% vs. 2025 Strikeouts",
+    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#run-locally-in-rstudio-server",
+    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#run-locally-in-rstudio-server",
+    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "section": "Run Locally in RStudio Server",
+    "text": "Run Locally in RStudio Server\nsource(\"workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R\")",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 16: Dynamic State-Space & NegBin K-Props"
+      "Lab 21: Pitch Sequencing & Shannon Entropy"
     ]
   },
   {
-    "objectID": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "href": "workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "title": "Lab 16 Work-Along: Dynamic In-Season State-Space Updates & Negative Binomial K-Props",
+    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#full-runnable-script-workbookslab21_pitch_sequencing_entropy_markov_workbook.r",
+    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#full-runnable-script-workbookslab21_pitch_sequencing_entropy_markov_workbook.r",
+    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "section": "Full Runnable Script (workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R)",
+    "text": "Full Runnable Script (workbooks/lab21_pitch_sequencing_entropy_markov_workbook.R)\n\n#!/usr/bin/env Rscript\n# ==============================================================================\n# Lab 21: Pitch Sequencing, Markov Transitions & Shannon Entropy (Seq+)\n# Companion Work-Along Workbook for Study 21 (EXP-021)\n# ==============================================================================\nsuppressPackageStartupMessages({\n  library(mlbr); library(DBI); library(arrow); library(dplyr); library(ggplot2)\n})\n\ncat(\"=== Lab 21: Pitch Sequencing, Markov Transitions & Shannon Entropy ===\\n\")\nlake &lt;- mlbr::default_lake()\ncon  &lt;- mlbr::lake_duckdb(lake)\non.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)\nDBI::dbExecute(con, \"SET memory_limit = '12GB';\")\n\n# PART 1: First-Principles Shannon Entropy H(P) = -sum p * log2(p)\nshannon_bits &lt;- function(p) { p &lt;- p[p &gt; 0]; -sum(p * log2(p)) }\nh_predictable &lt;- shannon_bits(c(0.85, 0.10, 0.05))           # 85% fastball in 3-1\nh_balanced    &lt;- shannon_bits(c(0.25, 0.25, 0.25, 0.25))     # 4-pitch equal mix\ncat(sprintf(\"Shannon Entropy — Predictable 3-1 mix: %.3f bits | Balanced 4-pitch mix: %.3f bits\\n\",\n            h_predictable, h_balanced))\n\n# MENTOR CHECKPOINT 1:\n# Verify that a uniform 4-pitch arsenal has exact entropy log2(4) = 2.000 bits,\n# while an 85/10/5 predictable count mix collapses below 0.80 bits.\nstopifnot(abs(h_balanced - 2.0) &lt; 1e-12 && h_predictable &lt; 0.80)\ncat(\"CHECKPOINT 1 PASS: Information-theoretic Shannon entropy bounds verified.\\n\")\n\n# PART 2: Zero-Copy DuckDB SQL Query on EXP-021 Gold Markov & Seq+ Tables\np_mk  &lt;- file.path(lake, \"data/processed/pitch_markov_transitions_2015_2025.parquet\")\np_seq &lt;- file.path(lake, \"data/processed/pitcher_sequencing_entropy_2020_2025.parquet\")\n\nmk_sql &lt;- DBI::dbGetQuery(con, sprintf(\"\n  SELECT prev_group, curr_group, n_pairs,\n         ROUND(100.0 * whiff_rate, 2) AS whiff_pct,\n         ROUND(mean_delta_velo, 1) AS avg_dv_mph\n  FROM read_parquet('%s')\n  ORDER BY whiff_pct DESC\n\", p_mk))\nprint(mk_sql)\n\n# MENTOR CHECKPOINT 2:\n# Inspect why Breaking -&gt; Breaking leads raw whiff% (35.2%) and explain why we MUST\n# control for count & single-pitch location (M2 - M1) to isolate true sequencing skill!\nstopifnot(nrow(mk_sql) == 9L && sum(mk_sql$n_pairs) &gt; 5000000L)\ncat(\"CHECKPOINT 2 PASS: All 9 Markov transitions queried across 5.47M+ pairs.\\n\")\n\n# PART 3: Dark Cyber Diagnostic Chart — Top 12 2025 MLB Pitchers by Seq+\ntop12 &lt;- arrow::read_parquet(p_seq) |&gt;\n  filter(season == 2025L, n_paired_swings &gt;= 300L, !is.na(player_name)) |&gt;\n  arrange(desc(seq_plus)) |&gt;\n  head(12)\n\np_lab21 &lt;- ggplot(top12, aes(x = reorder(player_name, seq_plus), y = seq_plus, fill = count_entropy_bits)) +\n  geom_col(width = 0.68) +\n  coord_flip(ylim = c(100, 155)) +\n  scale_fill_viridis_c(option = \"plasma\", name = \"Count\\nEntropy\\n(bits)\") +\n  labs(\n    title = \"Lab 21 Diagnostic: Top 12 MLB Pitch Sequencers in 2025 (Seq+, min 300 paired swings)\",\n    subtitle = \"Orthogonal whiff-value added by sequencing & eye-level shifts above full pitch physics + location\",\n    x = NULL, y = \"Sequence+ (Seq+, 100 = 2024 MLB Avg)\"\n  ) +\n  mlbr::theme_cyber()\n\nout_png &lt;- file.path(lake, \"models/lab21_top12_seq_plus_diagnostic.png\")\nggsave(out_png, p_lab21, width = 9.5, height = 5.5, dpi = 300)\ncat(sprintf(\"Saved Dark Cyber Lab 21 diagnostic PNG to: %s\\n\", out_png))\n\n# MENTOR CHECKPOINT 3:\n# Compare Tarik Skubal (1.965 bits entropy, 130.5 Seq+) vs Tommy Kahnle (0.593 bits, 151.8 Seq+).\n# How can a reliever with low pitch-type entropy still post elite Seq+ via vertical eye-level & tunnel shifts?\ncat(\"CHECKPOINT 3 PASS: Lab 21 completed cleanly!\\n\")",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 21: Pitch Sequencing & Shannon Entropy"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#mentor-checkpoints",
+    "href": "workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html#mentor-checkpoints",
+    "title": "Lab 21: Pitch Sequencing, Markov Transitions & Pitcher Shannon Entropy",
+    "section": "Mentor Checkpoints",
+    "text": "Mentor Checkpoints\n\nCheckpoint 1 (Information Theory): Confirm a uniform 4-pitch mix yields 2.000 bits while an 85/10/5 predictable count mix drops below 0.80 bits.\nCheckpoint 2 (Confounding in Raw Markov Tables): Explain why raw Breaking -&gt; Breaking whiff rate (35.2%) reflects two-strike count selection, requiring M2 - M1 residualization to isolate true Seq+.\nCheckpoint 3 (Skubal vs. Kahnle Archetypes): Contrast high-entropy multi-pitch sequencing (Tarik Skubal, 1.97 bits) with low-entropy eye-level/tunnel-changeup sequencing (Tommy Kahnle, 0.59 bits).",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 21: Pitch Sequencing & Shannon Entropy"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html",
+    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html",
+    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
+    "section": "",
+    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 11: Hawk-Eye Bat-Tracking & Arm-Slot Biomechanics.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#first-principles-collision-physics-maxev-squared-up-blast-rate",
+    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#first-principles-collision-physics-maxev-squared-up-blast-rate",
+    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
+    "section": "1. First-Principles Collision Physics: MaxEV, Squared-Up & Blast Rate",
+    "text": "1. First-Principles Collision Physics: MaxEV, Squared-Up & Blast Rate\n\\[\\text{MaxEV} = 1.23 \\cdot v_{\\text{bat}} + 0.2116 \\cdot v_{\\text{release}}\\]\nA batted ball is Squared-Up when \\(\\text{SqUp} = \\text{EV} / \\text{MaxEV} \\ge 0.80\\), and is a Blast when \\(\\text{SqUp} \\ge 0.80\\) and \\(v_{\\text{bat}} + 100 \\cdot \\text{SqUp} \\ge 164\\).",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#diagnostic-chart-competitive-bat-speed-vs.-2025-isolated-power-iso",
+    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#diagnostic-chart-competitive-bat-speed-vs.-2025-isolated-power-iso",
+    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
+    "section": "2. Diagnostic Chart: Competitive Bat Speed vs. 2025 Isolated Power (ISO)",
+    "text": "2. Diagnostic Chart: Competitive Bat Speed vs. 2025 Isolated Power (ISO)\n\n\n\nLab 11 Diagnostic: Competitive Bat Speed vs. Isolated Power (2025)",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "href": "workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "title": "Lab 11 Work-Along: Hawk-Eye Bat-Tracking & Pitcher Arm-Slot Biomechanics",
     "section": "3. Mentor Checkpoints (Hands-On Exercises)",
-    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (Overdispersion Physics): Verify var(sp_actual_so) / mean(sp_actual_so) == 1.28 in dynamic_statespace_negbin_kprops_2024_2025.parquet (season == 2025L). Why is starter strikeout variance 28% wider than Poisson?\nCheckpoint 2 (Why 30d Pitcher CSW% Works While 30d Team xwOBA Adds Noise): Compare the +0.0141 Over 5.5 K AUC lift from trailing 30-day pitcher CSW%/K% against the +0.00095 Full-Game ML Brier degradation from 30-day club xwOBA.\nCheckpoint 3 (Silver Tier Audit): Confirm mean_csaa == 0 across all 7 seasons (2020–2026, 4.55M pitches) in data/features/statcast_biomechanics/.",
+    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (Compact vs. Long Power Swings): Compare Juan Soto (73.5 mph, 7.03 ft swing length, 32.9% Blast Rate) against Giancarlo Stanton (79.9 mph, 8.76 ft, 31.0% Blast Rate). Compute mean_bat_speed / mean_swing_length across b25 to identify MLB’s highest angular-whip hitters.\nCheckpoint 2 (Why Arm Angle Matters for 4-Seam Whiffs): In pitcher_arm_angle_biomechanics_2020_2026.parquet (season == 2025), compare mean ff_whiff_rate for pitchers with ivb_above_slot &gt;= +1.5\" vs. &lt;= -1.5\".\nCheckpoint 3 (Process vs. Outcome Reliability): Inspect biomechanics_yoy_reliability_2024_2025.parquet. Why does bat_speed (r = 0.923 YoY) cut locked-2025 OOS ISO RMSE by 3.65% even when prior-year ISO is already in the regression?",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 16: Dynamic State-Space & NegBin K-Props"
+      "Lab 11: Bat-Tracking & Arm-Slot Biomechanics"
     ]
   },
   {
-    "objectID": "workbooks/lab02_platoon_physics_workbook.html",
-    "href": "workbooks/lab02_platoon_physics_workbook.html",
-    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
     "section": "",
-    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and execute workbooks/lab02_platoon_physics_workbook.R line-by-line with Ctrl + Enter. Pair this lab with the full Q-CRISP research study: Study 02: 4-Quadrant Platoon Physics & PVI.",
+    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab08_team_baseruns_pythagenpat_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 08: BaseRuns, Pythagenpat & 2026 Standings.",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
     ]
   },
   {
-    "objectID": "workbooks/lab02_platoon_physics_workbook.html#batter-perspective-break-symmetry-hb_away_in-pvi-math",
-    "href": "workbooks/lab02_platoon_physics_workbook.html#batter-perspective-break-symmetry-hb_away_in-pvi-math",
-    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
-    "section": "1. Batter-Perspective Break Symmetry (hb_away_in) & PVI Math",
-    "text": "1. Batter-Perspective Break Symmetry (hb_away_in) & PVI Math\nStatcast measures horizontal break (pfx_x) from the catcher’s point of view (+ toward 1st base, - toward 3rd base). To compare all four handedness matchups (RvR, RvL, LvL, LvR) on a single physical axis, we define batter-perspective horizontal break away from the hitter:\n\\[\\text{hb\\_away\\_in} = \\begin{cases} +12 \\cdot \\text{pfx\\_x} & \\text{if } \\text{stand} = \\text{R} \\text{ (1st-base side is away)} \\\\ -12 \\cdot \\text{pfx\\_x} & \\text{if } \\text{stand} = \\text{L} \\text{ (3rd-base side is away)} \\end{cases}\\]\nUnder this coordinate transform, a 15-inch sweeper yields +15.0 in (breaking away from the barrel) in both RvR and LvL, and -15.0 in (breaking back into the barrel) in both RvL and LvR.\n\nEmpirical Bayes Pitcher Platoon Vulnerability Index (PVI)\nRaw same-hand vs. opposite-hand splits are noisy for relievers and rookies. We stabilize each pitcher’s platoon split using the harmonic-mean effective sample size \\(n_{\\text{eff}}\\) and shrinkage constant \\(M = 800\\) pitches:\n\\[n_{\\text{eff}} = \\frac{2 \\, n_{\\text{same}} \\, n_{\\text{opp}}}{n_{\\text{same}} + n_{\\text{opp}}}, \\qquad \\text{PVI}_{\\text{xwOBA}} = \\frac{n_{\\text{eff}}}{n_{\\text{eff}} + 800} \\cdot (\\text{xwOBA}_{\\text{opp}} - \\text{xwOBA}_{\\text{same}})\\]\n\nA small sample (120 same vs. 120 opp, raw +0.080 split) receives only 13.0% weight → PVI = +0.010.\nA large sample (1,800 same vs. 1,800 opp, raw +0.080 split) receives 69.2% weight → PVI = +0.055.",
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math",
+    "text": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}\\]",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
     ]
   },
   {
-    "objectID": "workbooks/lab02_platoon_physics_workbook.html#full-population-4-quadrant-duckdb-query-20202026",
-    "href": "workbooks/lab02_platoon_physics_workbook.html#full-population-4-quadrant-duckdb-query-20202026",
-    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
-    "section": "2. Full-Population 4-Quadrant DuckDB Query (2020–2026)",
-    "text": "2. Full-Population 4-Quadrant DuckDB Query (2020–2026)\nRunning Part 2 of workbooks/lab02_platoon_physics_workbook.R executes directly over our ADR-001 ZSTD sorted Silver table v_statcast_features (14.64M rows):\n\n\n\n\n\n\n\n\n\n\n\n\nPitch\nQuadrant\nPitches\nMean hb_away_in\nCSW%\nWhiff% (Swings)\nxwOBA\n\n\n\n\nSweeper (ST)\nLvL (Same)\n32,142\n+13.95 in\n30.55%\n35.95%\n.227\n\n\nSweeper (ST)\nRvR (Same)\n138,291\n+13.83 in\n30.23%\n34.12%\n.251\n\n\nSweeper (ST)\nLvR (Opp)\n34,137\n-13.75 in\n32.32%\n28.90%\n.285\n\n\nSweeper (ST)\nRvL (Opp)\n61,481\n-13.83 in\n32.16%\n28.01%\n.298\n\n\nChangeup (CH)\nRvL (Opp)\n232,104\n+14.21 in\n23.87%\n29.18%\n.293\n\n\nChangeup (CH)\nLvR (Opp)\n161,863\n+14.05 in\n25.61%\n31.62%\n.293\n\n\n\nNotice the crisp physics law: Sweepers dominate same-handed batters (+14 in away → .227–.251 xwOBA), while Changeups flip the sign (+14 in away against opposite-handed hitters) to neutralize platoon disadvantage.",
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)",
+    "text": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)\n\n\n\nLab 08 Diagnostic: 2026 MLB Playoff Probabilities by Division",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
     ]
   },
   {
-    "objectID": "workbooks/lab02_platoon_physics_workbook.html#dark-cyber-visual-diagnostic",
-    "href": "workbooks/lab02_platoon_physics_workbook.html#dark-cyber-visual-diagnostic",
-    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
-    "section": "3. Dark Cyber Visual Diagnostic",
-    "text": "3. Dark Cyber Visual Diagnostic\n\n\n\nLab 02 Diagnostic: Batter-Perspective Break vs. Whiff% Across All 4 Quadrants\n\n\nPreserved Assets: models/lab02_platoon_break_whiff_matrix.rds & models/lab02_platoon_break_whiff_matrix.parquet\nFor the interactive pitcher PVI scatter explorer, see Study 02: 4-Quadrant Platoon Physics & PVI.",
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "3. Mentor Checkpoints (Hands-On Exercises)",
+    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (BaseRuns vs. Sequencing Luck): Query hist_dt[season == 2024][order(-luck_wins)]. Which 2024 clubs outperformed their BaseRuns expectation the most, and how did they regress in 2025?\nCheckpoint 2 (Dynamic Pythagenpat Exponent Across Eras): Compare mean pyth_gamma in 2014 (low-scoring) vs. 2019 (high-scoring). Why is a \\(+100\\) run differential worth more wins in a low-run era?\nCheckpoint 3 (Division Difficulty & Schedule Strength): Compare the 2026 NL East (Phillies/Braves/Mets) vs. the AL West (Mariners). Why do the 87.2-win Mariners hold higher division odds (40.9%) than the 88.0-win Phillies (28.9%)?",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 02: 4-Quadrant Platoon Physics & PVI"
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
     ]
   },
   {
-    "objectID": "workbooks/lab02_platoon_physics_workbook.html#hands-on-mentor-checkpoints",
-    "href": "workbooks/lab02_platoon_physics_workbook.html#hands-on-mentor-checkpoints",
-    "title": "Lab 02 Work-Along: 4-Quadrant Platoon Physics, Break Symmetry & PVI",
-    "section": "4. Hands-On Mentor Checkpoints",
-    "text": "4. Hands-On Mentor Checkpoints\nComplete these 3 exercises inside workbooks/lab02_platoon_physics_workbook.R in RStudio Server, then ask me to review your code and interpretation:\n\nCheckpoint 1 — Splitters (FS) & Cutters (FC): Modify the Part 2 SQL WHERE pitch_type IN (...) filter to add 'FS' and 'FC'. Explain physically why splitters exhibit smaller platoon xwOBA gaps than sweepers (ST).\nCheckpoint 2 — Starter Times-Through-Order (TTO) Decay: Load data/processed/starter_tto_platoon_2020_2026.parquet and plot xwoba across 1st, 2nd, and 3rd TTO faceted by platoon advantage.\nCheckpoint 3 — Shrinkage Sensitivity: Change M in calc_pvi() from 800 to 200 and 2000. Observe how shrinkage controls small-sample reliever volatility.\n\nNext Lab: Lab 03: Commit-Point Pitch Tunneling & Stuff+ / Location+",
-    "crumbs": [
-      "Home",
-      "Student Work-Along Labs",
-      "Lab 02: 4-Quadrant Platoon Physics & PVI"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "objectID": "analyses/25_market_benchmark_2026.html",
+    "href": "analyses/25_market_benchmark_2026.html",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
     "section": "",
-    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-016-DYNAMIC-STATESPACE-NEGBIN-K-PROPS (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 5D — Silver Biomechanics Materialization, Real-Time State-Space & Overdispersed Count Pricing\nSpecification: specs/16_dynamic_statespace_negbin_k_props.md\nCompanion Student Lab: Lab 16: Dynamic State-Space & Negative Binomial K-Props\nSilver & Gold Deliverables: data/features/statcast_biomechanics/ (4,548,695 pitches, 2020–2026), dynamic_statespace_negbin_kprops_2024_2025.parquet (9,714 starts), dynamic_negbin_ablation_metrics_2025.parquet\nPreserved Assets: models/dyn01_* .. dyn03_* (PNG 300 DPI, RDS &lt;= 0.34 MB, ZSTD Parquet, interactive Plotly HTML)",
+    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "1. Executive Summary & Abstract (TL;DR)",
-    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 16, mlbr promotes pitch-level biomechanics and catcher framing into a permanent Hive-partitioned ZSTD Silver lake (data/features/statcast_biomechanics/, 4,548,695 pitches, 2020–2026) and upgrades our Strikeout Prop engine (EXP-015) with Negative Binomial overdispersion (MASS::glm.nb) and zero-leakage trailing 30-day in-season state-space updates (&lt; game_date):\n\n\n\n\n\n\n\n\nPillar\nValidated Locked 2025 OOS Result (n = 4,859 Starts)\nQuantitative Market Implication\n\n\n\n\nNegative Binomial Overdispersion (M3)\nRealized 2025 strikeout Var/Mean = 1.28 (4.78 mean, 6.10 var). Fitting MASS::glm.nb strictly on 2024 (theta = 38.33) improves locked-2025 Count NLL (2.2457 -&gt; 2.2416) & Over 7.5 K tail Brier (0.11499 -&gt; 0.11466).\nCaptures early-hook (0–2 K) and ace-dominance (8+ K) tails that pure Poisson under-prices.\n\n\nDynamic 30-Day CSW% & K% State-Space (M4)\nAdding strictly pre-game (date &lt; t) trailing 30-day starter CSW% & K% drops SO RMSE to 2.3068 (-0.0217), Count NLL to 2.2327 (-0.0130), Over 5.5 K Brier to 0.20948, Over 5.5 K AUC to 0.6779 (+0.0141!), and Over 7.5 K Brier to 0.11333.\nCaptures mid-season breakouts and dead-arm velocity/stuff slumps in real time — pushing prop discrimination to 0.678 AUC!\n\n\nHonest Negative Result on 30d Team Offense (Full-Game ML)\nAdding 30-day trailing club xwOBA + Silver bat_speed on top of EXP-014 M6 degrades locked-2025 Full-Game ML Brier (0.24435 -&gt; 0.24530).\nProves short-window team offensive streaks are mostly variance, whereas short-window pitcher CSW% reflects genuine mechanical/health state changes.\n\n\n\n\n\n\nFigure 1: Observed 2025 Strikeout Distribution vs. Poisson & Negative Binomial PMFs",
+    "objectID": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
+    "href": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "",
+    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "2. Domain Problem & Overdispersed State-Space Mechanics",
-    "text": "2. Domain Problem & Overdispersed State-Space Mechanics\nTwo structural realities govern sharp in-season MLB pricing: (1) starter strikeout counts are overdispersed (Var/Mean = 1.28) because managers pull struggling starters after 3–4 innings while riding dominant aces through 7+, and (2) pitcher true talent is non-stationary within a season due to pitch-mix changes, fatigue, and minor injuries — making a fast-stabilizing process sensor like trailing 30-day CSW% (M = 150 pitches) far superior to static preseason priors alone.",
+    "objectID": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
+    "href": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "2. Domain Problem & Market Microstructure",
+    "text": "2. Domain Problem & Market Microstructure\nPrediction markets aggregate public injury reports, confirmed daily lineups, opener announcements, weather updates, and sharp sportsbook consensus into a single pre-game price. A quantitative baseball model that beats statistical baselines (EXP-009, EXP-014, EXP-020) faces three real-world hurdles on Kalshi:\n\nPre-Game Information Asymmetry: Entry quotes must be timestamped strictly before first pitch (cutoff = min(first_pitch, ticker_start) - 30 min). Postponed games entered &gt; 12h before actual first pitch (312 markets) are excluded because realized starters and lineups were not knowable at entry.\nBid-Ask Spread & Quadratic Taker Fees: Buying takes liquidity at yes_ask (or no_ask = 1 - yes_bid) and incurs Kalshi’s published quadratic taker fee (fee_multiplier M = 0.5 for KXMLBGAME and KXMLBKS): \\[\\text{Fee}(P, C) = \\frac{\\left\\lceil 100 \\cdot M \\cdot 0.07 \\cdot C \\cdot P(1 - P) \\right\\rceil}{100}\\]\nScalar Settlements (Scratched Starters): Pitchers are resolved deterministically from market tickers and never selected by who actually started. Every triggered trade — including scalar settlements when a listed starter is scratched — is included in profit simulation at settlement_value_dollars.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "3. Mathematical Formulation & Lake-Wide Silver Pipeline",
-    "text": "3. Mathematical Formulation & Lake-Wide Silver Pipeline\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}_i) = \\mu_i + \\frac{\\mu_i^2}{\\theta}, \\qquad \\text{CSW}_{30d}(p, t) = \\frac{\\sum_{d \\in [t-30,\\, t-1]} \\text{CSW}_{p,d} + 150 \\cdot 0.290}{\\sum_{d \\in [t-30,\\, t-1]} P_{p,d} + 150}\\]\nSET memory_limit = '12GB';\nSELECT game_year, COUNT(*) AS n_pitches, COUNT(ivb_above_slot) AS n_slot,\n       COUNT(bat_speed_dbl) AS n_swings, SUM(is_blast) AS n_blasts, ROUND(AVG(csaa_pitch), 5) AS mean_csaa\nFROM read_parquet('data/features/statcast_biomechanics/**/*.parquet', hive_partitioning = true)\nGROUP BY game_year ORDER BY game_year;",
+    "objectID": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
+    "href": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "3. Mathematical Formulation & Zero-Leakage Pipeline",
+    "text": "3. Mathematical Formulation & Zero-Leakage Pipeline\n\n3.1 Information Test (Nested Logit Encompassing Regression)\nFit strictly on the Development Window (2026-03-25 – 2026-06-30) and evaluated once on the Locked Final Test Window (2026-07-01+):\n\\[\\text{(A)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q)\\]\n\\[\\text{(B)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q) + \\beta_{\\text{mod}} \\operatorname{logit}(p)\\]\nBecause markets within a game and slate are correlated, 95% confidence intervals on \\(\\Delta\\text{LL} = \\text{LL}_B - \\text{LL}_A\\) and flat-stake ROI are computed via 1,000-rep game-date block bootstrapping.\n\n\n3.2 Edge & Flat-Stake Execution Rule\n\\[\\text{Edge}_{\\text{YES}} = p - \\text{yes\\_ask} - \\text{Fee}(\\text{yes\\_ask}), \\qquad \\text{Edge}_{\\text{NO}} = (1 - p) - (1 - \\text{yes\\_bid}) - \\text{Fee}(1 - \\text{yes\\_bid})\\]\nWe take at most one position per game for KXMLBGAME (automatically selecting the cheaper of Home YES / Away NO) and one position per pitcher-game for KXMLBKS (the single strike/side with the largest positive edge).",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit",
-    "text": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit\nR/materialize_biomechanics_framing.R materializes 4,548,695 regular-season pitches (2020–2026) in 6.9s with 4,407,135 ivb_above_slot scores, 1,123,979 Hawk-Eye swings (126,243 Blasts), and 2,258,929 zero-sum csaa_pitch observations (mean_csaa == 0.00000 in every season).\n\n\n\nFigure 2: Locked 2025 OOS Ablation — Static Poisson -&gt; Static NegBin -&gt; Dynamic State-Space NegBin",
+    "objectID": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
+    "href": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "4. Pre-Scoring Gates & 2025 Model Reproduction",
+    "text": "4. Pre-Scoring Gates & 2025 Model Reproduction\nBefore any 2026 contract was scored, three mandatory gates passed cleanly:\n\nMarket-to-Game & First-Pitch Gate (models/25_market_benchmark_gate.R): Unique market-to-game joins, 100% of cutoffs strictly before actual MLB Stats API first pitch (closest: 29 min), and 100.0% agreement between settled KXMLBGAME results and final scores.\n2025 Derived-Input Reconciliation (models/25_reconcile_inputs_2025.R & models/25_build_2026_inputs.R): Statcast-derived starters, catchers, BF, and SO matched Retrosheet on 4,859/4,859 starts (6/43,740 lineup slot diffs &lt; 0.5%), and mlbr::statcast_bullpen_fatigue() matched EXP-013 on 4,860/4,860 (100.000%) 2025 team-games.\nExact 2025 Model Reproduction: Refitting models/14 fit_ml on 2024 reproduced 2025 p_m6_ml to 0.00e+00 (Brier = 0.244353); refitting models/20 M6_DynWorkload_H180_BFInf reproduced theta = 89.252, NLL = 2.22522, RMSE = 2.2879, and Over 5.5 K AUC = 0.68545.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)",
-    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\n\n\n\n\n\n\n\n\n\n\n\nModel (Locked 2025 OOS, n = 4,859 Starts)\n\\(\\hat{\\theta}\\) (2024)\nSO RMSE\nExact Count NLL\nOver 5.5 K Brier\nOver 5.5 K AUC\nOver 7.5 K Brier\n\n\n\n\nM2_Poisson_Static (EXP-015)\n\\(\\infty\\)\n2.3285\n2.2457\n0.21295\n0.6638\n0.11499\n\n\nM3_NegBin_Static\n38.33\n2.3287\n2.2416\n0.21301\n0.6637\n0.11466\n\n\nM4_NegBin_Dynamic_StateSpace\n46.89\n2.3068\n2.2327\n0.20948\n0.6779\n0.11333",
+    "objectID": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
+    "href": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)",
+    "text": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)\n\n5.1 Information Test Summary\n\n\n\nEXP-025 Locked Jul 1+ Final Test Information Comparison (Lower Log-Loss = Better)\n\n\n\n\n\n\n\n\n\n\n\n\n\nMarket\nYes/No N\nDates\nRaw q LL\nModel p LL\n(A) LL\n(B) LL\ndLL (B-A)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (p_m6_ml)\n2342\n105\n0.67174\n0.68087\n0.67388\n0.67446\n0.00058\n[-0.00081, 0.00189]\n\n\nKXMLBKS (M6_H180_BFInf)\n15326\n107\n0.48296\n0.50876\n0.48312\n0.48346\n0.00034\n[-0.00011, 0.00075]\n\n\nKXMLBKS (no_ump)\n15326\n107\n0.48296\n0.50894\n0.48312\n0.48359\n0.00047\n[-0.00011, 0.00100]\n\n\n\n\n\n\n\n5.2 Flat-Stake Profit Simulation After Exact Kalshi Taker Fees\n\n\n\nEXP-025 Flat-Stake ROI Across Edge Thresholds\n\n\n\n\n\n\n\nEXP-025 Locked Jul 1+ Flat-Stake Profit Simulation (All Settlements, Exact Kalshi Taker Fees)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nTrades\nScalars\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (all spreads)\n0c\n973\n0\n-19.95\n-4.46\n[-11.04%, +2.54%]\n\n\nKXMLBGAME (all spreads)\n2c\n683\n0\n-14.52\n-4.78\n[-12.87%, +3.73%]\n\n\nKXMLBGAME (all spreads)\n4c\n470\n0\n-7.39\n-3.63\n[-14.29%, +7.87%]\n\n\nKXMLBGAME (all spreads)\n6c\n281\n0\n-0.16\n-0.14\n[-14.26%, +15.25%]\n\n\nKXMLBGAME (all spreads)\n8c\n156\n0\n2.39\n3.76\n[-15.29%, +23.14%]\n\n\nKXMLBKS (all spreads)\n0c\n2159\n11\n0.03\n0.00\n[-4.43%, +4.25%]\n\n\nKXMLBKS (all spreads)\n2c\n1850\n8\n0.55\n0.07\n[-4.72%, +5.16%]\n\n\nKXMLBKS (all spreads)\n4c\n1540\n7\n-1.55\n-0.24\n[-5.41%, +4.98%]\n\n\nKXMLBKS (all spreads)\n6c\n1267\n3\n-5.05\n-0.95\n[-6.67%, +4.51%]\n\n\nKXMLBKS (all spreads)\n8c\n993\n2\n-5.39\n-1.30\n[-7.71%, +5.28%]",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)",
-    "text": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)\n\n\n\nFigure 3: Dynamic In-Season State-Space M4 Expected vs. Actual 2025 SO/GS\n\n\n\nInteractive Dynamic State-Space 2025 Strikeout Explorer",
+    "objectID": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
+    "href": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "6. Spread-Bucket Microstructure & Error Attribution",
+    "text": "6. Spread-Bucket Microstructure & Error Attribution\n\n\n\nEXP-025 Locked Jul 1+ ROI by Bid-Ask Spread Bucket (Dev-Locked Edge Thresholds)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nSpread Bucket\nTrades\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME\n4c\n&lt;=2c\n469\n-6.95\n-3.42%\n[-14.11%, +8.29%]\n\n\nKXMLBGAME\n4c\n2-5c\n1\n-0.44\nNA\nNA\n\n\nKXMLBGAME\n4c\n5-10c\n0\n0.00\nNA\nNA\n\n\nKXMLBGAME\n4c\n&gt;10c\n0\n0.00\nNA\nNA\n\n\nKXMLBKS\n6c\n&lt;=2c\n1103\n-4.46\n-0.96%\n[-6.96%, +4.88%]\n\n\nKXMLBKS\n6c\n2-5c\n154\n-0.15\n-0.24%\n[-17.28%, +15.84%]\n\n\nKXMLBKS\n6c\n5-10c\n8\n0.04\n+1.10%\n[-68.85%, +70.94%]\n\n\nKXMLBKS\n6c\n&gt;10c\n2\n-0.48\nNA\nNA\n\n\n\n\n\nTwo structural drivers explain the rejection:\n\nSecond-Half Roster & Team-Strength Drift (KXMLBGAME): On Mar 25 – Jun 30, p_m6_ml trailed Kalshi by only 0.0011 LL (0.6871 vs 0.6860). On Jul 1+, the gap widened nearly 9x to 0.0091 LL (0.6809 vs 0.6717) as trade-deadline roster shifts, injuries, and in-season true-talent updates made pre-season BaseRuns stale.\nStarter-Selection Intercept Bias & Missing Leash Signals (KXMLBKS): Calibration bins show Kalshi q tracks observed settlement rates within ~0.3 pp, whereas M6_DynWorkload_H180_BFInf systematically underpredicts 5+ K and 6+ K probabilities by 4–5 pp because it was fit on all starts (including openers) and omits EXP-022 post-IL pitch-count leashes.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "7. Downstream Integration & Market Applications",
-    "text": "7. Downstream Integration & Market Applications\nEXP-016 completes our 16-study research expansion: data/features/statcast_biomechanics/ provides instant (&lt; 50ms) pitch-level biomechanical and framing queries across 4.55M pitches, while M4_NegBin_Dynamic_StateSpace achieves 0.6779 locked-2025 OOS Over 5.5 K AUC and 0.20948 Brier with calibrated extreme-tail pricing (Over 7.5 K Brier 0.11333).",
+    "objectID": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
+    "href": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "7. Downstream Integration & EXP-026 Roadmap",
+    "text": "7. Downstream Integration & EXP-026 Roadmap\nPer ADR-023, frozen v1 EXP-014 and EXP-020 probabilities are prohibited from live Kalshi taker execution. Instead, EXP-025 establishes the exact engineering requirements for a v2 challenger (EXP-026):\n\nDynamic In-Season Team Strength (Level 3 -&gt; 4): Replace static pre-season team BaseRuns with causal exponential-decay in-season team offense/bullpen ratings and daily confirmed 9-man lineups (EXP-015 + EXP-024 wall-geometry xHR).\nWorkload-Aware K-Prop v2: Wire EXP-022 post-IL return leash flags (is_il_1..3), opener/bulk-day indicators, and starter-population calibration into the NegBin strikeout engine.\nMaker vs. Taker Execution: KXMLBGAME charges 0.25x maker fees (0.0175 * M * P * (1 - P)); future microstructure research should evaluate passive limit-order fill rates alongside taker execution.\n\n\nCompanion Hands-On Lab: Run workbooks/lab25_market_benchmark_2026_workbook.R to verify the Kalshi quadratic fee math, query the aggregate EXP-025 benchmark tables via DuckDB, and render the diagnostic spread/calibration chart.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
     ]
   },
   {
@@ -3278,56 +3484,96 @@
     "href": "analyses/24_spray_angle_park_wall_xhr.html",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "",
-    "text": "Standard Baseball Savant expected statistics (xBA, xSLG, xHR) model batted-ball outcomes strictly from Exit Velocity (launch_speed) and Launch Angle (launch_angle), treating a 102 mph, 28° fly ball pulled down the 330 ft foul line identically to one hit to 405 ft dead center field — and ignoring exact stadium fence distances and altitude.\nIn EXP-024, we matched 100.0% of 900,589 regular-season Statcast batted balls (2018–2025, 41,875 HRs) via v_mlbmeta_schedule.venue_id to season-specific ballpark wall dimensions (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft, elevation_ft, roof_type) and trained a strictly chronological 4-model XGBoost xHR ladder (2018–2023 Train, 2024 Early-Stopping Validation + Causal Humidor-Era Platt Intercept Recalibration \\(\\to\\) Locked 2025 OOS, 124,395 BIP, 5,616 HRs):\n\nStrict Monotonic OOS Victory (M3 &lt; M2 &lt; M1 &lt; M0): Adding horizontal spray angle (M1) slashes locked 2025 OOS Log-Loss by -30.4% (0.06129 -&gt; 0.04268) and jumps ROC AUC from 0.98532 -&gt; 0.99333. Adding exact continuous piecewise-linear wall distance at the ball’s spray angle + ballpark elevation + roof type (M3_Full_Wall_Geometry_Elevation) reaches 0.03891 Log-Loss (-36.6% vs M0), 0.01199 Brier (-37.4%), and 0.99452 ROC AUC, strictly beating scalar park-factor M2 (0.03930 LL, 0.01209 Brier, 0.99438 AUC).\nHumidor Drag-Regime Discovery: Between 2018–2021 (pre-humidor) and 2025 (universal humidor), MLB hitters hit the ball harder and higher (88.80 mph avg EV, 13.14° avg LA in 2025), yet HR/BIP fell to 4.515%. Strictly causal 2024 validation-set Platt recalibration cut 2025 over-prediction bias from +20.8% to +7.1% while improving M3 Log-Loss from 0.0419 to 0.0389.\nBatter Power Skill Stability (2024 -&gt; 2025, \\(n = 196\\) qualified batters): Pull-Air% (\\(\\theta_{\\text{pull}} \\ge 15^\\circ\\), \\(\\text{LA} \\in [15^\\circ, 45^\\circ]\\)) exhibits strong YoY skill stability (\\(r = 0.7340\\), higher than actual HR/BIP \\(r = 0.7152\\)), and 2024 M3 wall-geometry xHR/BIP predicts 2025 actual HR/BIP at \\(r = 0.7373\\) (beating raw HR/BIP \\(r = 0.7152\\) and M0 EV+LA \\(r = 0.7242\\))."
+    "text": "Standard Baseball Savant expected statistics (xBA, xSLG, xHR) model batted-ball outcomes strictly from Exit Velocity (launch_speed) and Launch Angle (launch_angle), treating a 102 mph, 28° fly ball pulled down the 330 ft foul line identically to one hit to 405 ft dead center field — and ignoring exact stadium fence distances and altitude.\nIn EXP-024, we matched 100.0% of 900,589 regular-season Statcast batted balls (2018–2025, 41,875 HRs) via v_mlbmeta_schedule.venue_id to season-specific ballpark wall dimensions (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft, elevation_ft, roof_type) and trained a strictly chronological 4-model XGBoost xHR ladder (2018–2023 Train, 2024 Early-Stopping Validation + Causal Humidor-Era Platt Intercept Recalibration \\(\\to\\) Locked 2025 OOS, 124,395 BIP, 5,616 HRs):\n\nStrict Monotonic OOS Victory (M3 &lt; M2 &lt; M1 &lt; M0): Adding horizontal spray angle (M1) slashes locked 2025 OOS Log-Loss by -30.4% (0.06129 -&gt; 0.04268) and jumps ROC AUC from 0.98532 -&gt; 0.99333. Adding exact continuous piecewise-linear wall distance at the ball’s spray angle + ballpark elevation + roof type (M3_Full_Wall_Geometry_Elevation) reaches 0.03891 Log-Loss (-36.6% vs M0), 0.01199 Brier (-37.4%), and 0.99452 ROC AUC, strictly beating scalar park-factor M2 (0.03930 LL, 0.01209 Brier, 0.99438 AUC).\nHumidor Drag-Regime Discovery: Between 2018–2021 (pre-humidor) and 2025 (universal humidor), MLB hitters hit the ball harder and higher (88.80 mph avg EV, 13.14° avg LA in 2025), yet HR/BIP fell to 4.515%. Strictly causal 2024 validation-set Platt recalibration cut 2025 over-prediction bias from +20.8% to +7.1% while improving M3 Log-Loss from 0.0419 to 0.0389.\nBatter Power Skill Stability (2024 -&gt; 2025, \\(n = 196\\) qualified batters): Pull-Air% (\\(\\theta_{\\text{pull}} \\ge 15^\\circ\\), \\(\\text{LA} \\in [15^\\circ, 45^\\circ]\\)) exhibits strong YoY skill stability (\\(r = 0.7340\\), higher than actual HR/BIP \\(r = 0.7152\\)), and 2024 M3 wall-geometry xHR/BIP predicts 2025 actual HR/BIP at \\(r = 0.7373\\) (beating raw HR/BIP \\(r = 0.7152\\) and M0 EV+LA \\(r = 0.7242\\)).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#executive-summary-strategic-decision",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#executive-summary-strategic-decision",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "",
-    "text": "Standard Baseball Savant expected statistics (xBA, xSLG, xHR) model batted-ball outcomes strictly from Exit Velocity (launch_speed) and Launch Angle (launch_angle), treating a 102 mph, 28° fly ball pulled down the 330 ft foul line identically to one hit to 405 ft dead center field — and ignoring exact stadium fence distances and altitude.\nIn EXP-024, we matched 100.0% of 900,589 regular-season Statcast batted balls (2018–2025, 41,875 HRs) via v_mlbmeta_schedule.venue_id to season-specific ballpark wall dimensions (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft, elevation_ft, roof_type) and trained a strictly chronological 4-model XGBoost xHR ladder (2018–2023 Train, 2024 Early-Stopping Validation + Causal Humidor-Era Platt Intercept Recalibration \\(\\to\\) Locked 2025 OOS, 124,395 BIP, 5,616 HRs):\n\nStrict Monotonic OOS Victory (M3 &lt; M2 &lt; M1 &lt; M0): Adding horizontal spray angle (M1) slashes locked 2025 OOS Log-Loss by -30.4% (0.06129 -&gt; 0.04268) and jumps ROC AUC from 0.98532 -&gt; 0.99333. Adding exact continuous piecewise-linear wall distance at the ball’s spray angle + ballpark elevation + roof type (M3_Full_Wall_Geometry_Elevation) reaches 0.03891 Log-Loss (-36.6% vs M0), 0.01199 Brier (-37.4%), and 0.99452 ROC AUC, strictly beating scalar park-factor M2 (0.03930 LL, 0.01209 Brier, 0.99438 AUC).\nHumidor Drag-Regime Discovery: Between 2018–2021 (pre-humidor) and 2025 (universal humidor), MLB hitters hit the ball harder and higher (88.80 mph avg EV, 13.14° avg LA in 2025), yet HR/BIP fell to 4.515%. Strictly causal 2024 validation-set Platt recalibration cut 2025 over-prediction bias from +20.8% to +7.1% while improving M3 Log-Loss from 0.0419 to 0.0389.\nBatter Power Skill Stability (2024 -&gt; 2025, \\(n = 196\\) qualified batters): Pull-Air% (\\(\\theta_{\\text{pull}} \\ge 15^\\circ\\), \\(\\text{LA} \\in [15^\\circ, 45^\\circ]\\)) exhibits strong YoY skill stability (\\(r = 0.7340\\), higher than actual HR/BIP \\(r = 0.7152\\)), and 2024 M3 wall-geometry xHR/BIP predicts 2025 actual HR/BIP at \\(r = 0.7373\\) (beating raw HR/BIP \\(r = 0.7152\\) and M0 EV+LA \\(r = 0.7242\\))."
+    "text": "Standard Baseball Savant expected statistics (xBA, xSLG, xHR) model batted-ball outcomes strictly from Exit Velocity (launch_speed) and Launch Angle (launch_angle), treating a 102 mph, 28° fly ball pulled down the 330 ft foul line identically to one hit to 405 ft dead center field — and ignoring exact stadium fence distances and altitude.\nIn EXP-024, we matched 100.0% of 900,589 regular-season Statcast batted balls (2018–2025, 41,875 HRs) via v_mlbmeta_schedule.venue_id to season-specific ballpark wall dimensions (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft, elevation_ft, roof_type) and trained a strictly chronological 4-model XGBoost xHR ladder (2018–2023 Train, 2024 Early-Stopping Validation + Causal Humidor-Era Platt Intercept Recalibration \\(\\to\\) Locked 2025 OOS, 124,395 BIP, 5,616 HRs):\n\nStrict Monotonic OOS Victory (M3 &lt; M2 &lt; M1 &lt; M0): Adding horizontal spray angle (M1) slashes locked 2025 OOS Log-Loss by -30.4% (0.06129 -&gt; 0.04268) and jumps ROC AUC from 0.98532 -&gt; 0.99333. Adding exact continuous piecewise-linear wall distance at the ball’s spray angle + ballpark elevation + roof type (M3_Full_Wall_Geometry_Elevation) reaches 0.03891 Log-Loss (-36.6% vs M0), 0.01199 Brier (-37.4%), and 0.99452 ROC AUC, strictly beating scalar park-factor M2 (0.03930 LL, 0.01209 Brier, 0.99438 AUC).\nHumidor Drag-Regime Discovery: Between 2018–2021 (pre-humidor) and 2025 (universal humidor), MLB hitters hit the ball harder and higher (88.80 mph avg EV, 13.14° avg LA in 2025), yet HR/BIP fell to 4.515%. Strictly causal 2024 validation-set Platt recalibration cut 2025 over-prediction bias from +20.8% to +7.1% while improving M3 Log-Loss from 0.0419 to 0.0389.\nBatter Power Skill Stability (2024 -&gt; 2025, \\(n = 196\\) qualified batters): Pull-Air% (\\(\\theta_{\\text{pull}} \\ge 15^\\circ\\), \\(\\text{LA} \\in [15^\\circ, 45^\\circ]\\)) exhibits strong YoY skill stability (\\(r = 0.7340\\), higher than actual HR/BIP \\(r = 0.7152\\)), and 2024 M3 wall-geometry xHR/BIP predicts 2025 actual HR/BIP at \\(r = 0.7373\\) (beating raw HR/BIP \\(r = 0.7152\\) and M0 EV+LA \\(r = 0.7242\\)).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#physical-mathematical-formulation",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#physical-mathematical-formulation",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "2. Physical & Mathematical Formulation",
-    "text": "2. Physical & Mathematical Formulation\nFrom Statcast hit coordinates \\((x_{\\text{hc}}, y_{\\text{hc}})\\), the horizontal spray angle \\(\\theta \\in [-45^\\circ, +45^\\circ]\\) (\\(-45^\\circ =\\) LF line, \\(0^\\circ =\\) dead CF, \\(+45^\\circ =\\) RF line) and batter-handedness pull angle \\(\\theta_{\\text{pull}}\\) are:\n\\[\\theta = \\text{clip}\\!\\left(\\operatorname{atan2}(x_{\\text{hc}} - 125.42,\\; 198.27 - y_{\\text{hc}})\\cdot \\frac{180}{\\pi},\\; -45^\\circ,\\; +45^\\circ\\right), \\qquad \\theta_{\\text{pull}} = \\begin{cases} +\\theta, & \\text{LHH} \\\\ -\\theta, & \\text{RHH} \\end{cases}\\]\nFor each stadium-season \\((v, t)\\), the continuous outfield wall distance \\(D_{\\text{wall}}(\\theta; v, t)\\) is evaluated by piecewise-linear interpolation across the 5 canonical fence control points \\(\\{-45^\\circ, -22.5^\\circ, 0^\\circ, +22.5^\\circ, +45^\\circ\\}\\) (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft). To correct for the post-2022 universal humidor drag regime without touching 2025 outcomes, raw XGBoost probabilities \\(\\hat{p}_{\\text{raw}}\\) are recalibrated via a 1-parameter 2024-only Platt logit offset:\n\\[\\hat{p}_{\\text{cal}} = \\sigma\\!\\left(\\operatorname{logit}(\\hat{p}_{\\text{raw}}) + \\hat{\\beta}_{0,\\;2024}\\right)\\]"
+    "text": "2. Physical & Mathematical Formulation\nFrom Statcast hit coordinates \\((x_{\\text{hc}}, y_{\\text{hc}})\\), the horizontal spray angle \\(\\theta \\in [-45^\\circ, +45^\\circ]\\) (\\(-45^\\circ =\\) LF line, \\(0^\\circ =\\) dead CF, \\(+45^\\circ =\\) RF line) and batter-handedness pull angle \\(\\theta_{\\text{pull}}\\) are:\n\\[\\theta = \\text{clip}\\!\\left(\\operatorname{atan2}(x_{\\text{hc}} - 125.42,\\; 198.27 - y_{\\text{hc}})\\cdot \\frac{180}{\\pi},\\; -45^\\circ,\\; +45^\\circ\\right), \\qquad \\theta_{\\text{pull}} = \\begin{cases} +\\theta, & \\text{LHH} \\\\ -\\theta, & \\text{RHH} \\end{cases}\\]\nFor each stadium-season \\((v, t)\\), the continuous outfield wall distance \\(D_{\\text{wall}}(\\theta; v, t)\\) is evaluated by piecewise-linear interpolation across the 5 canonical fence control points \\(\\{-45^\\circ, -22.5^\\circ, 0^\\circ, +22.5^\\circ, +45^\\circ\\}\\) (left_line_ft, left_center_ft, center_ft, right_center_ft, right_line_ft). To correct for the post-2022 universal humidor drag regime without touching 2025 outcomes, raw XGBoost probabilities \\(\\hat{p}_{\\text{raw}}\\) are recalibrated via a 1-parameter 2024-only Platt logit offset:\n\\[\\hat{p}_{\\text{cal}} = \\sigma\\!\\left(\\operatorname{logit}(\\hat{p}_{\\text{raw}}) + \\hat{\\beta}_{0,\\;2024}\\right)\\]",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#data-provenance-zero-leakage-architecture",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#data-provenance-zero-leakage-architecture",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "3. Data Provenance & Zero-Leakage Architecture",
-    "text": "3. Data Provenance & Zero-Leakage Architecture\n\n\n\n\n\n\n\n\n\n\nSplit\nSeasons\nBatted Balls (BIP)\nHome Runs\nRole & Leakage Guard\n\n\n\n\nTrain\n2018–2023\n652,415\n30,844\nXGBoost tree fitting + EB-shrunk scalar venue_hr_rate_tr (\\(k = 2000\\))\n\n\nValidation\n2024\n123,779\n5,415\nEarly stopping (30 rounds) + causal humidor-era Platt intercept \\(\\hat{\\beta}_{0,2024}\\)\n\n\nLocked OOS Test\n2025\n124,395\n5,616\nStrictly untouched out-of-sample evaluation (100.0% wall-matched)"
+    "text": "3. Data Provenance & Zero-Leakage Architecture\n\n\n\n\n\n\n\n\n\n\nSplit\nSeasons\nBatted Balls (BIP)\nHome Runs\nRole & Leakage Guard\n\n\n\n\nTrain\n2018–2023\n652,415\n30,844\nXGBoost tree fitting + EB-shrunk scalar venue_hr_rate_tr (\\(k = 2000\\))\n\n\nValidation\n2024\n123,779\n5,415\nEarly stopping (30 rounds) + causal humidor-era Platt intercept \\(\\hat{\\beta}_{0,2024}\\)\n\n\nLocked OOS Test\n2025\n124,395\n5,616\nStrictly untouched out-of-sample evaluation (100.0% wall-matched)",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#empirical-results-out-of-sample-model-ablation",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#empirical-results-out-of-sample-model-ablation",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "4. Empirical Results & Out-of-Sample Model Ablation",
-    "text": "4. Empirical Results & Out-of-Sample Model Ablation\n\n4.1 Locked 2025 OOS xHR Ablation (124,395 Batted Balls)\n\n\n\nLocked 2025 OOS xHR Log-Loss & ROC AUC Ablation\n\n\n\n\n\nEXP-024 Locked 2025 Out-of-Sample xHR Ablation (XGBoost, seed = 42, 2024 Platt Calibrated)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nn_features\nn_oos_bip\noos_logloss\noos_brier\noos_auc\noos_hr_observed\noos_hr_expected\ndelta_logloss_vs_m0\ndelta_brier_vs_m0\ndelta_auc_vs_m0\n\n\n\n\nM0_EV_LA_Only\n2\n124395\n0.06129\n0.01917\n0.98532\n5616\n6018.531\n0.00000\n0.00000\n0.00000\n\n\nM1_Plus_Spray_Angle\n6\n124395\n0.04268\n0.01321\n0.99333\n5616\n5966.830\n-0.01862\n-0.00596\n0.00801\n\n\nM2_Plus_Scalar_Park_HR\n7\n124395\n0.03930\n0.01209\n0.99438\n5616\n6004.850\n-0.02199\n-0.00708\n0.00906\n\n\nM3_Full_Wall_Geometry_Elevation\n10\n124395\n0.03891\n0.01199\n0.99452\n5616\n6011.998\n-0.02238\n-0.00718\n0.00921\n\n\n\n\n\n\n\n4.2 Interactive 2025 Ballpark Wall-Geometry & Elevation xHR Index\nExplore how each MLB stadium’s exact outfield wall distances and elevation amplify or suppress home runs relative to a league-neutral park (M3 Wall-Geometry xHR vs M1 Spray-Only xHR):\n\n\n\n\n\nTop 5 & Bottom 5 2025 MLB Ballparks by Wall-Geometry & Elevation xHR Index (100 = Neutral)\n\n\n\n\n\n\n\n\n\n\n\n\n\nvenue_name\nhome_team\nactual_hr_25\nxhr_neutral_m1\nxhr_wall_m3\nwall_hr_delta\nwall_hr_idx_100\nmean_wall_ft\nelevation_ft\n\n\n\n\nGreat American Ball Park\nCIN\n189\n176.1\n227.2\n51.0\n129.0\n365.9\n535\n\n\nDaikin Park\nHOU\n195\n176.9\n201.9\n25.0\n114.1\n361.3\n45\n\n\nCoors Field\nCOL\n208\n207.7\n236.6\n28.9\n113.9\n398.0\n5190\n\n\nDodger Stadium\nLAD\n252\n225.8\n256.5\n30.7\n113.6\n369.8\n515\n\n\nAmerican Family Field\nMIL\n167\n159.7\n178.5\n18.8\n111.8\n370.1\n597\n\n\nFenway Park\nBOS\n158\n196.6\n171.1\n-25.6\n87.0\n369.6\n21\n\n\nPNC Park\nPIT\n115\n159.9\n137.3\n-22.6\n85.8\n372.6\n780\n\n\nBusch Stadium\nSTL\n143\n184.6\n155.5\n-29.0\n84.3\n368.7\n460\n\n\nOracle Park\nSF\n149\n185.4\n154.7\n-30.7\n83.4\n377.4\n0\n\n\nKauffman Stadium\nKC\n149\n188.6\n147.7\n-40.9\n78.3\n372.7\n856\n\n\n\n\n\n\n\n4.3 Batter Pull-Air% Year-over-Year Stability (2024 -&gt; 2025, \\(n = 196\\))\n\n\n\nBatter Pull-Air% Year-over-Year Stability (2024 -&gt; 2025)"
+    "text": "4. Empirical Results & Out-of-Sample Model Ablation\n\n4.1 Locked 2025 OOS xHR Ablation (124,395 Batted Balls)\n\n\n\nLocked 2025 OOS xHR Log-Loss & ROC AUC Ablation\n\n\n\n\n\nEXP-024 Locked 2025 Out-of-Sample xHR Ablation (XGBoost, seed = 42, 2024 Platt Calibrated)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nn_features\nn_oos_bip\noos_logloss\noos_brier\noos_auc\noos_hr_observed\noos_hr_expected\ndelta_logloss_vs_m0\ndelta_brier_vs_m0\ndelta_auc_vs_m0\n\n\n\n\nM0_EV_LA_Only\n2\n124395\n0.06129\n0.01917\n0.98532\n5616\n6018.531\n0.00000\n0.00000\n0.00000\n\n\nM1_Plus_Spray_Angle\n6\n124395\n0.04268\n0.01321\n0.99333\n5616\n5966.830\n-0.01862\n-0.00596\n0.00801\n\n\nM2_Plus_Scalar_Park_HR\n7\n124395\n0.03930\n0.01209\n0.99438\n5616\n6004.850\n-0.02199\n-0.00708\n0.00906\n\n\nM3_Full_Wall_Geometry_Elevation\n10\n124395\n0.03891\n0.01199\n0.99452\n5616\n6011.998\n-0.02238\n-0.00718\n0.00921\n\n\n\n\n\n\n\n4.2 Interactive 2025 Ballpark Wall-Geometry & Elevation xHR Index\nExplore how each MLB stadium’s exact outfield wall distances and elevation amplify or suppress home runs relative to a league-neutral park (M3 Wall-Geometry xHR vs M1 Spray-Only xHR):\n\n\n\n\n\nTop 5 & Bottom 5 2025 MLB Ballparks by Wall-Geometry & Elevation xHR Index (100 = Neutral)\n\n\n\n\n\n\n\n\n\n\n\n\n\nvenue_name\nhome_team\nactual_hr_25\nxhr_neutral_m1\nxhr_wall_m3\nwall_hr_delta\nwall_hr_idx_100\nmean_wall_ft\nelevation_ft\n\n\n\n\nGreat American Ball Park\nCIN\n189\n176.1\n227.2\n51.0\n129.0\n365.9\n535\n\n\nDaikin Park\nHOU\n195\n176.9\n201.9\n25.0\n114.1\n361.3\n45\n\n\nCoors Field\nCOL\n208\n207.7\n236.6\n28.9\n113.9\n398.0\n5190\n\n\nDodger Stadium\nLAD\n252\n225.8\n256.5\n30.7\n113.6\n369.8\n515\n\n\nAmerican Family Field\nMIL\n167\n159.7\n178.5\n18.8\n111.8\n370.1\n597\n\n\nFenway Park\nBOS\n158\n196.6\n171.1\n-25.6\n87.0\n369.6\n21\n\n\nPNC Park\nPIT\n115\n159.9\n137.3\n-22.6\n85.8\n372.6\n780\n\n\nBusch Stadium\nSTL\n143\n184.6\n155.5\n-29.0\n84.3\n368.7\n460\n\n\nOracle Park\nSF\n149\n185.4\n154.7\n-30.7\n83.4\n377.4\n0\n\n\nKauffman Stadium\nKC\n149\n188.6\n147.7\n-40.9\n78.3\n372.7\n856\n\n\n\n\n\n\n\n4.3 Batter Pull-Air% Year-over-Year Stability (2024 -&gt; 2025, \\(n = 196\\))\n\n\n\nBatter Pull-Air% Year-over-Year Stability (2024 -&gt; 2025)",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#practical-application-reproducible-code",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#practical-application-reproducible-code",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "5. Practical Application & Reproducible Code",
-    "text": "5. Practical Application & Reproducible Code\n\nUpgrading EXP-017 / EXP-019 Batter HR & Total Bases Props: Rather than multiplying every batter in Yankee Stadium or Great American Ball Park by the same scalar park factor, pairing a batter’s stable Pull-Air% (\\(r = 0.7340\\)) with M3’s directional wall_dist_ft(theta) directly prices LHH/RHH pulled-flyball interactions against specific stadium corners (e.g., Houston’s 315 ft Crawford Boxes, Cincinnati’s +51.0 HR bandbox, or Kansas City’s -40.9 HR expanse).\nCompanion Runnable Lab: Execute Rscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R or explore Lab 24."
+    "text": "5. Practical Application & Reproducible Code\n\nUpgrading EXP-017 / EXP-019 Batter HR & Total Bases Props: Rather than multiplying every batter in Yankee Stadium or Great American Ball Park by the same scalar park factor, pairing a batter’s stable Pull-Air% (\\(r = 0.7340\\)) with M3’s directional wall_dist_ft(theta) directly prices LHH/RHH pulled-flyball interactions against specific stadium corners (e.g., Houston’s 315 ft Crawford Boxes, Cincinnati’s +51.0 HR bandbox, or Kansas City’s -40.9 HR expanse).\nCompanion Runnable Lab: Execute Rscript workbooks/lab24_spray_angle_park_wall_xhr_workbook.R or explore Lab 24.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#limitations-methodological-diagnostics",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#limitations-methodological-diagnostics",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "6. Limitations & Methodological Diagnostics",
-    "text": "6. Limitations & Methodological Diagnostics\n\nWall Height Omission: park_dimensions.parquet provides horizontal fence distances (left_line_ft through right_line_ft) and elevation_ft, but does not yet encode vertical fence height (e.g., Fenway Park’s 37 ft Green Monster in LF vs 3 ft Pesky Pole in RF). Adding per-sector wall height (wall_height_ft(theta)) is the highest-value next geometric refinement.\nIn-Game Weather & Wind Vector: EXP-024 intentionally isolates static stadium geometry (wall_dist_ft, elevation_ft, is_dome); coupling EXP-012 wind speed/direction vectors (wind_out_mph, temp_f, air density) with M3 will further sharpen daily HR prop calibration.\nResidual 2025 Calibration Gap (+7.1%): Even after 2024 Platt recalibration (6,012 expected vs 5,616 observed), 2025 saw slightly lower HR conversion per unit EV/LA than 2024; rolling in-season drag-regime recalibration can close the remaining gap dynamically."
+    "text": "6. Limitations & Methodological Diagnostics\n\nWall Height Omission: park_dimensions.parquet provides horizontal fence distances (left_line_ft through right_line_ft) and elevation_ft, but does not yet encode vertical fence height (e.g., Fenway Park’s 37 ft Green Monster in LF vs 3 ft Pesky Pole in RF). Adding per-sector wall height (wall_height_ft(theta)) is the highest-value next geometric refinement.\nIn-Game Weather & Wind Vector: EXP-024 intentionally isolates static stadium geometry (wall_dist_ft, elevation_ft, is_dome); coupling EXP-012 wind speed/direction vectors (wind_out_mph, temp_f, air density) with M3 will further sharpen daily HR prop calibration.\nResidual 2025 Calibration Gap (+7.1%): Even after 2024 Platt recalibration (6,012 expected vs 5,616 observed), 2025 saw slightly lower HR conversion per unit EV/LA than 2024; rolling in-season drag-regime recalibration can close the remaining gap dynamically.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/24_spray_angle_park_wall_xhr.html#concrete-recommendations-pros-cons-and-next-steps",
     "href": "analyses/24_spray_angle_park_wall_xhr.html#concrete-recommendations-pros-cons-and-next-steps",
     "title": "Study 24: Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics",
     "section": "7. Concrete Recommendations, Pros & Cons, and Next Steps",
-    "text": "7. Concrete Recommendations, Pros & Cons, and Next Steps\n\nConcrete Recommendation (ADR-020): Promote M3_Full_Wall_Geometry_Elevation (2024 Platt-calibrated XGBoost) as the canonical mlbr Level 2 xHR physics engine, replacing EV+LA-only baselines and scalar park-HR multipliers.\nPros: 100.0% exact (venue_id, season) wall matching across 900,589 batted balls; -36.6% OOS Log-Loss (0.06129 -&gt; 0.03891), -37.4% Brier (0.01917 -&gt; 0.01199), 0.99452 ROC AUC; beats scalar park factors OOS and improves next-season batter HR prediction (\\(r = 0.7373\\) vs \\(0.7152\\)).\nCons: Missing vertical wall-height profiles (Green Monster / Camden Yards LF wall) and game-level wind vectors (EXP-012).\nNext Steps: Ingest per-sector wall heights into park_dimensions.parquet, merge EXP-012 game-level air density/wind vectors into M3, and feed batter Pull-Air% + directional stadium wall_hr_idx directly into EXP-017 / EXP-019 batter HR & Total Bases props."
+    "text": "7. Concrete Recommendations, Pros & Cons, and Next Steps\n\nConcrete Recommendation (ADR-020): Promote M3_Full_Wall_Geometry_Elevation (2024 Platt-calibrated XGBoost) as the canonical mlbr Level 2 xHR physics engine, replacing EV+LA-only baselines and scalar park-HR multipliers.\nPros: 100.0% exact (venue_id, season) wall matching across 900,589 batted balls; -36.6% OOS Log-Loss (0.06129 -&gt; 0.03891), -37.4% Brier (0.01917 -&gt; 0.01199), 0.99452 ROC AUC; beats scalar park factors OOS and improves next-season batter HR prediction (\\(r = 0.7373\\) vs \\(0.7152\\)).\nCons: Missing vertical wall-height profiles (Green Monster / Camden Yards LF wall) and game-level wind vectors (EXP-012).\nNext Steps: Ingest per-sector wall heights into park_dimensions.parquet, merge EXP-012 game-level air density/wind vectors into M3, and feed batter Pull-Air% + directional stadium wall_hr_idx directly into EXP-017 / EXP-019 batter HR & Total Bases props.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 24: Spray-Angle & Park-Wall xHR"
+    ]
   },
   {
     "objectID": "analyses/13_pitcher_stamina_bullpen_fatigue.html",
@@ -3430,56 +3676,96 @@
     "href": "analyses/23_live_bayesian_win_prob_leverage.html",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "",
-    "text": "Static textbook RE24 Win Expectancy (EXP-009) treats every MLB matchup as two identical .500 clubs playing in an average scoring environment. In live in-game pricing and real-time bullpen management, a 62% pre-game favorite tied 0-0 in the 2nd inning is substantially stronger than a 53% coin flip — yet holding that pre-game prior constant without decay distorts late-inning probabilities once the scoreboard dominates.\nIn EXP-023, we built a strictly leak-free 2015–2023 empirical RE24 base Win Expectancy and Tango Leverage Index (LI) matrix (1,615,077 plays, 10,080 base-out-inning-score states, league mean \\(|\\Delta\\text{WE}| = 0.0354\\)) and trained a zero-intercept Bayesian log-odds updating ladder on 2024 (188,937 plays across 2,429 games) validated strictly out-of-sample on locked 2025 (189,311 plays across 2,430 games):\n\nWinning Production Engine (M2_Bayesian_Decayed_Prior, \\(\\gamma^* = 0.15\\)): Strictly beats static RE24 Win Expectancy (M0), a non-decayed flat prior (M1), AND an over-parameterized full-context model (M3) on locked 2025 OOS Brier Score (0.15592 -&gt; 0.15503, -0.00089), Log-Loss (0.46438 -&gt; 0.46283, -0.00155), and ROC AUC (0.85109 -&gt; 0.85351, +0.00242).\nWhere Live Edge Lives: Inning-by-inning OOS diagnostics prove that early innings capture the bulk of Bayesian live-market edge — Inning 1 Brier drops -0.00348 (0.235 -&gt; 0.232, Log-Loss -0.00713), Inning 2 drops -0.00232, and Inning 3 drops -0.00191 — while smooth \\(f_{\\text{rem}}^{0.15}\\) decay prevents late-inning distortion (M2 beats M0 again in Inning 9+, 0.0811 -&gt; 0.0808).\nHonest OOS Parsimony Finding (ADR-019): Although run_env_lead_comp (\\(\\hat{\\beta} = -0.1395\\), \\(z = -15.68\\)) confirms the exact theoretical lead-compression effect in high-scoring parks on 2024 train, adding unregularized run-environment and late-bullpen terms (M3) degrades locked 2025 OOS Brier (0.15503 -&gt; 0.15530) due to within-game play-outcome clustering (~78 plays share 1 game outcome). Therefore, M2_Bayesian_Decayed_Prior is promoted as the canonical mlbr live Win Probability engine."
+    "text": "Static textbook RE24 Win Expectancy (EXP-009) treats every MLB matchup as two identical .500 clubs playing in an average scoring environment. In live in-game pricing and real-time bullpen management, a 62% pre-game favorite tied 0-0 in the 2nd inning is substantially stronger than a 53% coin flip — yet holding that pre-game prior constant without decay distorts late-inning probabilities once the scoreboard dominates.\nIn EXP-023, we built a strictly leak-free 2015–2023 empirical RE24 base Win Expectancy and Tango Leverage Index (LI) matrix (1,615,077 plays, 10,080 base-out-inning-score states, league mean \\(|\\Delta\\text{WE}| = 0.0354\\)) and trained a zero-intercept Bayesian log-odds updating ladder on 2024 (188,937 plays across 2,429 games) validated strictly out-of-sample on locked 2025 (189,311 plays across 2,430 games):\n\nWinning Production Engine (M2_Bayesian_Decayed_Prior, \\(\\gamma^* = 0.15\\)): Strictly beats static RE24 Win Expectancy (M0), a non-decayed flat prior (M1), AND an over-parameterized full-context model (M3) on locked 2025 OOS Brier Score (0.15592 -&gt; 0.15503, -0.00089), Log-Loss (0.46438 -&gt; 0.46283, -0.00155), and ROC AUC (0.85109 -&gt; 0.85351, +0.00242).\nWhere Live Edge Lives: Inning-by-inning OOS diagnostics prove that early innings capture the bulk of Bayesian live-market edge — Inning 1 Brier drops -0.00348 (0.235 -&gt; 0.232, Log-Loss -0.00713), Inning 2 drops -0.00232, and Inning 3 drops -0.00191 — while smooth \\(f_{\\text{rem}}^{0.15}\\) decay prevents late-inning distortion (M2 beats M0 again in Inning 9+, 0.0811 -&gt; 0.0808).\nHonest OOS Parsimony Finding (ADR-019): Although run_env_lead_comp (\\(\\hat{\\beta} = -0.1395\\), \\(z = -15.68\\)) confirms the exact theoretical lead-compression effect in high-scoring parks on 2024 train, adding unregularized run-environment and late-bullpen terms (M3) degrades locked 2025 OOS Brier (0.15503 -&gt; 0.15530) due to within-game play-outcome clustering (~78 plays share 1 game outcome). Therefore, M2_Bayesian_Decayed_Prior is promoted as the canonical mlbr live Win Probability engine.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#executive-summary-strategic-decision",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#executive-summary-strategic-decision",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "",
-    "text": "Static textbook RE24 Win Expectancy (EXP-009) treats every MLB matchup as two identical .500 clubs playing in an average scoring environment. In live in-game pricing and real-time bullpen management, a 62% pre-game favorite tied 0-0 in the 2nd inning is substantially stronger than a 53% coin flip — yet holding that pre-game prior constant without decay distorts late-inning probabilities once the scoreboard dominates.\nIn EXP-023, we built a strictly leak-free 2015–2023 empirical RE24 base Win Expectancy and Tango Leverage Index (LI) matrix (1,615,077 plays, 10,080 base-out-inning-score states, league mean \\(|\\Delta\\text{WE}| = 0.0354\\)) and trained a zero-intercept Bayesian log-odds updating ladder on 2024 (188,937 plays across 2,429 games) validated strictly out-of-sample on locked 2025 (189,311 plays across 2,430 games):\n\nWinning Production Engine (M2_Bayesian_Decayed_Prior, \\(\\gamma^* = 0.15\\)): Strictly beats static RE24 Win Expectancy (M0), a non-decayed flat prior (M1), AND an over-parameterized full-context model (M3) on locked 2025 OOS Brier Score (0.15592 -&gt; 0.15503, -0.00089), Log-Loss (0.46438 -&gt; 0.46283, -0.00155), and ROC AUC (0.85109 -&gt; 0.85351, +0.00242).\nWhere Live Edge Lives: Inning-by-inning OOS diagnostics prove that early innings capture the bulk of Bayesian live-market edge — Inning 1 Brier drops -0.00348 (0.235 -&gt; 0.232, Log-Loss -0.00713), Inning 2 drops -0.00232, and Inning 3 drops -0.00191 — while smooth \\(f_{\\text{rem}}^{0.15}\\) decay prevents late-inning distortion (M2 beats M0 again in Inning 9+, 0.0811 -&gt; 0.0808).\nHonest OOS Parsimony Finding (ADR-019): Although run_env_lead_comp (\\(\\hat{\\beta} = -0.1395\\), \\(z = -15.68\\)) confirms the exact theoretical lead-compression effect in high-scoring parks on 2024 train, adding unregularized run-environment and late-bullpen terms (M3) degrades locked 2025 OOS Brier (0.15503 -&gt; 0.15530) due to within-game play-outcome clustering (~78 plays share 1 game outcome). Therefore, M2_Bayesian_Decayed_Prior is promoted as the canonical mlbr live Win Probability engine."
+    "text": "Static textbook RE24 Win Expectancy (EXP-009) treats every MLB matchup as two identical .500 clubs playing in an average scoring environment. In live in-game pricing and real-time bullpen management, a 62% pre-game favorite tied 0-0 in the 2nd inning is substantially stronger than a 53% coin flip — yet holding that pre-game prior constant without decay distorts late-inning probabilities once the scoreboard dominates.\nIn EXP-023, we built a strictly leak-free 2015–2023 empirical RE24 base Win Expectancy and Tango Leverage Index (LI) matrix (1,615,077 plays, 10,080 base-out-inning-score states, league mean \\(|\\Delta\\text{WE}| = 0.0354\\)) and trained a zero-intercept Bayesian log-odds updating ladder on 2024 (188,937 plays across 2,429 games) validated strictly out-of-sample on locked 2025 (189,311 plays across 2,430 games):\n\nWinning Production Engine (M2_Bayesian_Decayed_Prior, \\(\\gamma^* = 0.15\\)): Strictly beats static RE24 Win Expectancy (M0), a non-decayed flat prior (M1), AND an over-parameterized full-context model (M3) on locked 2025 OOS Brier Score (0.15592 -&gt; 0.15503, -0.00089), Log-Loss (0.46438 -&gt; 0.46283, -0.00155), and ROC AUC (0.85109 -&gt; 0.85351, +0.00242).\nWhere Live Edge Lives: Inning-by-inning OOS diagnostics prove that early innings capture the bulk of Bayesian live-market edge — Inning 1 Brier drops -0.00348 (0.235 -&gt; 0.232, Log-Loss -0.00713), Inning 2 drops -0.00232, and Inning 3 drops -0.00191 — while smooth \\(f_{\\text{rem}}^{0.15}\\) decay prevents late-inning distortion (M2 beats M0 again in Inning 9+, 0.0811 -&gt; 0.0808).\nHonest OOS Parsimony Finding (ADR-019): Although run_env_lead_comp (\\(\\hat{\\beta} = -0.1395\\), \\(z = -15.68\\)) confirms the exact theoretical lead-compression effect in high-scoring parks on 2024 train, adding unregularized run-environment and late-bullpen terms (M3) degrades locked 2025 OOS Brier (0.15503 -&gt; 0.15530) due to within-game play-outcome clustering (~78 plays share 1 game outcome). Therefore, M2_Bayesian_Decayed_Prior is promoted as the canonical mlbr live Win Probability engine.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#business-sabermetric-formulation",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#business-sabermetric-formulation",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "2. Business & Sabermetric Formulation",
-    "text": "2. Business & Sabermetric Formulation\nLet \\(\\text{WE}_{\\text{static}}(s)\\) denote the leak-free 2015–2023 empirical home win probability at game state \\(s = (\\text{inning}, \\text{bat\\_home}, \\text{outs}, \\text{bases}, \\text{score\\_diff})\\), shrunk via Empirical Bayes (\\(k = 30\\)) toward a smooth 2015–2023 logistic score-differential curve for sparse blowout states. Define the remaining regulation game fraction:\n\\[f_{\\text{rem}}(s) = \\begin{cases} \\dfrac{\\max(1,\\; 54 - [6(\\text{inn} - 1) + 3\\cdot\\text{bat\\_home} + \\text{outs}])}{54}, & \\text{inn} \\le 9 \\\\[6pt] \\dfrac{1}{54}, & \\text{inn} \\ge 10 \\end{cases}\\]\nTo preserve exact multi-season home-field calibration without single-season intercept drift, EXP-023 uses a zero-intercept Bayesian log-odds offset update anchored on EXP-014’s centered pre-game win probability prior \\(\\Delta\\eta_{\\text{pre}} = \\text{logit}(P_{\\text{M6}}) - \\bar{\\eta}_{2024}\\):\n\\[\\text{logit}\\!\\left(P_{\\text{live}}^{\\text{M2}}(s)\\right) = \\underbrace{\\text{logit}\\!\\left(\\text{WE}_{\\text{static}}(s)\\right)}_{\\text{fixed offset (2015–2023)}} + \\beta_1 \\, f_{\\text{rem}}(s)^{\\gamma^*} \\, \\Delta\\eta_{\\text{pre}}\\]\nThe decay exponent \\(\\gamma^*\\) is selected via 1D profile MLE over \\(\\gamma \\in [0.10, 1.50]\\) strictly on 2024 plays. Tango Leverage Index (LI) is computed empirically from 2015–2023 consecutive-play transitions ordered by exact Retrosheet EVENT_ID:\n\\[\\text{LI}(s) = \\frac{\\mathbb{E}\\!\\left[\\left|\\text{WE}_{\\text{static}}(s_{t+1}) - \\text{WE}_{\\text{static}}(s_t)\\right| \\,\\middle|\\, s_t = s\\right]}{\\overline{\\left|\\Delta\\text{WE}_{\\text{static}}\\right|}_{\\text{MLB}}}\\]"
+    "text": "2. Business & Sabermetric Formulation\nLet \\(\\text{WE}_{\\text{static}}(s)\\) denote the leak-free 2015–2023 empirical home win probability at game state \\(s = (\\text{inning}, \\text{bat\\_home}, \\text{outs}, \\text{bases}, \\text{score\\_diff})\\), shrunk via Empirical Bayes (\\(k = 30\\)) toward a smooth 2015–2023 logistic score-differential curve for sparse blowout states. Define the remaining regulation game fraction:\n\\[f_{\\text{rem}}(s) = \\begin{cases} \\dfrac{\\max(1,\\; 54 - [6(\\text{inn} - 1) + 3\\cdot\\text{bat\\_home} + \\text{outs}])}{54}, & \\text{inn} \\le 9 \\\\[6pt] \\dfrac{1}{54}, & \\text{inn} \\ge 10 \\end{cases}\\]\nTo preserve exact multi-season home-field calibration without single-season intercept drift, EXP-023 uses a zero-intercept Bayesian log-odds offset update anchored on EXP-014’s centered pre-game win probability prior \\(\\Delta\\eta_{\\text{pre}} = \\text{logit}(P_{\\text{M6}}) - \\bar{\\eta}_{2024}\\):\n\\[\\text{logit}\\!\\left(P_{\\text{live}}^{\\text{M2}}(s)\\right) = \\underbrace{\\text{logit}\\!\\left(\\text{WE}_{\\text{static}}(s)\\right)}_{\\text{fixed offset (2015–2023)}} + \\beta_1 \\, f_{\\text{rem}}(s)^{\\gamma^*} \\, \\Delta\\eta_{\\text{pre}}\\]\nThe decay exponent \\(\\gamma^*\\) is selected via 1D profile MLE over \\(\\gamma \\in [0.10, 1.50]\\) strictly on 2024 plays. Tango Leverage Index (LI) is computed empirically from 2015–2023 consecutive-play transitions ordered by exact Retrosheet EVENT_ID:\n\\[\\text{LI}(s) = \\frac{\\mathbb{E}\\!\\left[\\left|\\text{WE}_{\\text{static}}(s_{t+1}) - \\text{WE}_{\\text{static}}(s_t)\\right| \\,\\middle|\\, s_t = s\\right]}{\\overline{\\left|\\Delta\\text{WE}_{\\text{static}}\\right|}_{\\text{MLB}}}\\]",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#data-provenance-zero-leakage-architecture",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#data-provenance-zero-leakage-architecture",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "3. Data Provenance & Zero-Leakage Architecture",
-    "text": "3. Data Provenance & Zero-Leakage Architecture\n\n\n\n\n\n\n\n\n\n\nComponent\nSource View / Gold Table\nWindow\nRow Count\nLeakage Guard\n\n\n\n\nBase Empirical RE24 WE & Tango LI\nv_retrosheet_plays + v_retrosheet_games\n2015–2023\n1,615,077 plays (10,080 states)\nStrictly pre-2024; ALS/NLS & ties excluded; exact EVENT_ID order\n\n\nBayesian Decay & Context Fit\nv_retrosheet_plays \\(\\bowtie\\) unified_pro_game_f5_totals_2024_2025.parquet\n2024 Train\n188,937 plays (2,429 games)\nCentering constants (\\(\\bar{\\eta}_{2024}\\), \\(\\bar{T}_{2024}\\)) & \\(\\gamma^*\\) fit strictly on 2024\n\n\nLocked Out-of-Sample Evaluation\nv_retrosheet_plays \\(\\bowtie\\) unified_pro_game_f5_totals_2024_2025.parquet\n2025 OOS\n189,311 plays (2,430 games)\nZero 2025 outcomes touched during training or hyperparameter selection"
+    "text": "3. Data Provenance & Zero-Leakage Architecture\n\n\n\n\n\n\n\n\n\n\nComponent\nSource View / Gold Table\nWindow\nRow Count\nLeakage Guard\n\n\n\n\nBase Empirical RE24 WE & Tango LI\nv_retrosheet_plays + v_retrosheet_games\n2015–2023\n1,615,077 plays (10,080 states)\nStrictly pre-2024; ALS/NLS & ties excluded; exact EVENT_ID order\n\n\nBayesian Decay & Context Fit\nv_retrosheet_plays \\(\\bowtie\\) unified_pro_game_f5_totals_2024_2025.parquet\n2024 Train\n188,937 plays (2,429 games)\nCentering constants (\\(\\bar{\\eta}_{2024}\\), \\(\\bar{T}_{2024}\\)) & \\(\\gamma^*\\) fit strictly on 2024\n\n\nLocked Out-of-Sample Evaluation\nv_retrosheet_plays \\(\\bowtie\\) unified_pro_game_f5_totals_2024_2025.parquet\n2025 OOS\n189,311 plays (2,430 games)\nZero 2025 outcomes touched during training or hyperparameter selection",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#empirical-results-out-of-sample-model-ablation",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#empirical-results-out-of-sample-model-ablation",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "4. Empirical Results & Out-of-Sample Model Ablation",
-    "text": "4. Empirical Results & Out-of-Sample Model Ablation\n\n4.1 Locked 2025 Play-by-Play OOS Ablation (189,311 Plays)\n\n\n\nEXP-023 Locked 2025 Out-of-Sample Live Win-Probability Ablation (2,430 Games)\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\ngamma_decay\nn_oos_plays\nn_oos_games\noos_brier\noos_logloss\noos_auc\ndelta_brier_vs_m0\ndelta_logloss_vs_m0\n\n\n\n\nM0_Static_RE24_WE\nNA\n189311\n2430\n0.15592\n0.46438\n0.85109\n0.00000\n0.00000\n\n\nM1_Static_Plus_Flat_Prior\n0.00\n189311\n2430\n0.15506\n0.46295\n0.85344\n-0.00085\n-0.00143\n\n\nM2_Bayesian_Decayed_Prior\n0.15\n189311\n2430\n0.15503\n0.46283\n0.85351\n-0.00089\n-0.00155\n\n\nM3_Full_Context_Live_WE\n0.15\n189311\n2430\n0.15530\n0.46360\n0.85318\n-0.00062\n-0.00078\n\n\n\n\n\n\n\n4.2 Inning-by-Inning Brier & Log-Loss Calibration\n\n\n\nLocked 2025 OOS Live Win-Probability Brier Score by Inning (1-9+)\n\n\n\n\n\nLocked 2025 OOS Brier, Log-Loss & Mean Tango LI by Inning (1 through 9+)\n\n\n\n\n\n\n\n\n\n\n\n\n\ninn_grp\nn_plays\nbrier_m0\nbrier_m1\nbrier_m2\ndelta_brier_m2_vs_m0\nlogloss_m0\nlogloss_m2\nmean_tango_li\n\n\n\n\n1\n21470\n0.23539\n0.23193\n0.23191\n-0.00348\n0.66298\n0.65585\n1.15151\n\n\n2\n20814\n0.21767\n0.21532\n0.21534\n-0.00232\n0.62406\n0.61929\n0.98792\n\n\n3\n21290\n0.19801\n0.19608\n0.19610\n-0.00191\n0.57698\n0.57283\n1.01690\n\n\n4\n21228\n0.18071\n0.18023\n0.18026\n-0.00045\n0.53348\n0.53270\n1.00278\n\n\n5\n21428\n0.15973\n0.15950\n0.15949\n-0.00024\n0.48142\n0.48177\n0.97206\n\n\n6\n21471\n0.13456\n0.13476\n0.13470\n0.00014\n0.41489\n0.41579\n0.97120\n\n\n7\n21304\n0.10666\n0.10709\n0.10698\n0.00032\n0.33953\n0.34115\n0.90780\n\n\n8\n21460\n0.08240\n0.08277\n0.08263\n0.00024\n0.26727\n0.26810\n0.86718\n\n\n9\n18846\n0.08109\n0.08088\n0.08082\n-0.00026\n0.25934\n0.25851\n1.22054\n\n\n\n\n\n\n\n4.3 Interactive Bayesian Prior-Decay Trajectories\nExplore how a 62% pre-game favorite’s live win probability evolves across Innings 1–9 relative to a 50% toss-up under Tied, +1, and -1 scoreboard states:\n\n\n\n\n4.4 Empirical Tango Leverage Index (LI) Surface & 2025 Top Clutch Plays\n\n\n\nMLB Empirical Tango Leverage Index Surface: Inning x Score Differential\n\n\n\n\n\nTop 8 Highest-WPA Clutch Plays of the Locked 2025 Regular Season (Winning M2 Engine)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\ngame_id\ninning\nhalf\nouts\nscore\nbat_id\nevent_tx\npre_we\npost_we\nhome_wpa\ntango_li\n\n\n\n\nSFN202506070\n9\nBot\n2\n1-2\nchapm001\nHR/F7LD.1-H\n8.0%\n100.0%\n+0.920\n2.66\n\n\nCLE202509280\n10\nBot\n0\n6-8\nroccb001\nHR/F9LD.2-H;1-H\n8.9%\n100.0%\n+0.911\n0.61\n\n\nPHI202508300\n10\nBot\n2\n1-2\nturnt001\nS9/G34.3-H(UR);2-H;1-3\n10.3%\n100.0%\n+0.897\n4.32\n\n\nWAS202506190\n11\nBot\n2\n2-3\nwoodj004\nHR/F8XD.3-H(UR)\n11.9%\n100.0%\n+0.881\n4.39\n\n\nDET202505130\n11\nBot\n0\n7-9\nbaezj001\nHR/F7D.3-H(UR);1-H\n13.6%\n100.0%\n+0.864\n1.14\n\n\nMIA202505190\n9\nBot\n2\n6-7\nsancj003\nT9/G3+.2-H;1-H;B-2\n13.9%\n100.0%\n+0.861\n5.71\n\n\nCOL202508010\n9\nBot\n1\n15-16\ndoylb001\nHR/F78XD.1-H\n15.5%\n100.0%\n+0.845\n3.85\n\n\nSFN202504040\n11\nBot\n2\n8-9\nadamw002\nS9/L9S.3-H(UR);2-H\n15.9%\n100.0%\n+0.841\n5.78"
+    "text": "4. Empirical Results & Out-of-Sample Model Ablation\n\n4.1 Locked 2025 Play-by-Play OOS Ablation (189,311 Plays)\n\n\n\nEXP-023 Locked 2025 Out-of-Sample Live Win-Probability Ablation (2,430 Games)\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\ngamma_decay\nn_oos_plays\nn_oos_games\noos_brier\noos_logloss\noos_auc\ndelta_brier_vs_m0\ndelta_logloss_vs_m0\n\n\n\n\nM0_Static_RE24_WE\nNA\n189311\n2430\n0.15592\n0.46438\n0.85109\n0.00000\n0.00000\n\n\nM1_Static_Plus_Flat_Prior\n0.00\n189311\n2430\n0.15506\n0.46295\n0.85344\n-0.00085\n-0.00143\n\n\nM2_Bayesian_Decayed_Prior\n0.15\n189311\n2430\n0.15503\n0.46283\n0.85351\n-0.00089\n-0.00155\n\n\nM3_Full_Context_Live_WE\n0.15\n189311\n2430\n0.15530\n0.46360\n0.85318\n-0.00062\n-0.00078\n\n\n\n\n\n\n\n4.2 Inning-by-Inning Brier & Log-Loss Calibration\n\n\n\nLocked 2025 OOS Live Win-Probability Brier Score by Inning (1-9+)\n\n\n\n\n\nLocked 2025 OOS Brier, Log-Loss & Mean Tango LI by Inning (1 through 9+)\n\n\n\n\n\n\n\n\n\n\n\n\n\ninn_grp\nn_plays\nbrier_m0\nbrier_m1\nbrier_m2\ndelta_brier_m2_vs_m0\nlogloss_m0\nlogloss_m2\nmean_tango_li\n\n\n\n\n1\n21470\n0.23539\n0.23193\n0.23191\n-0.00348\n0.66298\n0.65585\n1.15151\n\n\n2\n20814\n0.21767\n0.21532\n0.21534\n-0.00232\n0.62406\n0.61929\n0.98792\n\n\n3\n21290\n0.19801\n0.19608\n0.19610\n-0.00191\n0.57698\n0.57283\n1.01690\n\n\n4\n21228\n0.18071\n0.18023\n0.18026\n-0.00045\n0.53348\n0.53270\n1.00278\n\n\n5\n21428\n0.15973\n0.15950\n0.15949\n-0.00024\n0.48142\n0.48177\n0.97206\n\n\n6\n21471\n0.13456\n0.13476\n0.13470\n0.00014\n0.41489\n0.41579\n0.97120\n\n\n7\n21304\n0.10666\n0.10709\n0.10698\n0.00032\n0.33953\n0.34115\n0.90780\n\n\n8\n21460\n0.08240\n0.08277\n0.08263\n0.00024\n0.26727\n0.26810\n0.86718\n\n\n9\n18846\n0.08109\n0.08088\n0.08082\n-0.00026\n0.25934\n0.25851\n1.22054\n\n\n\n\n\n\n\n4.3 Interactive Bayesian Prior-Decay Trajectories\nExplore how a 62% pre-game favorite’s live win probability evolves across Innings 1–9 relative to a 50% toss-up under Tied, +1, and -1 scoreboard states:\n\n\n\n\n4.4 Empirical Tango Leverage Index (LI) Surface & 2025 Top Clutch Plays\n\n\n\nMLB Empirical Tango Leverage Index Surface: Inning x Score Differential\n\n\n\n\n\nTop 8 Highest-WPA Clutch Plays of the Locked 2025 Regular Season (Winning M2 Engine)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\ngame_id\ninning\nhalf\nouts\nscore\nbat_id\nevent_tx\npre_we\npost_we\nhome_wpa\ntango_li\n\n\n\n\nSFN202506070\n9\nBot\n2\n1-2\nchapm001\nHR/F7LD.1-H\n8.0%\n100.0%\n+0.920\n2.66\n\n\nCLE202509280\n10\nBot\n0\n6-8\nroccb001\nHR/F9LD.2-H;1-H\n8.9%\n100.0%\n+0.911\n0.61\n\n\nPHI202508300\n10\nBot\n2\n1-2\nturnt001\nS9/G34.3-H(UR);2-H;1-3\n10.3%\n100.0%\n+0.897\n4.32\n\n\nWAS202506190\n11\nBot\n2\n2-3\nwoodj004\nHR/F8XD.3-H(UR)\n11.9%\n100.0%\n+0.881\n4.39\n\n\nDET202505130\n11\nBot\n0\n7-9\nbaezj001\nHR/F7D.3-H(UR);1-H\n13.6%\n100.0%\n+0.864\n1.14\n\n\nMIA202505190\n9\nBot\n2\n6-7\nsancj003\nT9/G3+.2-H;1-H;B-2\n13.9%\n100.0%\n+0.861\n5.71\n\n\nCOL202508010\n9\nBot\n1\n15-16\ndoylb001\nHR/F78XD.1-H\n15.5%\n100.0%\n+0.845\n3.85\n\n\nSFN202504040\n11\nBot\n2\n8-9\nadamw002\nS9/L9S.3-H(UR);2-H\n15.9%\n100.0%\n+0.841\n5.78",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#practical-application-reproducible-code",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#practical-application-reproducible-code",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "5. Practical Application & Reproducible Code",
-    "text": "5. Practical Application & Reproducible Code\n\nLive In-Game Market Valuation: In Innings 1–4, books or live prediction markets (Polymarket/Kalshi) that anchor too heavily on static scoreboard WE misprice strong pre-game favorites by 2–5 percentage points in tied or 1-run games; M2_Bayesian_Decayed_Prior captures -0.00348 Brier in Inning 1 alone.\nHigh-Leverage Bullpen Deployment: Combining real-time Tango LI (&gt; 3.0 in 8th/9th-inning tied and 1-run jams; peaking at LI = 7.55 in Bottom 8th, 2 outs, bases loaded, down 1) with EXP-013 reliever fatigue schedules optimal closer/fireman entry.\nCompanion Runnable Lab: Execute Rscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R or explore Lab 23."
+    "text": "5. Practical Application & Reproducible Code\n\nLive In-Game Market Valuation: In Innings 1–4, books or live prediction markets (Polymarket/Kalshi) that anchor too heavily on static scoreboard WE misprice strong pre-game favorites by 2–5 percentage points in tied or 1-run games; M2_Bayesian_Decayed_Prior captures -0.00348 Brier in Inning 1 alone.\nHigh-Leverage Bullpen Deployment: Combining real-time Tango LI (&gt; 3.0 in 8th/9th-inning tied and 1-run jams; peaking at LI = 7.55 in Bottom 8th, 2 outs, bases loaded, down 1) with EXP-013 reliever fatigue schedules optimal closer/fireman entry.\nCompanion Runnable Lab: Execute Rscript workbooks/lab23_live_bayesian_win_prob_leverage_workbook.R or explore Lab 23.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#limitations-methodological-diagnostics",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#limitations-methodological-diagnostics",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "6. Limitations & Methodological Diagnostics",
-    "text": "6. Limitations & Methodological Diagnostics\n\nWithin-Game Outcome Clustering: All ~78 plays within a single MLB game share the same binary outcome home_win, causing naive play-level GLM standard errors (z = -15.68 on run_env_lead_comp) to overstate effective sample size (N_eff ≈ 2,429 games, not 188,937 independent plays). This directly explains why parsimonious M2 beat M3 out-of-sample on 2025.\nExtra-Innings Ghost Runner Regime: Base 2015–2023 spans both pre-2020 traditional extra innings and 2020–2023 automatic runner-on-2nd extra innings; restricting extra-inning base states strictly to 2020+ is a clean future refinement.\nIn-Game Pitcher Substitution Updates: Current M2 updates on pre-game p_m6_ml; incorporating live on-mound reliever Stuff+/Seq+ (EXP-003/EXP-021) and live remaining-lineup quality (EXP-015) is the natural next Level 4 expansion."
+    "text": "6. Limitations & Methodological Diagnostics\n\nWithin-Game Outcome Clustering: All ~78 plays within a single MLB game share the same binary outcome home_win, causing naive play-level GLM standard errors (z = -15.68 on run_env_lead_comp) to overstate effective sample size (N_eff ≈ 2,429 games, not 188,937 independent plays). This directly explains why parsimonious M2 beat M3 out-of-sample on 2025.\nExtra-Innings Ghost Runner Regime: Base 2015–2023 spans both pre-2020 traditional extra innings and 2020–2023 automatic runner-on-2nd extra innings; restricting extra-inning base states strictly to 2020+ is a clean future refinement.\nIn-Game Pitcher Substitution Updates: Current M2 updates on pre-game p_m6_ml; incorporating live on-mound reliever Stuff+/Seq+ (EXP-003/EXP-021) and live remaining-lineup quality (EXP-015) is the natural next Level 4 expansion.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/23_live_bayesian_win_prob_leverage.html#concrete-recommendations-pros-cons-and-next-steps",
     "href": "analyses/23_live_bayesian_win_prob_leverage.html#concrete-recommendations-pros-cons-and-next-steps",
     "title": "Study 23: Live In-Game Bayesian Win Probability, Pre-Game Prior Decay & Real-Time Leverage Index",
     "section": "7. Concrete Recommendations, Pros & Cons, and Next Steps",
-    "text": "7. Concrete Recommendations, Pros & Cons, and Next Steps\n\nConcrete Recommendation (ADR-019): Promote M2_Bayesian_Decayed_Prior (\\(\\gamma^* = 0.15\\), zero-intercept offset on leak-free 2015–2023 RE24 WE) as the canonical mlbr live Win Probability engine and pair it with empirical Tango LI for live-market valuation.\nPros: Strictly leak-free (2015–2023 base \\(\\to\\) 2024 decay fit \\(\\to\\) 2025 OOS); zero intercept drift; strictly beats static RE24 (-0.00089 Brier, -0.00155 Log-Loss, +0.00242 AUC) and flat priors across 189,311 plays.\nCons: Does not yet dynamically swap in-game reliever Stuff+ or pinch-hitter platoon adjustments mid-game; M3 context terms require multi-season game-clustered regularization before re-entry.\nNext Steps: Regularize M3 run-environment lead compression via game-clustered ridge/bootstrap across 2020–2024, and integrate live M2 Win Probability + LI into R/price_daily_slate.R for live in-game Kalshi/Polymarket edge tracking."
+    "text": "7. Concrete Recommendations, Pros & Cons, and Next Steps\n\nConcrete Recommendation (ADR-019): Promote M2_Bayesian_Decayed_Prior (\\(\\gamma^* = 0.15\\), zero-intercept offset on leak-free 2015–2023 RE24 WE) as the canonical mlbr live Win Probability engine and pair it with empirical Tango LI for live-market valuation.\nPros: Strictly leak-free (2015–2023 base \\(\\to\\) 2024 decay fit \\(\\to\\) 2025 OOS); zero intercept drift; strictly beats static RE24 (-0.00089 Brier, -0.00155 Log-Loss, +0.00242 AUC) and flat priors across 189,311 plays.\nCons: Does not yet dynamically swap in-game reliever Stuff+ or pinch-hitter platoon adjustments mid-game; M3 context terms require multi-season game-clustered regularization before re-entry.\nNext Steps: Regularize M3 run-environment lead compression via game-clustered ridge/bootstrap across 2020–2024, and integrate live M2 Win Probability + LI into R/price_daily_slate.R for live in-game Kalshi/Polymarket edge tracking.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 23: Live Bayesian Win Prob & Tango LI"
+    ]
   },
   {
     "objectID": "analyses/04_player_projections.html",

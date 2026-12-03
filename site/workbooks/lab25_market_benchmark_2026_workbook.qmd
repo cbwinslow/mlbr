@@ -1,0 +1,47 @@
+---
+title: "Lab 25: 2026 Real-Price Kalshi Market Benchmark & Fee Microstructure"
+subtitle: "Interactive Companion Workbook to Study 25 (EXP-025)"
+date: "2026-12-03"
+categories: [Lab, Level 5, Market Microstructure, Kalshi, Calibration, Negative Result]
+---
+
+## Overview
+
+This hands-on workbook reproduces the Kalshi quadratic taker fee calculation, queries the aggregate locked `Jul 1+` Final Test information comparison via DuckDB, and renders the Dark Cyber fee-adjusted ROI diagnostic from [Study 25](../analyses/25_market_benchmark_2026.qmd).
+
+**Runnable Script:** `workbooks/lab25_market_benchmark_2026_workbook.R`
+
+```bash
+Rscript workbooks/lab25_market_benchmark_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+1. **Checkpoint 1 — Kalshi Quadratic Taker Fee:** Verify `mlbr::kalshi_taker_fee()` matches `ceiling(100 * 0.5 * 0.07 * C * P * (1 - P)) / 100` (`$0.88` for 100 contracts at `50c`) and is symmetric around `P = 0.50`.
+2. **Checkpoint 2 — Locked `Jul 1+` Encompassing Test:** Confirm via DuckDB over `market_benchmark_final_test_summary_2026.parquet` that $\Delta\text{LL}(B - A) > 0$ for both `KXMLBGAME` (`+0.00058`) and `KXMLBKS` (`+0.00034`), validating the honest `REJECTED` decision under Spec 25 §7.
+3. **Checkpoint 3 — Fee-Adjusted ROI Sweep:** Render the Dark Cyber diagnostic chart (`models/lab25_kalshi_roi_diagnostic.png`) showing 95% game-date block-bootstrap ROI intervals straddling zero.
+
+## DuckDB SQL Verification Query
+
+```sql
+SELECT market, n_markets, n_dates,
+       ROUND(ll_raw_q, 5) AS ll_raw_q,
+       ROUND(ll_raw_mod, 5) AS ll_raw_mod,
+       ROUND(ll_A_recal_q, 5) AS ll_A,
+       ROUND(ll_B_q_plus_mod, 5) AS ll_B,
+       ROUND(delta_ll_B_minus_A, 5) AS dLL_B_minus_A
+FROM read_parquet('data/processed/market_benchmark_final_test_summary_2026.parquet');
+```
+
+## Live Locked Final-Test Table
+
+```{r}
+#| echo: false
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+lake <- mlbr::default_lake()
+info <- read_parquet(file.path(lake, "data/processed/market_benchmark_final_test_summary_2026.parquet")) |>
+  select(market, n_markets, n_dates, ll_raw_q, ll_raw_mod, ll_A_recal_q, ll_B_q_plus_mod, delta_ll_B_minus_A) |>
+  mutate(across(where(is.numeric), ~ round(.x, 5)))
+kable(info, caption = "EXP-025 Locked Jul 1+ Final Test Summary (Aggregate Metrics Only)")
+```

@@ -52,7 +52,10 @@
     - `20_dynamic_workload_multivariate_kelly.qmd`: Study 20 — Interior Half-Life Sweep, Dynamic In-Season Starter Workload (`BF/GS`) & Multivariate Copula-Kelly Staking (`EXP-020`).
     - `21_pitch_sequencing_entropy_markov.qmd`: Study 21 — Pitch Sequencing, Markov Transitions, Eye-Level Shifts & Pitcher Shannon Entropy (`EXP-021`).
     - `22_rest_il_recovery_travel_jetlag.qmd`: Study 22 — Starter Rest-Day Recovery, Post-IL Pitch-Count Ramps & Circadian Travel Jet-Lag (`EXP-022`).
-  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab22`).
+    - `23_live_bayesian_win_prob_leverage.qmd`: Study 23 — Live In-Game Bayesian Win Probability, Prior Decay & Tango Leverage Index (`EXP-023`).
+    - `24_spray_angle_park_wall_xhr.qmd`: Study 24 — Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR Physics (`EXP-024`).
+    - `25_market_benchmark_2026.qmd`: Study 25 — 2026 Real-Price Kalshi Market Benchmark (`EXP-025`, `REJECTED` for paper trading; aggregate-only per `ADR-021`).
+  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab25`).
 - Build command: `quarto render site/` from project root.
 
 ## Verification

@@ -103,6 +103,12 @@ website:
               href: workbooks/lab21_pitch_sequencing_entropy_markov_workbook.qmd
             - text: "Lab 22: Rest/IL Recovery & Travel Jet-Lag"
               href: workbooks/lab22_rest_il_recovery_travel_jetlag_workbook.qmd
+            - text: "Lab 23: Live Bayesian Win Prob & Tango LI"
+              href: workbooks/lab23_live_bayesian_win_prob_leverage_workbook.qmd
+            - text: "Lab 24: Spray-Angle & Park-Wall xHR"
+              href: workbooks/lab24_spray_angle_park_wall_xhr_workbook.qmd
+            - text: "Lab 25: 2026 Real-Price Kalshi Benchmark"
+              href: workbooks/lab25_market_benchmark_2026_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -151,6 +157,12 @@ website:
               href: analyses/21_pitch_sequencing_entropy_markov.qmd
             - text: "Study 22: Rest/IL Recovery & Travel Jet-Lag"
               href: analyses/22_rest_il_recovery_travel_jetlag.qmd
+            - text: "Study 23: Live Bayesian Win Prob & Tango LI"
+              href: analyses/23_live_bayesian_win_prob_leverage.qmd
+            - text: "Study 24: Spray-Angle & Park-Wall xHR"
+              href: analyses/24_spray_angle_park_wall_xhr.qmd
+            - text: "Study 25: 2026 Real-Price Kalshi Benchmark"
+              href: analyses/25_market_benchmark_2026.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

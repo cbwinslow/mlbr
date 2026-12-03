@@ -1,0 +1,147 @@
+---
+title: "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)"
+subtitle: "Q-CRISP Level 5 — Strictly Chronological Evaluation of Frozen 2024 Models Against Live 2026 Kalshi Pre-Game Quotes (EXP-025)"
+date: "2026-12-03"
+categories: [Level 5, Market Microstructure, Kalshi, Calibration, Negative Result, Q-CRISP]
+---
+
+## 1. Executive Summary & Strategic Decision
+
+Earlier Level 5 studies (`EXP-010`, `EXP-020`) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In **EXP-025** ([`specs/25_market_benchmark_2026.md`](../../specs/25_market_benchmark_2026.md)), we replace synthetic stand-ins with **real 2026 Kalshi 1-minute pre-game orderbook quotes** across two high-volume MLB contract series — **`KXMLBGAME`** (Game Winner) and **`KXMLBKS`** (Starter Strikeout Ladders) — and answer one preregistered question per market:
+
+> **Does the frozen `2024`-fit `mlbr` model (`EXP-014` `p_m6_ml` / `EXP-020` `M6_DynWorkload_H180_BFInf`) carry statistically significant information above the pre-game Kalshi midpoint `q` and earn positive flat-stake ROI after exact taker fees?**
+
+On the **one-shot locked Final Test Window (`2026-07-01` – postseason; `n = 2,342` `KXMLBGAME` and `n = 15,326` `KXMLBKS` `yes/no` contracts + `56` scalars across `105–107` game dates)**, the honest verdict under Spec 25 §7 is **`REJECTED` for paper trading on both markets** (`ADR-023`):
+
+- **`KXMLBGAME` (`p_m6_ml`):** Raw Kalshi midpoint `q` achieved **`0.67174`** Log-Loss vs. **`0.68087`** for the frozen model. Adding `logit(p_m6_ml)` to the recalibrated market `(A)` did not improve out-of-sample Log-Loss (**`dLL = +0.00058`**, `95%` date-bootstrap CI `[-0.00081, +0.00189]`), and flat-stake ROI after exact Kalshi taker fees at the dev-locked `> 4c` edge threshold was **`-3.63%`** (`470` trades, `[-14.29%, +7.87%]`).
+- **`KXMLBKS` (`M6_DynWorkload_H180_BFInf`):** Raw Kalshi midpoint `q` achieved **`0.48296`** Log-Loss vs. **`0.50876`** for the frozen model (`no_ump`: `0.50894`). Model `(B)` did not beat `(A)` (**`dLL = +0.00034`**, `[-0.00011, +0.00075]`), and flat-stake ROI at the dev-locked `> 6c` threshold was **`-0.95%`** (`1,267` trades including `3` scalars, `[-6.67%, +4.51%]`).
+- **Root-Cause Discovery:** Reliability diagnostics revealed a systematic **`~4–5 pp` downward intercept bias** on `KXMLBKS` (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas `M6` was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on `KXMLBGAME`.
+
+![EXP-025 Calibration Reliability on Locked Jul 1+ Final Test](../assets/mkt25_01_calibration_reliability.png)
+
+---
+
+## 2. Domain Problem & Market Microstructure
+
+Prediction markets aggregate public injury reports, confirmed daily lineups, opener announcements, weather updates, and sharp sportsbook consensus into a single pre-game price. A quantitative baseball model that beats statistical baselines (`EXP-009`, `EXP-014`, `EXP-020`) faces three real-world hurdles on Kalshi:
+
+1. **Pre-Game Information Asymmetry:** Entry quotes must be timestamped strictly before first pitch (`cutoff = min(first_pitch, ticker_start) - 30 min`). Postponed games entered `> 12h` before actual first pitch (`312` markets) are excluded because realized starters and lineups were not knowable at entry.
+2. **Bid-Ask Spread & Quadratic Taker Fees:** Buying takes liquidity at `yes_ask` (or `no_ask = 1 - yes_bid`) and incurs Kalshi's published quadratic taker fee (`fee_multiplier M = 0.5` for `KXMLBGAME` and `KXMLBKS`):
+   $$\text{Fee}(P, C) = \frac{\left\lceil 100 \cdot M \cdot 0.07 \cdot C \cdot P(1 - P) \right\rceil}{100}$$
+3. **Scalar Settlements (Scratched Starters):** Pitchers are resolved deterministically from market tickers and never selected by who actually started. Every triggered trade — including `scalar` settlements when a listed starter is scratched — is included in profit simulation at `settlement_value_dollars`.
+
+---
+
+## 3. Mathematical Formulation & Zero-Leakage Pipeline
+
+### 3.1 Information Test (Nested Logit Encompassing Regression)
+
+Fit strictly on the **Development Window (`2026-03-25` – `2026-06-30`)** and evaluated once on the **Locked Final Test Window (`2026-07-01+`)**:
+
+$$\text{(A)}\quad \operatorname{logit} P(y = 1) = \alpha + \beta_{\text{mkt}} \operatorname{logit}(q)$$
+
+$$\text{(B)}\quad \operatorname{logit} P(y = 1) = \alpha + \beta_{\text{mkt}} \operatorname{logit}(q) + \beta_{\text{mod}} \operatorname{logit}(p)$$
+
+Because markets within a game and slate are correlated, 95% confidence intervals on $\Delta\text{LL} = \text{LL}_B - \text{LL}_A$ and flat-stake ROI are computed via **1,000-rep game-date block bootstrapping**.
+
+### 3.2 Edge & Flat-Stake Execution Rule
+
+$$\text{Edge}_{\text{YES}} = p - \text{yes\_ask} - \text{Fee}(\text{yes\_ask}), \qquad \text{Edge}_{\text{NO}} = (1 - p) - (1 - \text{yes\_bid}) - \text{Fee}(1 - \text{yes\_bid})$$
+
+We take at most **one position per game** for `KXMLBGAME` (automatically selecting the cheaper of Home YES / Away NO) and **one position per pitcher-game** for `KXMLBKS` (the single strike/side with the largest positive edge).
+
+---
+
+## 4. Pre-Scoring Gates & 2025 Model Reproduction
+
+Before any 2026 contract was scored, three mandatory gates passed cleanly:
+
+1. **Market-to-Game & First-Pitch Gate (`models/25_market_benchmark_gate.R`):** Unique market-to-game joins, 100% of cutoffs strictly before actual MLB Stats API first pitch (`closest: 29 min`), and `100.0%` agreement between settled `KXMLBGAME` results and final scores.
+2. **2025 Derived-Input Reconciliation (`models/25_reconcile_inputs_2025.R` & `models/25_build_2026_inputs.R`):** Statcast-derived starters, catchers, BF, and SO matched Retrosheet on `4,859/4,859` starts (`6/43,740` lineup slot diffs `< 0.5%`), and `mlbr::statcast_bullpen_fatigue()` matched `EXP-013` on `4,860/4,860` (`100.000%`) 2025 team-games.
+3. **Exact 2025 Model Reproduction:** Refitting `models/14` `fit_ml` on `2024` reproduced `2025` `p_m6_ml` to `0.00e+00` (`Brier = 0.244353`); refitting `models/20` `M6_DynWorkload_H180_BFInf` reproduced `theta = 89.252`, `NLL = 2.22522`, `RMSE = 2.2879`, and `Over 5.5 K AUC = 0.68545`.
+
+---
+
+## 5. Out-of-Sample Results (Locked `Jul 1+` Final Test)
+
+### 5.1 Information Test Summary
+
+```{r}
+#| echo: false
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+lake <- mlbr::default_lake()
+info <- read_parquet(file.path(lake, "data/processed/market_benchmark_final_test_summary_2026.parquet")) |>
+  transmute(
+    Market = market,
+    `Yes/No N` = n_markets,
+    Dates = n_dates,
+    `Raw q LL` = round(ll_raw_q, 5),
+    `Model p LL` = round(ll_raw_mod, 5),
+    `(A) LL` = round(ll_A_recal_q, 5),
+    `(B) LL` = round(ll_B_q_plus_mod, 5),
+    `dLL (B-A)` = round(delta_ll_B_minus_A, 5),
+    `95% Date-Boot CI` = sprintf("[%.5f, %.5f]", delta_ll_lo95, delta_ll_hi95)
+  )
+kable(info, caption = "EXP-025 Locked Jul 1+ Final Test Information Comparison (Lower Log-Loss = Better)")
+```
+
+### 5.2 Flat-Stake Profit Simulation After Exact Kalshi Taker Fees
+
+![EXP-025 Flat-Stake ROI Across Edge Thresholds](../assets/mkt25_02_roi_fee_sweep.png)
+
+<iframe src="../assets/mkt25_02_roi_fee_sweep.html" width="100%" height="460" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+
+```{r}
+#| echo: false
+#| message: false
+prof <- read_parquet(file.path(lake, "data/processed/market_benchmark_final_test_profit_sweep_2026.parquet")) |>
+  filter(market %in% c("KXMLBGAME (all spreads)", "KXMLBKS (all spreads)")) |>
+  transmute(
+    Market = market,
+    `Edge >` = sprintf("%.0fc", 100 * edge_thr),
+    Trades = n_trades,
+    Scalars = n_scalar,
+    `Total PnL` = round(total_pnl, 2),
+    `ROI (%)` = round(100 * roi_on_cost, 2),
+    `95% Date-Boot CI` = sprintf("[%+.2f%%, %+.2f%%]", 100 * roi_lo95, 100 * roi_hi95)
+  )
+kable(prof, caption = "EXP-025 Locked Jul 1+ Flat-Stake Profit Simulation (All Settlements, Exact Kalshi Taker Fees)")
+```
+
+---
+
+## 6. Spread-Bucket Microstructure & Error Attribution
+
+```{r}
+#| echo: false
+#| message: false
+sb <- read_parquet(file.path(lake, "data/processed/market_benchmark_final_test_spread_buckets_2026.parquet")) |>
+  transmute(
+    Market = market,
+    `Edge >` = sprintf("%.0fc", 100 * edge_thr),
+    `Spread Bucket` = spread_bucket,
+    Trades = n_trades,
+    `Total PnL` = round(total_pnl, 2),
+    `ROI (%)` = ifelse(is.na(roi_on_cost), "NA", sprintf("%+.2f%%", 100 * roi_on_cost)),
+    `95% Date-Boot CI` = ifelse(is.na(roi_lo95), "NA", sprintf("[%+.2f%%, %+.2f%%]", 100 * roi_lo95, 100 * roi_hi95))
+  )
+kable(sb, caption = "EXP-025 Locked Jul 1+ ROI by Bid-Ask Spread Bucket (Dev-Locked Edge Thresholds)")
+```
+
+Two structural drivers explain the rejection:
+
+1. **Second-Half Roster & Team-Strength Drift (`KXMLBGAME`):** On `Mar 25 – Jun 30`, `p_m6_ml` trailed Kalshi by only `0.0011` LL (`0.6871` vs `0.6860`). On `Jul 1+`, the gap widened nearly `9x` to `0.0091` LL (`0.6809` vs `0.6717`) as trade-deadline roster shifts, injuries, and in-season true-talent updates made pre-season BaseRuns stale.
+2. **Starter-Selection Intercept Bias & Missing Leash Signals (`KXMLBKS`):** Calibration bins show Kalshi `q` tracks observed settlement rates within `~0.3 pp`, whereas `M6_DynWorkload_H180_BFInf` systematically underpredicts `5+ K` and `6+ K` probabilities by `4–5 pp` because it was fit on all starts (including openers) and omits `EXP-022` post-IL pitch-count leashes.
+
+---
+
+## 7. Downstream Integration & `EXP-026` Roadmap
+
+Per `ADR-023`, frozen v1 `EXP-014` and `EXP-020` probabilities are **prohibited from live Kalshi taker execution**. Instead, `EXP-025` establishes the exact engineering requirements for a v2 challenger (`EXP-026`):
+
+1. **Dynamic In-Season Team Strength (Level 3 -> 4):** Replace static pre-season team BaseRuns with causal exponential-decay in-season team offense/bullpen ratings and daily confirmed 9-man lineups (`EXP-015` + `EXP-024` wall-geometry `xHR`).
+2. **Workload-Aware K-Prop v2:** Wire `EXP-022` post-IL return leash flags (`is_il_1..3`), opener/bulk-day indicators, and starter-population calibration into the NegBin strikeout engine.
+3. **Maker vs. Taker Execution:** `KXMLBGAME` charges `0.25x` maker fees (`0.0175 * M * P * (1 - P)`); future microstructure research should evaluate passive limit-order fill rates alongside taker execution.
+
+> **Companion Hands-On Lab:** Run [`workbooks/lab25_market_benchmark_2026_workbook.R`](../workbooks/lab25_market_benchmark_2026_workbook.qmd) to verify the Kalshi quadratic fee math, query the aggregate `EXP-025` benchmark tables via DuckDB, and render the diagnostic spread/calibration chart.

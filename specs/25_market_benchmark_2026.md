@@ -1,7 +1,7 @@
 # Spec 25: 2026 Real-Price Market Benchmark (Game Winner & Starter Strikeouts)
 
-- **Status:** DRAFT. Not approved. No model has been scored against these prices.
-- **Experiment (planned):** `EXP-025`
+- **Status:** COMPLETE — `REJECTED` for paper trading (one-shot final test run 2026-12-03; logged in `experiments/registry.json` & `ADR-023`).
+- **Experiment:** `EXP-025-REAL-PRICE-KALSHI-BENCHMARK-2026`
 - **Architecture Tier:** Level 5
 - **Upstream:** `EXP-014` (game moneyline), `EXP-016`/`EXP-020`/`EXP-022` (starter strikeouts)
 - **Replaces:** the model-derived price stand-ins in `EXP-010` and `EXP-020`
@@ -201,6 +201,13 @@ Passed with zero peeking at 2026 Kalshi prices or 2026 outcomes:
 - **2025 bullpen fatigue reconciliation (`mlbr::statcast_bullpen_fatigue()`):** `4,860` team-games, `100.000%` exact 3-day pitch match, `max |adj diff| = 0.00000`.
 - **2026 umpires (`data/raw/mlbmeta/umpires-2026.parquet`):** `2,469/2,469` (`100.00%`) played 2026 games matched; `80.7%` mapped to pre-test `2015–2023` Retrosheet K-factors (rookie/post-2022 umpires shrink to `0.0`).
 - **2026 pre-game model predictions saved (zero market prices):** `2,469` games (`data/processed/market_benchmark_game_preds_2026.parquet`) and `4,938` starts (`data/processed/market_benchmark_kprop_preds_2026.parquet`, with both `mu_so` and `mu_so_no_ump`).
+
+### 8.4 One-shot Final Test results (`models/25_market_benchmark_2026.R --unlock-final-test`, 2026-12-03)
+
+Frozen at commit `e43b1b8` after Development Window (`Mar 25 – Jun 30`, `98` dates) verification, then executed **once** on the locked Final Test Window (`Jul 1 – postseason`):
+- **`KXMLBGAME` (`n = 2,342` `yes/no`, `105` dates):** Raw Kalshi `q` LL `0.67174` vs. frozen `p_m6_ml` `0.68087`; Model `(B)` `0.67446` vs. `(A)` `0.67388` (`dLL = +0.00058`, `95% CI [-0.00081, +0.00189]`); flat ROI at dev-locked `edge > 4c` = `-3.63%` (`470` trades, `[-14.29%, +7.87%]`).
+- **`KXMLBKS` (`n = 15,326` `yes/no` + `56` scalars, `107` dates):** Raw Kalshi `q` LL `0.48296` vs. frozen `M6_DynWorkload_H180_BFInf` `0.50876`; Model `(B)` `0.48346` vs. `(A)` `0.48312` (`dLL = +0.00034`, `[-0.00011, +0.00075]`; `no_ump`: `+0.00047`); flat ROI at dev-locked `edge > 6c` = `-0.95%` (`1,267` trades, `[-6.67%, +4.51%]`).
+- **Acceptance verdict (§7):** **`REJECTED`** for paper trading on both markets (logged in `experiments/registry.json` and `ADR-023`).
 
 ## 9. Constraints
 

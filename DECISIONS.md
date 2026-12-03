@@ -155,3 +155,13 @@ Concise log of lasting architectural, storage, and methodological decisions for 
 - **Context:** `EVENT_ID` is text. `models/15` and `models/17` took the first event per lineup slot with `ORDER BY p.EVENT_ID`, where `"100"` sorts before `"11"`. Wrong batter in `107` of `44,514` slots (2024) and `72` of `44,604` (2025).
 - **Decision:** Order by `CAST(p.EVENT_ID AS INTEGER)`; `tests/test_retrosheet_event_ordering.py` guards it.
 - **Consequences:** A full rerun of `models/15`-`20` in a separate copy changed benchmark metrics very little (selected strikeout model unchanged; `Over 5.5 K` AUC `0.68545 -> 0.68543`, Count NLL `2.22523 -> 2.22546`; copula sizing figures moved by up to about 6% in calibration bias and 2% in one final bankroll). Opposing-lineup K% changed by 0.001+ in `74` (2024) and `52` (2025) starts. Saved Gold tables, registry entries and studies for EXP-015 to EXP-020 still reflect the old code until the owner approves re-publishing.
+
+## ADR-023: Real-Price 2026 Kalshi Benchmark Rejects Frozen v1 Models for Live Paper Trading (`EXP-025`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-025` logged as `REJECTED`)
+- **Context:** `EXP-010` and `EXP-020` evaluated Kelly staking against model-derived synthetic odds. Spec 25 (`EXP-025`) tested the frozen `2024`-fit models (`models/14` `p_m6_ml` on `KXMLBGAME` and `models/20` `M6_DynWorkload_H180_BFInf` on `KXMLBKS`) against real 2026 Kalshi 1-minute pre-game quotes (`cutoff = min(first_pitch, ticker_start) - 30 min`, `>12h` postponements excluded, exact quadratic taker fee `M * 0.07 * P * (1 - P)` with `M = 0.5`).
+- **Decision:** Reject both frozen v1 models for paper trading on Kalshi after neither passed Spec 25 §7 on the one-shot locked Final Test Window (`Jul 1 – postseason`, `n = 2,342` `KXMLBGAME` and `n = 15,326` `KXMLBKS` `yes/no` contracts + `56` scalars):
+  - `KXMLBGAME`: Model `(B)` `[q + p_m6_ml]` did not beat recalibrated market `(A)` (`dLL = +0.00058`, `95% date-boot CI [-0.00081, +0.00189]`); flat-stake ROI at dev-locked `edge > 4c` was `-3.63%` (`[-14.29%, +7.87%]`).
+  - `KXMLBKS`: Model `(B)` did not beat `(A)` (`dLL = +0.00034`, `[-0.00011, +0.00075]`; `no_ump`: `+0.00047`); flat-stake ROI at dev-locked `edge > 6c` was `-0.95%` (`[-6.67%, +4.51%]`).
+- **Consequences:** Prohibits deploying frozen `EXP-014`/`EXP-020` probabilities directly against live Kalshi taker quotes. Identifies two concrete engineering requirements for any v2 challenger (`EXP-026`): (1) dynamic in-season team-strength & roster updates to eliminate second-half drift on `KXMLBGAME`, and (2) starter-selection intercept calibration plus `EXP-022` post-IL pitch-count leashes and opener flags on `KXMLBKS`.
+

@@ -1338,5 +1338,59 @@
       "fig_equity": "models/mvk02_multivariate_vs_independent_kelly_equity.html",
       "fig_haircut": "models/mvk03_copula_stake_haircut_by_correlation.png"
     }
+  },
+  {
+    "id": "EXP-025-REAL-PRICE-KALSHI-BENCHMARK-2026",
+    "title": "2026 Real-Price Kalshi Market Benchmark (KXMLBGAME Winner & KXMLBKS Starter Strikeouts)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-03 13:38:57 UTC",
+    "summary": "Strictly chronological real-price benchmark of frozen 2024 models (EXP-014 p_m6_ml and EXP-020 M6_DynWorkload_H180_BFInf) against live 2026 Kalshi 1-minute pre-game quotes (cutoff = min(first_pitch, ticker_start) - 30 min; >12h postponements excluded; exact Kalshi quadratic taker fee M*0.07*P*(1-P), M=0.5). On the locked one-shot Final Test Window (Jul 1 - postseason, n=2,342 KXMLBGAME and n=15,326 KXMLBKS yes/no contracts + 56 scalars), neither frozen model beat the recalibrated Kalshi midpoint (Model B vs A: KXMLBGAME dLL=+0.00058 [-0.00081, +0.00189], flat ROI at >4c edge = -3.63% [-14.29%, +7.87%]; KXMLBKS dLL=+0.00034 [-0.00011, +0.00075], flat ROI at >6c edge = -0.95% [-6.67%, +4.51%]). Both markets fail Spec 25 acceptance and are REJECTED for paper trading. Root causes: second-half drift of pre-season team ratings (KXMLBGAME) and a ~4-5 pp starter-selection intercept bias plus missing post-IL/opener leashes (KXMLBKS).",
+    "hypotheses": [
+      "Frozen EXP-014 p_m6_ml carries statistically significant log-loss information above the recalibrated pre-game Kalshi KXMLBGAME midpoint q and achieves positive flat-stake ROI after exact taker fees.",
+      "Frozen EXP-020 M6_DynWorkload_H180_BFInf carries statistically significant log-loss information above the recalibrated pre-game Kalshi KXMLBKS midpoint q and achieves positive flat-stake ROI after exact taker fees."
+    ],
+    "formulas": {
+      "info_test_A": "logit(P(y=1)) = alpha + beta_mkt * logit(q)",
+      "info_test_B": "logit(P(y=1)) = alpha + beta_mkt * logit(q) + beta_mod * logit(p)",
+      "kalshi_taker_fee": "ceiling(100 * M * 0.07 * C * P * (1 - P)) / 100, M = 0.5",
+      "yes_edge": "p - yes_ask - fee(yes_ask)",
+      "no_edge": "(1 - p) - (1 - yes_bid) - fee(1 - yes_bid)"
+    },
+    "metrics": {
+      "test_kxmlbgame_n": 2342,
+      "test_kxmlbgame_ll_raw_q": 0.67174,
+      "test_kxmlbgame_ll_mod": 0.68087,
+      "test_kxmlbgame_ll_A": 0.67388,
+      "test_kxmlbgame_ll_B": 0.67446,
+      "test_kxmlbgame_dll_B_minus_A": 0.00058,
+      "test_kxmlbgame_roi_4c": -0.0363,
+      "test_kxmlbks_n": 15326,
+      "test_kxmlbks_ll_raw_q": 0.48296,
+      "test_kxmlbks_ll_mod": 0.50876,
+      "test_kxmlbks_ll_A": 0.48312,
+      "test_kxmlbks_ll_B": 0.48346,
+      "test_kxmlbks_dll_B_minus_A": 0.00034,
+      "test_kxmlbks_roi_6c": -0.0095
+    },
+    "features": [
+      "q_mid",
+      "bid",
+      "ask",
+      "p_m6_ml",
+      "mu_so",
+      "mu_so_no_ump",
+      "theta_2024"
+    ],
+    "artifacts": {
+      "spec": "specs/25_market_benchmark_2026.md",
+      "gate_script": "models/25_market_benchmark_gate.R",
+      "reconcile_script": "models/25_reconcile_inputs_2025.R",
+      "inputs_script": "models/25_build_2026_inputs.R",
+      "benchmark_script": "models/25_market_benchmark_2026.R",
+      "study": "site/analyses/25_market_benchmark_2026.qmd",
+      "workbook": "workbooks/lab25_market_benchmark_2026_workbook.R"
+    }
   }
 ]

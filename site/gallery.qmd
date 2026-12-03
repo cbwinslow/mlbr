@@ -372,3 +372,14 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 :::
 
 [Read Study 24 ->](analyses/24_spray_angle_park_wall_xhr.qmd) | [Interactive Park-Wall xHR Index ->](assets/xhr02_park_wall_xhr_index_2025.html) | [Run Lab 24 ->](workbooks/lab24_spray_angle_park_wall_xhr_workbook.qmd)
+
+### Study 25: 2026 Real-Price Kalshi Market Benchmark — Game Winner & Starter Strikeouts (EXP-025)
+
+::: {layout-ncol=2}
+![Locked Jul 1+ Calibration Reliability](assets/mkt25_01_calibration_reliability.png)
+
+![Locked Jul 1+ Flat-Stake ROI After Kalshi Taker Fees](assets/mkt25_02_roi_fee_sweep.png)
+:::
+
+[Read Study 25 ->](analyses/25_market_benchmark_2026.qmd) | [Interactive Fee-Adjusted ROI Sweep ->](assets/mkt25_02_roi_fee_sweep.html) | [Run Lab 25 ->](workbooks/lab25_market_benchmark_2026_workbook.qmd)
+
