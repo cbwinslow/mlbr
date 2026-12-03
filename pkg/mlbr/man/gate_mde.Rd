@@ -10,7 +10,7 @@ gate_mde(
   target_delta_bps = NULL,
   alpha = 0.05,
   power = 0.8,
-  one_sided = TRUE
+  one_sided = FALSE
 )
 }
 \arguments{
@@ -31,15 +31,15 @@ computes \code{powered}, \code{achieved_power}, and \code{required_n}.}
 \item Defaults to \code{0.80}.
 }}
 
-\item{one_sided}{Logical; if \code{TRUE} (default), uses the one-sided critical
-value \code{qnorm(1 - alpha)} (testing whether the challenger improves over the
-incumbent). If \code{FALSE}, uses \code{qnorm(1 - alpha / 2)}.}
+\item{one_sided}{Logical; if \code{FALSE} (default), uses \code{qnorm(1 - alpha / 2)}
+so the critical value matches \code{\link[=gate_bootstrap]{gate_bootstrap()}}'s two-sided \code{(1 - alpha)}
+confidence interval (\code{hi_bps < 0}). Set \code{TRUE} for a one-sided \code{alpha} test.}
 }
 \value{
 A list with \code{n}, \code{sd_delta_bps}, \code{se_bps}, \code{ci_halfwidth_bps}
 (two-sided \code{(1 - alpha)} CI half-width), \code{mde_bps}, \code{target_delta_bps},
 \code{powered} (logical or \code{NA}), \code{achieved_power} (numeric or \code{NA}),
-\code{required_n} (integer or \code{NA}), \code{alpha}, \code{power}, \code{one_sided}, and \code{table}
+\code{required_n} (numeric or \code{NA_real_}), \code{alpha}, \code{power}, \code{one_sided}, and \code{table}
 (a one-row data frame suitable for \code{experiments/registry.json}).
 }
 \description{

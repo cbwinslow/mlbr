@@ -190,9 +190,14 @@ ab_pooled <- bind_rows(
 ab_all <- bind_rows(ab_2025, ab_pooled)
 print(ab_all, width = 140)
 
-# Best no-prior challenger on pooled walk-forward (W2 vs W3)
-cand_25_best <- if (ab_2025$logloss[ab_2025$model == "W3_CausalRPG_OnlineDrift"] <
-                    ab_2025$logloss[ab_2025$model == "W2_CausalRPG_NoPrior"]) {
+# Strictly causal challenger selection on pre-2025 walk-forward (2022-2024 ONLY; zero 2025 peeking)
+wf_pre25 <- wf[season < 2025L]
+ll_pre25_w2 <- calc_ll(wf_pre25$y_over85, wf_pre25$p_w2)
+ll_pre25_w3 <- calc_ll(wf_pre25$y_over85, wf_pre25$p_w3)
+cat(sprintf("Pre-2025 WF Challenger Selection (2022-2024, n=%d): W2=%.6f vs W3=%.6f (%+.2f bps)
+",
+            nrow(wf_pre25), ll_pre25_w2, ll_pre25_w3, 1e4 * (ll_pre25_w3 - ll_pre25_w2)))
+cand_25_best <- if (ll_pre25_w3 < ll_pre25_w2) {
   list(name = "W3_CausalRPG_OnlineDrift", col = "p_w3")
 } else {
   list(name = "W2_CausalRPG_NoPrior", col = "p_w2")

@@ -390,14 +390,14 @@ gate_bootstrap <- function(y, p_incumbent, p_challenger,
 #' @param alpha Type-I error rate, strictly between 0 and 1. Defaults to `0.05`.
 #' @param power Desired statistical power (`1 - beta`), strictly between 0 and
 #'   1. Defaults to `0.80`.
-#' @param one_sided Logical; if `TRUE` (default), uses the one-sided critical
-#'   value `qnorm(1 - alpha)` (testing whether the challenger improves over the
-#'   incumbent). If `FALSE`, uses `qnorm(1 - alpha / 2)`.
+#' @param one_sided Logical; if `FALSE` (default), uses `qnorm(1 - alpha / 2)`
+#'   so the critical value matches [gate_bootstrap()]'s two-sided `(1 - alpha)`
+#'   confidence interval (`hi_bps < 0`). Set `TRUE` for a one-sided `alpha` test.
 #'
 #' @return A list with `n`, `sd_delta_bps`, `se_bps`, `ci_halfwidth_bps`
 #'   (two-sided `(1 - alpha)` CI half-width), `mde_bps`, `target_delta_bps`,
 #'   `powered` (logical or `NA`), `achieved_power` (numeric or `NA`),
-#'   `required_n` (integer or `NA`), `alpha`, `power`, `one_sided`, and `table`
+#'   `required_n` (numeric or `NA_real_`), `alpha`, `power`, `one_sided`, and `table`
 #'   (a one-row data frame suitable for `experiments/registry.json`).
 #'
 #' @examples
@@ -411,7 +411,7 @@ gate_mde <- function(n,
                      target_delta_bps = NULL,
                      alpha = 0.05,
                      power = 0.80,
-                     one_sided = TRUE) {
+                     one_sided = FALSE) {
   if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 30 || n != floor(n)) {
     stop("`n` must be a single integer >= 30.", call. = FALSE)
   }
@@ -444,17 +444,21 @@ gate_mde <- function(n,
   se_bps           <- as.numeric(sd_delta_bps) / sqrt(n)
   z_crit           <- if (one_sided) stats::qnorm(1 - alpha) else stats::qnorm(1 - alpha / 2)
   z_pow            <- stats::qnorm(power)
+  if ((z_crit + z_pow) <= 0) {
+    stop("`power` is too low relative to `alpha` (requires qnorm(power) + z_crit > 0).",
+         call. = FALSE)
+  }
   ci_halfwidth_bps <- stats::qnorm(1 - alpha / 2) * se_bps
   mde_bps          <- (z_crit + z_pow) * se_bps
 
   if (is.na(target_delta_bps)) {
     powered        <- NA
     achieved_power <- NA_real_
-    required_n     <- NA_integer_
+    required_n     <- NA_real_
   } else {
     powered        <- target_delta_bps >= mde_bps
     achieved_power <- stats::pnorm((target_delta_bps / se_bps) - z_crit)
-    required_n     <- as.integer(ceiling(((z_crit + z_pow) * sd_delta_bps / target_delta_bps)^2))
+    required_n     <- ceiling(((z_crit + z_pow) * sd_delta_bps / target_delta_bps)^2)
   }
 
   tbl <- data.frame(

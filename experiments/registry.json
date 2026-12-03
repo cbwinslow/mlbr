@@ -905,8 +905,8 @@
     "tier": 4,
     "tier_name": "Level 4: Game Simulation Engine",
     "status": "REJECTED",
-    "updated_at": "2026-12-03 21:25:48 UTC",
-    "summary": "Pre-registered confounder & power audit (W2_CausalRPG_NoPrior). Removing free lg_rpg_prior (AC1=FALSE) changed locked-2025 LL from 0.690513 to 0.691055 (bias +1.15 pp vs +1.85 pp). Pooled 2022-2025 walk-forward (n=9,718, AC2=FALSE) yielded +1.49 bps [-7.98, +10.98] vs static W0 (MDE=11.9 bps). Production gate vs T0_v1 (AC3=FALSE, MDE=57.7 bps): RETAIN; T0_v1_Static_EXP014 retained.",
+    "updated_at": "2026-12-03 21:39:00 UTC",
+    "summary": "Pre-registered confounder & power audit (W3_CausalRPG_OnlineDrift). Removing free lg_rpg_prior (AC1=FALSE) changed locked-2025 LL from 0.690513 to 0.691192 (bias +0.76 pp vs +1.85 pp). Pooled 2022-2025 walk-forward (n=9,718, AC2=FALSE) yielded -11.54 bps [-24.93, +1.54] vs static W0 (MDE=18.7 bps). Production gate vs T0_v1 (AC3=FALSE, MDE=62.0 bps): RETAIN; T0_v1_Static_EXP014 retained.",
     "hypotheses": [
       "H1: Removing free lg_rpg_prior (and/or adding causal EB online drift, N0=500) beats EXP-035 ms_T2 (0.690513) and cuts |bias| < 1.00 pp on locked 2025 OOS.",
       "H2: Pooled walk-forward OOS (2022-2025, n=9,718) halves MDE vs single-season and separates dynamic Totals from static W0 at 95%.",
@@ -917,17 +917,17 @@
       "w3_eb_drift": "delta_t = logit((sum_{d<t} y + N0*p_bar)/(n_{<t}+N0)) - logit((sum_{d<t} p_hat + N0*p_bar)/(n_{<t}+N0)), N0 = 500"
     },
     "metrics": {
-      "best_challenger": "W2_CausalRPG_NoPrior",
-      "oos_2025_ll": 0.691055,
-      "oos_2025_ll_2h": 0.689804,
-      "oos_2025_bias_pp": 1.151,
+      "best_challenger": "W3_CausalRPG_OnlineDrift",
+      "oos_2025_ll": 0.691192,
+      "oos_2025_ll_2h": 0.689848,
+      "oos_2025_bias_pp": 0.763,
       "pooled_n": 9718,
-      "pooled_delta_vs_w0": 1.49,
-      "pooled_ci_lo_bps": -7.98,
-      "pooled_ci_hi_bps": 10.98,
-      "pooled_mde_bps": 11.88,
-      "prod25_delta_bps": -0.37,
-      "prod25_mde_bps": 57.69,
+      "pooled_delta_vs_w0": -11.54,
+      "pooled_ci_lo_bps": -24.93,
+      "pooled_ci_hi_bps": 1.54,
+      "pooled_mde_bps": 18.74,
+      "prod25_delta_bps": 1.01,
+      "prod25_mde_bps": 61.96,
       "ac1_pass": false,
       "ac2_pass": false,
       "ac3_pass": false,
@@ -955,12 +955,12 @@
       "promotion": {
         "decision": "RETAIN",
         "promote": false,
-        "reasons": "Retained incumbent. Failed check(s): power_mde_precheck (underpowered trial: target 15.00 bps < MDE 57.69 bps); oos_auc (AUC did not improve: challenger 0.5433 vs incumbent 0.5437 (-0.0004)).",
+        "reasons": "Retained incumbent. Failed check(s): power_mde_precheck (underpowered trial: target 15.00 bps < MDE 61.96 bps); oos_logloss (no sufficient gain: challenger 0.691192 vs incumbent 0.691091 (+1.01 bps, need <= -0.00)); oos_auc (AUC did not improve: challenger 0.5413 vs incumbent 0.5437 (-0.0025)).",
         "checks": [
           {
             "check": "power_mde_precheck",
             "status": "FAIL",
-            "detail": "underpowered trial: target 15.00 bps < MDE 57.69 bps"
+            "detail": "underpowered trial: target 15.00 bps < MDE 61.96 bps"
           },
           {
             "check": "training_aic_screen",
@@ -969,18 +969,18 @@
           },
           {
             "check": "oos_logloss",
-            "status": "PASS",
-            "detail": "challenger 0.691055 vs incumbent 0.691091 (-0.37 bps)"
+            "status": "FAIL",
+            "detail": "no sufficient gain: challenger 0.691192 vs incumbent 0.691091 (+1.01 bps, need <= -0.00)"
           },
           {
             "check": "oos_2h_stability",
             "status": "PASS",
-            "detail": "2nd-half challenger 0.689804 vs incumbent 0.693035 (-32.31 bps)"
+            "detail": "2nd-half challenger 0.689848 vs incumbent 0.693035 (-31.86 bps)"
           },
           {
             "check": "oos_auc",
             "status": "FAIL",
-            "detail": "AUC did not improve: challenger 0.5433 vs incumbent 0.5437 (-0.0004)"
+            "detail": "AUC did not improve: challenger 0.5413 vs incumbent 0.5437 (-0.0025)"
           }
         ]
       },
@@ -988,29 +988,29 @@
         {
           "n": 2430,
           "n_boot": 4000,
-          "delta_bps": -0.366075,
-          "lo_bps": -44.815775,
-          "hi_bps": 43.440336,
-          "sd_delta_bps": 1143.774927,
-          "se_bps": 23.202642,
-          "p_challenger_worse": 0.489,
+          "delta_bps": 1.006066,
+          "lo_bps": -41.19457,
+          "hi_bps": 43.35706,
+          "sd_delta_bps": 1090.248509,
+          "se_bps": 22.116804,
+          "p_challenger_worse": 0.5165,
           "significant": false
         }
       ],
       "mde": [
         {
           "n": 2430,
-          "sd_delta_bps": 1143.774927,
-          "se_bps": 23.202642,
-          "ci_halfwidth_bps": 45.476342,
-          "mde_bps": 57.692785,
+          "sd_delta_bps": 1090.248509,
+          "se_bps": 22.116804,
+          "ci_halfwidth_bps": 43.348139,
+          "mde_bps": 61.96211,
           "target_delta_bps": 15,
           "powered": false,
-          "achieved_power": 0.159049,
-          "required_n": 35948,
+          "achieved_power": 0.099966,
+          "required_n": 41465,
           "alpha": 0.05,
           "power": 0.8,
-          "one_sided": true
+          "one_sided": false
         }
       ]
     }

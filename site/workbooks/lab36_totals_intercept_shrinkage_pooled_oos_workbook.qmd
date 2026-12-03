@@ -30,12 +30,12 @@ Removing `lg_rpg_prior` eliminated the worst of the `+2.22 pp` bias, yet across 
 
 ::: {.callout-note}
 ### Checkpoint 2 — Why `gate_mde()` is non-negotiable for Tier-4 Totals
-On `n = 2,430` games (`2025`), comparing a challenger against `T0_v1` has an 80%-power MDE of `57.7 bps`. Across `n = 9,718` pooled games, the MDE drops to `10.2–16.6 bps`, which is tight enough to prove `W3_CausalRPG_OnlineDrift` beats `W2_CausalRPG_NoPrior` by **`-13.04 bps [-20.93, -4.81]`** (`significant = TRUE`).
+On `n = 2,430` games (`2025`), comparing a challenger against `T0_v1` has an 80%-power MDE of `62.0 bps`. Across `n = 9,718` pooled games, the MDE drops to `11.5–18.7 bps`, which is tight enough to prove `W3_CausalRPG_OnlineDrift` beats `W2_CausalRPG_NoPrior` by **`-13.04 bps [-20.93, -4.81]`** (`significant = TRUE`).
 :::
 
 ::: {.callout-note}
 ### Checkpoint 3 — Machine-auditable refusal
-Passing `mde_bps` and `target_delta_bps = 15` into `mlbr::gate_promotion()` triggers `power_mde_precheck = FAIL` on single-season `2025` (`15.00 bps < 57.69 bps`), guaranteeing that sub-noise point estimates can never slip into production.
+Passing `mde_bps` and `target_delta_bps = 15` into `mlbr::gate_promotion()` triggers `power_mde_precheck = FAIL` on single-season `2025` (`15.00 bps < 61.96 bps`), guaranteeing that sub-noise point estimates can never slip into production.
 :::
 
 ## Exercise

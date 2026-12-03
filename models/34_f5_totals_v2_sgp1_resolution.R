@@ -471,7 +471,7 @@ mlbr::lake_log_experiment(
     best_f5_nm, f5_v1_ll, f5_v2_ll, 1e4 * (f5_v2_ll - f5_v1_ll), f5_v1_auc, f5_v2_auc,
     sgp1_res$joint_4cell_nll[2], sgp1_res$delta_nll4_vs_v1_bps[2],
     sgp1_res$joint_4cell_nll[3], sgp1_res$delta_nll4_vs_v1_bps[3],
-    sgp1_res$delta_ll_vs_v1_bps[3], best_tot_nm, as.character(o85_improved)
+    sgp1_res$delta_ll_vs_v1_bps[3], best_v2_nm, as.character(o85_improved)
   ),
   hypotheses = c(
     "Causal in-season Team RD + daily lineup wOBA improves locked 2025 OOS F5 Home Win Log-Loss and AUC over static v1 (EXP-014).",

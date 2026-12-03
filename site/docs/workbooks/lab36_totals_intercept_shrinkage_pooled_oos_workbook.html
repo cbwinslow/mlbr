@@ -1031,7 +1031,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>On <code>n = 2,430</code> games (<code>2025</code>), comparing a challenger against <code>T0_v1</code> has an 80%-power MDE of <code>57.7 bps</code>. Across <code>n = 9,718</code> pooled games, the MDE drops to <code>10.2–16.6 bps</code>, which is tight enough to prove <code>W3_CausalRPG_OnlineDrift</code> beats <code>W2_CausalRPG_NoPrior</code> by <strong><code>-13.04 bps [-20.93, -4.81]</code></strong> (<code>significant = TRUE</code>).</p>
+<p>On <code>n = 2,430</code> games (<code>2025</code>), comparing a challenger against <code>T0_v1</code> has an 80%-power MDE of <code>62.0 bps</code>. Across <code>n = 9,718</code> pooled games, the MDE drops to <code>11.5–18.7 bps</code>, which is tight enough to prove <code>W3_CausalRPG_OnlineDrift</code> beats <code>W2_CausalRPG_NoPrior</code> by <strong><code>-13.04 bps [-20.93, -4.81]</code></strong> (<code>significant = TRUE</code>).</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
@@ -1044,7 +1044,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Passing <code>mde_bps</code> and <code>target_delta_bps = 15</code> into <code>mlbr::gate_promotion()</code> triggers <code>power_mde_precheck = FAIL</code> on single-season <code>2025</code> (<code>15.00 bps &lt; 57.69 bps</code>), guaranteeing that sub-noise point estimates can never slip into production.</p>
+<p>Passing <code>mde_bps</code> and <code>target_delta_bps = 15</code> into <code>mlbr::gate_promotion()</code> triggers <code>power_mde_precheck = FAIL</code> on single-season <code>2025</code> (<code>15.00 bps &lt; 61.96 bps</code>), guaranteeing that sub-noise point estimates can never slip into production.</p>
 </div>
 </div>
 </section>
@@ -1557,12 +1557,12 @@ window.Quarto = {
 <span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
 <span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="fu">### Checkpoint 2 — Why `gate_mde()` is non-negotiable for Tier-4 Totals</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>On <span class="in">`n = 2,430`</span> games (<span class="in">`2025`</span>), comparing a challenger against <span class="in">`T0_v1`</span> has an 80%-power MDE of <span class="in">`57.7 bps`</span>. Across <span class="in">`n = 9,718`</span> pooled games, the MDE drops to <span class="in">`10.2–16.6 bps`</span>, which is tight enough to prove <span class="in">`W3_CausalRPG_OnlineDrift`</span> beats <span class="in">`W2_CausalRPG_NoPrior`</span> by **`-13.04 bps [-20.93, -4.81]`** (<span class="in">`significant = TRUE`</span>).</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>On <span class="in">`n = 2,430`</span> games (<span class="in">`2025`</span>), comparing a challenger against <span class="in">`T0_v1`</span> has an 80%-power MDE of <span class="in">`62.0 bps`</span>. Across <span class="in">`n = 9,718`</span> pooled games, the MDE drops to <span class="in">`11.5–18.7 bps`</span>, which is tight enough to prove <span class="in">`W3_CausalRPG_OnlineDrift`</span> beats <span class="in">`W2_CausalRPG_NoPrior`</span> by **`-13.04 bps [-20.93, -4.81]`** (<span class="in">`significant = TRUE`</span>).</span>
 <span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
 <span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="fu">### Checkpoint 3 — Machine-auditable refusal</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>Passing <span class="in">`mde_bps`</span> and <span class="in">`target_delta_bps = 15`</span> into <span class="in">`mlbr::gate_promotion()`</span> triggers <span class="in">`power_mde_precheck = FAIL`</span> on single-season <span class="in">`2025`</span> (<span class="in">`15.00 bps &lt; 57.69 bps`</span>), guaranteeing that sub-noise point estimates can never slip into production.</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>Passing <span class="in">`mde_bps`</span> and <span class="in">`target_delta_bps = 15`</span> into <span class="in">`mlbr::gate_promotion()`</span> triggers <span class="in">`power_mde_precheck = FAIL`</span> on single-season <span class="in">`2025`</span> (<span class="in">`15.00 bps &lt; 61.96 bps`</span>), guaranteeing that sub-noise point estimates can never slip into production.</span>
 <span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="fu">## Exercise</span></span>

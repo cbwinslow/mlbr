@@ -83,14 +83,14 @@ All models predict $y_i = \mathbb{I}(\text{actual\_total\_runs}_i \ge 9)$ via bi
 
 ## 6. Execution Record (2026-12-03, Post-Run)
 
-- **Status:** `REJECTED` (`AC1 = FALSE`, `AC2 = FALSE`, `AC3 = FALSE`; production unchanged on `T0_v1_Static_EXP014`, CLI `v3.2`).
+- **Status:** `REJECTED` (`AC1 = FALSE`, `AC2 = FALSE`, `AC3 = FALSE`; strictly pre-2025 challenger = `W3_CausalRPG_OnlineDrift` [`-17.84 bps` vs `W2` on `2022–2024`, `n = 7,288`]; production unchanged on `T0_v1_Static_EXP014`, CLI `v3.2`).
 - **Locked `2025` OOS (`n = 2,430`):**
   - `T0_v1_Static_EXP014` (Prod): LL `0.691091`, 2H `0.693035`, AUC `0.5437`, bias `-2.944 pp`.
   - `W_Conf_WithPrior` (`EXP-035`): LL `0.691425`, 2H `0.690357`, AUC `0.5453`, bias `+2.215 pp`.
-  - `W2_CausalRPG_NoPrior`: LL `0.691055`, 2H `0.689804`, AUC `0.5433`, bias `+1.151 pp` (`-3.70 bps [-12.83, +5.32]` vs `W_Conf`; `-0.37 bps [-44.82, +43.44]` vs Prod, `MDE = 57.69 bps`).
+  - `W2_CausalRPG_NoPrior`: LL `0.691055`, 2H `0.689804`, AUC `0.5433`, bias `+1.151 pp` (`-3.70 bps [-12.83, +5.32]` vs `W_Conf`; `-0.37 bps [-44.82, +43.44]` vs Prod, `MDE = 65.01 bps`).
   - `W3_CausalRPG_OnlineDrift`: LL `0.691192`, 2H `0.689848`, AUC `0.5413`, bias `+0.763 pp`.
 - **Pooled `2022–2025` Walk-Forward (`n = 9,718`):**
   - `W0_Static_NoPrior`: LL `0.688306`, 2H `0.687284`, AUC `0.5607`.
-  - `W1_Lineup_NoPrior` vs `W0`: `+6.46 bps [-2.30, +15.26]` (`MDE = 11.05 bps`).
-  - `W2_CausalRPG_NoPrior` vs `W0`: `+1.49 bps [-7.98, +10.98]` (`MDE = 11.88 bps`).
-  - `W3_CausalRPG_OnlineDrift` vs `W2`: **`-13.04 bps [-20.93, -4.81]`** (`MDE = 10.20 bps`, **`significant = TRUE`**); vs `W0`: `-11.54 bps [-24.93, +1.54]` (AUC `0.5659`).
+  - `W1_Lineup_NoPrior` vs `W0`: `+6.46 bps [-2.30, +15.26]` (`MDE = 12.46 bps`).
+  - `W2_CausalRPG_NoPrior` vs `W0`: `+1.49 bps [-7.98, +10.98]` (`MDE = 13.39 bps`).
+  - `W3_CausalRPG_OnlineDrift` vs `W2`: **`-13.04 bps [-20.93, -4.81]`** (`MDE = 11.50 bps`, **`significant = TRUE`**); vs `W0`: `-11.54 bps [-24.93, +1.54]` (AUC `0.5659`).

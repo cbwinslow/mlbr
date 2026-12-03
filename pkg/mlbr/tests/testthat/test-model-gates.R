@@ -310,3 +310,21 @@ test_that("lake_log_experiment serializes gate, bootstrap, and mde audits", {
     "gate_mde"
   )
 })
+
+test_that("gate_mde defaults align with two-sided gate_bootstrap and avoid int overflow", {
+  m_def <- gate_mde(n = 2430L, sd_delta_bps = 800)
+  m_two <- gate_mde(n = 2430L, sd_delta_bps = 800, one_sided = FALSE)
+  expect_equal(m_def$mde_bps, m_two$mde_bps, tolerance = 1e-12)
+  expect_false(m_def$one_sided)
+
+  # Huge required_n stays finite numeric instead of 32-bit NA_integer_ overflow
+  m_huge <- gate_mde(n = 2430L, sd_delta_bps = 1000, target_delta_bps = 0.05)
+  expect_true(is.finite(m_huge$required_n))
+  expect_gt(m_huge$required_n, 2.2e9)
+
+  # Degenerate power <= alpha errors explicitly instead of negative MDE
+  expect_error(
+    gate_mde(n = 2430L, sd_delta_bps = 500, alpha = 0.10, power = 0.05, one_sided = TRUE),
+    "too low relative to"
+  )
+})

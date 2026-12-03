@@ -42,17 +42,17 @@ cat(sprintf("Observed pooled W3 vs W2 delta: %+.2f bps 95%% CI [%+.2f, %+.2f] (s
 # --- CHECKPOINT 3: Reproduce gate_promotion() with MDE Pre-Check --------------
 cat("\n=== Checkpoint 3: Machine-Auditable gate_promotion() ===\n")
 r_prod <- ab[ab$scope == "Locked 2025 OOS" & grepl("Prod", ab$model), ]
-r_w2   <- ab[ab$scope == "Locked 2025 OOS" & ab$model == "W2_CausalRPG_NoPrior", ]
-m_prod <- mlbr::gate_mde(n = 2430L, sd_delta_bps = boot$sd_delta_bps[boot$comparison == "2025: W2_NoPrior vs Prod T0_v1"],
+r_chal <- ab[ab$scope == "Locked 2025 OOS" & ab$model == "W3_CausalRPG_OnlineDrift", ]
+m_prod <- mlbr::gate_mde(n = 2430L, sd_delta_bps = boot$sd_delta_bps[boot$comparison == "2025: W3_Drift vs Prod T0_v1"],
                          target_delta_bps = 15.0)
 
 g <- mlbr::gate_promotion(
   incumbent_logloss     = r_prod$logloss,
-  challenger_logloss    = r_w2$logloss,
+  challenger_logloss    = r_chal$logloss,
   incumbent_logloss_2h  = r_prod$logloss_2h,
-  challenger_logloss_2h = r_w2$logloss_2h,
+  challenger_logloss_2h = r_chal$logloss_2h,
   incumbent_auc         = r_prod$auc,
-  challenger_auc        = r_w2$auc,
+  challenger_auc        = r_chal$auc,
   mde_bps               = m_prod$mde_bps,
   target_delta_bps      = 15.0
 )

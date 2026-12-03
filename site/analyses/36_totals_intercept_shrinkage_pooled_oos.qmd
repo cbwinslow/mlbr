@@ -12,9 +12,9 @@ format:
 `EXP-036` (`SPEC-36`, `ADR-034`) pre-registered a direct test of the two open questions left by `EXP-035` (`ADR-033`): **(1)** whether removing the unidentifiable season-level `lg_rpg_prior` intercept shifter fixes multi-season Over 8.5 calibration on locked `2025` OOS (`n = 2,430`), and **(2)** whether expanding evaluation to a **4-season pooled expanding-window walk-forward** (`2022–2025`, `n = 9,718` games) provides enough statistical power (`mlbr::gate_mde()`) to separate dynamic Totals specifications from the static environmental baseline (`W0_Static_NoPrior`).
 
 - **Pre-Registered Verdict (`AC1 && AC2 && AC3` = `FALSE` -> `REJECTED`):** Production remains unchanged on **`T0_v1_Static_EXP014`** (`R/price_daily_slate.R` `v3.2`).
-- **Confounder Confirmed, But Not Enough (`H1`):** Dropping `lg_rpg_prior` cut locked `2025` OOS over-prediction bias nearly in half (`+2.215 pp -> +1.151 pp` for `W2_CausalRPG_NoPrior`, and `+0.763 pp` with causal online drift `W3`), trimming Log-Loss by `-3.70 bps [-12.83, +5.32]` vs `W_Conf_WithPrior`. However, `W2` (`0.691055`) still failed `AC1` (`< 0.690513` & `|bias| < 1.00 pp`) and was indistinguishable from production `T0_v1` (`-0.37 bps [-44.82, +43.44]`, `MDE = 57.69 bps`).
-- **Pooled Walk-Forward Power Audit (`H2`, `n = 9,718`):** Quadrupling the OOS window lowered the 80%-power MDE to **`10.2–16.6 bps`**. At that resolution, adding daily lineups (`W1`: `+6.46 bps [-2.30, +15.26]`) and causal team RPG (`W2`: `+1.49 bps [-7.98, +10.98]`) delivers **zero out-of-sample edge** over static park/weather/umpire (`W0`).
-- **One Genuine Signal Discovered:** Strictly causal in-season **Empirical-Bayes Run-Environment Drift** (`W3`, $N_0 = 500$ games, $d < t$) delivered a **statistically significant `-13.04 bps [-20.93, -4.81]`** Log-Loss improvement over `W2` (`MDE = 10.20 bps`, `significant = TRUE`) and `-11.54 bps [-24.93, +1.54]` over `W0` (AUC `0.5607 -> 0.5659`), mirroring `EXP-030`'s K/start online drift discovery.
+- **Confounder Confirmed, But Not Enough (`H1`):** Dropping `lg_rpg_prior` cut locked `2025` OOS over-prediction bias nearly in half (`+2.215 pp -> +1.151 pp` for `W2_CausalRPG_NoPrior`, and `+0.763 pp` with causal online drift `W3`), trimming Log-Loss by `-3.70 bps [-12.83, +5.32]` vs `W_Conf_WithPrior`. Selecting the challenger strictly on pre-2025 walk-forward (`2022–2024`, `n = 7,288`) chose **`W3_CausalRPG_OnlineDrift`** (`0.685804` vs `W2` `0.687588`, `-17.84 bps`). On locked `2025`, `W3` cleared `|bias| < 1.00 pp` (`+0.763 pp`) but missed the `0.690513` Log-Loss bar (`0.691192`) and was indistinguishable from production `T0_v1` (`+1.01 bps [-41.19, +43.36]`, `MDE = 61.96 bps`).
+- **Pooled Walk-Forward Power Audit (`H2`, `n = 9,718`):** Quadrupling the OOS window lowered the 80%-power MDE to **`11.5–18.7 bps`**. At that resolution, adding daily lineups (`W1`: `+6.46 bps [-2.30, +15.26]`) and causal team RPG (`W2`: `+1.49 bps [-7.98, +10.98]`) delivers **zero out-of-sample edge** over static park/weather/umpire (`W0`).
+- **One Genuine Signal Discovered:** Strictly causal in-season **Empirical-Bayes Run-Environment Drift** (`W3`, $N_0 = 500$ games, $d < t$) delivered a **statistically significant `-13.04 bps [-20.93, -4.81]`** Log-Loss improvement over `W2` (`MDE = 11.50 bps`, `significant = TRUE`) and `-11.54 bps [-24.93, +1.54]` over `W0` (AUC `0.5607 -> 0.5659`), mirroring `EXP-030`'s K/start online drift discovery.
 
 <iframe src="../assets/tot36_01_confounder_bias_and_drift.html" width="100%" height="500px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
 
@@ -46,7 +46,7 @@ $$\hat{\delta}_t = \text{logit}(\hat{p}_{\text{obs}, t}) - \text{logit}(\hat{p}_
 
 Minimum Detectable Effect (`mlbr::gate_mde()`) for paired per-game log-loss differences with standard deviation $\sigma_{\Delta,\text{bps}}$ across $n$ games:
 
-$$\text{MDE}_{\text{bps}} = (z_{1-\alpha} + z_{\text{power}})\,\frac{\sigma_{\Delta,\text{bps}}}{\sqrt{n}}$$
+$$\text{MDE}_{\text{bps}} = (z_{1-\alpha/2} + z_{\text{power}})\,\frac{\sigma_{\Delta,\text{bps}}}{\sqrt{n}}$$
 
 ---
 
@@ -81,7 +81,7 @@ Across the `2021–2025` spine (`2,428` / `2,429` / `2,430` / `2,429` / `2,430` 
 
 ## 6. Case Studies & Diagnostic Breakdown
 
-- **Why `W1` & `W2` failed on `n = 9,718`:** Adding daily lineup wOBA/K (`W1`) actually degraded pooled OOS Log-Loss by `+6.46 bps [-2.30, +15.26]`, and adding `rpg_sum_inf` (`W2`) only recovered back to `+1.49 bps [-7.98, +10.98]` vs `W0_Static_NoPrior`. Because the 80%-power MDE was only `11.88 bps`, this cleanly refutes the hypothesis that those features carry a large hidden edge masked by small sample size.
+- **Why `W1` & `W2` failed on `n = 9,718`:** Adding daily lineup wOBA/K (`W1`) actually degraded pooled OOS Log-Loss by `+6.46 bps [-2.30, +15.26]`, and adding `rpg_sum_inf` (`W2`) only recovered back to `+1.49 bps [-7.98, +10.98]` vs `W0_Static_NoPrior`. Because the 80%-power MDE was only `13.39 bps`, this cleanly refutes the hypothesis that those features carry a large hidden edge masked by small sample size.
 - **Why `W3_CausalRPG_OnlineDrift` separated (`-13.04 bps [-20.93, -4.81]`):** Run-scoring regimes shift across seasons (e.g., dead-ball `2022` vs live-ball `2023`). A causal EB intercept tracker (`N0 = 500`) absorbs that macro drift automatically without the instability of a free `lg_rpg_prior` slope.
 
 ---
