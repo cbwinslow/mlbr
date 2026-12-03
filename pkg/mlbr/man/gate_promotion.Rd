@@ -15,7 +15,9 @@ gate_promotion(
   challenger_aic = NULL,
   min_logloss_gain_bps = 0,
   max_2h_degradation_bps = 0,
-  min_auc_gain = 0
+  min_auc_gain = 0,
+  mde_bps = NULL,
+  target_delta_bps = NULL
 )
 }
 \arguments{
@@ -48,6 +50,14 @@ degradation, in basis points. Defaults to \code{0} (no degradation allowed).}
 
 \item{min_auc_gain}{Minimum OOS AUC improvement required when AUCs are
 supplied. Defaults to \code{0}.}
+
+\item{mde_bps}{Optional positive numeric scalar, minimum detectable effect
+(in bps) from \code{\link[=gate_mde]{gate_mde()}}. Must be supplied together with
+\code{target_delta_bps}, or both left \code{NULL}.}
+
+\item{target_delta_bps}{Optional positive numeric scalar, pre-registered
+target OOS log-loss improvement (in bps). Must be supplied together with
+\code{mde_bps}, or both left \code{NULL}.}
 }
 \value{
 A list with \code{promote} (logical), \code{decision} (\code{"PROMOTE"} or
@@ -64,8 +74,14 @@ record silently substitute one rule (training AIC) for another (locked
 out-of-sample log-loss) after the test window had been seen.
 }
 \details{
-The rule has two parts, in this order:
+The rule has three parts, in this order:
 \enumerate{
+\item \strong{Power / MDE pre-check} — if both \code{mde_bps} (minimum detectable effect
+from \code{\link[=gate_mde]{gate_mde()}}) and \code{target_delta_bps} (pre-registered expected gain in
+basis points) are supplied, the trial must be adequately powered
+(\code{target_delta_bps >= mde_bps}). Underpowered trials fail this check so
+sub-noise claims are refused up front. When omitted, recorded as
+\code{"not_applicable"}.
 \item \strong{Training screen} — if both \code{challenger_aic} and \code{incumbent_aic} are
 supplied, the challenger must not have a worse (higher) AIC. When the
 incumbent is not a nested model of the challenger (for example a static
@@ -83,8 +99,8 @@ average. An optional AUC floor is applied when both AUCs are given.
 \code{experiments/registry.json} so the decision is auditable.
 
 This gate compares \strong{point estimates}. On a single season of games that is
-often insufficient; pair it with \code{\link[=gate_bootstrap]{gate_bootstrap()}} before treating a pass as
-evidence of a real edge.
+often insufficient; pair it with \code{\link[=gate_bootstrap]{gate_bootstrap()}} and \code{\link[=gate_mde]{gate_mde()}} before
+treating a pass as evidence of a real edge.
 }
 \examples{
 # EXP-034: T2 beat T0 on full-season OOS log-loss but decayed in the 2nd half.

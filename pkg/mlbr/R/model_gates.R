@@ -6,14 +6,20 @@
 #' record silently substitute one rule (training AIC) for another (locked
 #' out-of-sample log-loss) after the test window had been seen.
 #'
-#' The rule has two parts, in this order:
+#' The rule has three parts, in this order:
 #'
-#' 1. **Training screen** — if both `challenger_aic` and `incumbent_aic` are
+#' 1. **Power / MDE pre-check** — if both `mde_bps` (minimum detectable effect
+#'    from [gate_mde()]) and `target_delta_bps` (pre-registered expected gain in
+#'    basis points) are supplied, the trial must be adequately powered
+#'    (`target_delta_bps >= mde_bps`). Underpowered trials fail this check so
+#'    sub-noise claims are refused up front. When omitted, recorded as
+#'    `"not_applicable"`.
+#' 2. **Training screen** — if both `challenger_aic` and `incumbent_aic` are
 #'    supplied, the challenger must not have a worse (higher) AIC. When the
 #'    incumbent is not a nested model of the challenger (for example a static
 #'    baseline), pass `NULL` for both and the screen is recorded as
 #'    `"not_applicable"` rather than silently passing.
-#' 2. **Out-of-sample gate** — the challenger must beat the incumbent on locked
+#' 3. **Out-of-sample gate** — the challenger must beat the incumbent on locked
 #'    OOS log-loss (`logloss`), *and* must not degrade 2nd-half log-loss by more
 #'    than `max_2h_degradation_bps`. The 2nd-half clause is what stops a model
 #'    whose edge decays within the season from being promoted on a full-season
@@ -24,8 +30,8 @@
 #' `experiments/registry.json` so the decision is auditable.
 #'
 #' This gate compares **point estimates**. On a single season of games that is
-#' often insufficient; pair it with [gate_bootstrap()] before treating a pass as
-#' evidence of a real edge.
+#' often insufficient; pair it with [gate_bootstrap()] and [gate_mde()] before
+#' treating a pass as evidence of a real edge.
 #'
 #' @param incumbent_logloss Numeric scalar, locked OOS log-loss of the model
 #'   currently in production.
@@ -46,6 +52,12 @@
 #'   degradation, in basis points. Defaults to `0` (no degradation allowed).
 #' @param min_auc_gain Minimum OOS AUC improvement required when AUCs are
 #'   supplied. Defaults to `0`.
+#' @param mde_bps Optional positive numeric scalar, minimum detectable effect
+#'   (in bps) from [gate_mde()]. Must be supplied together with
+#'   `target_delta_bps`, or both left `NULL`.
+#' @param target_delta_bps Optional positive numeric scalar, pre-registered
+#'   target OOS log-loss improvement (in bps). Must be supplied together with
+#'   `mde_bps`, or both left `NULL`.
 #'
 #' @return A list with `promote` (logical), `decision` (`"PROMOTE"` or
 #'   `"RETAIN"`), `reasons` (character vector, human-readable), `metrics` (a
@@ -72,7 +84,9 @@ gate_promotion <- function(incumbent_logloss,
                            challenger_aic = NULL,
                            min_logloss_gain_bps = 0,
                            max_2h_degradation_bps = 0,
-                           min_auc_gain = 0) {
+                           min_auc_gain = 0,
+                           mde_bps = NULL,
+                           target_delta_bps = NULL) {
   scalar <- function(x, nm, required = TRUE) {
     if (is.null(x) && !required) return(NA_real_)
     if (!is.numeric(x) || length(x) != 1L || !is.finite(x)) {
@@ -90,6 +104,8 @@ gate_promotion <- function(incumbent_logloss,
   ch_auc   <- scalar(challenger_auc, "challenger_auc", required = FALSE)
   inc_aic  <- scalar(incumbent_aic, "incumbent_aic", required = FALSE)
   ch_aic   <- scalar(challenger_aic, "challenger_aic", required = FALSE)
+  mde_val  <- scalar(mde_bps, "mde_bps", required = FALSE)
+  tgt_val  <- scalar(target_delta_bps, "target_delta_bps", required = FALSE)
 
   if (xor(is.na(inc_aic), is.na(ch_aic))) {
     stop("`incumbent_aic` and `challenger_aic` must be supplied together, or both omitted.",
@@ -98,6 +114,13 @@ gate_promotion <- function(incumbent_logloss,
   if (xor(is.na(inc_auc), is.na(ch_auc))) {
     stop("`incumbent_auc` and `challenger_auc` must be supplied together, or both omitted.",
          call. = FALSE)
+  }
+  if (xor(is.na(mde_val), is.na(tgt_val))) {
+    stop("`mde_bps` and `target_delta_bps` must be supplied together, or both omitted.",
+         call. = FALSE)
+  }
+  if (!is.na(mde_val) && (mde_val <= 0 || tgt_val <= 0)) {
+    stop("`mde_bps` and `target_delta_bps` must both be strictly positive.", call. = FALSE)
   }
   if (!is.numeric(min_logloss_gain_bps) || length(min_logloss_gain_bps) != 1L ||
       !is.finite(min_logloss_gain_bps)) {
@@ -117,6 +140,26 @@ gate_promotion <- function(incumbent_logloss,
   d_aic   <- ch_aic - inc_aic           # negative = challenger better
 
   checks <- list()
+
+  if (is.na(mde_val)) {
+    checks[[length(checks) + 1L]] <- data.frame(
+      check = "power_mde_precheck", status = "not_applicable",
+      detail = "MDE pre-check not supplied",
+      stringsAsFactors = FALSE
+    )
+  } else if (tgt_val >= mde_val) {
+    checks[[length(checks) + 1L]] <- data.frame(
+      check = "power_mde_precheck", status = "PASS",
+      detail = sprintf("powered trial: target %.2f bps >= MDE %.2f bps", tgt_val, mde_val),
+      stringsAsFactors = FALSE
+    )
+  } else {
+    checks[[length(checks) + 1L]] <- data.frame(
+      check = "power_mde_precheck", status = "FAIL",
+      detail = sprintf("underpowered trial: target %.2f bps < MDE %.2f bps", tgt_val, mde_val),
+      stringsAsFactors = FALSE
+    )
+  }
 
   if (is.na(inc_aic)) {
     checks[[length(checks) + 1L]] <- data.frame(
@@ -180,7 +223,8 @@ gate_promotion <- function(incumbent_logloss,
   } else if (d_auc >= min_auc_gain) {
     checks[[length(checks) + 1L]] <- data.frame(
       check = "oos_auc", status = "PASS",
-      detail = sprintf("challenger %.4f vs incumbent %.4f (%+.4f)", ch_auc, inc_auc, d_auc),
+      detail = sprintf("challenger %.4f vs incumbent %.4f (%+.4f)",
+                       ch_auc, inc_auc, d_auc),
       stringsAsFactors = FALSE
     )
   } else {
@@ -213,6 +257,7 @@ gate_promotion <- function(incumbent_logloss,
     delta_logloss_2h_bps = d_ll2h,
     incumbent_auc = inc_auc, challenger_auc = ch_auc, delta_auc = d_auc,
     incumbent_aic = inc_aic, challenger_aic = ch_aic, delta_aic = d_aic,
+    mde_bps = mde_val, target_delta_bps = tgt_val,
     promote = promote,
     stringsAsFactors = FALSE
   )
@@ -248,10 +293,13 @@ gate_promotion <- function(incumbent_logloss,
 #' @param seed Integer seed, so results are reproducible across runs.
 #'
 #' @return A list with `delta_bps` (point estimate, negative = challenger
-#'   better), `lo_bps`, `hi_bps`, `p_challenger_worse` (bootstrap probability the
-#'   challenger is no better), `significant` (`TRUE` when the whole interval is
-#'   below zero, i.e. the challenger wins at `conf`), and `table` (a one-row data
-#'   frame suitable for writing into `experiments/registry.json`).
+#'   better), `lo_bps`, `hi_bps`, `sd_delta_bps` (per-game SD of paired loss
+#'   differences, in bps — feeds directly into [gate_mde()]), `se_bps` (standard
+#'   error of the mean paired difference, in bps), `p_challenger_worse`
+#'   (bootstrap probability the challenger is no better), `significant` (`TRUE`
+#'   when the whole interval is below zero, i.e. the challenger wins at `conf`),
+#'   and `table` (a one-row data frame suitable for writing into
+#'   `experiments/registry.json`).
 #'
 #' @examples
 #' set.seed(1)
@@ -286,6 +334,8 @@ gate_bootstrap <- function(y, p_incumbent, p_challenger,
     -(y * log(p) + (1 - y) * log(1 - p))
   }
   d <- ll(p_challenger) - ll(p_incumbent)   # > 0 means challenger worse
+  sd_delta_bps <- 1e4 * stats::sd(d)
+  se_bps       <- sd_delta_bps / sqrt(n)
 
   set.seed(as.integer(seed))
   idx <- matrix(sample.int(n, n * n_boot, replace = TRUE), nrow = n)
@@ -298,6 +348,8 @@ gate_bootstrap <- function(y, p_incumbent, p_challenger,
     delta_bps = 1e4 * mean(d),
     lo_bps = 1e4 * stats::quantile(boot, alpha, names = FALSE),
     hi_bps = 1e4 * stats::quantile(boot, 1 - alpha, names = FALSE),
+    sd_delta_bps = sd_delta_bps,
+    se_bps = se_bps,
     p_challenger_worse = mean(boot >= 0),
     stringsAsFactors = FALSE
   )
@@ -307,9 +359,133 @@ gate_bootstrap <- function(y, p_incumbent, p_challenger,
     delta_bps = out$delta_bps,
     lo_bps = out$lo_bps,
     hi_bps = out$hi_bps,
+    sd_delta_bps = sd_delta_bps,
+    se_bps = se_bps,
     p_challenger_worse = out$p_challenger_worse,
     significant = out$significant,
     conf = conf,
     table = out
+  )
+}
+
+#' Minimum Detectable Effect (MDE) Pre-Check for Paired Log-Loss Trials
+#'
+#' Computes the statistical resolution floor and Minimum Detectable Effect
+#' (in basis points) for a paired per-game log-loss comparison of size `n` with
+#' per-game paired loss-difference standard deviation `sd_delta_bps`.
+#'
+#' Intended to be run **before** opening a locked out-of-sample window so
+#' underpowered trials (where the pre-registered target improvement is smaller
+#' than the sample's resolution floor) are flagged up front rather than
+#' producing ambiguous null results (see `EXP-035`, where `n = 2,430` games
+#' resolved only `~40 bps` at 95%).
+#'
+#' @param n Integer scalar >= 30, number of paired evaluation games.
+#' @param sd_delta_bps Positive numeric scalar, per-game standard deviation of
+#'   `1e4 * (LL_challenger - LL_incumbent)` (for example from a prior season's
+#'   [gate_bootstrap()] `$sd_delta_bps`).
+#' @param target_delta_bps Optional positive numeric scalar, pre-registered
+#'   target OOS log-loss improvement in basis points. When supplied, also
+#'   computes `powered`, `achieved_power`, and `required_n`.
+#' @param alpha Type-I error rate, strictly between 0 and 1. Defaults to `0.05`.
+#' @param power Desired statistical power (`1 - beta`), strictly between 0 and
+#'   1. Defaults to `0.80`.
+#' @param one_sided Logical; if `TRUE` (default), uses the one-sided critical
+#'   value `qnorm(1 - alpha)` (testing whether the challenger improves over the
+#'   incumbent). If `FALSE`, uses `qnorm(1 - alpha / 2)`.
+#'
+#' @return A list with `n`, `sd_delta_bps`, `se_bps`, `ci_halfwidth_bps`
+#'   (two-sided `(1 - alpha)` CI half-width), `mde_bps`, `target_delta_bps`,
+#'   `powered` (logical or `NA`), `achieved_power` (numeric or `NA`),
+#'   `required_n` (integer or `NA`), `alpha`, `power`, `one_sided`, and `table`
+#'   (a one-row data frame suitable for `experiments/registry.json`).
+#'
+#' @examples
+#' # Single MLB season (n = 2,430) with typical Totals paired SD (~1,000 bps)
+#' gate_mde(n = 2430L, sd_delta_bps = 1000, target_delta_bps = 15)$powered
+#' #> FALSE
+#'
+#' @export
+gate_mde <- function(n,
+                     sd_delta_bps,
+                     target_delta_bps = NULL,
+                     alpha = 0.05,
+                     power = 0.80,
+                     one_sided = TRUE) {
+  if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 30 || n != floor(n)) {
+    stop("`n` must be a single integer >= 30.", call. = FALSE)
+  }
+  n <- as.integer(n)
+  if (!is.numeric(sd_delta_bps) || length(sd_delta_bps) != 1L ||
+      !is.finite(sd_delta_bps) || sd_delta_bps <= 0) {
+    stop("`sd_delta_bps` must be a single finite positive numeric value.", call. = FALSE)
+  }
+  if (!is.null(target_delta_bps)) {
+    if (!is.numeric(target_delta_bps) || length(target_delta_bps) != 1L ||
+        !is.finite(target_delta_bps) || target_delta_bps <= 0) {
+      stop("`target_delta_bps` must be a single finite positive numeric value.", call. = FALSE)
+    }
+    target_delta_bps <- as.numeric(target_delta_bps)
+  } else {
+    target_delta_bps <- NA_real_
+  }
+  if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) ||
+      alpha <= 0 || alpha >= 1) {
+    stop("`alpha` must be a single number strictly between 0 and 1.", call. = FALSE)
+  }
+  if (!is.numeric(power) || length(power) != 1L || !is.finite(power) ||
+      power <= 0 || power >= 1) {
+    stop("`power` must be a single number strictly between 0 and 1.", call. = FALSE)
+  }
+  if (!is.logical(one_sided) || length(one_sided) != 1L || is.na(one_sided)) {
+    stop("`one_sided` must be a single non-NA logical value.", call. = FALSE)
+  }
+
+  se_bps           <- as.numeric(sd_delta_bps) / sqrt(n)
+  z_crit           <- if (one_sided) stats::qnorm(1 - alpha) else stats::qnorm(1 - alpha / 2)
+  z_pow            <- stats::qnorm(power)
+  ci_halfwidth_bps <- stats::qnorm(1 - alpha / 2) * se_bps
+  mde_bps          <- (z_crit + z_pow) * se_bps
+
+  if (is.na(target_delta_bps)) {
+    powered        <- NA
+    achieved_power <- NA_real_
+    required_n     <- NA_integer_
+  } else {
+    powered        <- target_delta_bps >= mde_bps
+    achieved_power <- stats::pnorm((target_delta_bps / se_bps) - z_crit)
+    required_n     <- as.integer(ceiling(((z_crit + z_pow) * sd_delta_bps / target_delta_bps)^2))
+  }
+
+  tbl <- data.frame(
+    n = n,
+    sd_delta_bps = as.numeric(sd_delta_bps),
+    se_bps = se_bps,
+    ci_halfwidth_bps = ci_halfwidth_bps,
+    mde_bps = mde_bps,
+    target_delta_bps = target_delta_bps,
+    powered = powered,
+    achieved_power = achieved_power,
+    required_n = required_n,
+    alpha = alpha,
+    power = power,
+    one_sided = one_sided,
+    stringsAsFactors = FALSE
+  )
+
+  list(
+    n = n,
+    sd_delta_bps = as.numeric(sd_delta_bps),
+    se_bps = se_bps,
+    ci_halfwidth_bps = ci_halfwidth_bps,
+    mde_bps = mde_bps,
+    target_delta_bps = target_delta_bps,
+    powered = powered,
+    achieved_power = achieved_power,
+    required_n = required_n,
+    alpha = alpha,
+    power = power,
+    one_sided = one_sided,
+    table = tbl
   )
 }

@@ -168,3 +168,93 @@ test_that("gate_bootstrap rejects malformed inputs", {
     ">= 100"
   )
 })
+
+# ---------------------------------------------------------------------------
+# gate_mde() & MDE pre-check integration
+# ---------------------------------------------------------------------------
+
+test_that("gate_mde flags an underpowered single-season Totals trial", {
+  # EXP-035 scale: n = 2,430, paired SD ~ 1,000 bps, target = 15 bps
+  m <- gate_mde(n = 2430L, sd_delta_bps = 1000, target_delta_bps = 15)
+  expect_false(m$powered)
+  expect_gt(m$mde_bps, 40)
+  expect_lt(m$achieved_power, 0.30)
+  expect_gt(m$required_n, 20000L)
+  expect_equal(m$se_bps, 1000 / sqrt(2430), tolerance = 1e-9)
+  expect_true(all(c("n", "sd_delta_bps", "se_bps", "ci_halfwidth_bps",
+                    "mde_bps", "target_delta_bps", "powered",
+                    "achieved_power", "required_n") %in% names(m$table)))
+})
+
+test_that("gate_mde passes when target_delta_bps >= mde_bps and shrinks with n", {
+  m_small <- gate_mde(n = 2430L, sd_delta_bps = 500)
+  m_large <- gate_mde(n = 7290L, sd_delta_bps = 500)
+  expect_true(is.na(m_small$powered))
+  expect_lt(m_large$mde_bps, m_small$mde_bps)
+  expect_equal(m_large$mde_bps / m_small$mde_bps, 1 / sqrt(3), tolerance = 1e-9)
+
+  m_ok <- gate_mde(n = 7290L, sd_delta_bps = 500, target_delta_bps = m_large$mde_bps + 1)
+  expect_true(m_ok$powered)
+  expect_gt(m_ok$achieved_power, 0.80)
+  expect_lte(m_ok$required_n, 7290L)
+})
+
+test_that("two-sided MDE is strictly larger than one-sided MDE", {
+  m1 <- gate_mde(n = 2430L, sd_delta_bps = 800, one_sided = TRUE)
+  m2 <- gate_mde(n = 2430L, sd_delta_bps = 800, one_sided = FALSE)
+  expect_gt(m2$mde_bps, m1$mde_bps)
+})
+
+test_that("gate_mde rejects malformed inputs", {
+  expect_error(gate_mde(n = 10L, sd_delta_bps = 500), "integer >= 30")
+  expect_error(gate_mde(n = 100.5, sd_delta_bps = 500), "integer >= 30")
+  expect_error(gate_mde(n = 100L, sd_delta_bps = 0), "positive")
+  expect_error(gate_mde(n = 100L, sd_delta_bps = 500, target_delta_bps = -5), "positive")
+  expect_error(gate_mde(n = 100L, sd_delta_bps = 500, alpha = 1), "strictly between")
+  expect_error(gate_mde(n = 100L, sd_delta_bps = 500, power = 0), "strictly between")
+  expect_error(gate_mde(n = 100L, sd_delta_bps = 500, one_sided = NA), "non-NA logical")
+})
+
+test_that("gate_promotion enforces optional MDE pre-check", {
+  # Underpowered trial is blocked even when point estimates improve both halves
+  g_under <- gate_promotion(
+    incumbent_logloss    = 0.691091, challenger_logloss    = 0.690473,
+    incumbent_logloss_2h = 0.693035, challenger_logloss_2h = 0.692900,
+    mde_bps = 45, target_delta_bps = 15
+  )
+  expect_false(g_under$promote)
+  expect_equal(g_under$decision, "RETAIN")
+  expect_equal(g_under$checks$status[g_under$checks$check == "power_mde_precheck"], "FAIL")
+
+  # Adequately powered trial passes the MDE pre-check
+  g_ok <- gate_promotion(
+    incumbent_logloss    = 0.691091, challenger_logloss    = 0.690473,
+    incumbent_logloss_2h = 0.693035, challenger_logloss_2h = 0.692900,
+    mde_bps = 15, target_delta_bps = 20
+  )
+  expect_true(g_ok$promote)
+  expect_equal(g_ok$checks$status[g_ok$checks$check == "power_mde_precheck"], "PASS")
+
+  # Partial or non-positive MDE args error
+  expect_error(
+    gate_promotion(0.69, 0.68, 0.69, 0.68, mde_bps = 20),
+    "supplied together"
+  )
+  expect_error(
+    gate_promotion(0.69, 0.68, 0.69, 0.68, mde_bps = -5, target_delta_bps = 10),
+    "strictly positive"
+  )
+})
+
+test_that("gate_bootstrap exposes sd_delta_bps and se_bps for gate_mde", {
+  set.seed(21)
+  n <- 800
+  y <- rbinom(n, 1, 0.45)
+  p_inc <- rep(0.45, n)
+  p_chal <- plogis(qlogis(0.45) + 0.15 * (y - mean(y)))
+  b <- gate_bootstrap(y, p_inc, p_chal, n_boot = 400, seed = 21)
+  expect_gt(b$sd_delta_bps, 0)
+  expect_equal(b$se_bps, b$sd_delta_bps / sqrt(n), tolerance = 1e-9)
+  m <- gate_mde(n = n, sd_delta_bps = b$sd_delta_bps, target_delta_bps = 10)
+  expect_true(is.finite(m$mde_bps))
+})

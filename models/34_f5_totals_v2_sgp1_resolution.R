@@ -255,13 +255,34 @@ ab_tot <- bind_rows(
 
 tot_cand_aic <- c(T0 = AIC(fit_t0), T1 = AIC(fit_t1), T2 = AIC(fit_t2))
 best_tot_nm  <- names(which.min(tot_cand_aic))
-cat(sprintf("2024-Selected Over 8.5 Model (AIC): %s (AIC = %.2f)\n", best_tot_nm, min(tot_cand_aic)))
+best_v2_nm   <- names(which.min(tot_cand_aic[c("T1", "T2")]))
+cat(sprintf("2024-Selected Over 8.5 Model (AIC): %s (AIC = %.2f; best v2 challenger = %s, AIC = %.2f)\n",
+            best_tot_nm, min(tot_cand_aic), best_v2_nm, tot_cand_aic[[best_v2_nm]]))
 
-p_o85_best <- list(T0 = p_t0, T1 = p_t1, T2 = p_t2)[[best_tot_nm]]
-r_tot_best <- list(T0 = r_t0, T1 = r_t1, T2 = r_t2)[[best_tot_nm]]
+tot_idx <- c(T0 = 1L, T1 = 2L, T2 = 3L)
+t0_row  <- ab_tot[1L, ]
+v2_row  <- ab_tot[tot_idx[[best_v2_nm]], ]
 
-# Promote Over 8.5 v2 only if it beats T0 on locked 2025 OOS; otherwise honest fallback to T0
-o85_improved <- calc_ll(te_all$y_over85, p_o85_best) < calc_ll(te_all$y_over85, p_t0)
+# Deterministic promotion gate (mlbr::gate_promotion): requires 2024 AIC screen,
+# locked 2025 OOS Log-Loss gain, non-degrading 2nd-half Log-Loss, and AUC floor.
+tot_gate <- mlbr::gate_promotion(
+  incumbent_logloss     = t0_row$logloss,
+  challenger_logloss    = v2_row$logloss,
+  incumbent_logloss_2h  = t0_row$logloss_2h,
+  challenger_logloss_2h = v2_row$logloss_2h,
+  incumbent_auc         = t0_row$auc,
+  challenger_auc        = v2_row$auc,
+  incumbent_aic         = unname(tot_cand_aic[["T0"]]),
+  challenger_aic        = unname(tot_cand_aic[[best_v2_nm]])
+)
+cat(sprintf("Over 8.5 Promotion Gate (%s vs T0): %s — %s\n",
+            best_v2_nm, tot_gate$decision, tot_gate$reasons))
+print(tot_gate$checks)
+
+p_o85_best <- list(T0 = p_t0, T1 = p_t1, T2 = p_t2)[[best_v2_nm]]
+r_tot_best <- list(T0 = r_t0, T1 = r_t1, T2 = r_t2)[[best_v2_nm]]
+
+o85_improved <- isTRUE(tot_gate$promote)
 te_all[, `:=`(
   p_over85_v1  = p_t0,
   p_over85_v2  = if (o85_improved) p_o85_best else p_t0,

@@ -28,10 +28,13 @@ gate_bootstrap(
 }
 \value{
 A list with \code{delta_bps} (point estimate, negative = challenger
-better), \code{lo_bps}, \code{hi_bps}, \code{p_challenger_worse} (bootstrap probability the
-challenger is no better), \code{significant} (\code{TRUE} when the whole interval is
-below zero, i.e. the challenger wins at \code{conf}), and \code{table} (a one-row data
-frame suitable for writing into \code{experiments/registry.json}).
+better), \code{lo_bps}, \code{hi_bps}, \code{sd_delta_bps} (per-game SD of paired loss
+differences, in bps — feeds directly into \code{\link[=gate_mde]{gate_mde()}}), \code{se_bps} (standard
+error of the mean paired difference, in bps), \code{p_challenger_worse}
+(bootstrap probability the challenger is no better), \code{significant} (\code{TRUE}
+when the whole interval is below zero, i.e. the challenger wins at \code{conf}),
+and \code{table} (a one-row data frame suitable for writing into
+\code{experiments/registry.json}).
 }
 \description{
 Companion to \code{\link[=gate_promotion]{gate_promotion()}}. \code{gate_promotion()} compares point estimates;
