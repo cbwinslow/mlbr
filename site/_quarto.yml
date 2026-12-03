@@ -121,6 +121,8 @@ website:
               href: workbooks/lab30_kprop_ladder_portfolio_drift_workbook.qmd
             - text: "Lab 31: Drawdown Circuit-Breakers & Live Drift"
               href: workbooks/lab31_drawdown_guardrails_live_settlement_workbook.qmd
+            - text: "Lab 32: Batter HR & TB Props v2 (Pull-Air%)"
+              href: workbooks/lab32_batter_props_v2_pullair_battrack_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -187,6 +189,8 @@ website:
               href: analyses/30_kprop_ladder_portfolio_drift.qmd
             - text: "Study 31: Drawdown Circuit-Breakers & Live Drift"
               href: analyses/31_drawdown_guardrails_live_settlement.qmd
+            - text: "Study 32: Batter HR & TB Props v2 (Pull-Air%)"
+              href: analyses/32_batter_props_v2_pullair_battrack.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

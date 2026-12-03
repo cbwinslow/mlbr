@@ -1,0 +1,52 @@
+---
+title: "Study 32: Batter HR & Total-Bases Props v2 — Dynamic Bat-Tracking, Pull-Air% & Matchup Vulnerability"
+subtitle: "EXP-032 — Strictly Causal In-Season State-Space Lifts Locked 2025 OOS 1+ HR AUC by +1.27 pp in the 2nd Half Across 43,740 Batter-Games"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-032-BATTER-PROPS-V2-PULLAIR-BATTRACK` | `ADR-030`)  
+**Scope:** Strictly chronological (`2024` train `n = 43,722` $\to$ locked `2025` OOS `n = 43,740` batter-games) upgrade of `EXP-017` Batter `1+ HR` and `2+ TB` prop engines using zero-leakage (`d.gdate < s.gdate`, $H = 90$-day decay) Statcast Bat-Tracking (`bat_speed`, `blast`, `squared-up`), Pull-Air%, exact MLB Barrel%, and opposing starter Barrel/HR vulnerability.
+:::
+
+## 1. Business & Quantitative Understanding
+
+[Study 17](17_batter_hr_total_bases_props.qmd) (`EXP-017`) and [Study 19](19_ordered_tb_exp_decay_statespace.qmd) (`EXP-019`) relied on **static prior-season** batter power baselines (`eb_iso`, `eb_hr`, `prior_bs`, `prior_blast`). However, a hitter's swing mechanics (bat speed, blast rate, pulled air-ball frequency) evolve continuously across the 162-game season due to mechanical adjustments, breakouts, and nagging injuries — and [Study 24](24_spray_angle_park_wall_xhr.qmd) (`ADR-020`) proved that **Pull-Air%** interacts directly with park geometry.
+
+`EXP-032` brings the `v2` causal in-season state-space architecture proven on pitchers (`EXP-026`) to the **Batter `1+ HR` and `2+ TB`** prop stack.
+
+## 2. Locked `2025` OOS Ablation (`n = 43,740` Batter-Games)
+
+| Market | Model Tier (`2024` Train $\to$ `2025` OOS) | Full Log-Loss | Full Brier | Full ROC-AUC | 2nd-Half (`Jul 1+`) LL | 2nd-Half AUC | Calibration Bias (pp) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Batter `1+ HR`** | `M0_v1_Static_EXP017` | `0.35303` | `0.10177` | `0.6155` | `0.36596` | `0.6075` | `+0.55 pp` |
+| **Batter `1+ HR`** | `M1_v2_Dyn_BatTrack` | `0.35258` | `0.10172` | `0.6191` | `0.36557` | `0.6112` | `+0.39 pp` |
+| **Batter `1+ HR`** | `M2_v2_Plus_PullAir_Barrel` | `0.35167` | `0.10153` | `0.6245` | `0.36424` | `0.6192` | `+0.27 pp` |
+| **Batter `1+ HR`** | **`M3_v2_Full_Matchup_OppPitch`** | **`0.35159`** (`-14.4 bps`) | **`0.10151`** | **`0.6250`** | **`0.36407`** (`-18.9 bps`) | **`0.6202`** (`+1.27 pp`) | **`+0.19 pp`** |
+| **Batter `2+ TB`** | `M0_v1_Static_EXP017` | `0.64427` | `0.22616` | `0.5695` | `0.64784` | `0.5643` | `+0.49 pp` |
+| **Batter `2+ TB`** | `M1_v2_Dyn_BatTrack` | `0.64403` | `0.22607` | `0.5714` | `0.64766` | `0.5662` | `+0.23 pp` |
+| **Batter `2+ TB`** | `M2_v2_Plus_PullAir_Barrel` | `0.64403` | `0.22607` | `0.5716` | `0.64773` | `0.5662` | `+0.20 pp` |
+| **Batter `2+ TB`** | **`M3_v2_Full_Matchup_OppPitch`** | **`0.64395`** (`-3.2 bps`) | **`0.22604`** | **`0.5720`** | **`0.64756`** | **`0.5670`** | **`+0.07 pp`** |
+
+![EXP-032 Locked 2025 OOS Log-Loss Improvement vs. Frozen v1 (EXP-017)](../assets/bpv32_01_oos_ablation_lift.png)
+
+## 3. Physical Mechanism: The Bat Speed $\times$ Pull-Air% Power Surface
+
+Across all `43,740` locked `2025` batter-games, **Pull-Air% + Barrel%** delivered the largest single OOS jump on `1+ HR` (`-9.1 bps` Log-Loss from `M1` $\to$ `M2`), while **Dynamic Bat-Tracking** delivered the primary lift on `2+ TB` (`-2.4 bps` from `M0` $\to$ `M1`), and **Opposing Starter Barrel/HR Vulnerability** added orthogonal lift on both markets (`M2` $\to$ `M3`) while collapsing `2+ TB` calibration bias to `+0.07 pp`.
+
+![EXP-032 Locked 2025 OOS 1+ HR Rate by Causal Bat Speed & Pull-Air%](../assets/bpv32_02_pullair_batspeed_hr_surface.png)
+
+### Interactive Bat Speed $\times$ Pull-Air% Power Explorer
+
+```{=html}
+<iframe src="../assets/bpv32_02_pullair_batspeed_hr_surface.html" width="100%" height="480" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 4. Reproducibility & Assets
+- **Spec:** `specs/32_batter_props_v2_pullair_battrack.md`
+- **Model Script:** `models/32_batter_props_v2_pullair_battrack.R` (`--smoke` / `--full`)
+- **Gold Output:** `data/processed/slate_v2_batter_props_2025.parquet` (`43,740` locked 2025 batter-games)
+- **Companion Workbook:** [Lab 32: Batter HR & TB Props v2 (Pull-Air% + Bat-Tracking)](../workbooks/lab32_batter_props_v2_pullair_battrack_workbook.qmd) (`workbooks/lab32_batter_props_v2_pullair_battrack_workbook.R`)

@@ -223,3 +223,13 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   3. **Unified Settlement CLI v2:** Upgrade `R/settle_paper_ledger.R` to settle both `KXMLBGAME` and `KXMLBKS` v3 ladder starts, report live causal drift $\hat{\delta}_t$, and display the active `G1_Soft10_Hard20` circuit-breaker state and next-day stake multiplier.
 - **Consequences:** Completes the end-to-end automated `2027` prospective paper-trading loop (`R/price_daily_slate.R` v3 $\to$ `R/settle_paper_ledger.R` v2).
 
+## ADR-030: Batter HR & Total-Bases Props v2 — Causal In-Season Bat-Tracking, Pull-Air% & Opposing Starter Vulnerability (`EXP-032`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-032` `VALIDATED` on locked `2025` OOS)
+- **Context:** `EXP-017` (`p_hr_m2`, `p_tb2_m2`) priced daily Batter `1+ HR` and `2+ TB` props using static prior-season power baselines, omitting real-time in-season Bat-Tracking (`v_statcast_biomechanics`), Pull-Air% (`ADR-020`), Barrel%, and opposing starter vulnerability.
+- **Decision:** Promote `M3_v2_Full_Matchup_OppPitch` (strictly causal `d.gdate < s.gdate`, $H = 90$-day decay over `v_statcast_biomechanics` + `v_statcast`) as the canonical v2 Batter `1+ HR` and `2+ TB` engine:
+  - **Locked `2025` OOS `1+ HR` (`n = 43,740` batter-games):** Log-Loss `0.35303 -> 0.35159` (`-14.4 bps`; 2nd-Half `0.36596 -> 0.36407`, `-18.9 bps`), ROC-AUC `0.6155 -> 0.6250` (2nd-Half `0.6075 -> 0.6202`, `+1.27 pp`), Bias `+0.55 -> +0.19 pp`.
+  - **Locked `2025` OOS `2+ TB` (`n = 43,740` batter-games):** Log-Loss `0.64427 -> 0.64395` (`-3.2 bps`), ROC-AUC `0.5695 -> 0.5720`, Bias `+0.49 -> +0.07 pp`.
+- **Consequences:** Materializes Gold `data/processed/slate_v2_batter_props_2025.parquet` bringing the Batter Prop stack up to v2 parity alongside Game ML v2 (`ADR-024`) and Pitcher K-Props v3 (`ADR-028`).
+
+

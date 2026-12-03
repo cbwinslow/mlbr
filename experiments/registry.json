@@ -1667,5 +1667,51 @@
       "study": "site/analyses/31_drawdown_guardrails_live_settlement.qmd",
       "workbook": "workbooks/lab31_drawdown_guardrails_live_settlement_workbook.R"
     }
+  },
+  {
+    "id": "EXP-032-BATTER-PROPS-V2-PULLAIR-BATTRACK",
+    "title": "Batter HR & Total-Bases Props v2: Causal In-Season Bat-Tracking, Pull-Air% & Opposing Pitcher Vulnerability",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 15:11:13 UTC",
+    "summary": "Tested strictly causal in-season Bat-Tracking (bat_speed, blast, squared-up), Pull-Air%, Barrel%, and opposing starter Barrel/HR vulnerability across 43,740 locked 2025 OOS batter-games (2024 train n=43,722). Batter 1+ HR Log-Loss improved 0.35303 -> 0.35159 (2H: 0.36596 -> 0.36407; AUC 0.6155 -> 0.6250). Batter 2+ TB Log-Loss improved 0.64427 -> 0.64395 (2H: 0.64784 -> 0.64756; AUC 0.5695 -> 0.5720).",
+    "hypotheses": [
+      "Strictly causal in-season Bat-Tracking + Pull-Air% + Barrel% improves locked 2025 OOS 1+ HR and 2+ TB Log-Loss and AUC over frozen prior-season v1 (EXP-017).",
+      "Adding opposing starter causal in-season Barrel/HR vulnerability further sharpens 2nd-half OOS batter prop accuracy."
+    ],
+    "formulas": {
+      "pull_air": "I(launch_angle >= 10 & ((R & spray < -15) | (L & spray > 15)))",
+      "decay_90": "w(dt) = exp(-ln(2) * dt / 90), strictly d.gdate < s.gdate"
+    },
+    "metrics": {
+      "n_oos_2025": 43740,
+      "hr_v1_ll": 0.35303,
+      "hr_v2_ll": 0.35159,
+      "hr_v1_auc": 0.6155,
+      "hr_v2_auc": 0.625,
+      "hr_v2_ll_2h": 0.36407,
+      "tb2_v1_ll": 0.64427,
+      "tb2_v2_ll": 0.64395,
+      "tb2_v1_auc": 0.5695,
+      "tb2_v2_auc": 0.572,
+      "tb2_v2_ll_2h": 0.64756
+    },
+    "features": [
+      "dyn_bat_speed",
+      "dyn_blast_rate",
+      "dyn_sq_rate",
+      "dyn_pull_air_rate",
+      "dyn_barrel_rate",
+      "dyn_hard_hit_rate",
+      "opp_dyn_barrel_rate",
+      "opp_dyn_hr_pa"
+    ],
+    "artifacts": {
+      "spec": "specs/32_batter_props_v2_pullair_battrack.md",
+      "script": "models/32_batter_props_v2_pullair_battrack.R",
+      "study": "site/analyses/32_batter_props_v2_pullair_battrack.qmd",
+      "workbook": "workbooks/lab32_batter_props_v2_pullair_battrack_workbook.R"
+    }
   }
 ]
