@@ -1,0 +1,43 @@
+---
+title: "Lab 26: Dynamic In-Season Team Strength (ML v2) & Leash-Aware K-Prop v2"
+subtitle: "Interactive Companion Workbook to Study 26 (EXP-026)"
+date: "2026-12-03"
+categories: [Lab, Level 5, Dynamic State-Space, Post-IL Leash, Strikeout Props, Game ML]
+---
+
+## Overview
+
+This hands-on workbook reproduces the Empirical Bayes team run-differential shrinkage math, audits the locked `2025` OOS v2 ablation tables via DuckDB, and renders the Dark Cyber `Over 5.5 K` ROC AUC diagnostic from [Study 26](../analyses/26_dynamic_inseason_team_kprop_v2.qmd).
+
+**Runnable Script:** `workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.R`
+
+```bash
+Rscript workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.R
+```
+
+## Mentor Checkpoints
+
+1. **Checkpoint 1 — Empirical Bayes Team Run-Differential Shrinkage:** Verify `sum_rd / (g + 20)` shrinks noisy 5-game early-season streaks heavily (`+2.0 -> +0.40`) while trusting 100-game second-half records (`+1.0 -> +0.833`).
+2. **Checkpoint 2 — Locked `2025` OOS v2 Audit:** Confirm via DuckDB that `M7b_DynRD_Plus_Lineup` cuts 2nd-Half (`Jul 1+`) ML Log-Loss (`0.68826 -> 0.68648`) and `M7_LeashAware_KProp_v2` lifts overall `Over 5.5 K` AUC (`0.68545 -> 0.69201`) and NegBin `theta` (`89.25 -> 136.67`).
+3. **Checkpoint 3 — Subgroup AUC Diagnostic:** Render `models/lab26_kprop_v2_auc_diagnostic.png` in Dark Cyber theme.
+
+## DuckDB SQL Verification Query
+
+```sql
+SELECT subgroup, model, n_starts, ROUND(theta, 2) AS theta,
+       ROUND(count_nll, 5) AS nll, ROUND(rmse_so, 4) AS rmse, ROUND(auc_o55, 5) AS auc_o55
+FROM read_parquet('data/processed/dynamic_inseason_kprop_v2_ablation_2025.parquet');
+```
+
+## Live Locked 2025 OOS K-Prop v2 Table
+
+```{r}
+#| echo: false
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+lake <- mlbr::default_lake()
+kp <- read_parquet(file.path(lake, "data/processed/dynamic_inseason_kprop_v2_ablation_2025.parquet")) |>
+  mutate(theta = round(theta, 2), count_nll = round(count_nll, 5),
+         rmse_so = round(rmse_so, 4), brier_o55 = round(brier_o55, 5), auc_o55 = round(auc_o55, 5))
+kable(kp, caption = "EXP-026 Locked 2025 OOS Leash-Aware K-Prop v2 Ablation (n = 4,859 Starts)")
+```

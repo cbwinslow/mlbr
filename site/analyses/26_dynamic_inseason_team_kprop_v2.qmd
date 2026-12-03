@@ -1,0 +1,98 @@
+---
+title: "Study 26: Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2"
+subtitle: "Q-CRISP Level 5 v2 — Fixing EXP-025 Second-Half Drift & Post-IL / Opener K-Prop Blind Spots on Locked 2025 OOS (EXP-026)"
+date: "2026-12-03"
+categories: [Level 5, Dynamic State-Space, Post-IL Leash, Strikeout Props, Game ML, Q-CRISP]
+---
+
+## 1. Executive Summary & Strategic Decision
+
+Our real-price 2026 Kalshi benchmark (**EXP-025**, `ADR-023`) pinpointed two concrete structural blind spots in the frozen `mlbr` v1 engines: (1) static pre-season team ratings drifted sharply in the second half (`Jul 1+`) on Full-Game ML, and (2) `M6_DynWorkload_H180_BFInf` ignored `EXP-022` Post-IL pitch-count leashes and reliever/opener starts on Starter Strikeouts.
+
+In **EXP-026** (`ADR-024`), we trained strictly on **`2024`** regular-season outcomes and evaluated on the locked **`2025`** OOS regular season (`n = 2,430` games; `4,859` starts). **Both v2 upgrades achieved decisive out-of-sample victories:**
+
+- **Full-Game ML v2 (`M7b_DynRD_Plus_Lineup`):** Adding `2024`-selected causal season-to-date team run-differential (`rd_diff_inf`, $M_G = 20$ games shrinkage) and daily 9-man lineup `wOBA` differential cut Full-Season `2025` OOS Log-Loss (`0.68169 -> 0.68112`) and Brier (`0.24435 -> 0.24411`), driven by a sharp **2nd-Half (`Jul 1+`, `n = 1,164`) gain: Log-Loss `0.68826 -> 0.68648` (`-0.00178`), Brier `0.24753 -> 0.24670`, and ROC AUC `0.5531 -> 0.5601` (`+0.0070`)**.
+- **Leash-Aware K-Prop v2 (`M7_LeashAware_KProp_v2`):** Wiring causal `EXP-022` Post-IL return flags (`is_il_1`: $\beta = -0.2023, z = -5.21$; `is_il_2`, `is_il_3`), reliever-opener prior (`is_opener_prior`: $\beta = -0.2333, z = -6.46$), and rest-day flags lifted NegBin dispersion `theta` from **`89.25 -> 136.67`** (cutting remaining overdispersion by `35%`) and improved all locked `2025` OOS metrics:
+  - **Count NLL:** `2.22522 -> 2.21585` (`-0.00937`)
+  - **SO RMSE:** `2.2879 -> 2.2690` (`-0.0189` K/start)
+  - **`Over 5.5 K` ROC AUC:** **`0.68545 -> 0.69201` (`+0.00656`)** | Brier `0.20776 -> 0.20602`
+  - **Subgroup RMSE:** Post-IL Return #1 (`n = 193`) cut **`-8.2%`** (`2.0367 -> 1.8707`); Opener/Reliever Prior (`n = 239`) cut **`-7.1%`** (`2.4705 -> 2.2956`).
+
+![EXP-026 Locked 2025 OOS K-Prop v2 Leash Ablation](../assets/dyn26_02_kprop_leash_ablation.png)
+
+---
+
+## 2. Domain Problem & Failure-Mode Mechanics
+
+1. **Why Static Pre-Season Team Ratings Drift After July 1:** By mid-season, injuries, rookie call-ups, bullpen overhauls, and trade-deadline deals move true team talent away from April BaseRuns priors. A causal Empirical Bayes run-differential state-space estimator updates club talent smoothly without peeking at same-day or future games.
+2. **Why Workload-Only K-Props Misprice Post-IL & Opener Starts:** `EXP-020`'s `bf_gs_inf` averages a pitcher's prior starts all season, so a starter returning from a 3-week IL stint (`gap_days >= 15`) still carries their healthy pre-injury `24 BF/GS` workload average even though managers impose a strict `-8.75`-pitch rehab leash (`EXP-022`). Similarly, a reliever making their first 1–3 starts as an opener or spot starter carries a `-20.8%` expected strikeout penalty (`exp(-0.2333) = 0.792`).
+
+---
+
+## 3. Mathematical Formulation & Zero-Leakage Pipeline
+
+### 3.1 Causal In-Season Team Run Differential (Part A)
+
+$$\text{RD}_{H}(c, t) = \frac{\sum_{d < t} 2^{-(t - d)/H}\,(RS_{c,d} - RA_{c,d})}{\sum_{d < t} 2^{-(t - d)/H} + M_G}, \qquad M_G = 20$$
+
+Half-life $H \in \{30, 60, 90, \infty\}$ is selected strictly by `2024` training Log-Loss ($H^* = \infty$, cumulative regressed season-to-date run differential).
+
+### 3.2 Leash-Aware Negative Binomial K-Prop v2 (Part B)
+
+$$\log(\mu_{p,g}) = \mathbf{x}_{p,g,\text{EXP020}}^\top \boldsymbol{\beta} + \gamma_1 I_{\text{IL1}} + \gamma_2 I_{\text{IL2}} + \gamma_3 I_{\text{IL3}} + \gamma_{\text{op}} I_{\text{opener}} + \gamma_{\text{sr}} I_{\text{rest}\le 4} + \gamma_{\text{lr}} I_{6 \le \text{rest} < 15}$$
+
+where $I_{\text{IL1}} = \mathbb{1}(\text{gap\_days} \ge 15)$ is computed strictly from each pitcher's prior regular-season start date within the same season (`d < t`).
+
+---
+
+## 4. Exploratory Diagnostics & Half-Season Split Analysis
+
+![EXP-026 Locked 2025 OOS Game ML Log-Loss by Half-Season](../assets/dyn26_01_ml_second_half_ablation.png)
+
+Notice the exact structural signature: in the **1st Half (`< Jul 1`)**, pre-season BaseRuns priors (`M6_EXP014_Static`) are already fresh (`0.67566` vs `0.67619` LL), whereas in the **2nd Half (`Jul 1+`)**, cumulative in-season run differential + daily lineups cut Log-Loss by **`-0.00178`** and lift AUC by **`+0.0070`**.
+
+---
+
+## 5. Out-of-Sample Model Ablation (Locked `2025` Regular Season)
+
+### 5.1 Part A: Full-Game Moneyline Ablation (`n = 2,430` Games)
+
+```{r}
+#| echo: false
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+lake <- mlbr::default_lake()
+ml_ab <- read_parquet(file.path(lake, "data/processed/dynamic_inseason_ml_ablation_2025.parquet")) |>
+  mutate(log_loss = round(log_loss, 5), brier = round(brier, 5), auc = round(auc, 4))
+kable(ml_ab, caption = "EXP-026 Locked 2025 OOS Game ML Ablation (Full Season vs. 1st & 2nd Half)")
+```
+
+### 5.2 Part B: Starter Strikeout v2 Ablation (`n = 4,859` Starts)
+
+<iframe src="../assets/dyn26_02_kprop_leash_ablation.html" width="100%" height="460" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+
+```{r}
+#| echo: false
+#| message: false
+kp_ab <- read_parquet(file.path(lake, "data/processed/dynamic_inseason_kprop_v2_ablation_2025.parquet")) |>
+  mutate(theta = round(theta, 2), count_nll = round(count_nll, 5), rmse_so = round(rmse_so, 4),
+         brier_o55 = round(brier_o55, 5), auc_o55 = round(auc_o55, 5), brier_o75 = round(brier_o75, 5))
+kable(kp_ab, caption = "EXP-026 Locked 2025 OOS Leash-Aware Starter Strikeout Ablation")
+```
+
+---
+
+## 6. Subgroup Case Studies & Learned Leash Penalties
+
+On `2024` training data (`n = 4,858` starts), the Negative Binomial GLM learned cleanly interpretable physical multipliers:
+- **Post-IL Return #1 (`is_il_1`):** $\hat{\gamma}_1 = -0.2023$ ($z = -5.21$, $p < 10^{-6}$) $\Rightarrow \exp(-0.2023) = 0.817\times$ expected strikeouts (`-18.3%`).
+- **Reliever/Opener Prior (`is_opener_prior`):** $\hat{\gamma}_{\text{op}} = -0.2333$ ($z = -6.46$, $p < 10^{-9}$) $\Rightarrow \exp(-0.2333) = 0.792\times$ expected strikeouts (`-20.8%`).
+- **Extended Rest (`6–14` days):** $\hat{\gamma}_{\text{lr}} = +0.0281$ ($z = +2.01$, $p = 0.044$) $\Rightarrow +2.8\%$ expected strikeouts.
+
+---
+
+## 7. Downstream Integration & Next-Season Market Readiness
+
+`M7b_DynRD_Plus_Lineup` and `M7_LeashAware_KProp_v2` replace the frozen v1 engines as the canonical Level 4/5 v2 baselines (`ADR-024`), ready for clean out-of-sample evaluation on fresh **2027** live prediction markets (preserving strict temporal separation from the already-inspected 2026 `Jul 1+` window).
+
+> **Companion Hands-On Lab:** Run [`workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.R`](../workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd) to verify the causal run-differential shrinkage math, audit the `2025` OOS ablation tables via DuckDB, and render the Dark Cyber diagnostic chart.

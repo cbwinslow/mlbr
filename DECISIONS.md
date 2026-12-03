@@ -165,3 +165,13 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   - `KXMLBKS`: Model `(B)` did not beat `(A)` (`dLL = +0.00034`, `[-0.00011, +0.00075]`; `no_ump`: `+0.00047`); flat-stake ROI at dev-locked `edge > 6c` was `-0.95%` (`[-6.67%, +4.51%]`).
 - **Consequences:** Prohibits deploying frozen `EXP-014`/`EXP-020` probabilities directly against live Kalshi taker quotes. Identifies two concrete engineering requirements for any v2 challenger (`EXP-026`): (1) dynamic in-season team-strength & roster updates to eliminate second-half drift on `KXMLBGAME`, and (2) starter-selection intercept calibration plus `EXP-022` post-IL pitch-count leashes and opener flags on `KXMLBKS`.
 
+## ADR-024: Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2 (`EXP-026`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-026` `VALIDATED` on locked `2025` OOS)
+- **Context:** `EXP-025` (`ADR-023`) exposed two structural error modes in `mlbr` v1: second-half drift of static pre-season team ratings on Full-Game ML, and omitted Post-IL return leashes (`EXP-022`) + opener/reliever-start flags on Starter Strikeout Props (`EXP-020`).
+- **Decision:** Promote two strictly causal (`2024` train $\to$ locked `2025` OOS) v2 engines:
+  1. **`M7b_DynRD_Plus_Lineup` (Full-Game ML v2):** Augments `EXP-014` with `2024`-selected cumulative in-season team run-differential (`rd_diff_inf`, $M_G = 20$ games shrinkage) and daily 9-man lineup `wOBA` differential (`EXP-015`). Cuts locked `2025` OOS Full-Season Log-Loss `0.68169 -> 0.68112` (Brier `0.24435 -> 0.24411`) and **2nd-Half (`Jul 1+`, `n = 1,164`) Log-Loss `0.68826 -> 0.68648` (`-0.00178`) / AUC `0.5531 -> 0.5601` (`+0.0070`)**.
+  2. **`M7_LeashAware_KProp_v2` (Starter K-Prop v2):** Wires causal `EXP-022` Post-IL return flags (`is_il_1` $\beta = -0.202, z = -5.21$; `is_il_2`, `is_il_3`), reliever-opener indicator (`is_opener_prior` $\beta = -0.233, z = -6.46$), and rest-day flags (`is_short_rest`, `is_long_rest`) into `M6_DynWorkload_H180_BFInf`. Lifts NegBin `theta` `89.25 -> 136.67` (`-35%` remaining overdispersion) and improves locked `2025` OOS (`n = 4,859`) Count NLL `2.22522 -> 2.21585`, SO RMSE `2.2879 -> 2.2690`, and `Over 5.5 K` ROC AUC `0.68545 -> 0.69201` (`+0.00656`), cutting Post-IL #1 RMSE `-8.2%` (`2.0367 -> 1.8707`) and Opener RMSE `-7.1%` (`2.4705 -> 2.2956`).
+- **Consequences:** Establishes new canonical Level 4/5 v2 baselines for future out-of-sample 2027 live market testing.
+
+

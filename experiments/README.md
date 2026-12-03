@@ -29,6 +29,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-019-ORDERED-TB-EXP-DECAY-STATESPACE](registry.json)** | 5 | Joint Ordered/Multinomial Total Bases Ladder (0-4+ TB) & Exponential Half-Life State-Space Decay | `VALIDATED` | `ordered_polr`: logit(P(TB <= k | x)) = alpha_k - beta'x,... | 2026-11-22 |
 | **[EXP-020-DYNAMIC-WORKLOAD-MULTIVARIATE-KELLY](registry.json)** | 5 | Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking | `VALIDATED` | `dyn_bf_gs`: BF_GS_H(p, t) = (sum_{d<t} 2^(-dt/H)*BF_{p,d... | 2026-11-27 |
 | **[EXP-025-REAL-PRICE-KALSHI-BENCHMARK-2026](registry.json)** | 5 | 2026 Real-Price Kalshi Market Benchmark (KXMLBGAME Winner & KXMLBKS Starter Strikeouts) | `REJECTED` | `info_test_A`: logit(P(y=1)) = alpha + beta_mkt * logit(q) | 2026-12-03 |
+| **[EXP-026-DYNAMIC-INSEASON-TEAM-KPROP-V2](registry.json)** | 5 | Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2 | `VALIDATED` | `causal_team_rd`: RD_H(c,t) = sum_{d<t} 2^(-(t-d)/H)*(RS-... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

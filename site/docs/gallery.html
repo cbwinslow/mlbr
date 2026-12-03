@@ -581,6 +581,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Lab 25: 2026 Real-Price Kalshi Benchmark</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -748,6 +754,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Study 25: 2026 Real-Price Kalshi Benchmark</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./analyses/26_dynamic_inseason_team_kprop_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -807,6 +819,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#study-23-live-in-game-bayesian-win-probability-tango-leverage-index-exp-023" id="toc-study-23-live-in-game-bayesian-win-probability-tango-leverage-index-exp-023" class="nav-link" data-scroll-target="#study-23-live-in-game-bayesian-win-probability-tango-leverage-index-exp-023">Study 23: Live In-Game Bayesian Win Probability &amp; Tango Leverage Index (EXP-023)</a></li>
   <li><a href="#study-24-batted-ball-spray-angle-pull-air-park-wall-geometry-xhr-exp-024" id="toc-study-24-batted-ball-spray-angle-pull-air-park-wall-geometry-xhr-exp-024" class="nav-link" data-scroll-target="#study-24-batted-ball-spray-angle-pull-air-park-wall-geometry-xhr-exp-024">Study 24: Batted-Ball Spray-Angle, Pull-Air% &amp; Park-Wall Geometry xHR (EXP-024)</a></li>
   <li><a href="#study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025" id="toc-study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025" class="nav-link" data-scroll-target="#study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025">Study 25: 2026 Real-Price Kalshi Market Benchmark — Game Winner &amp; Starter Strikeouts (EXP-025)</a></li>
+  <li><a href="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" id="toc-study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" class="nav-link" data-scroll-target="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026">Study 26: Dynamic In-Season Team Strength (ML v2) &amp; Leash-Aware K-Prop v2 (EXP-026)</a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
@@ -1245,6 +1258,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p><a href="./analyses/25_market_benchmark_2026.html">Read Study 25 -&gt;</a> | <a href="assets/mkt25_02_roi_fee_sweep.html">Interactive Fee-Adjusted ROI Sweep -&gt;</a> | <a href="./workbooks/lab25_market_benchmark_2026_workbook.html">Run Lab 25 -&gt;</a></p>
+</section>
+<section id="study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" class="level3">
+<h3 class="anchored" data-anchor-id="study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026">Study 26: Dynamic In-Season Team Strength (ML v2) &amp; Leash-Aware K-Prop v2 (EXP-026)</h3>
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/dyn26_01_ml_second_half_ablation.png" class="img-fluid figure-img"></p>
+<figcaption>Locked 2025 OOS Game ML Half-Season Ablation</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/dyn26_02_kprop_leash_ablation.png" class="img-fluid figure-img"></p>
+<figcaption>Locked 2025 OOS Leash-Aware K-Prop v2 Ablation</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p><a href="./analyses/26_dynamic_inseason_team_kprop_v2.html">Read Study 26 -&gt;</a> | <a href="assets/dyn26_02_kprop_leash_ablation.html">Interactive Leash-Aware K-Prop v2 -&gt;</a> | <a href="./workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html">Run Lab 26 -&gt;</a></p>
 
 
 <!-- -->
@@ -2100,7 +2137,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked Jul 1+ Flat-Stake ROI After Kalshi Taker Fees](assets/mkt25_02_roi_fee_sweep.png)</span></span>
 <span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 25 -&gt;</span><span class="co">](analyses/25_market_benchmark_2026.qmd)</span> | <span class="co">[</span><span class="ot">Interactive Fee-Adjusted ROI Sweep -&gt;</span><span class="co">](assets/mkt25_02_roi_fee_sweep.html)</span> | <span class="co">[</span><span class="ot">Run Lab 25 -&gt;</span><span class="co">](workbooks/lab25_market_benchmark_2026_workbook.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 25 -&gt;</span><span class="co">](analyses/25_market_benchmark_2026.qmd)</span> | <span class="co">[</span><span class="ot">Interactive Fee-Adjusted ROI Sweep -&gt;</span><span class="co">](assets/mkt25_02_roi_fee_sweep.html)</span> | <span class="co">[</span><span class="ot">Run Lab 25 -&gt;</span><span class="co">](workbooks/lab25_market_benchmark_2026_workbook.qmd)</span></span>
+<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a><span class="fu">### Study 26: Dynamic In-Season Team Strength (ML v2) &amp; Leash-Aware K-Prop v2 (EXP-026)</span></span>
+<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a>::: {layout-ncol=2}</span>
+<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked 2025 OOS Game ML Half-Season Ablation](assets/dyn26_01_ml_second_half_ablation.png)</span></span>
+<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked 2025 OOS Leash-Aware K-Prop v2 Ablation](assets/dyn26_02_kprop_leash_ablation.png)</span></span>
+<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 26 -&gt;</span><span class="co">](analyses/26_dynamic_inseason_team_kprop_v2.qmd)</span> | <span class="co">[</span><span class="ot">Interactive Leash-Aware K-Prop v2 -&gt;</span><span class="co">](assets/dyn26_02_kprop_leash_ablation.html)</span> | <span class="co">[</span><span class="ot">Run Lab 26 -&gt;</span><span class="co">](workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd)</span></span>
+<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

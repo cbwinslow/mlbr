@@ -383,3 +383,14 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 [Read Study 25 ->](analyses/25_market_benchmark_2026.qmd) | [Interactive Fee-Adjusted ROI Sweep ->](assets/mkt25_02_roi_fee_sweep.html) | [Run Lab 25 ->](workbooks/lab25_market_benchmark_2026_workbook.qmd)
 
+### Study 26: Dynamic In-Season Team Strength (ML v2) & Leash-Aware K-Prop v2 (EXP-026)
+
+::: {layout-ncol=2}
+![Locked 2025 OOS Game ML Half-Season Ablation](assets/dyn26_01_ml_second_half_ablation.png)
+
+![Locked 2025 OOS Leash-Aware K-Prop v2 Ablation](assets/dyn26_02_kprop_leash_ablation.png)
+:::
+
+[Read Study 26 ->](analyses/26_dynamic_inseason_team_kprop_v2.qmd) | [Interactive Leash-Aware K-Prop v2 ->](assets/dyn26_02_kprop_leash_ablation.html) | [Run Lab 26 ->](workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd)
+
+

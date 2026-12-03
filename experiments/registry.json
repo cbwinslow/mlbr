@@ -1392,5 +1392,55 @@
       "study": "site/analyses/25_market_benchmark_2026.qmd",
       "workbook": "workbooks/lab25_market_benchmark_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-026-DYNAMIC-INSEASON-TEAM-KPROP-V2",
+    "title": "Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 13:47:45 UTC",
+    "summary": "Strictly chronological (2024 train -> locked 2025 OOS) v2 upgrade targeting EXP-025's two error modes. Part A (Game ML, n=2,430): adding causal in-season team run-differential (rd_diff_inf, M=20g) moved Full-Season LL 0.68169 -> 0.68120 (2nd-Half Jul 1+ LL 0.68826 -> 0.68653). Part B (K-Props, n=4,859): wiring causal EXP-022 Post-IL leashes (is_il_1..3) + reliever/opener flags into M6_DynWorkload_H180_BFInf improved Count NLL 2.22522 -> 2.21585, SO RMSE 2.2879 -> 2.2690, Over 5.5 K AUC 0.68545 -> 0.69201 (Post-IL #1 RMSE 2.0367 -> 1.8707; Opener RMSE 2.4705 -> 2.2956).",
+    "hypotheses": [
+      "Causal exponentially-decayed in-season team run differential reduces locked 2025 OOS Game ML Log-Loss, especially in the second half (Jul 1+).",
+      "Wiring causal EXP-022 Post-IL return leashes (gap >= 15d) and reliever/opener flags into M6_DynWorkload_H180_BFInf reduces locked 2025 OOS Count NLL and SO RMSE."
+    ],
+    "formulas": {
+      "causal_team_rd": "RD_H(c,t) = sum_{d<t} 2^(-(t-d)/H)*(RS-RA) / (sum_{d<t} 2^(-(t-d)/H) + 20)",
+      "leash_kprop_v2": "log(mu) ~ log(prior_exp_so) + log(dyn_bf) + opp_lineup_k + sp_ivb_slot + pf_so + ump_k_eb + cat_csaa_1k + dyn_csw + dyn_k + is_il_1..3 + is_opener_prior + rest"
+    },
+    "metrics": {
+      "ml_selected_rd": "rd_diff_inf",
+      "ml_2025_ll_m6": 0.68169,
+      "ml_2025_ll_m7a": 0.6812,
+      "ml_2025_2h_ll_m6": 0.68826,
+      "ml_2025_2h_ll_m7a": 0.68653,
+      "kp_2025_nll_m6": 2.22522,
+      "kp_2025_nll_m7": 2.21585,
+      "kp_2025_rmse_m6": 2.2879,
+      "kp_2025_rmse_m7": 2.269,
+      "kp_2025_auc55_m6": 0.68545,
+      "kp_2025_auc55_m7": 0.69201,
+      "kp_2025_il1_rmse_m6": 2.0367,
+      "kp_2025_il1_rmse_m7": 1.8707,
+      "kp_2025_opener_rmse_m6": 2.4705,
+      "kp_2025_opener_rmse_m7": 2.2956
+    },
+    "features": [
+      "rd_dyn",
+      "lineup_woba_diff",
+      "is_il_1",
+      "is_il_2",
+      "is_il_3",
+      "is_opener_prior",
+      "is_short_rest",
+      "is_long_rest"
+    ],
+    "artifacts": {
+      "spec": "specs/26_dynamic_inseason_team_kprop_v2.md",
+      "script": "models/26_dynamic_inseason_team_kprop_v2.R",
+      "study": "site/analyses/26_dynamic_inseason_team_kprop_v2.qmd",
+      "workbook": "workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.R"
+    }
   }
 ]
