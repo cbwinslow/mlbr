@@ -200,6 +200,36 @@ test_that("kalshi_k_ladder_probs produces exact monotonic survival ladders", {
   expect_error(kalshi_k_ladder_probs(-1, theta = 50), "positive numeric")
 })
 
+test_that("kalshi_k_ladder_kelly enforces nested covariance and per-starter caps", {
+  p_mod <- as.numeric(kalshi_k_ladder_probs(6.0, theta = 150, thresholds = 4:9))
+  # Market underprices 5+ and 6+ K by ~8c each (positively correlated YES rungs)
+  q_mkt <- p_mod
+  q_mkt[2:3] <- q_mkt[2:3] - 0.08
 
+  res_mv <- kalshi_k_ladder_kelly(p_mod, q_mkt, thresholds = 4:9, role = "maker",
+                                  maker_ratio = 0.0, as_haircut_cents = 0.5,
+                                  min_edge = 0.025, kelly_frac = 0.25,
+                                  max_starter_frac = 0.50, mode = "joint_mv")
+  res_in <- kalshi_k_ladder_kelly(p_mod, q_mkt, thresholds = 4:9, role = "maker",
+                                  maker_ratio = 0.0, as_haircut_cents = 0.5,
+                                  min_edge = 0.025, kelly_frac = 0.25,
+                                  max_starter_frac = 0.50, mode = "indep_naive")
+  res_bs <- kalshi_k_ladder_kelly(p_mod, q_mkt, thresholds = 4:9, role = "maker",
+                                  maker_ratio = 0.0, as_haircut_cents = 0.5,
+                                  min_edge = 0.025, kelly_frac = 0.25,
+                                  max_starter_frac = 0.02, mode = "best_single")
 
-
+  # Only rungs 5+ and 6+ have positive edge
+  expect_equal(res_mv$side, c("NONE", "YES", "YES", "NONE", "NONE", "NONE"))
+  # Positive nested correlation forces joint_mv total stake strictly below naive independent Kelly
+  expect_lt(sum(res_mv$stake_frac), sum(res_in$stake_frac))
+  expect_gt(sum(res_mv$stake_frac), 0.0)
+  # best_single bets at most 1 rung and respects max_starter_frac
+  expect_equal(sum(res_bs$stake_frac > 0), 1L)
+  expect_lte(sum(res_bs$stake_frac), 0.02 + 1e-12)
+  # Zero edge returns all zero stakes
+  res_zero <- kalshi_k_ladder_kelly(p_mod, p_mod, thresholds = 4:9)
+  expect_true(all(res_zero$stake_frac == 0.0))
+  # Non-monotonic p_model rejected
+  expect_error(kalshi_k_ladder_kelly(rev(p_mod), q_mkt, thresholds = 4:9), "monotonically")
+})

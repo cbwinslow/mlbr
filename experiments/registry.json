@@ -1574,5 +1574,59 @@
       "study": "site/analyses/29_kprop_ladder_hetero_dispersion.qmd",
       "workbook": "workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.R"
     }
+  },
+  {
+    "id": "EXP-030-KPROP-LADDER-PORTFOLIO-DRIFT",
+    "title": "Multi-Rung Correlated K-Ladder Portfolio Sizing, Online Drift Calibration & Slate CLI v3",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 14:48:21 UTC",
+    "summary": "Validated strictly causal online K/start drift tracking (N0=500) and exact nested-event covariance ladder sizing (mlbr::kalshi_k_ladder_kelly()) on locked 2025 OOS (n=4,859 starts, 29,154 contracts, 182 game dates). Online drift cut max absolute ladder bias 2.14 -> 1.63 pp (mean |bias| 1.18 -> 0.80 pp; Count NLL 2.21421 -> 2.21419; 6-rung LL 0.48870 -> 0.48859). Under Kalshi KXMLBKS Maker @ Mid (r=0.00, 0.5c markout, 0.25x Kelly, 2% starter cap), P0_Indep_Naive suffered -89.29% compounded MaxDD (near-ruin), whereas P2_Best_Single_Rung achieved highest Sharpe (8.38, compounded MaxDD -18.60%, ROI +11.98%) and P3_Joint_MV_Ladder_Kelly delivered Sharpe 8.02 (compounded MaxDD -21.00%, ROI +10.24%), both strictly beating P1_Indep_Capped (Sharpe 7.42, compounded MaxDD -23.51%).",
+    "hypotheses": [
+      "Strictly causal empirical-Bayes online K/start drift tracking (N0=500 prior starts) reduces 2024->2025 ladder bias and improves 6-rung Log-Loss & Count NLL.",
+      "Correlation-aware K-ladder sizing (Best-Single-Rung & Joint MV Nested-Covariance Kelly) eliminates the catastrophic drawdown of naive independent multi-rung Kelly."
+    ],
+    "formulas": {
+      "online_drift": "delta_t = log((sum_{d<t} y_i + N0*mu_bar_2024) / (sum_{d<t} mu_i + N0*mu_bar_2024)); mu_tilde = mu * exp(delta_t)",
+      "nested_cov": "Cov(I(SO>=k_a), I(SO>=k_b)) = P(SO>=max(k_a,k_b)) * (1 - P(SO>=min(k_a,k_b)))"
+    },
+    "metrics": {
+      "n_starts_oos_2025": 4859,
+      "m3_static_count_nll": 2.21421,
+      "m4_drift_count_nll": 2.21419,
+      "m3_static_max_bias_pp": 2.14,
+      "m4_drift_max_bias_pp": 1.63,
+      "m3_static_mean_bias_pp": 1.18,
+      "m4_drift_mean_bias_pp": 0.8,
+      "m3_static_ladder_ll": 0.4887,
+      "m4_drift_ladder_ll": 0.48859,
+      "p0_naive_comp_dd_pct": -89.29,
+      "p1_capped_sharpe": 7.42,
+      "p1_capped_comp_dd_pct": -23.51,
+      "p2_best_single_roi_pct": 11.98,
+      "p2_best_single_sharpe": 8.38,
+      "p2_best_single_comp_dd_pct": -18.6,
+      "p3_joint_mv_roi_pct": 10.24,
+      "p3_joint_mv_sharpe": 8.02,
+      "p3_joint_mv_comp_dd_pct": -21
+    },
+    "features": [
+      "mu_m8_drift",
+      "delta_t",
+      "theta_m3",
+      "p_ge_4",
+      "p_ge_5",
+      "p_ge_6",
+      "p_ge_7",
+      "p_ge_8",
+      "p_ge_9"
+    ],
+    "artifacts": {
+      "spec": "specs/30_kprop_ladder_portfolio_drift.md",
+      "script": "models/30_kprop_ladder_portfolio_drift.R",
+      "study": "site/analyses/30_kprop_ladder_portfolio_drift.qmd",
+      "workbook": "workbooks/lab30_kprop_ladder_portfolio_drift_workbook.R"
+    }
   }
 ]

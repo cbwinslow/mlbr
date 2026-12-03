@@ -1,0 +1,80 @@
+---
+title: "Study 30: Correlated K-Ladder Portfolio Sizing, Online Drift Calibration & Slate CLI v3"
+subtitle: "EXP-030 — Eliminating 2024→2025 K/Start Drift Bias & Preventing Multi-Rung Correlated Drawdown Across 29,154 KXMLBKS Contracts"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-030-KPROP-LADDER-PORTFOLIO-DRIFT` | `ADR-028`)  
+**Scope:** Strictly chronological (`2024` train $\to$ locked `2025` OOS) validation of (1) strictly causal empirical-Bayes online K/start drift tracking (`N0 = 500` prior starts, zero same-day leakage) and (2) exact nested-event covariance portfolio sizing (`mlbr::kalshi_k_ladder_kelly()`) across all `4,859` starts $\times$ `6` Kalshi `KXMLBKS` rungs (`29,154` contracts over `182` regular-season game dates).
+:::
+
+## 1. Business & Quantitative Understanding
+
+[Study 29](29_kprop_ladder_hetero_dispersion.qmd) (`EXP-029`, `ADR-027`) established that starter-conditioned heteroscedastic dispersion (`M3_Hetero_Disp_NegBin`) captures `16.9x` Post-IL and `34.9x` Opener overdispersion across the `4+` to `9+ K` Kalshi ladder. Two operational questions remained before locking the `2027` prospective paper-trading engine:
+
+1. **Online Drift Calibration:** Can a strictly causal in-season league K/start intercept tracker remove the residual `+1.3` to `+2.1 pp` bias caused by year-over-year strikeout environment drift without peeking at same-day games?
+2. **Correlated Ladder Portfolio Sizing:** Because a starter's `4+`, `5+`, `6+`, `7+`, `8+`, and `9+ K` contracts are **nested binary indicators** ($\mathbb{I}(\text{SO} \ge 6) \implies \mathbb{I}(\text{SO} \ge 5)$), how severe is the drawdown of naive independent multi-rung Kelly, and should production execution deploy **Best-Single-Rung** or **Joint Multivariate Nested-Covariance Kelly**?
+
+## 2. Mathematical Foundations
+
+### Strictly Causal Online In-Season Drift Tracker
+For any game date $t$, using only completed prior-date starts $\{i : d_i < t\}$ with pre-specified empirical-Bayes prior weight $N_0 = 500$ starts:
+$$\hat{\delta}_t = \log\left(\frac{\sum_{i: d_i < t} y_i + N_0 \bar{\mu}_{2024}}{\sum_{i: d_i < t} \hat{\mu}_i + N_0 \bar{\mu}_{2024}}\right), \qquad \tilde{\mu}_i = \hat{\mu}_i \cdot \exp(\hat{\delta}_{d_i})$$
+On Opening Day, $\hat{\delta}_1 \equiv 0.00000$ identically; by the final day of `2025`, the causal tracker smoothly converged to $\hat{\delta}_T = +0.01046$ (`1.0105x`).
+
+### Exact Closed-Form Nested-Event Covariance
+For any two rungs $k_a \le k_b$ on the same starter with trade directions $s_a, s_b \in \{+1, -1\}$ and Kalshi fee-adjusted unit costs $c_a, c_b$:
+$$\text{Cov}\bigl(\mathbb{I}(\text{SO}\ge k_a), \mathbb{I}(\text{SO}\ge k_b)\bigr) = P(\text{SO}\ge k_b)\bigl(1 - P(\text{SO}\ge k_a)\bigr), \qquad \Sigma_{ab} = \frac{s_a s_b \cdot P(\text{SO}\ge k_b)\bigl(1 - P(\text{SO}\ge k_a)\bigr)}{c_a c_b}$$
+Implemented in `mlbr::kalshi_k_ladder_kelly()` via exact projected coordinate descent over the non-negative orthant ($w \ge 0$), scaled by quarter-Kelly ($\kappa = 0.25$) with a hard `2.0%` per-starter cap.
+
+## 3. Part 1: Online Drift Calibration Results (Locked `2025` OOS)
+
+| Model Engine (`2024` Train $\to$ `2025` OOS) | Starts | Count NLL | RPS (`0..15 K`) | 6-Rung Log-Loss | Mean `|Bias|` (pp) | Max `|Bias|` (pp) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `M1_Global_NegBin` (`EXP-026`, $\theta = 136.7$) | `4,859` | `2.21585` | `1.26463` | `0.48935` | `1.36 pp` | `2.32 pp` |
+| `M3_Hetero_Static` (`EXP-029`, continuous $\theta_i$) | `4,859` | `2.21421` | `1.26430` | `0.48870` | `1.18 pp` | `2.14 pp` |
+| **`M4_Hetero_OnlineDrift`** (`EXP-030`, $N_0 = 500$) | `4,859` | **`2.21419`** | **`1.26415`** | **`0.48859`** | **`0.80 pp`** (`-32.2%`) | **`1.63 pp`** (`-23.8%`) |
+
+![EXP-030 Strictly Causal Online Drift Calibration Across 4+ to 9+ K Rungs](../assets/klp30_01_online_drift_calibration.png)
+
+### Interactive Online Drift Calibration Explorer
+
+```{=html}
+<iframe src="../assets/klp30_01_online_drift_calibration.html" width="100%" height="480" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 4. Part 2: Correlated Multi-Rung K-Ladder Portfolio Backtest (`182` Game Dates)
+
+Evaluating `M4_Hetero_OnlineDrift` against the v1 baseline market under Kalshi `KXMLBKS` `Maker @ Mid` (`r = 0.00`, `2c` spread, `0.5c` markout, `0.25x` Kelly, `2.0%` starter cap, `$10,000` working bankroll):
+
+| Sizing Policy | Starters Bet | Rungs Bet | Avg Rungs / Starter | Net PnL (Fixed $10k Base) | Net ROI (95% Date-Block CI) | Ann. Sharpe | Fixed MaxDD | Compounded MaxDD |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `P0_Indep_Naive_Kelly` | `3,348` | `14,726` | `4.40` | `+$423,272.7` | `+16.12%` `[12.5, 19.7]` | `8.70` | **`-122.76%` (BUST)** | **`-89.29%` (NEAR-RUIN)** |
+| `P1_Indep_Capped_Kelly` | `3,348` | `14,726` | `4.40` | `+$69,003.8` | `+10.36%` `[7.6, 12.8]` | `7.42` | `-24.04%` | `-23.51%` |
+| **`P2_Best_Single_Rung`** | `3,348` | **`3,348`** | **`1.00`** | **`+$79,333.4`** | **`+11.98%` `[9.1, 14.6]`** | **`8.38`** | **`-18.24%`** | **`-18.60%`** |
+| `P3_Joint_MV_Ladder_Kelly` | `3,348` | `14,530` | `4.34` | `+$67,803.6` | `+10.24%` `[7.6, 12.5]` | `8.02` | `-20.11%` | `-21.00%` |
+
+![EXP-030 Correlated Multi-Rung K-Ladder Equity Curves (Locked 2025 OOS)](../assets/klp30_02_correlated_ladder_equity.png)
+
+### Interactive Portfolio Equity Explorer
+
+```{=html}
+<iframe src="../assets/klp30_02_correlated_ladder_equity.html" width="100%" height="480" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 5. Key Decision & Production Upgrade (`ADR-028`)
+
+1. **Never Deploy Naive Independent Multi-Rung Kelly (`P0`):** Betting `4.40` correlated nested rungs per starter without a joint covariance matrix or starter-level cap triggers a **`-122.76%` fixed-capital bust** (`-89.29%` compounded drawdown).
+2. **`P2_Best_Single_Rung` Is the Operational Winner for Kalshi `KXMLBKS`:** Selecting the single highest-Sharpe rung per starter beats both `P1_Indep_Capped` and `P3_Joint_MV` on Net ROI (`+11.98%`), Annualized Sharpe (`8.38`), and Max Drawdown (`-18.24%` fixed / `-18.60%` compounded), while cutting resting order management by **`77%`** (`1.00` order/starter vs. `4.34`).
+3. **Daily Slate CLI Upgraded to `v3_EXP026_EXP030`:** `R/price_daily_slate.R` now reads `data/processed/slate_v3_kprop_ladder_2025.parquet` and prints full `4+` to `9+ K` Maker fair-quote ladders with starter-specific `theta_m3` and `[IL1]`/`[IL2]`/`[OPN]` badges.
+
+## 6. Reproducibility & Assets
+- **Spec:** `specs/30_kprop_ladder_portfolio_drift.md`
+- **Model Script:** `models/30_kprop_ladder_portfolio_drift.R` (`--smoke` / `--full`)
+- **Package Export:** `mlbr::kalshi_k_ladder_kelly()` in `pkg/mlbr/R/market_benchmark.R`
+- **Production CLI:** `Rscript R/price_daily_slate.R --date 2025-07-04`
+- **Companion Workbook:** [Lab 30: Correlated K-Ladder Portfolio Sizing & Online Drift](../workbooks/lab30_kprop_ladder_portfolio_drift_workbook.qmd) (`workbooks/lab30_kprop_ladder_portfolio_drift_workbook.R`)

@@ -395,6 +395,156 @@ kalshi_k_ladder_probs <- function(mu, theta = 136.67, thresholds = 4:9) {
   out
 }
 
+#' Multi-rung correlated strikeout ladder portfolio sizing (Kalshi KXMLBKS)
+#'
+#' Computes optimal bankroll stake fractions across a single starter's
+#' monotonic strikeout ladder (e.g., `4+` through `9+ K`) using the exact
+#' closed-form covariance of nested binary events:
+#' \deqn{\text{Cov}(\mathbb{I}(\text{SO}\ge k_a), \mathbb{I}(\text{SO}\ge k_b)) = P(\text{SO}\ge k_b)\bigl(1 - P(\text{SO}\ge k_a)\bigr), \quad k_a \le k_b.}
+#' Supports four sizing policies: exact non-negative quadratic multivariate
+#' fractional Kelly (`"joint_mv"`), single highest-Sharpe rung (`"best_single"`),
+#' independent Kelly with a per-starter total cap (`"indep_capped"`), and
+#' uncapped independent per-rung Kelly (`"indep_naive"`).
+#'
+#' @param p_model Monotonic non-increasing numeric vector of survival
+#'   probabilities \eqn{P(\text{SO} \ge k)} for one starter across `thresholds`.
+#' @param q_market Numeric vector of market mid prices in `(0, 1)` matching
+#'   `p_model`.
+#' @param thresholds Integer vector of ascending `k+` thresholds (default `4:9`).
+#' @param role Execution role: `"maker"` (default) or `"taker"`.
+#' @param multiplier Kalshi series fee multiplier (`0.5` for `KXMLBKS`).
+#' @param maker_ratio Kalshi maker-to-taker fee ratio (`0.0` for `KXMLBKS`).
+#' @param contracts_fee_ref Reference order size for cent-rounding fee
+#'   amortization (`100L` by default).
+#' @param spread_cents Full bid-ask spread in cents (`2L` by default; half-spread
+#'   applies to `"taker"`).
+#' @param as_haircut_cents Adverse-selection markout haircut in cents applied to
+#'   `"maker"` execution (`0.5` by default).
+#' @param min_edge Minimum net probability edge required to enter a rung
+#'   (`0.025` by default).
+#' @param kelly_frac Fractional Kelly multiplier (`0.25` by default).
+#' @param max_starter_frac Maximum total bankroll fraction allocated to a single
+#'   starter across all rungs (`0.02` by default).
+#' @param mode Portfolio sizing policy: `"joint_mv"`, `"best_single"`,
+#'   `"indep_capped"`, or `"indep_naive"`.
+#' @return A data frame with one row per threshold containing `threshold`,
+#'   `p_model`, `q_market`, `side` (`"YES"`, `"NO"`, or `"NONE"`), `exec_cost`,
+#'   `net_edge`, and `stake_frac`.
+#' @export
+kalshi_k_ladder_kelly <- function(p_model, q_market, thresholds = 4:9,
+                                  role = c("maker", "taker"),
+                                  multiplier = 0.5, maker_ratio = 0.0,
+                                  contracts_fee_ref = 100L,
+                                  spread_cents = 2L, as_haircut_cents = 0.5,
+                                  min_edge = 0.025, kelly_frac = 0.25,
+                                  max_starter_frac = 0.02,
+                                  mode = c("joint_mv", "best_single",
+                                           "indep_capped", "indep_naive")) {
+  role <- match.arg(role)
+  mode <- match.arg(mode)
+  n <- length(p_model)
+  if (!is.numeric(p_model) || n == 0L || any(is.na(p_model)) || any(p_model < 0 | p_model > 1)) {
+    stop("p_model must be a non-empty numeric vector in [0, 1].", call. = FALSE)
+  }
+  if (!is.numeric(q_market) || length(q_market) != n || any(is.na(q_market)) || any(q_market <= 0 | q_market >= 1)) {
+    stop("q_market must match p_model length and lie strictly in (0, 1).", call. = FALSE)
+  }
+  if (length(thresholds) != n || any(diff(thresholds) <= 0)) {
+    stop("thresholds must be strictly ascending and match p_model length.", call. = FALSE)
+  }
+  if (any(diff(p_model) > 1e-9)) {
+    stop("p_model must be monotonically non-increasing across ascending thresholds.", call. = FALSE)
+  }
 
+  half_sp <- as.numeric(spread_cents) / 200.0
+  as_hc   <- as.numeric(as_haircut_cents) / 100.0
+  slip    <- if (role == "taker") half_sp else as_hc
 
+  q_yes <- pmin(pmax(as.numeric(q_market) + slip, 0.01), 0.99)
+  q_no  <- pmin(pmax((1.0 - as.numeric(q_market)) + slip, 0.01), 0.99)
 
+  c_yes <- kalshi_breakeven_prob(q_yes, role = role, multiplier = multiplier,
+                                 maker_ratio = maker_ratio,
+                                 contracts = contracts_fee_ref, round_up = TRUE)
+  c_no  <- kalshi_breakeven_prob(q_no, role = role, multiplier = multiplier,
+                                 maker_ratio = maker_ratio,
+                                 contracts = contracts_fee_ref, round_up = TRUE)
+
+  e_yes <- as.numeric(p_model) - c_yes
+  e_no  <- (1.0 - as.numeric(p_model)) - c_no
+
+  side <- rep("NONE", n)
+  sgn  <- rep(0.0, n)
+  cost <- rep(NA_real_, n)
+  edge <- rep(0.0, n)
+
+  yes_ok <- e_yes >= min_edge & e_yes >= e_no
+  no_ok  <- !yes_ok & (e_no >= min_edge)
+  side[yes_ok] <- "YES"; sgn[yes_ok] <-  1.0; cost[yes_ok] <- c_yes[yes_ok]; edge[yes_ok] <- e_yes[yes_ok]
+  side[no_ok]  <- "NO";  sgn[no_ok]  <- -1.0; cost[no_ok]  <- c_no[no_ok];  edge[no_ok]  <- e_no[no_ok]
+
+  stake <- numeric(n)
+  act <- which(side != "NONE")
+  if (length(act) > 0L) {
+    m <- length(act)
+    mu_r <- edge[act] / cost[act]
+    # Exact nested-event return covariance per $1 staked
+    Sigma <- matrix(0.0, nrow = m, ncol = m)
+    for (i in seq_len(m)) {
+      ai <- act[i]
+      for (j in seq_len(m)) {
+        aj <- act[j]
+        p_hi <- p_model[max(ai, aj)]
+        p_lo <- p_model[min(ai, aj)]
+        cov_ind <- p_hi * (1.0 - p_lo)
+        Sigma[i, j] <- (sgn[ai] * sgn[aj] * cov_ind) / (cost[ai] * cost[aj])
+      }
+      if (Sigma[i, i] < 1e-9) Sigma[i, i] <- 1e-9
+    }
+    diag_var <- diag(Sigma)
+
+    if (mode == "best_single") {
+      sharpe <- mu_r / sqrt(diag_var)
+      best_i <- which.max(sharpe)
+      w_raw <- kelly_frac * (mu_r[best_i] / diag_var[best_i])
+      stake[act[best_i]] <- min(max(w_raw, 0.0), max_starter_frac)
+    } else if (mode == "indep_naive") {
+      w_raw <- pmin(pmax(kelly_frac * (mu_r / diag_var), 0.0), max_starter_frac)
+      stake[act] <- w_raw
+    } else if (mode == "indep_capped") {
+      w_raw <- pmax(kelly_frac * (mu_r / diag_var), 0.0)
+      tot <- sum(w_raw)
+      if (tot > max_starter_frac) w_raw <- w_raw * (max_starter_frac / tot)
+      stake[act] <- w_raw
+    } else {
+      # Exact non-negative quadratic Kelly via projected coordinate descent:
+      # max_{w >= 0} mu_r^T w - 0.5 * w^T Sigma w
+      w <- numeric(m)
+      for (iter in seq_len(200L)) {
+        max_delta <- 0.0
+        for (i in seq_len(m)) {
+          grad_i <- mu_r[i] - sum(Sigma[i, ] * w) + Sigma[i, i] * w[i]
+          w_new <- max(0.0, grad_i / Sigma[i, i])
+          max_delta <- max(max_delta, abs(w_new - w[i]))
+          w[i] <- w_new
+        }
+        if (max_delta < 1e-11) break
+      }
+      w <- kelly_frac * w
+      tot <- sum(w)
+      if (tot > max_starter_frac) w <- w * (max_starter_frac / tot)
+      stake[act] <- w
+    }
+  }
+
+  data.frame(
+    threshold  = as.integer(thresholds),
+    p_model    = as.numeric(p_model),
+    q_market   = as.numeric(q_market),
+    side       = side,
+    exec_cost  = cost,
+    net_edge   = edge,
+    stake_frac = stake,
+    stringsAsFactors = FALSE
+  )
+}

@@ -1,0 +1,69 @@
+---
+title: "Lab 30: Correlated K-Ladder Portfolio Sizing & Online Drift Calibration"
+subtitle: "Interactive RStudio Work-Along Companion to Study 30 (EXP-030)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Learning Objectives
+1. Audit the strictly causal empirical-Bayes online K/start drift tracker (`N0 = 500` prior starts) and verify zero same-day leakage.
+2. Compare `P0_Indep_Naive_Kelly`, `P1_Indep_Capped_Kelly`, `P2_Best_Single_Rung`, and `P3_Joint_MV_Ladder_Kelly` across `182` locked `2025` OOS game dates.
+3. Run `mlbr::kalshi_k_ladder_kelly()` interactively on a multi-rung starter example to observe the nested-event correlation haircut firsthand.
+
+## Run the Workbook Script
+```bash
+Rscript workbooks/lab30_kprop_ladder_portfolio_drift_workbook.R
+```
+
+## Live Walkthrough
+
+```{r}
+#| label: lab30-walkthrough
+#| message: false
+#| warning: false
+suppressPackageStartupMessages({
+  .libPaths(c("/mnt/storage/R/library", .libPaths()))
+  library(mlbr)
+  library(arrow)
+  library(dplyr)
+  library(knitr)
+})
+
+lake <- mlbr::default_lake()
+proc_dir <- file.path(lake, "data/processed")
+
+drift_ab <- arrow::read_parquet(file.path(proc_dir, "kprop_ladder_drift_ablation_2025.parquet"))
+knitr::kable(drift_ab, digits = 4, caption = "Locked 2025 OOS Online Drift Calibration Ablation")
+
+port_ab <- arrow::read_parquet(file.path(proc_dir, "kprop_ladder_portfolio_backtest_2025.parquet"))
+knitr::kable(port_ab, digits = 2, caption = "Correlated Multi-Rung K-Ladder Portfolio Sizing Backtest (182 Game Dates)")
+```
+
+### Hands-On Nested-Covariance Haircut (`mlbr::kalshi_k_ladder_kelly`)
+
+```{r}
+#| label: lab30-kelly-demo
+p_strider <- as.numeric(mlbr::kalshi_k_ladder_probs(mu = 6.55, theta = 268.0, thresholds = 4:9))
+q_kalshi <- p_strider
+q_kalshi[2:3] <- q_kalshi[2:3] - 0.07
+
+alloc_naive <- mlbr::kalshi_k_ladder_kelly(p_strider, q_kalshi, mode = "indep_naive", max_starter_frac = 0.10)
+alloc_mv    <- mlbr::kalshi_k_ladder_kelly(p_strider, q_kalshi, mode = "joint_mv",    max_starter_frac = 0.10)
+alloc_best  <- mlbr::kalshi_k_ladder_kelly(p_strider, q_kalshi, mode = "best_single", max_starter_frac = 0.10)
+
+knitr::kable(
+  tibble(
+    Rung = paste0(4:9, "+ K"),
+    `Model (%)` = round(100 * p_strider, 1),
+    `Market (%)` = round(100 * q_kalshi, 1),
+    `Indep Naive (%)` = round(100 * alloc_naive$stake_frac, 2),
+    `Joint MV (%)` = round(100 * alloc_mv$stake_frac, 2),
+    `Best Single (%)` = round(100 * alloc_best$stake_frac, 2)
+  ),
+  caption = "Bankroll Fraction Allocated per Rung When Both 5+ and 6+ K Are Underpriced by 7c"
+)
+```
+
+See [Study 30](../analyses/30_kprop_ladder_portfolio_drift.qmd) for full mathematical derivations and `ADR-028`.

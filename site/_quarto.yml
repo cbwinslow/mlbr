@@ -117,6 +117,8 @@ website:
               href: workbooks/lab28_paper_trading_settlement_markout_workbook.qmd
             - text: "Lab 29: K-Prop Ladder & Hetero Dispersion"
               href: workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.qmd
+            - text: "Lab 30: Correlated K-Ladder Sizing & Online Drift"
+              href: workbooks/lab30_kprop_ladder_portfolio_drift_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -179,6 +181,8 @@ website:
               href: analyses/28_paper_trading_settlement_markout.qmd
             - text: "Study 29: K-Prop Ladder & Hetero Dispersion"
               href: analyses/29_kprop_ladder_hetero_dispersion.qmd
+            - text: "Study 30: Correlated K-Ladder Sizing & Online Drift"
+              href: analyses/30_kprop_ladder_portfolio_drift.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

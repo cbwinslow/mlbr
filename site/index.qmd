@@ -117,16 +117,44 @@ res <- proof_lake()
 
 ---
 
-## Machine Learning & Sabermetric Analyses
+## 5-Tier Q-CRISP Research Gallery (`30 / 30` Study–Lab Parity)
 
-Explore our interactive research gallery:
+Every numbered study in the `mlbr` platform follows the **Quantitative CRISP-DM (Q-CRISP)** lifecycle, enforces strict chronological out-of-sample validation, preserves 4-asset Dark Cyber figures, and ships with a matching runnable RStudio work-along lab (`workbooks/labXX_*.R`). Explore the complete [Experiment Registry](analyses/experiment_registry.html) or jump directly into any tier:
 
-- [**Q-CRISP Study 01: Aerodynamics & Approach Angles**](analyses/01_pitch_quality_eda.html) | [**Lab 01**](workbooks/lab01_aerodynamics_workbook.html): Full-population VAA/HAA trajectory physics across 14.64M pitches.
-- [**Q-CRISP Study 02: 4-Quadrant Platoon Physics & PVI**](analyses/02_platoon_physics.html) | [**Lab 02**](workbooks/lab02_platoon_physics_workbook.html): `RvR`/`RvL`/`LvL`/`LvR` mechanics, `hb_away_in`, starter TTO decay, and Pitcher PVI.
-- [**Q-CRISP Study 03: Pitch Tunneling & Stuff+ / Pitching+**](analyses/03_tunneling_stuff_plus.html) | [**Lab 03**](workbooks/lab03_tunneling_stuff_plus_workbook.html): Exact `y0 = 50 -> 23.8 ft` commit-point tunneling (10.20M pairs) & chronological XGBoost `Stuff+`/`Location+`.
-- [**Q-CRISP Study 04: Player Projections, Aging & Physics Priors**](analyses/04_player_projections.html) | [**Lab 04**](workbooks/lab04_player_projections_workbook.html): Chronological Marcel, midpoint Delta-Method aging, `Pulled Air%`, `Zone-Chase (Z-O%)`, and 80% uncertainty bands (`2002–2027`).
-- [**Q-CRISP Study 05: Decomposed Pitching+ & Batter Process Engine**](analyses/05_decomposed_pitching_decisions.html) | [**Lab 05**](workbooks/lab05_decomposed_pitching_decisions_workbook.html): 5-head Markov probability pricing (`Decomp Pitching+`/`Location+`) & zero-mean pitch-level `Decision+`/`BatControl+`/`Contact+`.
-- [**Unsupervised Pitch Clustering**](analyses/pitch_clustering.html): K-Means & GMM movement classification.
-- [**Pitch Classification with Random Forest**](analyses/pitch_classification.html): Predicting pitch type from flight dynamics using `tidymodels`.
-- [**Non-linear xwOBA & Barrel Landscape**](analyses/xwoba_surface.html): 2D GAM surface across Exit Velocity & Launch Angle.
-- [**Run Expectancy Matrix (RE24)**](analyses/run_expectancy.html): Empirical 24-state transition valuation from 23.8M plays.
+### Tier 1: Atomic Pitch Physics, Biomechanics & Plate-Discipline Microstructure
+- [**Study 01: Aerodynamics & Approach Angles**](analyses/01_pitch_quality_eda.html) | [**Lab 01**](workbooks/lab01_aerodynamics_workbook.html) — Full-population VAA/HAA trajectory physics across 14.64M pitches.
+- [**Study 02: 4-Quadrant Platoon Physics & PVI**](analyses/02_platoon_physics.html) | [**Lab 02**](workbooks/lab02_platoon_physics_workbook.html) — `RvR`/`RvL`/`LvL`/`LvR` mechanics, `hb_away_in`, TTO decay, and Pitcher PVI.
+- [**Study 03: Pitch Tunneling & Stuff+ / Pitching+**](analyses/03_tunneling_stuff_plus.html) | [**Lab 03**](workbooks/lab03_tunneling_stuff_plus_workbook.html) — Exact `y0 = 50 -> 23.8 ft` commit-point tunneling (10.20M pairs) & XGBoost `Stuff+`/`Location+`.
+- [**Study 05: Decomposed Pitching+ & Batter Process**](analyses/05_decomposed_pitching_decisions.html) | [**Lab 05**](workbooks/lab05_decomposed_pitching_decisions_workbook.html) — 5-head Markov probability pricing & pitch-level `Decision+`/`BatControl+`/`Contact+`.
+- [**Study 11: Bat-Tracking & Arm-Slot Biomechanics**](analyses/11_bat_tracking_arm_slot_biomechanics.html) | [**Lab 11**](workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html) — Statcast bat speed, squared-up rate, release arm angles & `IVB_over_Slot`.
+- [**Study 21: Pitch Sequencing & Shannon Entropy**](analyses/21_pitch_sequencing_entropy_markov.html) | [**Lab 21**](workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html) — Count-conditioned pitch transition entropy & orthogonal `Seq+`.
+- [**Study 24: Spray-Angle & Park-Wall xHR**](analyses/24_spray_angle_park_wall_xhr.html) | [**Lab 24**](workbooks/lab24_spray_angle_park_wall_xhr_workbook.html) — Pull-Air% & 30-stadium wall-geometry home run physics.
+
+### Tier 2: Player Talent Projections, Park/Weather Context & Stamina
+- [**Study 04: Player Projections, Aging & Physics Priors**](analyses/04_player_projections.html) | [**Lab 04**](workbooks/lab04_player_projections_workbook.html) — Chronological Marcel, Delta-Method aging, `Pulled Air%`, `Z-O%`, and 80% uncertainty bands.
+- [**Study 06: Empirical Ballpark Factors**](analyses/06_ballpark_factors.html) | [**Lab 06**](workbooks/lab06_ballpark_factors_workbook.html) — Regressed handedness-split park factors & altitude physics.
+- [**Study 07: PECOTA k-NN, ZiPS & Meta-Ensemble**](analyses/07_pecota_zips_ensemble.html) | [**Lab 07**](workbooks/lab07_pecota_zips_ensemble_workbook.html) — Nearest-neighbor comps, aging curves, and defensive valuation.
+- [**Study 12: Weather, Umpires & Catcher Framing**](analyses/12_weather_umpire_catcher_framing.html) | [**Lab 12**](workbooks/lab12_weather_umpire_catcher_framing_workbook.html) — Air density, umpire strike-zone bias, and catcher CSAA.
+- [**Study 13: Pitcher Stamina & Bullpen Fatigue**](analyses/13_pitcher_stamina_bullpen_fatigue.html) | [**Lab 13**](workbooks/lab13_pitcher_stamina_bullpen_fatigue_workbook.html) — Multi-day bullpen workload decay and starter velocity drop-off.
+- [**Study 22: Rest/IL Recovery & Travel Jet-Lag**](analyses/22_rest_il_recovery_travel_jetlag.html) | [**Lab 22**](workbooks/lab22_rest_il_recovery_travel_jetlag_workbook.html) — Uncensored Post-IL return leash (`-8.75` pitches) & refutation of naive jet-lag narratives.
+
+### Tier 3 & 4: Team BaseRuns, Game Simulation & Live Win Probability
+- [**Study 08: BaseRuns, Pythagenpat & Standings**](analyses/08_team_baseruns_pythagenpat.html) | [**Lab 08**](workbooks/lab08_team_baseruns_pythagenpat_workbook.html) — Team run-scoring engine and full-season standings forecasts.
+- [**Study 09: Markov Game Simulator & WPA**](analyses/09_game_monte_carlo_simulator.html) | [**Lab 09**](workbooks/lab09_game_monte_carlo_simulator_workbook.html) — Half-inning Monte Carlo engine and empirical Win Probability Added.
+- [**Study 14: Unified Pro Multi-Market & 12-Team Bracket**](analyses/14_unified_pro_game_f5_totals_bracket.html) | [**Lab 14**](workbooks/lab14_unified_pro_game_f5_totals_bracket_workbook.html) — Full-game ML, F5, totals, and postseason bracket simulation.
+- [**Study 23: Live Bayesian Win Prob & Tango LI**](analyses/23_live_bayesian_win_prob_leverage.html) | [**Lab 23**](workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html) — In-game prior decay and exact `1.0000`-normalized Tango Leverage Index.
+
+### Tier 5: Player Props, SGP Copulas & Prediction Market Execution (`v2`/`v3` Stack)
+- [**Study 10: Market Edge & Prediction Markets**](analyses/10_market_edge_prediction_valuation.html) | [**Lab 10**](workbooks/lab10_market_edge_prediction_valuation_workbook.html) — CLV, vig removal, and fractional Kelly bankroll theory.
+- [**Study 15–17: Lineups, NegBin K-Props & Batter HR/TB**](analyses/15_daily_lineups_platoon_k_props.html) | [**Study 16**](analyses/16_dynamic_statespace_negbin_k_props.html) | [**Study 17**](analyses/17_batter_hr_total_bases_props.html) — Pre-game lineups, state-space NegBin strikeouts, and batter props ([Lab 15](workbooks/lab15_daily_lineups_platoon_k_props_workbook.html), [Lab 16](workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html), [Lab 17](workbooks/lab17_batter_hr_total_bases_props_workbook.html)).
+- [**Study 18–20: SGP Copulas, TB Ladders & Multivariate Kelly**](analyses/18_sgp_correlation_copula_pricing.html) | [**Study 19**](analyses/19_ordered_tb_exp_decay_statespace.html) | [**Study 20**](analyses/20_dynamic_workload_multivariate_kelly.html) — Exact Gaussian copula SGPs, monotonic TB ladders, and workload state-space ([Lab 18](workbooks/lab18_sgp_correlation_copula_pricing_workbook.html), [Lab 19](workbooks/lab19_ordered_tb_exp_decay_statespace_workbook.html), [Lab 20](workbooks/lab20_dynamic_workload_multivariate_kelly_workbook.html)).
+- [**Study 25: 2026 Real-Price Kalshi Benchmark (`REJECTED`)**](analyses/25_market_benchmark_2026.html) | [**Lab 25**](workbooks/lab25_market_benchmark_2026_workbook.html) — Honest negative result rejecting frozen v1 models on locked `Jul 1+` 2026 Kalshi markets (`ADR-023`).
+- [**Study 26: Dynamic In-Season ML v2 & Leash-Aware K-Prop v2**](analyses/26_dynamic_inseason_team_kprop_v2.html) | [**Lab 26**](workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html) — Dynamic team run differential + Post-IL/Opener K-Prop v2 (`ADR-024`).
+- [**Study 27: Kalshi Maker vs. Taker Execution & Slate CLI v2**](analyses/27_maker_taker_execution_slate_v2.html) | [**Lab 27**](workbooks/lab27_maker_taker_execution_slate_v2_workbook.html) — Exact Kalshi quadratic maker/taker fee breakeven surfaces & append-only paper ledger (`ADR-025`).
+- [**Study 28: Paper Settlement, Markout & Drawdown Audit**](analyses/28_paper_trading_settlement_markout.html) | [**Lab 28**](workbooks/lab28_paper_trading_settlement_markout_workbook.html) — Post-game settlement CLI & 1,000-rep block-bootstrap adverse-selection stress test (`ADR-026`).
+- [**Study 29: Multi-Threshold K-Ladder & Heteroscedastic Dispersion**](analyses/29_kprop_ladder_hetero_dispersion.html) | [**Lab 29**](workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html) — `17x–35x` Post-IL/Opener overdispersion across `29,154` `4+`–`9+ K` contracts (`ADR-027`).
+- [**Study 30: Correlated K-Ladder Portfolio Sizing & Online Drift Calibration**](analyses/30_kprop_ladder_portfolio_drift.html) | [**Lab 30**](workbooks/lab30_kprop_ladder_portfolio_drift_workbook.html) — Strictly causal online K/start drift tracker, exact nested-event multivariate Kelly, and Daily Slate CLI v3 (`ADR-028`).
+
+### Exploratory Gallery Classics
+- [**Unsupervised Pitch Clustering**](analyses/pitch_clustering.html) | [**Pitch Classification (RF)**](analyses/pitch_classification.html) | [**Non-linear xwOBA Surface**](analyses/xwoba_surface.html) | [**Run Expectancy Matrix (RE24)**](analyses/run_expectancy.html)
+

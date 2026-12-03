@@ -1,11 +1,12 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v2 — EXP-026/EXP-027)
+# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3 — EXP-026/029/030)
 # Unifies:
 #   - EXP-014 / EXP-026 v2 (Dynamic In-Season Team RD + Daily Lineup Full-Game ML)
 #   - EXP-018 (Gaussian Copula SGP)
 #   - EXP-019 (Monotonic Multinomial TB Ladder)
-#   - EXP-020 / EXP-022 / EXP-026 v2 (Leash-Aware NegBin K-Props: Post-IL + Opener)
+#   - EXP-020 / EXP-022 / EXP-026 v2 / EXP-029 / EXP-030 (Online-Drift + Hetero-Disp
+#     Multi-Threshold 4+ to 9+ K Strikeout Ladders & Nested-Covariance Sizing)
 #   - EXP-027 (Kalshi Taker & Maker Breakeven Quotes + Append-Only Paper Ledger)
 #
 # CLI:
@@ -83,6 +84,7 @@ p_kprop  <- file.path(lake, "data/processed/dynamic_statespace_negbin_kprops_202
 p_tb19   <- file.path(lake, "data/processed/ordered_tb_ladder_backtest_2024_2025.parquet")
 p_ml_v2  <- file.path(lake, "data/processed/slate_v2_ml_preds_2025.parquet")
 p_kp_v2  <- file.path(lake, "data/processed/slate_v2_kprop_preds_2025.parquet")
+p_kp_v3  <- file.path(lake, "data/processed/slate_v3_kprop_ladder_2025.parquet")
 
 # Fit Over 8.5 calibration strictly on 2024
 g24_cal <- DBI::dbGetQuery(con, sprintf("
@@ -109,8 +111,10 @@ if (nrow(slate) == 0L) {
   stop(sprintf("No MLB games found for target_date = %s in Gold slate tables.", target_date))
 }
 
-# Overlay EXP-026 v2 predictions when available for target_date
+# Overlay EXP-026/027 v2 and EXP-029/030 v3 predictions when available for target_date
 has_v2 <- file.exists(p_ml_v2) && file.exists(p_kp_v2)
+has_v3 <- file.exists(p_kp_v3)
+kp3_day <- NULL
 if (has_v2) {
   ml2 <- DBI::dbGetQuery(con, sprintf("
     SELECT game_id, p_m7b_v2, rd_diff_inf, lineup_woba_diff
@@ -139,14 +143,43 @@ if (has_v2) {
            away_is_il1 = 0L, away_is_il2 = 0L, away_is_opener = 0L)
 }
 
+if (has_v3) {
+  kp3_day <- DBI::dbGetQuery(con, sprintf("
+    SELECT game_id, player_name, is_home_sp, mu_m8_drift, theta_m3,
+           is_il_1, is_il_2, is_opener_prior,
+           p_ge_4, p_ge_5, p_ge_6, p_ge_7, p_ge_8, p_ge_9
+    FROM read_parquet('%s') WHERE CAST(gdate AS DATE) = DATE '%s'
+    ORDER BY mu_m8_drift DESC
+  ", p_kp_v3, target_date))
+  if (nrow(kp3_day) > 0L) {
+    slate <- slate |>
+      left_join(kp3_day |> filter(is_home_sp == 1L) |>
+                  transmute(game_id, home_sp_exp_so_v3 = mu_m8_drift, p_hsp_o55_v3 = p_ge_6),
+                by = "game_id") |>
+      left_join(kp3_day |> filter(is_home_sp == 0L) |>
+                  transmute(game_id, away_sp_exp_so_v3 = mu_m8_drift, p_asp_o55_v3 = p_ge_6),
+                by = "game_id")
+  } else {
+    slate <- slate |> mutate(home_sp_exp_so_v3 = NA_real_, p_hsp_o55_v3 = NA_real_,
+                             away_sp_exp_so_v3 = NA_real_, p_asp_o55_v3 = NA_real_)
+  }
+} else {
+  slate <- slate |> mutate(home_sp_exp_so_v3 = NA_real_, p_hsp_o55_v3 = NA_real_,
+                           away_sp_exp_so_v3 = NA_real_, p_asp_o55_v3 = NA_real_)
+}
+
 slate <- slate |>
   mutate(
-    slate_engine   = ifelse(!is.na(p_m7b_v2), "v2_EXP026_EXP027", "v1_EXP014_EXP020"),
+    slate_engine   = case_when(
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) ~ "v3_EXP026_EXP030",
+      !is.na(p_m7b_v2)                        ~ "v2_EXP026_EXP027",
+      TRUE                                    ~ "v1_EXP014_EXP020"
+    ),
     p_home_ml      = coalesce(p_m7b_v2, p_m6_ml),
-    home_sp_exp_so = coalesce(home_sp_exp_so_v2, home_sp_exp_so_v1),
-    away_sp_exp_so = coalesce(away_sp_exp_so_v2, away_sp_exp_so_v1),
-    p_hsp_o55      = coalesce(p_hsp_o55_v2, p_hsp_o55_v1),
-    p_asp_o55      = coalesce(p_asp_o55_v2, p_asp_o55_v1),
+    home_sp_exp_so = coalesce(home_sp_exp_so_v3, home_sp_exp_so_v2, home_sp_exp_so_v1),
+    away_sp_exp_so = coalesce(away_sp_exp_so_v3, away_sp_exp_so_v2, away_sp_exp_so_v1),
+    p_hsp_o55      = coalesce(p_hsp_o55_v3, p_hsp_o55_v2, p_hsp_o55_v1),
+    p_asp_o55      = coalesce(p_asp_o55_v3, p_asp_o55_v2, p_asp_o55_v1),
     home_sp_badge  = case_when(
       coalesce(home_is_il1, 0L) == 1L    ~ " [IL1]",
       coalesce(home_is_il2, 0L) == 1L    ~ " [IL2]",
@@ -214,6 +247,29 @@ print(
   ),
   n = 20, width = 150
 )
+
+if (!is.null(kp3_day) && nrow(kp3_day) > 0L) {
+  cat("\n=== Top 12 Starter Strikeout Ladders (4+ to 9+ K | M4 Online Drift + M3 Hetero-Disp | Kalshi Maker Fair c) ===\n")
+  print(
+    as_tibble(head(kp3_day, 12L)) |> transmute(
+      Starter = paste0(player_name, case_when(
+        coalesce(is_il_1, 0L) == 1L ~ " [IL1]",
+        coalesce(is_il_2, 0L) == 1L ~ " [IL2]",
+        coalesce(is_opener_prior, 0L) == 1L ~ " [OPN]",
+        TRUE ~ ""
+      )),
+      ExpSO = round(mu_m8_drift, 2),
+      Theta = round(theta_m3, 1),
+      `4+K` = sprintf("%.1fc", 100 * p_ge_4),
+      `5+K` = sprintf("%.1fc", 100 * p_ge_5),
+      `6+K` = sprintf("%.1fc", 100 * p_ge_6),
+      `7+K` = sprintf("%.1fc", 100 * p_ge_7),
+      `8+K` = sprintf("%.1fc", 100 * p_ge_8),
+      `9+K` = sprintf("%.1fc", 100 * p_ge_9)
+    ),
+    n = 12, width = 140
+  )
+}
 
 cat("\n=== Top 10 Monotonic Batter TB Ladders & Copula SGP (TB 2+ & Over 8.5) ===\n")
 print(

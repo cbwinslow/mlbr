@@ -203,7 +203,12 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   3. **Promote `M3_Hetero_Disp_NegBin`:** On locked `2025` OOS (`n = 4,859` starts, `29,154` ladder contracts), `M3_Hetero_Disp_NegBin` ($\log \theta_i = 4.709 + 2.775(\log \mu_i - \bar{\ell}) - 0.959\,\mathbb{I}_{\text{IL1}} - 1.565\,\mathbb{I}_{\text{Opener}}$) beat `M1_Global_NegBin` on Count NLL (`2.21585 -> 2.21421`), 6-rung Log-Loss (`0.48935 -> 0.48870`), and upper-tail bias (`6+` to `9+ K`).
 - **Consequences:** All 2027 `KXMLBKS` multi-threshold ladder quotes will use `M3_Hetero_Disp_NegBin` dispersion via `mlbr::kalshi_k_ladder_probs()`.
 
-
-
-
-
+## ADR-028: Online K/Start Drift Calibration, Nested-Covariance K-Ladder Sizing & Daily Slate CLI v3 (`EXP-030`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-030` `VALIDATED` on locked `2025` OOS)
+- **Context:** `EXP-029` (`ADR-027`) left a `+1.3`–`+2.1 pp` year-over-year league K/start drift bias on `4+`–`6+ K` rungs and lacked a correlation-aware portfolio sizing engine for nested binary ladder contracts (`4+` through `9+ K` on the same starter).
+- **Decision:**
+  1. **Strictly Causal Online Drift Tracker (`M4_Hetero_OnlineDrift`):** Apply a daily empirical-Bayes log-rate intercept update $\hat{\delta}_t = \log((\sum_{d_i < t} y_i + N_0 \bar{\mu}_{2024}) / (\sum_{d_i < t} \hat{\mu}_i + N_0 \bar{\mu}_{2024}))$ with pre-specified $N_0 = 500$ prior starts (`0.00000` on Opening Day; zero same-day leakage). On locked `2025` OOS (`4,859` starts), this cut mean `|bias|` by `32.2%` (`1.18 -> 0.80 pp`), max `|bias|` by `23.8%` (`2.14 -> 1.63 pp`), and improved Count NLL (`2.21421 -> 2.21419`), RPS (`1.26430 -> 1.26415`), and 6-rung Log-Loss (`0.48870 -> 0.48859`).
+  2. **Package Primitive & Production Sizing Policy:** Export `mlbr::kalshi_k_ladder_kelly()` implementing exact nested binary return covariance ($\Sigma_{ab} = s_a s_b P(\text{SO}\ge k_{\max})(1 - P(\text{SO}\ge k_{\min})) / (c_a c_b)$). Across `182` `2025` game dates (`KXMLBKS` `Maker @ Mid`, `r = 0.00`, `0.5c` markout, `0.25x` Kelly, `2.0%` starter cap), naive independent multi-rung Kelly (`P0`) suffered a catastrophic `-122.76%` fixed / `-89.29%` compounded drawdown. **`P2_Best_Single_Rung`** (`+11.98%` ROI, 95% CI `[+9.1%, +14.6%]`, `Sharpe 8.38`, `Fixed MaxDD -18.24%`, `1.00` order/starter) is adopted as the default Kalshi `KXMLBKS` execution policy, with **`P3_Joint_MV_Ladder_Kelly`** (`+10.24%` ROI, `Sharpe 8.02`, `Fixed MaxDD -20.11%`) available when multi-rung liquidity splitting is desired.
+  3. **Daily Slate CLI v3 (`v3_EXP026_EXP030`):** Upgrade `R/price_daily_slate.R` to read `data/processed/slate_v3_kprop_ladder_2025.parquet` and print full `4+` to `9+ K` Maker fair-quote ladders with starter-conditioned `theta_m3` and regime badges.
+- **Consequences:** Completes the `v3` pre-game K-prop ladder pricing, drift-calibration, and correlation-aware sizing stack ahead of `2027` prospective paper trading.
