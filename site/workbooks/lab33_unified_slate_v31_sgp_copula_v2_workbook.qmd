@@ -1,0 +1,55 @@
+---
+title: "Lab 33: Unified Daily Slate v3.1 & Full-Stack v2/v3 SGP Copula Refresh"
+subtitle: "Hands-on RStudio workbook implementing Sklar's Theorem separation, 16-pt Gauss-Legendre Plackett quadrature, and DuckDB OOS copula audits"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 33: Unified Daily Slate v3.1 & SGP Copula Refresh](../analyses/33_unified_slate_v31_sgp_copula_v2.html) (`EXP-033`, `ADR-031`), you will:
+
+1. Implement exact 16-point Gauss-Legendre Plackett quadrature for the 2D Gaussian Copula $\Phi_2(\Phi^{-1}(p_1), \Phi^{-1}(p_2); \rho)$ from first principles.
+2. Query `data/processed/sgp_copula_v2_ablation_2025.parquet` via zero-copy DuckDB SQL to measure how upgrading univariate marginals (`EXP-026` ML v2, `EXP-030` K-Ladder v3, `EXP-032` Batter Props v2) compounds into joint 4-cell NLL and binary parlay Log-Loss gains under strictly frozen $\hat{\rho}_{2024}$.
+3. Diagnose the **mixed-generation marginal pinch** on `SGP1_HomeML_F5Home` ($\rho = +0.839$) and run the live `R/price_daily_slate.R` v3.1 CLI.
+
+## Runnable Script
+
+Execute directly inside RStudio Server or your terminal on `cbwdellr720`:
+
+```bash
+Rscript workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.R
+Rscript R/price_daily_slate.R --smoke --date 2025-07-04
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr); library(DBI); library(dplyr)
+lake <- mlbr::default_lake()
+con  <- mlbr::lake_duckdb(lake)
+
+# Query EXP-033 Gold SGP Ablation Table
+ab33 <- DBI::dbGetQuery(con, sprintf("
+  SELECT
+    sgp_id, n_oos_2025,
+    ROUND(rho_gauss_2024, 3) AS rho_2024,
+    ROUND(rho_diag_2025, 3)  AS rho_2025,
+    ROUND(10000.0 * (
+      MAX(CASE WHEN model = 'M3_v23_Copula' THEN joint_4cell_nll END) -
+      MAX(CASE WHEN model = 'M1_v1_Copula'  THEN joint_4cell_nll END)
+    ), 2) AS delta_nll4_bps
+  FROM read_parquet('%s')
+  GROUP BY sgp_id, n_oos_2025, rho_gauss_2024, rho_diag_2025
+  ORDER BY delta_nll4_bps ASC
+", file.path(lake, "data/processed/sgp_copula_v2_ablation_2025.parquet")))
+print(ab33)
+```
+
+## Mentor Checkpoints
+
+1. **Checkpoint 1 (Correlation Lift):** For `Aaron Judge 1+ HR` (`45.1%`) paired with `NYY ML` (`54.1%`) at frozen $\hat{\rho}_{2024} = +0.228$, verify that naive independence prices the parlay at `24.40%` (`+310`), while the Gaussian Copula lifts it to `28.09%` (`+256`, `+3.69 pp`).
+2. **Checkpoint 2 (Sklar's Theorem Separation):** Confirm that `M3_v23_Copula` improves Binary Parlay Log-Loss on **`6/6` SGPs** (`-10.35 bps` pooled) and 4-Cell Joint NLL on **`5/6` SGPs** (`-35.98 bps` pooled) with zero 2025 re-fitting of $\hat{\rho}_{2024}$.
+3. **Checkpoint 3 (Mixed-Generation Diagnostic):** Explain why `SGP1_HomeML_F5Home` improved Parlay Log-Loss (`-3.97 bps`) yet showed `+17.6 bps` on 4-Cell Joint NLL: pairing a **v2** Full-Game ML marginal (`p_m7b_v2`) with a **v1** F5 Home marginal (`p_m6_f5`) at $\rho = +0.839$ squeezes the off-diagonal cells $(1,0)$ and $(0,1)$ whenever in-season team run differential shifts Full-Game ML faster than static F5.

@@ -1713,5 +1713,50 @@
       "study": "site/analyses/32_batter_props_v2_pullair_battrack.qmd",
       "workbook": "workbooks/lab32_batter_props_v2_pullair_battrack_workbook.R"
     }
+  },
+  {
+    "id": "EXP-033-UNIFIED-SLATE-V31-SGP-COPULA-V2",
+    "title": "Unified Daily Slate CLI v3.1 (Batter Props v2) & Full-Stack v2/v3 Marginal SGP Copula Refresh",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 15:31:13 UTC",
+    "summary": "Validated Sklar's Theorem separation on 138,115 locked 2025 OOS 2-leg SGP instances (SGP1-SGP6) by holding 2024 MLE Gaussian Copula rho strictly frozen and substituting upgraded v2/v3 marginals (EXP-026 ML v2, EXP-030 K-Ladder v3, EXP-032 Batter Props v2). Improved 4-cell Joint NLL on 5/6 SGPs (pooled 1.20247 -> 1.19887, -35.98 bps) and Binary Parlay Log-Loss on 6/6 SGPs (pooled 0.37950 -> 0.37846, -10.35 bps), while confirming structural dependence invariance (median |rho_2025 - rho_2024| = 0.008). Wired Batter Props v2 into R/price_daily_slate.R v3.1.",
+    "hypotheses": [
+      "Upgrading v1 marginals to v2/v3 (EXP-026/030/032) under frozen 2024 MLE Gaussian Copula rho improves 4-cell Joint NLL and Parlay Log-Loss across locked 2025 OOS SGPs.",
+      "Gaussian Copula dependence rho_2024 remains structurally stable on 2025 OOS without re-fitting (Sklar's Theorem separation)."
+    ],
+    "formulas": {
+      "sklar_gaussian_copula": "P(Y1=1, Y2=1) = Phi_2(Phi^-1(p1_v23), Phi^-1(p2_v23); rho_2024)",
+      "joint_4cell_nll": "NLL_4 = -(1/N) * sum_{a,b in {0,1}} I(Y1=a, Y2=b) * log(P_{ab})"
+    },
+    "metrics": {
+      "oos_instances_total": 138115,
+      "sgps_improved_nll4": "5/6",
+      "sgps_improved_ll": "6/6",
+      "pooled_nll4_v1_copula": 1.20247,
+      "pooled_nll4_v23_copula": 1.19887,
+      "pooled_nll4_delta_bps": -35.98,
+      "pooled_ll_v1_copula": 0.3795,
+      "pooled_ll_v23_copula": 0.37846,
+      "pooled_ll_delta_bps": -10.35,
+      "sgp2_bias_v1_to_v23_pp": "-2.67 -> -2.26",
+      "sgp3_bias_v1_to_v23_pp": "-4.34 -> -3.84"
+    },
+    "features": [
+      "p_m7b_v2",
+      "p_ge_6",
+      "p_hr_v2",
+      "p_tb2_v2",
+      "rho_gauss_2024"
+    ],
+    "artifacts": {
+      "spec": "specs/33_unified_slate_v31_sgp_copula_v2.md",
+      "script": "models/33_unified_slate_v31_sgp_copula_v2.R",
+      "gold": "data/processed/sgp_copula_v2_ablation_2025.parquet",
+      "cli": "R/price_daily_slate.R",
+      "study": "site/analyses/33_unified_slate_v31_sgp_copula_v2.qmd",
+      "workbook": "workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.R"
+    }
   }
 ]

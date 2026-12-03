@@ -123,6 +123,8 @@ website:
               href: workbooks/lab31_drawdown_guardrails_live_settlement_workbook.qmd
             - text: "Lab 32: Batter HR & TB Props v2 (Pull-Air%)"
               href: workbooks/lab32_batter_props_v2_pullair_battrack_workbook.qmd
+            - text: "Lab 33: Unified Slate v3.1 & SGP Copula Refresh"
+              href: workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -191,6 +193,8 @@ website:
               href: analyses/31_drawdown_guardrails_live_settlement.qmd
             - text: "Study 32: Batter HR & TB Props v2 (Pull-Air%)"
               href: analyses/32_batter_props_v2_pullair_battrack.qmd
+            - text: "Study 33: Unified Slate v3.1 & SGP Copula Refresh"
+              href: analyses/33_unified_slate_v31_sgp_copula_v2.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

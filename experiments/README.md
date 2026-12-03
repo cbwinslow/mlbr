@@ -36,6 +36,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-030-KPROP-LADDER-PORTFOLIO-DRIFT](registry.json)** | 5 | Multi-Rung Correlated K-Ladder Portfolio Sizing, Online Drift Calibration & Slate CLI v3 | `VALIDATED` | `online_drift`: delta_t = log((sum_{d<t} y_i + N0*mu_bar_... | 2026-12-03 |
 | **[EXP-031-DRAWDOWN-GUARDRAILS-LIVE-SETTLEMENT](registry.json)** | 5 | Automated Drawdown Circuit-Breakers, Live Drift Monitoring & Unified v3 Paper Settlement | `VALIDATED` | `guardrail_state`: NORMAL (1.0x) -> THROTTLED (0.5x if dd... | 2026-12-03 |
 | **[EXP-032-BATTER-PROPS-V2-PULLAIR-BATTRACK](registry.json)** | 5 | Batter HR & Total-Bases Props v2: Causal In-Season Bat-Tracking, Pull-Air% & Opposing Pitcher Vulnerability | `VALIDATED` | `pull_air`: I(launch_angle >= 10 & ((R & spray < -15) | (... | 2026-12-03 |
+| **[EXP-033-UNIFIED-SLATE-V31-SGP-COPULA-V2](registry.json)** | 5 | Unified Daily Slate CLI v3.1 (Batter Props v2) & Full-Stack v2/v3 Marginal SGP Copula Refresh | `VALIDATED` | `sklar_gaussian_copula`: P(Y1=1, Y2=1) = Phi_2(Phi^-1(p1_... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

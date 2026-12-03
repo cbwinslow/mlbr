@@ -232,4 +232,15 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   - **Locked `2025` OOS `2+ TB` (`n = 43,740` batter-games):** Log-Loss `0.64427 -> 0.64395` (`-3.2 bps`), ROC-AUC `0.5695 -> 0.5720`, Bias `+0.49 -> +0.07 pp`.
 - **Consequences:** Materializes Gold `data/processed/slate_v2_batter_props_2025.parquet` bringing the Batter Prop stack up to v2 parity alongside Game ML v2 (`ADR-024`) and Pitcher K-Props v3 (`ADR-028`).
 
+## ADR-031: Unified Daily Slate CLI v3.1 (Batter Props v2) & Full-Stack v2/v3 Marginal SGP Copula Refresh (`EXP-033`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-033` `VALIDATED` on locked `2025` OOS)
+- **Context:** After independently upgrading Game ML (`EXP-026` v2), Pitcher K-Ladders (`EXP-030` v3), and Batter HR/TB Props (`EXP-032` v2), we needed to (a) wire Batter Props v2 into `R/price_daily_slate.R` and (b) test **Sklar's Theorem separation** — whether substituting upgraded v2/v3 marginals into our `EXP-018` Gaussian Copula SGP engine while keeping 2024 MLE $\hat{\rho}_{2024}$ strictly frozen improves joint SGP pricing without re-fitting dependence.
+- **Decision:**
+  1. **Promote `M3_v23_Copula` (Frozen $\hat{\rho}_{2024}$ + v2/v3 Marginals):** Across all `138,115` locked `2025` OOS 2-leg SGP instances (`SGP1`–`SGP6`), `M3_v23_Copula` improved Binary Parlay Log-Loss on **`6/6` SGPs** (pooled `0.37950 -> 0.37846`, `-10.35 bps`) and 4-Cell Joint NLL on **`5/6` SGPs** (pooled `1.20247 -> 1.19887`, `-35.98 bps`), with the largest NLL gains on `SGP6_BatterTB2_OppSP_O55K` (`-85.0 bps`), `SGP2_HomeSP_O55K_Over85` (`-72.5 bps`), and `SGP3_HomeML_HomeSP_O55K` (`-70.9 bps`).
+  2. **Structural Dependence Invariance & Mixed-Generation Finding:** Diagnostic 2025 MLE $\hat{\rho}_{2025}$ matched frozen $\hat{\rho}_{2024}$ with median drift `0.008` (`0.000` on `SGP6`, `+0.001` on `SGP4`). The sole 4-cell NLL regression (`SGP1_HomeML_F5Home`, `+17.6 bps` despite `-3.97 bps` parlay Log-Loss gain) exposed a **mixed-generation marginal pinch** when pairing v2 Full-Game ML with v1 F5 Home at ultra-high $\rho = +0.839$, motivating a future v2 F5 Home upgrade (`EXP-034`).
+  3. **Unified Daily Slate CLI v3.1 (`v3.1_EXP026_EXP030_EXP032`):** Upgrade `R/price_daily_slate.R` to overlay `data/processed/slate_v2_batter_props_2025.parquet` and print all three Tier-5 markets (Game ML v2, Pitcher K-Ladders v3, Batter HR/TB Props v2 + Copula `SGP(HR+ML)` & `SGP(TB2+O8.5)`) from one CLI command.
+- **Consequences:** All three Tier-5 pricing stacks are now unified in `R/price_daily_slate.R` v3.1 with validated Sklar-separated Gaussian Copula joint pricing.
+
+
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3 — EXP-026/029/030)
+# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3.1 — EXP-026/030/032/033)
 # Unifies:
 #   - EXP-014 / EXP-026 v2 (Dynamic In-Season Team RD + Daily Lineup Full-Game ML)
-#   - EXP-018 (Gaussian Copula SGP)
-#   - EXP-019 (Monotonic Multinomial TB Ladder)
+#   - EXP-018 / EXP-033 (Frozen-rho Gaussian Copula SGP with Full-Stack v2/v3 Marginals)
+#   - EXP-019 / EXP-032 v2 (Causal Bat-Tracking, Pull-Air% & Opp SP Batter HR/TB Props v2)
 #   - EXP-020 / EXP-022 / EXP-026 v2 / EXP-029 / EXP-030 (Online-Drift + Hetero-Disp
 #     Multi-Threshold 4+ to 9+ K Strikeout Ladders & Nested-Covariance Sizing)
-#   - EXP-027 (Kalshi Taker & Maker Breakeven Quotes + Append-Only Paper Ledger)
+#   - EXP-027 / EXP-031 (Kalshi Taker/Maker Breakeven Quotes + Append-Only Paper Ledger)
 #
 # CLI:
 #   Rscript R/price_daily_slate.R --date 2025-07-04
@@ -76,15 +76,17 @@ get_rho <- function(sid) ab18$rho_gauss_2024[ab18$sgp_id == sid][1]
 rho_ml_f5   <- get_rho("SGP1_HomeML_F5Home")
 rho_hsp_o85 <- get_rho("SGP2_HomeSP_O55K_Over85")
 rho_ml_hsp  <- get_rho("SGP3_HomeML_HomeSP_O55K")
+rho_hr_ml   <- get_rho("SGP4_BatterHR_TeamML")
 rho_tb_o85  <- get_rho("SGP5_BatterTB2_Over85")
 
-# Gold tables: v1 base + EXP-026/027 v2 upgrades
+# Gold tables: v1 base + EXP-026/027 v2 + EXP-030 v3 + EXP-032 Batter Props v2
 p_games  <- file.path(lake, "data/processed/unified_pro_game_f5_totals_2024_2025.parquet")
 p_kprop  <- file.path(lake, "data/processed/dynamic_statespace_negbin_kprops_2024_2025.parquet")
 p_tb19   <- file.path(lake, "data/processed/ordered_tb_ladder_backtest_2024_2025.parquet")
 p_ml_v2  <- file.path(lake, "data/processed/slate_v2_ml_preds_2025.parquet")
 p_kp_v2  <- file.path(lake, "data/processed/slate_v2_kprop_preds_2025.parquet")
 p_kp_v3  <- file.path(lake, "data/processed/slate_v3_kprop_ladder_2025.parquet")
+p_bat_v2 <- file.path(lake, "data/processed/slate_v2_batter_props_2025.parquet")
 
 # Fit Over 8.5 calibration strictly on 2024
 g24_cal <- DBI::dbGetQuery(con, sprintf("
@@ -168,12 +170,27 @@ if (has_v3) {
                            away_sp_exp_so_v3 = NA_real_, p_asp_o55_v3 = NA_real_)
 }
 
+has_bat_v2 <- file.exists(p_bat_v2)
+bat2_day <- NULL
+if (has_bat_v2) {
+  bat2_day <- DBI::dbGetQuery(con, sprintf("
+    SELECT game_id, player_name, slot, opp_sp_mlbam,
+           dyn_bat_speed, dyn_pull_air_rate, opp_dyn_barrel_rate,
+           p_hr_v1, p_hr_v2, p_tb2_v1, p_tb2_v2
+    FROM read_parquet('%s')
+    WHERE CAST(gdate AS DATE) = DATE '%s'
+    ORDER BY p_hr_v2 DESC
+  ", p_bat_v2, target_date))
+}
+use_bat_v2 <- !is.null(bat2_day) && nrow(bat2_day) > 0L
+
 slate <- slate |>
   mutate(
     slate_engine   = case_when(
-      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) ~ "v3_EXP026_EXP030",
-      !is.na(p_m7b_v2)                        ~ "v2_EXP026_EXP027",
-      TRUE                                    ~ "v1_EXP014_EXP020"
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) & use_bat_v2 ~ "v3.1_EXP026_EXP030_EXP032",
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2)              ~ "v3_EXP026_EXP030",
+      !is.na(p_m7b_v2)                                     ~ "v2_EXP026_EXP027",
+      TRUE                                                 ~ "v1_EXP014_EXP020"
     ),
     p_home_ml      = coalesce(p_m7b_v2, p_m6_ml),
     home_sp_exp_so = coalesce(home_sp_exp_so_v3, home_sp_exp_so_v2, home_sp_exp_so_v1),
@@ -198,7 +215,6 @@ slate <- slate |>
     hsp_o55_fair     = prob_to_american(p_hsp_o55),
     over85_fair      = prob_to_american(p_over85),
     # Exact Kalshi Taker & Maker Max-Pay Breakeven Quotes (100 contracts)
-    # Max price P such that P + fee(P) <= p_model (first-order inversion via kalshi_breakeven_prob)
     kalshi_ml_taker_max_c = round(100.0 * (p_home_ml - mlbr::kalshi_taker_fee(p_home_ml, multiplier = 0.5, contracts = 100L) / 100.0), 1),
     kalshi_ml_maker_max_c = round(100.0 * (p_home_ml - mlbr::kalshi_maker_fee(p_home_ml, multiplier = 0.5, maker_ratio = 0.25, contracts = 100L) / 100.0), 1),
     kalshi_k_taker_max_c  = round(100.0 * (p_hsp_o55 - mlbr::kalshi_taker_fee(p_hsp_o55, multiplier = 0.5, contracts = 100L) / 100.0), 1),
@@ -212,23 +228,36 @@ slate <- slate |>
     sgp_hsp_o85_fair = prob_to_american(p_sgp_hsp_o85)
   )
 
-# Top 10 Monotonic Batter Total Bases Ladders on the slate (EXP-019)
-top_batters <- DBI::dbGetQuery(con, sprintf("
-  SELECT t.game_id, t.player_name, t.slot, t.exp_tb_mn,
-         t.p_mn_ge1, t.p_mn_ge2, t.p_mn_ge3, t.p_mn_ge4
-  FROM read_parquet('%s') t
-  INNER JOIN (SELECT game_id FROM read_parquet('%s') WHERE CAST(game_date AS DATE) = DATE '%s') g
-    ON t.game_id = g.game_id
-  ORDER BY t.exp_tb_mn DESC
-  LIMIT 10
-", p_tb19, p_games, target_date)) |>
-  left_join(slate |> select(game_id, p_over85), by = "game_id") |>
-  mutate(
-    tb2_fair         = prob_to_american(p_mn_ge2),
-    tb4_fair         = prob_to_american(p_mn_ge4),
-    p_sgp_tb2_o85    = gauss_copula_2d(p_mn_ge2, p_over85, rho_tb_o85),
-    sgp_tb2_o85_fair = prob_to_american(p_sgp_tb2_o85)
-  )
+if (use_bat_v2) {
+  top_batters <- head(bat2_day, 12L) |>
+    left_join(slate |> select(game_id, away_sp_mlbam, p_home_ml, p_over85), by = "game_id") |>
+    mutate(
+      p_team_ml        = ifelse(opp_sp_mlbam == away_sp_mlbam, p_home_ml, 1.0 - p_home_ml),
+      hr_fair          = prob_to_american(p_hr_v2),
+      tb2_fair         = prob_to_american(p_tb2_v2),
+      p_sgp_hr_ml      = gauss_copula_2d(p_hr_v2, p_team_ml, rho_hr_ml),
+      sgp_hr_ml_fair   = prob_to_american(p_sgp_hr_ml),
+      p_sgp_tb2_o85    = gauss_copula_2d(p_tb2_v2, p_over85, rho_tb_o85),
+      sgp_tb2_o85_fair = prob_to_american(p_sgp_tb2_o85)
+    )
+} else {
+  top_batters <- DBI::dbGetQuery(con, sprintf("
+    SELECT t.game_id, t.player_name, t.slot, t.exp_tb_mn,
+           t.p_mn_ge1, t.p_mn_ge2, t.p_mn_ge3, t.p_mn_ge4
+    FROM read_parquet('%s') t
+    INNER JOIN (SELECT game_id FROM read_parquet('%s') WHERE CAST(game_date AS DATE) = DATE '%s') g
+      ON t.game_id = g.game_id
+    ORDER BY t.exp_tb_mn DESC
+    LIMIT 10
+  ", p_tb19, p_games, target_date)) |>
+    left_join(slate |> select(game_id, p_over85), by = "game_id") |>
+    mutate(
+      tb2_fair         = prob_to_american(p_mn_ge2),
+      tb4_fair         = prob_to_american(p_mn_ge4),
+      p_sgp_tb2_o85    = gauss_copula_2d(p_mn_ge2, p_over85, rho_tb_o85),
+      sgp_tb2_o85_fair = prob_to_american(p_sgp_tb2_o85)
+    )
+}
 
 eng_lbl <- paste(unique(slate$slate_engine), collapse = ",")
 cat(sprintf("\n=== mlbr Unified Pre-Game Slate Card: %s (%d games | Engine: %s | Kelly: %s) ===\n",
@@ -271,16 +300,35 @@ if (!is.null(kp3_day) && nrow(kp3_day) > 0L) {
   )
 }
 
-cat("\n=== Top 10 Monotonic Batter TB Ladders & Copula SGP (TB 2+ & Over 8.5) ===\n")
-print(
-  as_tibble(top_batters) |> transmute(
-    Batter = player_name, Slot = slot, ExpTB = round(exp_tb_mn, 2),
-    `P(1+)` = round(100*p_mn_ge1, 1), `P(2+)` = round(100*p_mn_ge2, 1),
-    `P(3+)` = round(100*p_mn_ge3, 1), `P(4+)` = round(100*p_mn_ge4, 1),
-    TB2_Fair = tb2_fair, `SGP(TB2+O8.5)` = sgp_tb2_o85_fair
-  ),
-  n = 10, width = 140
-)
+if (use_bat_v2) {
+  cat("\n=== Top 12 Batter HR & TB Props v2 (EXP-032 Bat-Tracking + Pull-Air% + Opp SP) & Copula SGPs ===\n")
+  print(
+    as_tibble(top_batters) |> transmute(
+      Batter     = player_name,
+      Slot       = slot,
+      BatSpd     = round(dyn_bat_speed, 1),
+      `PullAir%` = sprintf("%.1f%%", 100 * dyn_pull_air_rate),
+      `P(1+HR)`  = sprintf("%.1f%%", 100 * p_hr_v2),
+      HR_Fair    = hr_fair,
+      `P(2+TB)`  = sprintf("%.1f%%", 100 * p_tb2_v2),
+      TB2_Fair   = tb2_fair,
+      `SGP(HR+ML)`    = sgp_hr_ml_fair,
+      `SGP(TB2+O8.5)` = sgp_tb2_o85_fair
+    ),
+    n = 12, width = 150
+  )
+} else {
+  cat("\n=== Top 10 Monotonic Batter TB Ladders & Copula SGP (TB 2+ & Over 8.5) ===\n")
+  print(
+    as_tibble(top_batters) |> transmute(
+      Batter = player_name, Slot = slot, ExpTB = round(exp_tb_mn, 2),
+      `P(1+)` = round(100*p_mn_ge1, 1), `P(2+)` = round(100*p_mn_ge2, 1),
+      `P(3+)` = round(100*p_mn_ge3, 1), `P(4+)` = round(100*p_mn_ge4, 1),
+      TB2_Fair = tb2_fair, `SGP(TB2+O8.5)` = sgp_tb2_o85_fair
+    ),
+    n = 10, width = 140
+  )
+}
 
 if (log_ledger && !is_smoke) {
   yr_cur <- substr(target_date, 1, 4)
@@ -329,5 +377,5 @@ if (!is_smoke) {
   arrow::write_parquet(slate, out_file, compression = "zstd")
   cat(sprintf("\nSaved ZSTD Parquet slate card: %s\n", out_file))
 } else {
-  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v2 verified cleanly.\n")
+  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v3.1 verified cleanly.\n")
 }

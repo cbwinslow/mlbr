@@ -1,0 +1,106 @@
+---
+title: "Study 33: Unified Daily Slate CLI v3.1 & Full-Stack v2/v3 Marginal SGP Copula Refresh"
+subtitle: "Testing Sklar's Theorem separation across 138,115 locked 2025 OOS Same-Game Parlay instances with frozen 2024 MLE dependence and upgraded v2/v3 marginals"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+::: {.callout-tip}
+## Companion Work-Along Lab & Artifacts
+- **Experiment ID:** `EXP-033-UNIFIED-SLATE-V31-SGP-COPULA-V2` (**`VALIDATED`**) | **Decision:** `ADR-031`
+- **Specification:** `specs/33_unified_slate_v31_sgp_copula_v2.md` | **Script:** `models/33_unified_slate_v31_sgp_copula_v2.R`
+- **Production CLI:** `R/price_daily_slate.R` (**v3.1 — `v3.1_EXP026_EXP030_EXP032`**)
+- **Interactive Student Workbook:** [Lab 33: Unified Daily Slate v3.1 & SGP Copula Refresh](../workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.html) (`workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.R`)
+:::
+
+## 1. Business & Quantitative Objective
+
+Between `EXP-026` and `EXP-032`, we independently upgraded all three Tier-5 marginal probability engines in `mlbr`:
+
+1. **Game Moneyline v2 (`EXP-026`, `ADR-024`):** Dynamic in-season team run differential + daily lineup wOBA (`p_m7b_v2`).
+2. **Pitcher Strikeout Ladders v3 (`EXP-029`/`EXP-030`, `ADR-027`/`ADR-028`):** Heteroscedastic Negative Binomial dispersion (`Normal` vs. `Post-IL #1` vs. `Opener`) + strictly causal online K/start drift tracking (`p_ge_6`).
+3. **Batter HR & Total-Bases Props v2 (`EXP-032`, `ADR-030`):** Strictly causal in-season Bat-Tracking (`bat_speed`, `blast`, `squared_up`), Pull-Air%, Barrel%, and opposing starter vulnerability (`p_hr_v2`, `p_tb2_v2`).
+
+Two critical production questions remained:
+- **Statistical Question:** Does **Sklar's Theorem separation** hold in practice on locked `2025` OOS — i.e., if we keep our `EXP-018` `2024` MLE Gaussian Copula correlation parameters $\hat{\rho}_{2024}$ **strictly frozen** (zero 2025 re-fitting) and substitute our upgraded v2/v3 marginals, do joint 4-cell NLL and binary parlay Log-Loss improve across all 6 core 2-leg SGPs (`138,115` instances)?
+- **Engineering Question:** Can all three upgraded Tier-5 markets (Game ML v2, Pitcher K-Ladders v3, Batter HR/TB Props v2) plus exact Copula SGPs (`SGP(ML+K)`, `SGP(HR+ML)`, `SGP(TB2+O8.5)`) run from a single unified daily CLI card (`R/price_daily_slate.R` **v3.1**)?
+
+## 2. Mathematical Formulation (Sklar's Theorem & Exact 4-Cell Joint NLL)
+
+For any 2-leg binary Same-Game Parlay $(Y_1, Y_2) \in \{0,1\}^2$ with univariate marginals $(p_1, p_2)$ and frozen latent Gaussian correlation $\hat{\rho}_{2024}$:
+$$
+P_{11} = C_{\hat{\rho}_{2024}}(p_1, p_2) = \Phi_2\bigl(\Phi^{-1}(p_1), \Phi^{-1}(p_2); \hat{\rho}_{2024}\bigr) = p_1 p_2 + \int_0^{\hat{\rho}_{2024}} \phi_2\bigl(z_1, z_2; r\bigr)\,dr
+$$
+evaluated via exact 16-point Gauss-Legendre Plackett quadrature. The full 4-cell joint distribution $(P_{11}, P_{10}, P_{01}, P_{00})$ is scored strictly out-of-sample using exact **4-Cell Joint NLL**:
+$$
+\text{NLL}_4 = -\frac{1}{N}\sum_{i=1}^N \sum_{a,b \in \{0,1\}} \mathbb{I}(Y_{1i}=a, Y_{2i}=b)\log P_{ab,i}
+$$
+alongside Binary Parlay Log-Loss on $Y_{12} = Y_1 Y_2$ and Calibration Bias $100\times(\overline{P}_{11} - \overline{Y}_{12})$.
+
+## 3. Data & Strict Chronological Split
+
+- **Frozen Dependence Parameters:** $\hat{\rho}_{2024}$ from `EXP-018` (`data/processed/sgp_copula_ablation_metrics_2025.parquet`) and `Over 8.5` calibration GLM fitted strictly on `2024` (`2,429` games).
+- **Locked Out-of-Sample Evaluation (`2025`):** `138,115` total 2-leg parlay instances across `2,430` MLB games and `43,740` batter-games (`100.0%` exact join parity on `opp_sp_mlbam == away_sp_mlbam`).
+
+## 4. Locked `2025` OOS Ablation Results (`138,115` Instances)
+
+```{r}
+#| label: exp033-results-table
+#| echo: false
+suppressPackageStartupMessages({
+  library(arrow); library(dplyr); library(tidyr); library(knitr)
+})
+ab <- arrow::read_parquet("../../data/processed/sgp_copula_v2_ablation_2025.parquet")
+tbl <- ab |>
+  filter(model %in% c("M1_v1_Copula", "M3_v23_Copula")) |>
+  select(sgp_label, n_oos_2025, rho_gauss_2024, rho_diag_2025, model,
+         cal_bias_pp, parlay_logloss, joint_4cell_nll) |>
+  pivot_wider(names_from = model, values_from = c(cal_bias_pp, parlay_logloss, joint_4cell_nll)) |>
+  transmute(
+    `2-Leg SGP`       = sgp_label,
+    `2025 OOS N`      = n_oos_2025,
+    `rho (2024)`      = sprintf("%+.3f", rho_gauss_2024),
+    `rho (2025 Diag)` = sprintf("%+.3f", rho_diag_2025),
+    `Parlay LL Delta` = sprintf("%+.2f bps", 1e4 * (parlay_logloss_M3_v23_Copula - parlay_logloss_M1_v1_Copula)),
+    `4-Cell NLL Delta`= sprintf("%+.2f bps", 1e4 * (joint_4cell_nll_M3_v23_Copula - joint_4cell_nll_M1_v1_Copula)),
+    `Bias (v1 -> v3.1)` = sprintf("%+.2f -> %+.2f pp", cal_bias_pp_M1_v1_Copula, cal_bias_pp_M3_v23_Copula)
+  )
+knitr::kable(tbl, format.args = list(big.mark = ","))
+```
+
+**Headline Findings:**
+- **6/6 SGPs Improved Binary Parlay Log-Loss:** Pooled Log-Loss improved **`0.37950 -> 0.37846` (`-10.35 bps`)**, led by `SGP3_HomeML_HomeSP_O55K` (**`-53.4 bps`**), `SGP6_BatterTB2_OppSP_O55K` (**`-12.2 bps`**), and `SGP4_BatterHR_TeamML` (**`-11.8 bps`**).
+- **5/6 SGPs Improved 4-Cell Joint NLL:** Pooled 4-Cell Joint NLL improved **`1.20247 -> 1.19887` (`-35.98 bps`)**, led by `SGP6` (**`-85.0 bps`**), `SGP2` (**`-72.5 bps`**), and `SGP3` (**`-70.9 bps`**).
+- **Sklar's Theorem Dependence Invariance Confirmed:** Diagnostic 2025 MLE $\hat{\rho}_{2025}$ matched frozen 2024 $\hat{\rho}_{2024}$ with a median drift of just **`0.008`** (`0.000` on `SGP6`, `+0.001` on `SGP4`).
+
+## 5. Dark Cyber Diagnostic Visualizations
+
+### Marginal Upgrade Waterfall (4-Cell Joint NLL & Binary Parlay Log-Loss)
+
+![EXP-033 Marginal Upgrade Waterfall](../assets/sgp33_01_marginal_upgrade_waterfall.png)
+
+<iframe src="../assets/sgp33_01_marginal_upgrade_waterfall.html" width="100%" height="480" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+### SGP Calibration Bias Collapse (`M0` Naive Indep $\to$ `M1` v1 Copula $\to$ `M3` v2/v3 Copula)
+
+![EXP-033 Calibration Bias Comparison](../assets/sgp33_02_calibration_bias_comparison.png)
+
+<iframe src="../assets/sgp33_02_calibration_bias_comparison.html" width="100%" height="480" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+## 6. Architectural Discovery: The Mixed-Generation Marginal Pinch (`SGP1`)
+
+Why did `SGP1_HomeML_F5Home` improve Binary Parlay Log-Loss (`-3.97 bps`) yet regress `+17.6 bps` on 4-Cell Joint NLL?
+Because `SGP1` pairs **v2 Full-Game ML** (`p_m7b_v2`, dynamic in-season team RD + daily lineup) with **v1 F5 Home** (`p_m6_f5`, static prior-season) at an ultra-high correlation of $\rho = +0.839$. Whenever dynamic in-season team performance shifts `p_m7b_v2` sharply away from static `p_m6_f5`, the narrow off-diagonal probability cells $(1,0)$ and $(0,1)$ under $\rho = +0.839$ become over-compressed.
+
+**Key Architectural Lesson:** High-correlation copula pairs ($|\rho| > 0.70$) must keep both marginal legs on the **same model generation**. Upgrading F5 Home & Full-Game Totals to v2 (`EXP-034`) will eliminate this mixed-generation pinch cleanly.
+
+## 7. Production Deployment (`R/price_daily_slate.R` v3.1) & Next Steps
+
+`R/price_daily_slate.R` is now live at **v3.1 (`v3.1_EXP026_EXP030_EXP032`)**, printing all three upgraded Tier-5 markets in a single deterministic card:
+1. **Game ML v2 + Kalshi Taker/Maker Breakevens + Home SP O5.5 K v3 + `SGP(ML+K)`**
+2. **Top 12 Starter Strikeout Ladders (`4+` to `9+ K`, `theta_m3`, `[IL1]`/`[IL2]`/`[OPN]` badges)**
+3. **Top 12 Batter HR & TB Props v2 (`BatSpd`, `PullAir%`, `P(1+HR)`, `P(2+TB)`, `SGP(HR+ML)`, `SGP(TB2+O8.5)`)**
+
+**Next Research Horizon (`EXP-034`):** Upgrade F5 Home & Full-Game Over/Under Totals to **v2** (Dynamic In-Season Team RD + Starter Leash + Weather/Park Factors) to bring `SGP1_HomeML_F5Home` and `SGP2`/`SGP5` onto matched v2/v3 marginals.
