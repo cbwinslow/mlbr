@@ -1,0 +1,84 @@
+---
+title: "Study 38: Frozen v3 K-Prop Stack vs. Real 2026 Kalshi KXMLBKS Prices"
+subtitle: "EXP-038 (ADR-036): v3 beats v1 by -16.97 bps and P2 Single-Rung avoids a -4.14% multi-rung loss, yet real Kalshi midpoints remain ~250 bps sharper — honest live-capital refusal"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-038` (`SPEC-38`, `ADR-036`) is the definitive real-price stress test of the `2024`-frozen **v3 K-Prop stack** (`EXP-029` Heteroscedastic Dispersion + `EXP-030` Strictly Causal Online K/Start Drift `N0 = 500` + `P2_Best_Single_Rung` Maker-First Execution) against **30,855 real 2026 Kalshi `KXMLBKS` pre-game contracts** (`15,629` Dev `Mar 25 – Jun 30`, `15,226` Test `Jul 1+`, `>12h` postponements excluded; aggregate outputs only per `ADR-021`).
+
+- **`AC1 = TRUE` (v3 Upgrades Work Out of Sample):** With zero refitting on 2026 outcomes, `K2_v3_Hetero_OnlineDrift` beat `EXP-025`'s v1 baseline (`K0`) by a **statistically significant `-16.97 bps [-27.99, -6.16]`** on the locked 2026 Test Window (`n = 15,226`) and cut calibration bias nearly in half (`-2.69 pp -> -1.39 pp`).
+- **`P2_Best_Single_Rung` Validated on Real Orderbooks:** Trading all rungs under `Maker @ Mid (0.5c markout)` lost a **statistically significant `-4.14% [-8.26%, -0.09%]`** across `6,909` trades, whereas `P2_Best_Single_Rung` flipped realized ROI by `+5.25 pp` to **`+1.11% [-5.10%, +6.66%]`** (`1,578` trades).
+- **`AC2 = FALSE` & `AC3 = FALSE` -> `REJECTED` for Live Capital:** Real Kalshi midpoint `q` (`LL = 0.483`) remains `~250 bps` sharper than raw `v3` (`LL = 0.508`), so `Model (B)` (`q + v3`) adds `+3.97 bps [-0.49, +8.37]` (zero incremental information over Kalshi's pre-game consensus). Live 2027 capital deployment is therefore **declined** until `v4` incorporates sharper live pitch-count/injury/sportsbook-prior features.
+
+<iframe src="../assets/kp38_01_v1_vs_v3_vs_kalshi_2026.html" width="100%" height="480px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 2. Domain Problem & Real-Market Efficiency Gap
+
+In `EXP-028` and `EXP-030`, synthetic 2025 replays against a model-derived `v1` quote surface produced `+12.29%` Maker @ Mid ROI. Real Kalshi `KXMLBKS` orderbooks are vastly harder: market makers aggregate sharpest sportsbook K-props, late-breaking pitch-count restrictions, bullpen availability, and live weather minutes before first pitch. `EXP-038` measures the exact gap between our best `2024`-frozen statistical model and real 2026 Kalshi liquidity.
+
+---
+
+## 3. Mathematical Formulation & Leakage-Free Pipeline
+
+All parameters remain frozen at `2024` MLEs (`mu_bar_2024 = 4.8379`, `bar_l_2024 = 1.6300`, `N0 = 500`):
+
+$$\hat{\delta}_t = \log\!\left(\frac{\sum_{d_j < t} y_j + N_0 \bar{\mu}_{2024}}{\sum_{d_j < t} \hat{\mu}_j + N_0 \bar{\mu}_{2024}}\right), \qquad \tilde{\mu}_i = \hat{\mu}_i \exp(\hat{\delta}_t)$$
+
+$$\log \theta_i = 4.709 + 2.775\left(\log \hat{\mu}_i - \bar{\ell}_{2024}\right) - 1.565\,\mathbb{I}(\text{dyn\_bf}_i < 18)$$
+
+$$p_i^{(K_2)} = P\!\left(\text{NegBin}(\tilde{\mu}_i, \theta_i) \ge k_i\right)$$
+
+Entry quotes are the last 1-minute candle at or before `t0 - 30 min`, with `>12h` postponed games removed (`SPEC-25`). Calibration regressions (`Model A: logit(y) ~ logit(q)` vs `Model B: logit(y) ~ logit(q) + logit(p)`) are fit strictly on Development (`Mar 25 – Jun 30`) and scored out-of-sample on Test (`Jul 1+`) with game-date block-bootstrap 95% CIs (`1,500` resamples).
+
+---
+
+## 4. Exploratory Data Analysis (EDA) & Real-Price Execution Surface
+
+<iframe src="../assets/kp38_02_maker_taker_markout_surface_2026.html" width="100%" height="520px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 5. Model Architecture & Locked 2026 Test Validation (`Jul 1+`, `n = 15,226`)
+
+### Incremental Information Audit (`Model B` vs `Model A`)
+
+| Model | `n_test` | Kalshi `q` LL | Raw Model LL | `dLL` vs `K0` (bps) | Bias (pp) | `dLL (B - A)` (bps) | 95% Date-Boot CI |
+|:---|---:|---:|---:|---:|---:|---:|:---|
+| `K0_v1_EXP025` (Global $\theta$) | 15,226 | `0.483` | `0.509` | `0.00` | `-2.69` | `+3.89` | `[-0.80, +8.53]` |
+| `K1_v3_HeteroDisp` (`EXP-029`) | 15,226 | `0.483` | `0.509` | `-0.80` | `-2.69` | `+3.94` | `[-0.78, +8.50]` |
+| **`K2_v3_Hetero_OnlineDrift` (`v3`)** | 15,226 | `0.483` | **`0.508`** | **`-16.97`** | **`-1.39`** | `+3.97` | `[-0.49, +8.37]` |
+
+### Real-Price Execution Surface (`Jul 1+` Test Window)
+
+| Policy | Model | Markout | Edge Min | Trades | Dates | Net ROI | 95% Date-Boot CI |
+|:---|:---|---:|---:|---:|---:|---:|:---|
+| `Taker @ Ask (P2 Single-Rung)` | `p_k0` | `0.0c` | `4c` | 1,523 | 105 | `-0.36%` | `[-6.01%, +5.28%]` |
+| `Taker @ Ask (P2 Single-Rung)` | `p_k2` | `0.0c` | `4c` | 1,488 | 104 | `+0.49%` | `[-5.41%, +6.63%]` |
+| `Taker @ Ask (P2 Single-Rung)` | `p_k2` | `0.0c` | `6c` | 1,160 | 103 | `+1.05%` | `[-4.73%, +7.10%]` |
+| `Maker @ Mid (P2 Single-Rung)` | `p_k2` | `0.0c` | `4c` | 1,578 | 104 | `+2.42%` | `[-3.86%, +8.05%]` |
+| **`Maker @ Mid (P2 Single-Rung)`** | **`p_k2`** | **`0.5c`** | **`4c`** | **1,578** | **104** | **`+1.11%`** | **`[-5.10%, +6.66%]`** |
+| `Maker @ Mid (P2 Single-Rung)` | `p_k2` | `1.0c` | `4c` | 1,578 | 104 | `-0.17%` | `[-6.31%, +5.32%]` |
+| `Maker @ Mid (P2 Single-Rung)` | `p_k2` | `2.0c` | `4c` | 1,578 | 104 | `-2.63%` | `[-8.63%, +2.72%]` |
+| `Maker @ Mid (All Rungs)` | `p_k2` | `0.5c` | `4c` | 6,909 | 104 | **`-4.14%`** | **`[-8.26%, -0.09%]`** |
+| `Maker @ Mid (P2 Single-Rung)` | `p_k0` | `0.5c` | `4c` | 1,622 | 105 | `-0.01%` | `[-5.44%, +5.64%]` |
+
+---
+
+## 6. Case Studies & Diagnostic Breakdown
+
+- **Why `All Rungs` lost `-4.14%` while `P2 Single-Rung` made `+1.11%`:** When `v3` disagrees with Kalshi on a starter whose pitch count is capped (an informational edge Kalshi knows and `v3` does not), `All Rungs` piles onto 4–6 correlated rungs on that exact starter simultaneously. `P2_Best_Single_Rung` caps exposure to 1 contract per starter, cutting adverse selection dramatically.
+- **Why Online K-Drift mattered most (`-16.97 bps`):** 2026 league K/start ran `~1.8%` higher than 2024 priors (`final delta_t = +0.0177`, `exp = 1.0178`). Causal online drift absorbed half of the raw bias (`-2.69 -> -1.39 pp`) without touching 2026 training labels.
+
+---
+
+## 7. Downstream Integration & Market Applications
+
+- **Honest Live-Capital Verdict (`ADR-036`):** **`REJECTED`** for live 2027 capital deployment (`AC1 = TRUE`, `AC2 = FALSE`, `AC3 = FALSE`). Synthetic replay ROI (`+12%`) does not survive contact with real Kalshi orderbooks (`+1.11%` at `0.5c` markout, break-even near `0.9c`).
+- **Actionable Roadmap for `v4` K-Props:** Closing the `~250 bps` gap to Kalshi midpoint `q` requires features that live market makers already price: (1) **pitch-count / innings-leash expectations** (post-IL pitch caps, bullpen-game flags, manager hook tendencies), (2) **rolling 2025/2026 refit** instead of a 2-year-old `2024` freeze, and (3) **batter-level matchup K-rate projections** instead of team lineup averages.

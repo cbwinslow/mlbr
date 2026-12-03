@@ -1,0 +1,44 @@
+---
+title: "Lab 38: Frozen v3 K-Prop Stack vs. Real 2026 Kalshi KXMLBKS Prices"
+subtitle: "Hands-on RStudio workbook: auditing real-price Kalshi efficiency, P2 Single-Rung drawdown protection, and Maker @ Mid markout break-even"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 38: Frozen v3 K-Prop Stack vs. Real 2026 Kalshi Prices](../analyses/38_kprop_v3_real_price_kalshi_2026.html) (`EXP-038`, `ADR-036`), you will:
+
+1. Verify that the frozen v3 upgrades (`K2_v3_Hetero_OnlineDrift`) beat v1 (`K0`) by a statistically significant `-16.97 bps [-27.99, -6.16]` on `15,226` real 2026 Test contracts while cutting bias in half (`-2.69 -> -1.39 pp`).
+2. Compare `Maker @ Mid (All Rungs)` (`-4.14% [-8.26%, -0.09%]`) against `P2_Best_Single_Rung` (`+1.11% [-5.10%, +6.66%]`) on real Kalshi quotes.
+3. Plot the adverse-selection markout decay curve (`0c` to `2c`) and verify why live capital deployment is honestly refused (`AC2 = FALSE`, `AC3 = FALSE`).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Model improvement != beating a sharp market
+`v3` genuinely beat `v1` by `-16.97 bps` out of sample (`AC1 = TRUE`), proving the `EXP-029` / `EXP-030` engineering transferred cleanly to `2026`. Yet Kalshi midpoint `q` (`0.483`) is still `~250 bps` sharper than raw `v3` (`0.508`).
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Why `P2_Best_Single_Rung` is mandatory
+On real orderbooks, trading all rungs simultaneously suffers severe adverse selection on pitch-count-limited starters (`-4.14%`, statistically negative). Capping exposure to 1 rung per starter (`P2`) improved ROI by `+5.25 pp`.
+:::
+
+::: {.callout-note}
+### Checkpoint 3 — Synthetic replay vs. real liquidity
+Synthetic 2025 replays showed `+12.29%` ROI against a `v1` quote surface; real 2026 Kalshi liquidity compresses that to `+1.11%` at `0.5c` markout (crossing zero near `0.9c`). Always gate live capital on real market prices.
+:::
+
+## Exercise
+
+1. Compute the exact linear break-even markout (in cents) from the `0.0c`, `0.5c`, `1.0c`, and `2.0c` rows of `kprop_v3_kalshi_2026_execution_surface.parquet`.
+2. Design a `v4` feature set (3 specific pre-game signals available at `t0 - 30 min`) that directly targets the `~250 bps` gap between `v3` and Kalshi midpoint `q`.

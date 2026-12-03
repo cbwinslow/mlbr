@@ -2137,5 +2137,56 @@
       "study": "site/analyses/35_totals_multiseason_stability.qmd",
       "workbook": "workbooks/lab35_totals_multiseason_stability_workbook.R"
     }
+  },
+  {
+    "id": "EXP-038-KPROP-V3-REAL-PRICE-KALSHI-2026",
+    "title": "Frozen v3 K-Prop Stack (Hetero-Disp + Causal Online Drift + Maker-First) vs. Real 2026 Kalshi KXMLBKS Prices",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-03 22:11:49 UTC",
+    "summary": "Evaluated frozen 2024 v3 K-Prop stack against real 2026 Kalshi KXMLBKS Test Window (n=15226 contracts, 107 dates). AC1 (raw LL vs v1): TRUE (-17.0 bps [-28.0, -6.2], LL 0.50942 -> 0.50772 vs Kalshi q 0.48338). AC2 (incremental info over q): FALSE (+3.97 bps [-0.49, +8.37]). AC3 (Maker @ Mid 0.5c P2 ROI > 0%): FALSE (+1.11% [-5.10%, +6.66%], n=1578 trades). Live deployment gate: REJECTED.",
+    "hypotheses": [
+      "AC1: Frozen v3 K-Prop (hetero-disp + causal online K-drift, N0=500) beats v1 raw LL on 2026 Kalshi KXMLBKS Test Window.",
+      "AC2: v3 adds statistically significant incremental information over real Kalshi midpoint q (Model B vs A).",
+      "AC3: Maker @ Mid (0.5c markout, P2_Best_Single_Rung, edge > 4c) achieves 95% CI ROI > 0% on real 2026 Kalshi quotes."
+    ],
+    "formulas": {
+      "v3_kprop_2026": "mu_tilde = mu_2024 * exp(delta_t), log(theta_i) = 4.709 + 2.775*(log(mu_i)-bar_l) - 1.565*I(Opener)"
+    },
+    "metrics": {
+      "n_test": 15226,
+      "n_dates": 107,
+      "ll_kalshi_q": 0.48338,
+      "ll_v1_k0": 0.50942,
+      "ll_v3_k2": 0.50772,
+      "delta_raw_vs_v1_bps": -16.97,
+      "delta_BA_bps": 3.97,
+      "delta_BA_lo_bps": -0.49,
+      "delta_BA_hi_bps": 8.37,
+      "maker_p2_roi_pct": 1.11,
+      "maker_p2_lo_pct": -5.1,
+      "maker_p2_hi_pct": 6.66,
+      "ac1_pass": true,
+      "ac2_pass": false,
+      "ac3_pass": false,
+      "deploy_live": false
+    },
+    "features": [
+      "mu_so",
+      "delta_t",
+      "theta_hetero",
+      "q_mid",
+      "bid",
+      "ask"
+    ],
+    "artifacts": {
+      "spec": "specs/38_kprop_v3_real_price_kalshi_2026.md",
+      "script": "models/38_kprop_v3_real_price_kalshi_2026.R",
+      "info": "data/processed/kprop_v3_kalshi_2026_info_audit.parquet",
+      "exec": "data/processed/kprop_v3_kalshi_2026_execution_surface.parquet",
+      "study": "site/analyses/38_kprop_v3_real_price_kalshi_2026.qmd",
+      "workbook": "workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.R"
+    }
   }
 ]
