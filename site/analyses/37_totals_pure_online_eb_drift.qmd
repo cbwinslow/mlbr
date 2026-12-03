@@ -1,0 +1,80 @@
+---
+title: "Study 37: Pure Causal Online Empirical-Bayes Run-Environment Drift on Static Totals"
+subtitle: "EXP-037 (ADR-035): Dropping noisy lineup/RPG covariates unlocks a statistically significant -15.68 bps pooled walk-forward gain (n = 9,718) and cuts 2025 production bias by 71%"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-037` (`SPEC-37`, `ADR-035`) tested the single cleanest hypothesis emerging from `EXP-036` (`ADR-034`): **strip out the noisy lineup wOBA/K and causal team RPG covariates entirely, and apply strictly causal in-season Empirical-Bayes logit-intercept drift ($N_0 = 500$, $d < t$, resetting to `0` on Opening Day) directly on top of static park/weather/umpire Totals (`W0_Static_NoPrior`) and production `T0_v1_Static_EXP014`.**
+
+- **Pooled Walk-Forward Validation (`AC1 = TRUE`, `AC2 = TRUE`, `n = 9,718` games, `2022–2025`):**
+  - **`W0_OnlineDrift_N500 (Pure)`** beat `W0_Static_NoPrior` by **`-15.68 bps [-24.59, -6.60]`** (`MDE = 12.89 bps`, **`significant = TRUE`**, `mlbr::gate_promotion() = PROMOTE`: overall LL `0.688306 -> 0.686738`, 2nd-Half LL `0.687284 -> 0.684997` [`-22.87 bps`], AUC `0.5607 -> 0.5663`).
+  - **Parsimony Wins (`AC2 = TRUE`):** Dropping the 3 noisy lineup/RPG covariates (`4` parameters vs `7`) beat `EXP-036`'s `W3_CausalRPG_Drift` by an additional **`-4.13 bps`** (`0.686738` vs `0.687152`).
+- **Pre-2025 Prior Robustness (`H3 = TRUE`, `2022–2024`, `n = 7,288`):**
+  - Every tested prior strength $N_0 \in \{250, 500, 1000\}$ beat `W0_Static_NoPrior` at 95% confidence (`-22.8`, `-21.8`, `-19.2 bps`), confirming a flat, non-fragile optimum.
+- **Honest Single-Season Production Discipline (`AC3 = FALSE`, Locked `2025`, `n = 2,430`):**
+  - Applying the zero-parameter drift overlay directly onto production `T0_v1_Static_EXP014` (`T0_v1_OnlineDrift_N500`) cut locked-`2025` calibration bias by **71%** (`-2.944 pp -> -0.852 pp`) and improved Log-Loss by **`-10.80 bps [-27.97, +6.54]`** (`0.691091 -> 0.690011`, 2nd-Half `0.693035 -> 0.691166`), but sat inside the single-season `25.12 bps` MDE noise floor. Production `R/price_daily_slate.R` therefore stays unchanged at `v3.2` per our pre-registered `AC1 && AC2 && AC3` rule.
+
+<iframe src="../assets/tot37_01_pure_drift_pooled_and_2025.html" width="100%" height="520px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 2. Domain Problem & Theoretical Physics
+
+Across `EXP-034` through `EXP-036`, three consecutive experiments revealed an asymmetric truth about MLB game totals:
+- **High-variance game-level covariates (`lineup_woba_sum`, `lineup_k_sum`, `rpg_sum_inf`) overfit** when stacked onto park, weather, and umpire priors in single-game Over 8.5 logistic regressions.
+- **Macro run-environment regimes shift smoothly across seasons** (dead-ball `2022` vs. pitch-clock `2023` vs. `2024–2025`). Because the entire league experiences the same baseball drag coefficient and rule environment simultaneously, pooling strictly prior league-wide games ($d < t$) with an Empirical-Bayes prior ($N_0 = 500$) isolates the true run-scoring intercept shift without adding cross-sectional variance.
+
+---
+
+## 3. Mathematical Formulation & Lake-Wide Pipeline
+
+For any frozen static base model $p_i^{\text{base}}$ and prior-season training base rate $\bar{p}_{\text{train}}$, on each game date $t$ within season $s$ using strictly prior games $d_j < t$:
+
+$$\hat{p}_{\text{obs}, t} = \frac{\sum_{d_j < t} y_j + N_0 \bar{p}_{\text{train}}}{n_{<t} + N_0}, \qquad \hat{p}_{\text{exp}, t} = \frac{\sum_{d_j < t} p_j^{\text{base}} + N_0 \bar{p}_{\text{train}}}{n_{<t} + N_0}$$
+
+$$\hat{\delta}_t = \text{logit}(\hat{p}_{\text{obs}, t}) - \text{logit}(\hat{p}_{\text{exp}, t}), \qquad p_i^{\text{drift}} = \text{logit}^{-1}\!\left(\text{logit}(p_i^{\text{base}}) + \hat{\delta}_t\right)$$
+
+Opening Day carries the exact invariant $\hat{\delta}_{t_0} \equiv 0.000000$, and zero same-day outcomes enter $\hat{\delta}_t$.
+
+---
+
+## 4. Exploratory Data Analysis (EDA) & In-Season Drift Trajectories
+
+<iframe src="../assets/tot37_02_prior_n0_sensitivity_and_trajectory.html" width="100%" height="500px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+The interactive trajectory chart illustrates why the tracker works: in dead-ball `2022`, $\hat{\delta}_t$ smoothly stepped negative as league Over 8.5 rates fell below `2021` expectations; in pitch-clock `2023`, it shifted positive as scoring rebounded; in stable `2024` and `2025`, it stayed tightly bounded near zero.
+
+---
+
+## 5. Model Architecture & Temporal Validation
+
+| Scope | Model | `n` | OOS LL | 2nd-Half LL | Brier | AUC | Bias (pp) |
+|:---|:---|---:|---:|---:|---:|---:|---:|
+| Pooled 2022–2025 WF | `W0_Static_NoPrior` | 9,718 | `0.688306` | `0.687284` | `0.247574` | `0.5607` | `+0.332` |
+| Pooled 2022–2025 WF | `W3_CausalRPG_Drift` (`EXP-036`) | 9,718 | `0.687152` | `0.685667` | `0.247000` | `0.5659` | `+1.074` |
+| Pooled 2022–2025 WF | **`W0_OnlineDrift_N500 (Pure)`** | 9,718 | **`0.686738`** | **`0.684997`** | **`0.246808`** | **`0.5663`** | `+0.820` |
+| Locked 2025 OOS | `T0_v1_Static_EXP014` (Prod) | 2,430 | `0.691091` | `0.693035` | `0.248966` | `0.5437` | `-2.944` |
+| Locked 2025 OOS | **`T0_v1_OnlineDrift_N500`** | 2,430 | **`0.690011`** | **`0.691166`** | **`0.248441`** | `0.5417` | **`-0.852`** |
+| Pre-2025 WF (2022–2024) | `W0_Static_NoPrior` | 7,288 | `0.687354` | `0.686496` | `0.247094` | `0.5663` | `+0.190` |
+| Pre-2025 WF (2022–2024) | `W0_OnlineDrift_N250` | 7,288 | `0.685072` | `0.683264` | `0.245974` | `0.5747` | `+1.112` |
+| Pre-2025 WF (2022–2024) | `W0_OnlineDrift_N500` | 7,288 | `0.685177` | `0.683416` | `0.246028` | `0.5739` | `+0.905` |
+| Pre-2025 WF (2022–2024) | `W0_OnlineDrift_N1000` | 7,288 | `0.685438` | `0.683725` | `0.246158` | `0.5728` | `+0.701` |
+
+---
+
+## 6. Case Studies & Diagnostic Breakdown
+
+- **Why `N0 = 500` is non-fragile:** Across `7,288` pre-2025 games, halving (`N0 = 250`, `-22.8 bps`) or doubling (`N0 = 1000`, `-19.2 bps`) the prior strength changes pooled Log-Loss by less than `3.6 bps`, and all three clear 95% bootstrap significance.
+- **Why `T0_v1_OnlineDrift_N500` cut `2025` bias by 71%:** `T0_v1` entered `2025` with a `-2.944 pp` under-prediction bias. Because the EB tracker monitors cumulative realized Over 8.5 frequency vs. `T0_v1` expectations, it smoothly lifted probabilities in the 2nd half (`2H LL 0.693035 -> 0.691166`, `-18.69 bps`) without fitting a single extra slope.
+
+---
+
+## 7. Downstream Integration & Market Applications
+
+- **Totals Chapter Closed (`ADR-035`):** `EXP-034` -> `EXP-037` establishes the complete architectural blueprint for Totals modeling in `mlbr`: keep the base structural model parsimonious (park, weather, umpire — zero noisy lineup/RPG slopes), and track macro run-environment shifts with a strictly causal EB online drift intercept ($N_0 = 500$, $d < t$), mirroring `EXP-030`'s K/start online drift architecture (`ADR-028`).
+- **Production Policy:** Because `AC3` (`MDE = 25.12 bps` on single-season `2025`) was not met at 95% confidence, production `R/price_daily_slate.R` stays unchanged at `v3.2` until `T0_v1` historical predictions or live prospective 2027 paper-trading accumulation supplies the required sample power.

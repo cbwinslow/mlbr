@@ -1,0 +1,44 @@
+---
+title: "Lab 37: Pure Causal Online Empirical-Bayes Run-Environment Drift on Totals"
+subtitle: "Hands-on RStudio workbook: reproducing the -15.68 bps pooled walk-forward win, verifying N0 prior robustness, and checking production bias reduction"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 37: Pure Causal Online EB Drift on Static Totals](../analyses/37_totals_pure_online_eb_drift.html) (`EXP-037`, `ADR-035`), you will:
+
+1. Verify that stripping out noisy lineup/RPG covariates and applying causal EB online drift (`N0 = 500`, $d < t$) directly onto `W0_Static_NoPrior` clears **`mlbr::gate_promotion()` + `mlbr::gate_bootstrap()` + `mlbr::gate_mde()`** on pooled `2022–2025` walk-forward OOS (`-15.68 bps [-24.59, -6.60]`, `MDE = 12.89 bps`).
+2. Confirm that `W0_OnlineDrift_N500` beats `EXP-036`'s `W3_CausalRPG_Drift` by `-4.13 bps` with fewer parameters (`4` vs `7`).
+3. Audit the pre-2025 (`2022–2024`) prior-strength sweep ($N_0 \in \{250, 500, 1000\}$) and see how zero-parameter online drift cut locked-`2025` production `T0_v1` bias by `71%` (`-2.944 -> -0.852 pp`).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab37_totals_pure_online_eb_drift_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Parsimony beats noisy covariates
+Across `9,718` pooled games, `W0_OnlineDrift_N500` (`0.686738`) beats both `W0_Static_NoPrior` (`0.688306`, `-15.68 bps`) and `EXP-036`'s 7-parameter `W3_CausalRPG_Drift` (`0.687152`, `-4.13 bps`). Removing noisy predictors improved both Log-Loss and calibration.
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Every gate passes on pooled OOS
+`gate_promotion(..., mde_bps = 12.89, target_delta_bps = 13.0)` returns `PROMOTE` across all 4 active checks (`power_mde_precheck`, `oos_logloss`, `oos_2h_stability`, `oos_auc`), and `gate_bootstrap()` confirms `hi_bps = -6.60 < 0`.
+:::
+
+::: {.callout-note}
+### Checkpoint 3 — Flat optimum across $N_0 \in \{250, 500, 1000\}$
+On pre-2025 (`2022–2024`, `n = 7,288`), all three prior strengths beat static `W0` at 95% confidence (`-22.8`, `-21.8`, `-19.2 bps`), proving the result is not an artifact of hyperparameter tuning.
+:::
+
+## Exercise
+
+1. Compute the per-season Log-Loss delta (`W0_OnlineDrift_N500 - W0_Static_NoPrior`) for `2022`, `2023`, `2024`, and `2025` individually. Which two seasons drive the pooled gain, and why?
+2. Compute `mlbr::gate_mde()` for `T0_v1_OnlineDrift_N500` vs `T0_v1_Static_EXP014` using `target_delta_bps = 10.8`. How many MLB seasons of `T0_v1` OOS games are needed to reach 80% power?

@@ -131,6 +131,8 @@ website:
               href: workbooks/lab35_totals_multiseason_stability_workbook.qmd
             - text: "Lab 36: Totals Intercept Confounder & Pooled Power Audit"
               href: workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.qmd
+            - text: "Lab 37: Pure Causal Online EB Drift on Static Totals"
+              href: workbooks/lab37_totals_pure_online_eb_drift_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -207,6 +209,8 @@ website:
               href: analyses/35_totals_multiseason_stability.qmd
             - text: "Study 36: Totals Intercept Confounder & Pooled Power Audit"
               href: analyses/36_totals_intercept_shrinkage_pooled_oos.qmd
+            - text: "Study 37: Pure Causal Online EB Drift on Static Totals"
+              href: analyses/37_totals_pure_online_eb_drift.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
