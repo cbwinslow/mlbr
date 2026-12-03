@@ -1758,5 +1758,56 @@
       "study": "site/analyses/33_unified_slate_v31_sgp_copula_v2.qmd",
       "workbook": "workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.R"
     }
+  },
+  {
+    "id": "EXP-034-F5-TOTALS-V2-SGP1-RESOLUTION",
+    "title": "F5 Home Win v2, Full-Game Totals v2 & SGP1 Mixed-Generation Copula Resolution",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 15:45:42 UTC",
+    "summary": "Upgraded F5 Home Win to v2 (F1: causal Team RD + daily lineup wOBA, 2024 train -> 2,044 locked 2025 OOS non-tie F5 games): Log-Loss 0.68017 -> 0.67973 (-4.40 bps), AUC 0.5846 -> 0.5853. Resolved the EXP-033 SGP1_HomeML_F5Home mixed-generation copula pinch (rho_2024 = +0.839): 4-Cell Joint NLL improved from 1.14151 (v2+v1 mixed, +17.62 bps vs v1+v1) to 1.13938 (v2+v2 matched, -3.64 bps vs v1+v1) and Parlay Log-Loss +1.71 bps vs v1+v1. Full-Game Over 8.5 v2 (T0) evaluated honestly on 2,430 locked 2025 games (promoted = FALSE): T2_v2_Plus_CausalRPG cleared the raw OOS Log-Loss gate (0.691091 -> 0.690473) but degraded 2nd-Half Log-Loss (0.693035 -> 0.693501), so retention was decided on stability, not on 2024 AIC alone.",
+    "hypotheses": [
+      "Causal in-season Team RD + daily lineup wOBA improves locked 2025 OOS F5 Home Win Log-Loss and AUC over static v1 (EXP-014).",
+      "Matching F5 v2 with ML v2 resolves the EXP-033 SGP1_HomeML_F5Home (+17.6 bps) mixed-generation 4-cell NLL pinch under frozen rho_2024 = +0.839."
+    ],
+    "formulas": {
+      "f5_v2_logit": "logit(P(F5_Home)) = offset(logit(p_m6_f5)) + beta_rd * rd_diff_inf + beta_lu * lineup_woba_diff",
+      "sgp1_matched": "P(ML=1, F5=1) = Phi_2(Phi^-1(p_m7b_v2), Phi^-1(p_f5_v2); rho_2024 = +0.839)"
+    },
+    "metrics": {
+      "f5_oos_n": 2044,
+      "f5_v1_ll": 0.68017,
+      "f5_v2_ll": 0.67973,
+      "f5_delta_ll_bps": -4.4,
+      "f5_v1_auc": 0.5846,
+      "f5_v2_auc": 0.5853,
+      "sgp1_nll4_v1v1": 1.13975,
+      "sgp1_nll4_v2v1": 1.14151,
+      "sgp1_nll4_v2v2": 1.13938,
+      "sgp1_ll_delta_bps": 1.71,
+      "o85_v2_promoted": false,
+      "o85_t0_oos_ll": 0.691091,
+      "o85_t2_oos_ll": 0.690473,
+      "o85_t2_delta_ll_bps": -6.18,
+      "o85_t0_ll_2h": 0.693035,
+      "o85_t2_ll_2h": 0.693501,
+      "o85_t2_delta_ll_2h_bps": 4.66,
+      "o85_retention_basis": "2nd-half OOS degradation (+4.66 bps); deferred to EXP-035 multi-season training"
+    },
+    "features": [
+      "rd_diff_inf",
+      "lineup_woba_diff",
+      "lineup_woba_sum",
+      "lineup_k_sum",
+      "rpg_sum_inf"
+    ],
+    "artifacts": {
+      "spec": "specs/34_f5_totals_v2_sgp1_resolution.md",
+      "script": "models/34_f5_totals_v2_sgp1_resolution.R",
+      "gold": "data/processed/slate_v2_f5_totals_2025.parquet",
+      "study": "site/analyses/34_f5_totals_v2_sgp1_resolution.qmd",
+      "workbook": "workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.R"
+    }
   }
 ]

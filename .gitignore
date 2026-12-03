@@ -28,6 +28,9 @@ data/
 *.tmp
 *.log
 
+# Local agent tooling (Serena MCP project state)
+.serena/
+
 # Quarto build cache
 .quarto/
 */.quarto/

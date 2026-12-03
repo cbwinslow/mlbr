@@ -1,9 +1,9 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3.1 — EXP-026/030/032/033)
+# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3.2 — EXP-026/030/032/034)
 # Unifies:
-#   - EXP-014 / EXP-026 v2 (Dynamic In-Season Team RD + Daily Lineup Full-Game ML)
-#   - EXP-018 / EXP-033 (Frozen-rho Gaussian Copula SGP with Full-Stack v2/v3 Marginals)
+#   - EXP-014 / EXP-026 v2 / EXP-034 v2 (Dynamic In-Season Team RD + Daily Lineup ML & F5 v2)
+#   - EXP-018 / EXP-033 / EXP-034 (Frozen-rho Gaussian Copula SGP with Matched v2/v3 Marginals)
 #   - EXP-019 / EXP-032 v2 (Causal Bat-Tracking, Pull-Air% & Opp SP Batter HR/TB Props v2)
 #   - EXP-020 / EXP-022 / EXP-026 v2 / EXP-029 / EXP-030 (Online-Drift + Hetero-Disp
 #     Multi-Threshold 4+ to 9+ K Strikeout Ladders & Nested-Covariance Sizing)
@@ -87,6 +87,7 @@ p_ml_v2  <- file.path(lake, "data/processed/slate_v2_ml_preds_2025.parquet")
 p_kp_v2  <- file.path(lake, "data/processed/slate_v2_kprop_preds_2025.parquet")
 p_kp_v3  <- file.path(lake, "data/processed/slate_v3_kprop_ladder_2025.parquet")
 p_bat_v2 <- file.path(lake, "data/processed/slate_v2_batter_props_2025.parquet")
+p_f5_v2  <- file.path(lake, "data/processed/slate_v2_f5_totals_2025.parquet")
 
 # Fit Over 8.5 calibration strictly on 2024
 g24_cal <- DBI::dbGetQuery(con, sprintf("
@@ -184,15 +185,29 @@ if (has_bat_v2) {
 }
 use_bat_v2 <- !is.null(bat2_day) && nrow(bat2_day) > 0L
 
+has_f5_v2 <- file.exists(p_f5_v2)
+if (has_f5_v2) {
+  f5_day <- DBI::dbGetQuery(con, sprintf("
+    SELECT game_id, p_f5_v2
+    FROM read_parquet('%s')
+    WHERE CAST(game_date AS DATE) = DATE '%s'
+  ", p_f5_v2, target_date))
+  slate <- slate |> left_join(f5_day, by = "game_id")
+} else {
+  slate <- slate |> mutate(p_f5_v2 = NA_real_)
+}
+
 slate <- slate |>
   mutate(
     slate_engine   = case_when(
-      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) & use_bat_v2 ~ "v3.1_EXP026_EXP030_EXP032",
-      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2)              ~ "v3_EXP026_EXP030",
-      !is.na(p_m7b_v2)                                     ~ "v2_EXP026_EXP027",
-      TRUE                                                 ~ "v1_EXP014_EXP020"
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) & use_bat_v2 & !is.na(p_f5_v2) ~ "v3.2_EXP026_EXP030_EXP032_EXP034",
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2) & use_bat_v2                   ~ "v3.1_EXP026_EXP030_EXP032",
+      !is.na(p_hsp_o55_v3) & !is.na(p_m7b_v2)                                ~ "v3_EXP026_EXP030",
+      !is.na(p_m7b_v2)                                                       ~ "v2_EXP026_EXP027",
+      TRUE                                                                   ~ "v1_EXP014_EXP020"
     ),
     p_home_ml      = coalesce(p_m7b_v2, p_m6_ml),
+    p_home_f5      = coalesce(p_f5_v2, p_m6_f5),
     home_sp_exp_so = coalesce(home_sp_exp_so_v3, home_sp_exp_so_v2, home_sp_exp_so_v1),
     away_sp_exp_so = coalesce(away_sp_exp_so_v3, away_sp_exp_so_v2, away_sp_exp_so_v1),
     p_hsp_o55      = coalesce(p_hsp_o55_v3, p_hsp_o55_v2, p_hsp_o55_v1),
@@ -211,7 +226,7 @@ slate <- slate |>
     ),
     p_over85         = as.numeric(predict(fit_o85, newdata = slate, type = "response")),
     home_ml_fair     = prob_to_american(p_home_ml),
-    f5_home_fair     = prob_to_american(p_m6_f5),
+    f5_home_fair     = prob_to_american(p_home_f5),
     hsp_o55_fair     = prob_to_american(p_hsp_o55),
     over85_fair      = prob_to_american(p_over85),
     # Exact Kalshi Taker & Maker Max-Pay Breakeven Quotes (100 contracts)
@@ -220,7 +235,7 @@ slate <- slate |>
     kalshi_k_taker_max_c  = round(100.0 * (p_hsp_o55 - mlbr::kalshi_taker_fee(p_hsp_o55, multiplier = 0.5, contracts = 100L) / 100.0), 1),
     kalshi_k_maker_max_c  = round(100.0 * (p_hsp_o55 - mlbr::kalshi_maker_fee(p_hsp_o55, multiplier = 0.5, maker_ratio = 0.00, contracts = 100L) / 100.0), 1),
     # Exact Gaussian Copula SGP Fair Probabilities & American Odds
-    p_sgp_ml_f5      = gauss_copula_2d(p_home_ml, p_m6_f5, rho_ml_f5),
+    p_sgp_ml_f5      = gauss_copula_2d(p_home_ml, p_home_f5, rho_ml_f5),
     sgp_ml_f5_fair   = prob_to_american(p_sgp_ml_f5),
     p_sgp_ml_hsp     = gauss_copula_2d(p_home_ml, p_hsp_o55, rho_ml_hsp),
     sgp_ml_hsp_fair  = prob_to_american(p_sgp_ml_hsp),
@@ -377,5 +392,5 @@ if (!is_smoke) {
   arrow::write_parquet(slate, out_file, compression = "zstd")
   cat(sprintf("\nSaved ZSTD Parquet slate card: %s\n", out_file))
 } else {
-  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v3.1 verified cleanly.\n")
+  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v3.2 verified cleanly.\n")
 }

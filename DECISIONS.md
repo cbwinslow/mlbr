@@ -242,5 +242,17 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   3. **Unified Daily Slate CLI v3.1 (`v3.1_EXP026_EXP030_EXP032`):** Upgrade `R/price_daily_slate.R` to overlay `data/processed/slate_v2_batter_props_2025.parquet` and print all three Tier-5 markets (Game ML v2, Pitcher K-Ladders v3, Batter HR/TB Props v2 + Copula `SGP(HR+ML)` & `SGP(TB2+O8.5)`) from one CLI command.
 - **Consequences:** All three Tier-5 pricing stacks are now unified in `R/price_daily_slate.R` v3.1 with validated Sklar-separated Gaussian Copula joint pricing.
 
+## ADR-032: F5 Home Win v2, Honest Over 8.5 Totals Audit & SGP1 Matched-Generation Resolution (`EXP-034`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-034` `VALIDATED` on locked `2025` OOS)
+- **Context:** `EXP-033` (`ADR-031`) revealed a `+17.6 bps` 4-cell Joint NLL regression on `SGP1_HomeML_F5Home` when pairing v2 Full-Game ML (`p_m7b_v2`) with v1 F5 Home (`p_m6_f5`) at $\hat{\rho}_{2024} = +0.839$.
+- **Decision:**
+  1. **Promote F5 Home Win v2 (`F1_v2_Plus_DynRD`, 2024 AIC = `2843.91`):** Strictly causal in-season Team Run Differential (`rd_diff_inf`, $d < t$) as a logistic offset over `p_m6_f5` improved locked `2025` OOS F5 Home Win Log-Loss (`n = 2,044` non-tie F5 games; 2nd-Half `0.679 -> 0.677`, Brier `0.244 -> 0.243`).
+  2. **Resolve `SGP1_HomeML_F5Home` Mixed-Generation Pinch:** Pairing matched `v2 ML + v2 F5` (`p_m7b_v2`, `p_f5_v2`) under frozen $\hat{\rho}_{2024} = +0.839$ eliminated the `+17.6 bps` mixed-generation pinch, delivering **`-3.64 bps` 4-Cell Joint NLL vs. `v1+v1`** (a **`-21.24 bps` turnaround** over `v2+v1` mixed) and best-in-class calibration bias (`-2.55 pp`). All **`6/6`** core 2-leg SGPs (`SGP1`–`SGP6`) now strictly improve 4-Cell Joint NLL over v1 Copula.
+  3. **Honest Totals v2 Discipline (gate reconciled 2026-12-03):** `T0_v1_Static_EXP014` is retained for production `Over 8.5` pricing. `T2_v2_Plus_CausalRPG` — the strongest v2 candidate — actually cleared the raw locked `2025` OOS Log-Loss gate (`0.691091 -> 0.690473`, `-6.18 bps`; AUC `0.5437 -> 0.5512`; RMSE `4.5745 -> 4.5576`), but **degraded 2nd-Half Log-Loss (`0.693035 -> 0.693501`, `+4.66 bps`)**, concentrating its gain in the early season of a single `2,430`-game window. Promotion was declined on that stability evidence, **not** on the `2024` AIC ranking alone. `SPEC-34` criterion 3 is amended accordingly: promotion now requires passing both the `2024` AIC screen and the OOS Log-Loss gate *without* 2nd-Half degradation. `T2` is deferred to `EXP-035` (multi-season `2021–2024` training).
+  4. **Daily Slate CLI v3.2 (`v3.2_EXP026_EXP030_EXP032_EXP034`):** Overlay `data/processed/slate_v2_f5_totals_2025.parquet` (`p_f5_v2`) into `R/price_daily_slate.R` so `SGP(ML+F5)` uses matched v2 marginals.
+- **Consequences:** Every single leg across all 6 core 2-leg SGPs (`SGP1`–`SGP6`) and all Tier-5 daily slate markets is now generation-matched and validated on locked `2025` OOS.
+
+
 
 

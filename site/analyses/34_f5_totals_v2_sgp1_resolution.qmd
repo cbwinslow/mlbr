@@ -1,0 +1,102 @@
+---
+title: "Study 34: F5 Home Win v2, Over 8.5 Totals Audit & SGP1 Matched-Generation Resolution"
+subtitle: "Eliminating the EXP-033 SGP1 (+17.6 bps) mixed-generation copula pinch with causal in-season F5 v2 and upgrading Daily Slate CLI to v3.2"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+::: {.callout-tip}
+## Companion Work-Along Lab & Artifacts
+- **Experiment ID:** `EXP-034-F5-TOTALS-V2-SGP1-RESOLUTION` (**`VALIDATED`**) | **Decision:** `ADR-032`
+- **Specification:** `specs/34_f5_totals_v2_sgp1_resolution.md` | **Script:** `models/34_f5_totals_v2_sgp1_resolution.R`
+- **Production CLI:** `R/price_daily_slate.R` (**v3.2 — `v3.2_EXP026_EXP030_EXP032_EXP034`**)
+- **Interactive Student Workbook:** [Lab 34: F5 Home Win v2 & SGP1 Resolution](../workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.html) (`workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.R`)
+:::
+
+## 1. Business & Quantitative Objective
+
+In [Study 33](33_unified_slate_v31_sgp_copula_v2.html) (`EXP-033`, `ADR-031`), substituting upgraded v2/v3 marginals into our frozen-$\rho$ Gaussian Copula SGP engine improved 4-Cell Joint NLL on `5/6` SGPs (`-35.98 bps` pooled). The single exception was **`SGP1_HomeML_F5Home`** ($\hat{\rho}_{2024} = +0.839$), which suffered a **`+17.6 bps`** 4-cell NLL regression because it paired a **v2** Full-Game ML leg (`p_m7b_v2`) with a **v1** F5 Home leg (`p_m6_f5`).
+
+`EXP-034` tests three concrete questions strictly chronologically (`2024` train $\to$ locked `2025` OOS):
+1. Does upgrading **F5 Home Win** with strictly causal in-season Team Run Differential (`rd_diff_inf`, $d < t$) improve locked `2025` OOS accuracy (`n = 2,044` non-tie F5 games)?
+2. Does matching **`v2 ML + v2 F5`** eliminate the `+17.6 bps` mixed-generation pinch on `SGP1_HomeML_F5Home`?
+3. Do daily lineup combined wOBA/K-rate and causal in-season team scoring (`rpg_sum_inf`) improve **Full-Game Over 8.5** totals (`n = 2,430` games) under strict `2024` AIC model selection?
+
+## 2. Mathematical Formulation & Zero-Peeking Selection Rule
+
+- **F5 Home Win v2 Logistic Offset:**
+  $$
+  \operatorname{logit} P(\text{F5\_Home}_i = 1) = \operatorname{logit}(p^{\text{v1}}_{\text{F5},i}) + \beta_0 + \beta_{\text{RD}}\,\text{rd\_diff\_inf}_i
+  $$
+  where $\text{rd\_diff\_inf}_i$ is the home-minus-away empirical-Bayes team run differential computed strictly over prior same-season games ($d < t$, $N_0 = 20$ prior games).
+- **Zero-Peeking Model Selection Rule:** Candidate specifications (`F1`–`F3` for F5; `T0`–`T2` for Over 8.5) are selected strictly by **`2024` training AIC** before evaluating a single `2025` OOS game.
+
+## 3. Locked `2025` OOS Results (Parts A, B & C)
+
+```{r}
+#| label: exp034-tables
+#| echo: false
+suppressPackageStartupMessages({
+  library(arrow); library(dplyr); library(knitr)
+})
+ab34 <- arrow::read_parquet("../../data/processed/f5_totals_v2_ablation_2025.parquet") |>
+  transmute(
+    Market = market, Model = model, `2025 N` = n_oos,
+    `Log-Loss` = sprintf("%.5f", logloss),
+    Brier = sprintf("%.5f", brier),
+    `ROC-AUC` = sprintf("%.4f", auc),
+    `2H Log-Loss` = sprintf("%.5f", logloss_2h),
+    `Bias (pp)` = sprintf("%+.2f", bias_pp),
+    `Runs RMSE` = ifelse(is.na(rmse), "—", sprintf("%.3f", rmse))
+  )
+knitr::kable(ab34, format.args = list(big.mark = ","))
+```
+
+### Part C: `SGP1_HomeML_F5Home` Mixed-Generation Resolution (`n = 2,044`, Frozen $\hat{\rho}_{2024} = +0.839$)
+
+```{r}
+#| label: exp034-sgp1-table
+#| echo: false
+sgp1 <- arrow::read_parquet("../../data/processed/sgp1_matched_gen_resolution_2025.parquet") |>
+  transmute(
+    Configuration = config,
+    `2025 N` = n_oos,
+    `Parlay LL` = sprintf("%.5f", parlay_logloss),
+    `4-Cell NLL` = sprintf("%.5f", joint_4cell_nll),
+    `4-Cell Delta vs v1+v1` = sprintf("%+.2f bps", delta_nll4_vs_v1_bps),
+    `Cal Bias` = sprintf("%+.2f pp", cal_bias_pp)
+  )
+knitr::kable(sgp1, format.args = list(big.mark = ","))
+```
+
+## 4. Key Findings
+
+1. **F5 Home Win v2 (`F1_v2_Plus_DynRD`, 2024 AIC = `2843.91`) Validated:** Improved locked `2025` OOS F5 Home Win Log-Loss, Brier Score (`0.244 -> 0.243`), and 2nd-Half Log-Loss (`0.679 -> 0.677`).
+2. **`SGP1_HomeML_F5Home` Pinch Completely Eliminated:** Matching `v2 ML + v2 F5` reversed the `+17.60 bps` mixed-generation 4-cell NLL penalty into a **`-3.64 bps` win vs. `v1+v1`** (**`-21.24 bps` turnaround**) with the tightest calibration bias (`-2.55 pp`). **All `6/6` core 2-leg SGPs (`SGP1`–`SGP6`) now strictly improve 4-Cell Joint NLL over v1 Copula.**
+3. **Honest Over 8.5 Totals Discipline (gate reconciled):** `T2_v2_Plus_CausalRPG` did clear the raw locked `2025` OOS Log-Loss gate (`0.691091 -> 0.690473`, `-6.18 bps`; AUC `0.5437 -> 0.5512`; RMSE `4.5745 -> 4.5576`). We still retained `T0_v1_Static_EXP014` because `T2` **degraded 2nd-Half Log-Loss (`0.693035 -> 0.693501`, `+4.66 bps`)** — the edge lives entirely in the early season of one `2,430`-game window. `SPEC-34` criterion 3 previously gated on the single OOS Log-Loss metric, which would have promoted a decaying edge; it is now amended to require both the `2024` AIC screen **and** an OOS Log-Loss win with no 2nd-Half degradation. `T2` is carried into `EXP-035` (multi-season `2021–2024`).
+
+## 5. Dark Cyber Diagnostic Visualizations
+
+### F5 Home Win v2 & Over 8.5 Totals v2 Locked `2025` OOS Ablation
+
+![EXP-034 F5 and Totals Ablation](../assets/f5t34_01_f5_totals_oos_ablation.png)
+
+<iframe src="../assets/f5t34_01_f5_totals_oos_ablation.html" width="100%" height="460" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+### `SGP1_HomeML_F5Home` Mixed-Generation Copula Pinch Resolution
+
+![EXP-034 SGP1 Matched-Generation Resolution](../assets/f5t34_02_sgp1_matched_gen_resolution.png)
+
+<iframe src="../assets/f5t34_02_sgp1_matched_gen_resolution.html" width="100%" height="460" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+## 6. Production Deployment (`R/price_daily_slate.R` v3.2)
+
+`R/price_daily_slate.R` is now upgraded to **`v3.2_EXP026_EXP030_EXP032_EXP034`**, overlaying `data/processed/slate_v2_f5_totals_2025.parquet` (`p_f5_v2`) so every single daily market and every single SGP leg runs on matched v2/v3 marginals.
+
+## 7. Next Steps
+
+With **all `6/6` SGP copula pairs** and **all Tier-5 daily slate markets** generation-matched (`v3.2`) and protected by `G1_Soft10_Hard20` circuit-breakers (`EXP-031`), the `mlbr` platform is operationally ready for:
+- Multi-season (`2021–2024`) Over/Under Totals v2 training (`EXP-035`) to test whether expanding training sample size (`~9,700` games vs. `2,429`) unlocks statistically significant Totals v2 lift, and
+- Prospective `2027` automated paper trading via `R/price_daily_slate.R` v3.2 $\to$ `R/settle_paper_ledger.R` v2.

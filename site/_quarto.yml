@@ -125,6 +125,8 @@ website:
               href: workbooks/lab32_batter_props_v2_pullair_battrack_workbook.qmd
             - text: "Lab 33: Unified Slate v3.1 & SGP Copula Refresh"
               href: workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.qmd
+            - text: "Lab 34: F5 Home Win v2 & SGP1 Matched-Generation Resolution"
+              href: workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -195,6 +197,8 @@ website:
               href: analyses/32_batter_props_v2_pullair_battrack.qmd
             - text: "Study 33: Unified Slate v3.1 & SGP Copula Refresh"
               href: analyses/33_unified_slate_v31_sgp_copula_v2.qmd
+            - text: "Study 34: F5 Home Win v2 & SGP1 Matched-Generation Resolution"
+              href: analyses/34_f5_totals_v2_sgp1_resolution.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

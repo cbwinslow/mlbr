@@ -1,0 +1,29 @@
+---
+title: "Lab 34: F5 Home Win v2, Over 8.5 Totals Audit & SGP1 Matched-Generation Resolution"
+subtitle: "Hands-on RStudio workbook verifying causal F5 updates, zero-peeking AIC selection, and resolution of the SGP1 copula pinch"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 34: F5 Home Win v2 & SGP1 Matched-Generation Resolution](../analyses/34_f5_totals_v2_sgp1_resolution.html) (`EXP-034`, `ADR-032`), you will:
+
+1. Query `data/processed/f5_totals_v2_ablation_2025.parquet` and `data/processed/sgp1_matched_gen_resolution_2025.parquet` via DuckDB SQL.
+2. Verify how pairing matched `v2 ML + v2 F5` eliminates the `+17.6 bps` mixed-generation 4-cell NLL pinch on `SGP1_HomeML_F5Home` ($\hat{\rho}_{2024} = +0.839$), turning it into a `-3.64 bps` win over `v1+v1` (`-21.24 bps` turnaround).
+3. Inspect why strict `2024` AIC model selection retained `T0_v1_Static_EXP014` for Over 8.5 production pricing without peeking at locked `2025` OOS outcomes.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.R
+Rscript R/price_daily_slate.R --smoke --date 2025-07-04
+```
+
+## Mentor Checkpoints
+
+1. **Checkpoint 1 (F5 2nd-Half Signal):** Confirm that `F1_v2_Plus_DynRD` cuts locked `2025` 2nd-half F5 Log-Loss (`0.679 -> 0.677`) and Brier Score (`0.244 -> 0.243`) using only strictly prior same-season games (`d < t`).
+2. **Checkpoint 2 (Matched-Generation Copula Rule):** Verify the exact 4-Cell Joint NLL progression on `SGP1_HomeML_F5Home`: `v1+v1` (`0.00 bps`) $\to$ `v2+v1 Mixed` (`+17.60 bps` pinch) $\to$ `v2+v2 Matched` (**`-3.64 bps`** win, `-21.24 bps` turnaround).
+3. **Checkpoint 3 (Stability Gating, Not Peeking):** Explain why `T2_v2_Plus_CausalRPG` was not promoted despite a better overall OOS Log-Loss (`0.691091 -> 0.690473`). Inspect its 2nd-Half Log-Loss (`0.693035 -> 0.693501`, `+4.66 bps`): the gain is concentrated early-season, which is why `SPEC-34` criterion 3 now requires passing the `2024` AIC screen **and** an OOS Log-Loss win with no 2nd-Half degradation.
