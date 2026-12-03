@@ -297,3 +297,12 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   2. **Validate `P2_Best_Single_Rung` on Real Orderbooks.** Multi-rung `Maker @ Mid (All Rungs, 0.5c)` suffered a statistically significant **`-4.14% [-8.26%, -0.09%]`** loss (`6,909` trades), whereas `P2_Best_Single_Rung` flipped realized ROI by `+5.25 pp` to **`+1.11% [-5.10%, +6.66%]`** (`1,578` trades).
   3. **Refuse Live Capital Deployment (`AC2 = FALSE`, `AC3 = FALSE`).** Real Kalshi midpoint `q` (`0.483`) remains `~250 bps` sharper than raw `v3` (`0.508`), yielding zero incremental information (`dLL(B - A) = +3.97 bps [-0.49, +8.37]`) and a break-even Maker @ Mid markout near `0.9c`.
 - **Consequences:** Protects real capital from negative-EV live deployment and defines the exact `v4` K-Prop roadmap needed to close the `~250 bps` market-efficiency gap: rolling `2025–2026` refits (eliminating the 2-year `2024` freeze), live pitch-count/leash expectations, and batter-level matchup K-rate projections.
+
+## ADR-037: Dynamic ML v2 Audited on Real 2026 Kalshi `KXMLBGAME` Prices (`EXP-039`) — Refuse Live Capital Pending `v4` Lineup & Bullpen-Leverage Features
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-039` `REJECTED` for live capital deployment; `AC1 = FALSE`, `AC2 = FALSE`, `AC3 = FALSE`)
+- **Context:** Pairs with `EXP-038` (`ADR-036`) to complete the v2/v3 real-price Kalshi benchmark across both `KXMLBKS` and `KXMLBGAME`. `SPEC-39` pre-registered auditing `G1_v2_DynRD_Frozen2024` and `G2_v2_DynRD_Refit2425` against `4,884` real 2026 `KXMLBGAME` contracts (`2,542` Dev + `2,342` Test; aggregate outputs only per `ADR-021`).
+- **Decision:**
+  1. **Record Real Out-of-Sample Progress.** `G2_v2_DynRD_Refit2425` improved raw 2026 Test Log-Loss by `-41.29 bps [-82.90, +1.64]` over `G0_v1` (`0.681 -> 0.677`), cutting the gap to Kalshi midpoint `q` (`0.672`) nearly in half, and improved `Maker @ Mid (0.5c)` ROI by `+2.67 pp` (`-4.35% -> -1.68%`).
+  2. **Refuse Live Capital Deployment (`AC2 = FALSE`, `AC3 = FALSE`).** Real Kalshi midpoint `q` (`0.672`) remains `~50 bps` sharper than `G2`, with zero incremental information (`dLL(B - A) = +2.53 bps [-7.52, +11.48]`) and negative Maker @ Mid ROI (`-1.68%` at `0.5c`, `-0.53%` even at `0.0c`).
+- **Consequences:** Both Kalshi real-price audits (`EXP-038` & `EXP-039`) now stand as permanent, honest guardrails preventing negative-EV live deployment until `v4` adds confirmed daily 9-man lineups, high-leverage bullpen availability, and live pitch-count leash models.

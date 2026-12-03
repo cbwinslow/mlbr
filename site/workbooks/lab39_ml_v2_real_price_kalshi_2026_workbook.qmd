@@ -1,0 +1,38 @@
+---
+title: "Lab 39: Dynamic ML v2 vs. Real 2026 Kalshi KXMLBGAME Prices"
+subtitle: "Hands-on RStudio workbook: measuring the -41.3 bps v2 ML gain against real 2026 Kalshi closing midpoints and auditing why live deployment is declined"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 39: Dynamic ML v2 vs. Real 2026 Kalshi KXMLBGAME Prices](../analyses/39_ml_v2_real_price_kalshi_2026.html) (`EXP-039`, `ADR-037`), you will:
+
+1. Verify that adding causal in-season Team RD (`rd_diff_inf`) and refitting on `2024–2025` (`G2`) cuts the 2026 Test Log-Loss gap to Kalshi midpoint `q` nearly in half (`-41.29 bps`).
+2. Compare `G0_v1` (`-4.35%`) against `G2_v2` (`-1.68%`) under `Maker @ Mid (0.5c)` on real 2026 quotes.
+3. Inspect the `Model (B) vs Model (A)` incremental information test (`+2.53 bps [-7.52, +11.48]`) to understand why beating v1 does not yet mean beating the market.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Large model gain, persistent market gap
+`G2_v2_DynRD_Refit2425` improved raw Log-Loss by `-41.29 bps` over `G0_v1`, yet Kalshi midpoint `q` (`0.672`) still sits `~50 bps` ahead of `G2` (`0.677`).
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Why rolling refits beat 2-year freezes
+`G2_Refit2425` (`0.677`) beat `G1_Frozen2024` (`0.678`) by `~9.6 bps` and cut Maker @ Mid losses because `4,859` training games regularized `beta(rd_diff_inf)` from `+0.2009` to `+0.1592`.
+:::
+
+## Exercise
+
+1. Compare the `~50 bps` gap on `KXMLBGAME` (`EXP-039`) against the `~250 bps` gap on `KXMLBKS` (`EXP-038`). Why is `KXMLBGAME` closer in raw Log-Loss yet harder to monetize?

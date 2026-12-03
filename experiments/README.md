@@ -42,6 +42,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-034-F5-TOTALS-V2-SGP1-RESOLUTION](registry.json)** | 5 | F5 Home Win v2, Full-Game Totals v2 & SGP1 Mixed-Generation Copula Resolution | `VALIDATED` | `f5_v2_logit`: logit(P(F5_Home)) = offset(logit(p_m6_f5))... | 2026-12-03 |
 | **[EXP-035-TOTALS-MULTISEASON-STABILITY](registry.json)** | 5 | Multi-Season Totals v2 Retraining & Second-Half Stability Audit | `REJECTED` | `exp_total_base`: actual_total_runs ~ pf_runs_c + weather... | 2026-12-03 |
 | **[EXP-038-KPROP-V3-REAL-PRICE-KALSHI-2026](registry.json)** | 5 | Frozen v3 K-Prop Stack (Hetero-Disp + Causal Online Drift + Maker-First) vs. Real 2026 Kalshi KXMLBKS Prices | `REJECTED` | `v3_kprop_2026`: mu_tilde = mu_2024 * exp(delta_t), log(t... | 2026-12-03 |
+| **[EXP-039-ML-V2-REAL-PRICE-KALSHI-2026](registry.json)** | 5 | Dynamic ML v2 (Causal Team RD & Rolling 2024-2025 Refit) vs. Real 2026 Kalshi KXMLBGAME Prices | `REJECTED` | `ml_v2_2026`: logit(P(HomeWin)) = b0 + b1*lp_m3 + b2*lp_m... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

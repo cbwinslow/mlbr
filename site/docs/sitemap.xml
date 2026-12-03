@@ -57,48 +57,52 @@
     <lastmod>2026-11-20T06:14:41.915Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/04_player_projections.html</loc>
-    <lastmod>2026-11-20T06:14:15.398Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/39_ml_v2_real_price_kalshi_2026.html</loc>
+    <lastmod>2026-12-03T22:30:21.237Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/36_totals_intercept_shrinkage_pooled_oos.html</loc>
-    <lastmod>2026-12-03T21:39:39.577Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/33_unified_slate_v31_sgp_copula_v2.html</loc>
+    <lastmod>2026-12-03T15:30:20.407Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/23_live_bayesian_win_prob_leverage.html</loc>
-    <lastmod>2026-11-23T05:52:21.297Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/experiment_registry.html</loc>
+    <lastmod>2026-11-16T07:29:56.777Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/01_pitch_quality_eda.html</loc>
-    <lastmod>2026-11-16T05:14:19.086Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/30_kprop_ladder_portfolio_drift.html</loc>
+    <lastmod>2026-12-03T14:50:10.265Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/07_pecota_zips_ensemble.html</loc>
-    <lastmod>2026-11-21T21:31:26.265Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/13_pitcher_stamina_bullpen_fatigue.html</loc>
+    <lastmod>2026-11-22T01:49:26.448Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/run_expectancy.html</loc>
-    <lastmod>2026-11-14T22:04:37.436Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/24_spray_angle_park_wall_xhr.html</loc>
+    <lastmod>2026-11-23T11:57:28.671Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/08_team_baseruns_pythagenpat.html</loc>
-    <lastmod>2026-11-21T21:55:16.589Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cloudcurio.cc/analyses/25_market_benchmark_2026.html</loc>
+    <loc>https://cloudcurio.cc/analyses/20_dynamic_workload_multivariate_kelly.html</loc>
     <lastmod>2026-12-03T14:10:29.858Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab08_team_baseruns_pythagenpat_workbook.html</loc>
-    <lastmod>2026-11-21T21:55:16.589Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/29_kprop_ladder_hetero_dispersion.html</loc>
+    <lastmod>2026-12-03T14:30:55.838Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab37_totals_pure_online_eb_drift_workbook.html</loc>
-    <lastmod>2026-12-03T22:00:41.577Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/16_dynamic_statespace_negbin_k_props.html</loc>
+    <lastmod>2026-11-22T03:21:16.343Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html</loc>
-    <lastmod>2026-11-22T01:47:22.949Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.html</loc>
+    <lastmod>2026-12-03T16:18:06.387Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab02_platoon_physics_workbook.html</loc>
+    <lastmod>2026-11-20T00:11:26.432Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.html</loc>
+    <lastmod>2026-12-03T22:30:21.246Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html</loc>
@@ -261,44 +265,48 @@
     <lastmod>2026-11-22T03:21:16.334Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab02_platoon_physics_workbook.html</loc>
-    <lastmod>2026-11-20T00:11:26.432Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html</loc>
+    <lastmod>2026-11-22T01:47:22.949Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.html</loc>
-    <lastmod>2026-12-03T16:18:06.387Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab37_totals_pure_online_eb_drift_workbook.html</loc>
+    <lastmod>2026-12-03T22:00:41.577Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/16_dynamic_statespace_negbin_k_props.html</loc>
-    <lastmod>2026-11-22T03:21:16.343Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab08_team_baseruns_pythagenpat_workbook.html</loc>
+    <lastmod>2026-11-21T21:55:16.589Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/29_kprop_ladder_hetero_dispersion.html</loc>
-    <lastmod>2026-12-03T14:30:55.838Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cloudcurio.cc/analyses/20_dynamic_workload_multivariate_kelly.html</loc>
+    <loc>https://cloudcurio.cc/analyses/25_market_benchmark_2026.html</loc>
     <lastmod>2026-12-03T14:10:29.858Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/24_spray_angle_park_wall_xhr.html</loc>
-    <lastmod>2026-11-23T11:57:28.671Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/08_team_baseruns_pythagenpat.html</loc>
+    <lastmod>2026-11-21T21:55:16.589Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/13_pitcher_stamina_bullpen_fatigue.html</loc>
-    <lastmod>2026-11-22T01:49:26.448Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/run_expectancy.html</loc>
+    <lastmod>2026-11-14T22:04:37.436Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/30_kprop_ladder_portfolio_drift.html</loc>
-    <lastmod>2026-12-03T14:50:10.265Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/07_pecota_zips_ensemble.html</loc>
+    <lastmod>2026-11-21T21:31:26.265Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/experiment_registry.html</loc>
-    <lastmod>2026-11-16T07:29:56.777Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/01_pitch_quality_eda.html</loc>
+    <lastmod>2026-11-16T05:14:19.086Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/33_unified_slate_v31_sgp_copula_v2.html</loc>
-    <lastmod>2026-12-03T15:30:20.407Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/23_live_bayesian_win_prob_leverage.html</loc>
+    <lastmod>2026-11-23T05:52:21.297Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/36_totals_intercept_shrinkage_pooled_oos.html</loc>
+    <lastmod>2026-12-03T21:39:39.577Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/04_player_projections.html</loc>
+    <lastmod>2026-11-20T06:14:15.398Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/11_bat_tracking_arm_slot_biomechanics.html</loc>

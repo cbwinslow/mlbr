@@ -2188,5 +2188,57 @@
       "study": "site/analyses/38_kprop_v3_real_price_kalshi_2026.qmd",
       "workbook": "workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-039-ML-V2-REAL-PRICE-KALSHI-2026",
+    "title": "Dynamic ML v2 (Causal Team RD & Rolling 2024-2025 Refit) vs. Real 2026 Kalshi KXMLBGAME Prices",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-03 22:29:22 UTC",
+    "summary": "Evaluated Dynamic ML v2 (Frozen 2024 G1 & Refit 2024-2025 G2) on real 2026 Kalshi KXMLBGAME Test Window (n=2342 contracts, 105 dates). AC1 (G2 raw LL vs v1): FALSE (-41.29 bps [-82.90, +1.64], LL 0.68087 -> 0.67674 vs Kalshi q 0.67174). AC2 (incremental info over q): FALSE (+2.53 bps [-7.52, +11.48]). AC3 (Maker @ Mid 0.5c ROI > 0%): FALSE (-1.68% [-12.87%, +9.11%], n=346 trades). Live deployment gate: REJECTED.",
+    "hypotheses": [
+      "AC1: Dynamic ML v2 (causal Team RD, refit 2024-2025) beats v1 p_m6_ml on 2026 Kalshi KXMLBGAME Test Window.",
+      "AC2: ML v2 adds statistically significant incremental information over real Kalshi midpoint q (Model B vs A).",
+      "AC3: Maker @ Mid (0.5c markout, 1 side/game, edge > 4c) achieves 95% CI ROI > 0% on real 2026 Kalshi quotes."
+    ],
+    "formulas": {
+      "ml_v2_2026": "logit(P(HomeWin)) = b0 + b1*lp_m3 + b2*lp_m4 + b3*sp_ivb_slot_diff + b4*bp_fatigue_adv_home + b5*rd_diff_inf"
+    },
+    "metrics": {
+      "n_test": 2342,
+      "n_dates": 105,
+      "ll_kalshi_q": 0.67174,
+      "ll_v1_g0": 0.68087,
+      "ll_v2_g1": 0.6777,
+      "ll_v2_g2": 0.67674,
+      "delta_raw_vs_v1_bps": -41.29,
+      "delta_BA_bps": 2.53,
+      "delta_BA_lo_bps": -7.52,
+      "delta_BA_hi_bps": 11.48,
+      "maker_roi_pct": -1.68,
+      "maker_lo_pct": -12.87,
+      "maker_hi_pct": 9.11,
+      "ac1_pass": false,
+      "ac2_pass": false,
+      "ac3_pass": false,
+      "deploy_live": false
+    },
+    "features": [
+      "lp_m3",
+      "lp_m4",
+      "sp_ivb_slot_diff",
+      "bp_fatigue_adv_home",
+      "rd_diff_inf",
+      "q_mid"
+    ],
+    "artifacts": {
+      "spec": "specs/39_ml_v2_real_price_kalshi_2026.md",
+      "script": "models/39_ml_v2_real_price_kalshi_2026.R",
+      "info": "data/processed/ml_v2_kalshi_2026_info_audit.parquet",
+      "exec": "data/processed/ml_v2_kalshi_2026_execution_surface.parquet",
+      "study": "site/analyses/39_ml_v2_real_price_kalshi_2026.qmd",
+      "workbook": "workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.R"
+    }
   }
 ]
