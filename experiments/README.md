@@ -31,6 +31,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-025-REAL-PRICE-KALSHI-BENCHMARK-2026](registry.json)** | 5 | 2026 Real-Price Kalshi Market Benchmark (KXMLBGAME Winner & KXMLBKS Starter Strikeouts) | `REJECTED` | `info_test_A`: logit(P(y=1)) = alpha + beta_mkt * logit(q) | 2026-12-03 |
 | **[EXP-026-DYNAMIC-INSEASON-TEAM-KPROP-V2](registry.json)** | 5 | Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2 | `VALIDATED` | `causal_team_rd`: RD_H(c,t) = sum_{d<t} 2^(-(t-d)/H)*(RS-... | 2026-12-03 |
 | **[EXP-027-MAKER-TAKER-EXECUTION-SLATE-V2](registry.json)** | 5 | Kalshi Maker vs. Taker Execution Surface, Unified Daily Slate v2 & 2027 Paper-Trading Ledger | `VALIDATED` | `kalshi_maker_fee`: fee_maker = ceil(100 * r * 0.5 * 0.07... | 2026-12-03 |
+| **[EXP-028-PAPER-TRADING-SETTLEMENT-MARKOUT](registry.json)** | 5 | Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Verification | `VALIDATED` | `peak_to_trough_dd`: DD_t = 100 * (E_t - max_{s<=t} E_s) ... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

@@ -593,6 +593,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Lab 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./workbooks/lab28_paper_trading_settlement_markout_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -772,6 +778,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Study 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./analyses/28_paper_trading_settlement_markout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -833,6 +845,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025" id="toc-study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025" class="nav-link" data-scroll-target="#study-25-2026-real-price-kalshi-market-benchmark-game-winner-starter-strikeouts-exp-025">Study 25: 2026 Real-Price Kalshi Market Benchmark — Game Winner &amp; Starter Strikeouts (EXP-025)</a></li>
   <li><a href="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" id="toc-study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026" class="nav-link" data-scroll-target="#study-26-dynamic-in-season-team-strength-ml-v2-leash-aware-k-prop-v2-exp-026">Study 26: Dynamic In-Season Team Strength (ML v2) &amp; Leash-Aware K-Prop v2 (EXP-026)</a></li>
   <li><a href="#study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027" id="toc-study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027" class="nav-link" data-scroll-target="#study-27-kalshi-maker-vs.-taker-execution-surface-daily-slate-v2-2027-paper-ledger-exp-027">Study 27: Kalshi Maker vs.&nbsp;Taker Execution Surface, Daily Slate v2 &amp; 2027 Paper Ledger (EXP-027)</a></li>
+  <li><a href="#study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028" id="toc-study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028" class="nav-link" data-scroll-target="#study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028">Study 28: Paper-Trading Settlement Engine, Markout Audit &amp; Bankroll Drawdown (EXP-028)</a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
@@ -1319,6 +1332,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p><a href="./analyses/27_maker_taker_execution_slate_v2.html">Read Study 27 -&gt;</a> | <a href="assets/exe27_01_maker_taker_breakeven_surface.html">Interactive Breakeven Surface -&gt;</a> | <a href="./workbooks/lab27_maker_taker_execution_slate_v2_workbook.html">Run Lab 27 -&gt;</a></p>
+</section>
+<section id="study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028" class="level3">
+<h3 class="anchored" data-anchor-id="study-28-paper-trading-settlement-engine-markout-audit-bankroll-drawdown-exp-028">Study 28: Paper-Trading Settlement Engine, Markout Audit &amp; Bankroll Drawdown (EXP-028)</h3>
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/stl28_01_equity_drawdown_curve.png" class="img-fluid figure-img"></p>
+<figcaption>2025 Full-Season Paper-Trading Replay — Bankroll Equity Curves</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/stl28_02_markout_breakeven_ci.png" class="img-fluid figure-img"></p>
+<figcaption>Maker Adverse-Selection Markout Break-Even Curve (95% CI)</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p><a href="./analyses/28_paper_trading_settlement_markout.html">Read Study 28 -&gt;</a> | <a href="assets/stl28_01_equity_drawdown_curve.html">Interactive K-Prop Equity Curve -&gt;</a> | <a href="./workbooks/lab28_paper_trading_settlement_markout_workbook.html">Run Lab 28 -&gt;</a></p>
 
 
 <!-- -->
@@ -2196,7 +2233,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 27 -&gt;</span><span class="co">](analyses/27_maker_taker_execution_slate_v2.qmd)</span> | <span class="co">[</span><span class="ot">Interactive Breakeven Surface -&gt;</span><span class="co">](assets/exe27_01_maker_taker_breakeven_surface.html)</span> | <span class="co">[</span><span class="ot">Run Lab 27 -&gt;</span><span class="co">](workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd)</span></span>
 <span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a><span class="fu">### Study 28: Paper-Trading Settlement Engine, Markout Audit &amp; Bankroll Drawdown (EXP-028)</span></span>
+<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a>::: {layout-ncol=2}</span>
+<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a><span class="al">![2025 Full-Season Paper-Trading Replay — Bankroll Equity Curves](assets/stl28_01_equity_drawdown_curve.png)</span></span>
+<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a><span class="al">![Maker Adverse-Selection Markout Break-Even Curve (95% CI)](assets/stl28_02_markout_breakeven_ci.png)</span></span>
+<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Read Study 28 -&gt;</span><span class="co">](analyses/28_paper_trading_settlement_markout.qmd)</span> | <span class="co">[</span><span class="ot">Interactive K-Prop Equity Curve -&gt;</span><span class="co">](assets/stl28_01_equity_drawdown_curve.html)</span> | <span class="co">[</span><span class="ot">Run Lab 28 -&gt;</span><span class="co">](workbooks/lab28_paper_trading_settlement_markout_workbook.qmd)</span></span>
+<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

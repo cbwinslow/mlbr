@@ -238,4 +238,113 @@ kalshi_breakeven_prob <- function(price, role = c("taker", "maker"),
   pmin(pmax(out, 0.0), 1.0)
 }
 
+#' Score a settled paper-trading ledger under Taker and Maker execution
+#'
+#' Evaluates a data frame of settled pre-game predictions (`game_date`,
+#' `p_model`, `q_baseline`, `outcome`, `series`) using proper scoring rules
+#' (Brier score, log-loss) and exact Kalshi fee-adjusted Taker @ Ask vs.
+#' Maker @ Mid PnL, ROI, and peak-to-trough bankroll drawdown.
+#'
+#' @param ledger Data frame containing `game_date`, `p_model`, `q_baseline`,
+#'   `outcome` (`0`/`1`), and `series` (`"KXMLBGAME"` or `"KXMLBKS"`).
+#' @param min_edge Minimum net edge (probability units) required to place a trade.
+#' @param spread_cents Full bid-ask spread in cents (`2L` by default).
+#' @param as_haircut_cents Maker adverse-selection markout haircut in cents (`0.5` by default).
+#' @param contracts Order size in contracts per trade (`100L` by default).
+#' @param start_bankroll Starting paper bankroll in dollars (`10000` by default).
+#' @return A list with two data frames: `summary` (one row per execution role
+#'   with `n_settled`, `brier_model`, `brier_base`, `ll_model`, `ll_base`,
+#'   `n_trades`, `total_staked`, `net_pnl`, `net_roi_pct`, `max_dd_pct`) and
+#'   `daily` (chronological daily PnL, cumulative equity, and drawdown by role).
+#' @export
+score_paper_ledger <- function(ledger, min_edge = 0.025, spread_cents = 2L,
+                               as_haircut_cents = 0.5, contracts = 100L,
+                               start_bankroll = 10000) {
+  req_cols <- c("game_date", "p_model", "q_baseline", "outcome", "series")
+  miss <- setdiff(req_cols, names(ledger))
+  if (length(miss) > 0L) {
+    stop(sprintf("ledger missing required columns: %s", paste(miss, collapse = ", ")), call. = FALSE)
+  }
+  d <- as.data.frame(ledger, stringsAsFactors = FALSE)
+  d <- d[!is.na(d$outcome) & !is.na(d$p_model) & !is.na(d$q_baseline), , drop = FALSE]
+  if (nrow(d) == 0L) stop("No settled non-NA rows in ledger.", call. = FALSE)
+  if (!all(d$outcome %in% c(0, 1))) stop("outcome must be binary 0/1.", call. = FALSE)
+  if (any(d$p_model < 0 | d$p_model > 1) || any(d$q_baseline < 0 | d$q_baseline > 1)) {
+    stop("p_model and q_baseline must lie in [0, 1].", call. = FALSE)
+  }
+
+  clip_p <- function(p) pmin(pmax(as.numeric(p), 1e-6), 1.0 - 1e-6)
+  y  <- as.numeric(d$outcome)
+  pm <- clip_p(d$p_model)
+  qb <- clip_p(d$q_baseline)
+  brier_m <- mean((y - pm)^2)
+  brier_b <- mean((y - qb)^2)
+  ll_m    <- -mean(y * log(pm) + (1.0 - y) * log(1.0 - pm))
+  ll_b    <- -mean(y * log(qb) + (1.0 - y) * log(1.0 - qb))
+
+  half_sp <- (as.numeric(spread_cents) / 100.0) / 2.0
+  as_dec  <- as.numeric(as_haircut_cents) / 100.0
+  mr      <- ifelse(d$series == "KXMLBGAME", 0.25, 0.00)
+
+  side_yes <- pm >= qb
+  p_side <- ifelse(side_yes, pm, 1.0 - pm)
+  q_side <- ifelse(side_yes, qb, 1.0 - qb)
+  y_side <- ifelse(side_yes, y,  1.0 - y)
+
+  # Taker @ Ask
+  p_ask <- pmin(q_side + half_sp, 0.99)
+  f_t   <- kalshi_taker_fee(p_ask, multiplier = 0.5, contracts = contracts, round_up = TRUE) / as.numeric(contracts)
+  tr_t  <- (p_side - (p_ask + f_t)) >= min_edge
+  cost_t <- ifelse(tr_t, (p_ask + f_t) * as.numeric(contracts), 0.0)
+  pnl_t  <- ifelse(tr_t, (y_side - p_ask - f_t) * as.numeric(contracts), 0.0)
+
+  # Maker @ Mid
+  p_mid <- pmin(pmax(q_side, 0.01), 0.99)
+  f_m   <- vapply(seq_len(nrow(d)), function(i) {
+    kalshi_maker_fee(p_mid[i], multiplier = 0.5, maker_ratio = mr[i],
+                     contracts = contracts, round_up = TRUE) / as.numeric(contracts)
+  }, numeric(1))
+  tr_m  <- (p_side - (p_mid + f_m)) >= min_edge
+  cost_m <- ifelse(tr_m, (p_mid + f_m) * as.numeric(contracts), 0.0)
+  pnl_m  <- ifelse(tr_m, (y_side - p_mid - f_m - as_dec) * as.numeric(contracts), 0.0)
+
+  build_role <- function(role_lbl, tr_flag, cost_v, pnl_v) {
+    gd <- as.Date(d$game_date)
+    u_dates <- sort(unique(gd))
+    daily_pnl <- vapply(u_dates, function(dt) sum(pnl_v[gd == dt]), numeric(1))
+    daily_tr  <- vapply(u_dates, function(dt) sum(tr_flag[gd == dt]), integer(1))
+    equity    <- start_bankroll + cumsum(daily_pnl)
+    peak      <- cummax(pmax(start_bankroll, equity))
+    dd_pct    <- 100.0 * (equity - peak) / peak
+    tot_cost  <- sum(cost_v)
+    tot_pnl   <- sum(pnl_v)
+    list(
+      summary = data.frame(
+        role = role_lbl, n_settled = nrow(d),
+        brier_model = brier_m, brier_base = brier_b,
+        ll_model = ll_m, ll_base = ll_b,
+        n_trades = sum(tr_flag), total_staked = tot_cost,
+        net_pnl = tot_pnl,
+        net_roi_pct = if (tot_cost > 0) 100.0 * tot_pnl / tot_cost else NA_real_,
+        max_dd_pct = min(0.0, dd_pct),
+        stringsAsFactors = FALSE
+      ),
+      daily = data.frame(
+        game_date = u_dates, role = role_lbl,
+        n_trades = daily_tr, daily_pnl = daily_pnl,
+        equity = equity, dd_pct = dd_pct,
+        stringsAsFactors = FALSE
+      )
+    )
+  }
+
+  rt <- build_role("Taker @ Ask", tr_t, cost_t, pnl_t)
+  rm <- build_role("Maker @ Mid", tr_m, cost_m, pnl_m)
+  list(
+    summary = rbind(rt$summary, rm$summary),
+    daily   = rbind(rt$daily, rm$daily)
+  )
+}
+
+
 

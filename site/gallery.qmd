@@ -403,5 +403,16 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 [Read Study 27 ->](analyses/27_maker_taker_execution_slate_v2.qmd) | [Interactive Breakeven Surface ->](assets/exe27_01_maker_taker_breakeven_surface.html) | [Run Lab 27 ->](workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd)
 
+### Study 28: Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown (EXP-028)
+
+::: {layout-ncol=2}
+![2025 Full-Season Paper-Trading Replay — Bankroll Equity Curves](assets/stl28_01_equity_drawdown_curve.png)
+
+![Maker Adverse-Selection Markout Break-Even Curve (95% CI)](assets/stl28_02_markout_breakeven_ci.png)
+:::
+
+[Read Study 28 ->](analyses/28_paper_trading_settlement_markout.qmd) | [Interactive K-Prop Equity Curve ->](assets/stl28_01_equity_drawdown_curve.html) | [Run Lab 28 ->](workbooks/lab28_paper_trading_settlement_markout_workbook.qmd)
+
+
 
 

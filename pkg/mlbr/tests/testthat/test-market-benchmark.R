@@ -155,4 +155,32 @@ test_that("kalshi_maker_fee and kalshi_breakeven_prob match KXMLBGAME and KXMLBK
   expect_error(kalshi_maker_fee(0.5, maker_ratio = -0.1), "non-negative")
 })
 
+test_that("score_paper_ledger validates inputs and computes exact PnL and drawdown", {
+  led <- data.frame(
+    game_date  = as.Date(c("2025-07-01", "2025-07-02", "2025-07-03", "2025-07-04")),
+    p_model    = c(0.60, 0.60, 0.35, 0.55),
+    q_baseline = c(0.50, 0.50, 0.45, 0.54),
+    outcome    = c(1L,   0L,   0L,   1L),
+    series     = c("KXMLBKS", "KXMLBKS", "KXMLBKS", "KXMLBGAME"),
+    stringsAsFactors = FALSE
+  )
+  res <- score_paper_ledger(led, min_edge = 0.025, spread_cents = 2L,
+                            as_haircut_cents = 0.0, contracts = 100L,
+                            start_bankroll = 1000)
+  expect_equal(nrow(res$summary), 2L)
+  expect_equal(res$summary$n_settled, c(4L, 4L))
+  # First 3 rows have 10c gross edge -> traded by both Taker & Maker; 4th row has 1c edge -> skipped
+  expect_equal(res$summary$n_trades, c(3L, 3L))
+  # Maker @ Mid has strictly higher net_pnl than Taker @ Ask when adverse selection = 0
+  expect_gt(res$summary$net_pnl[res$summary$role == "Maker @ Mid"],
+            res$summary$net_pnl[res$summary$role == "Taker @ Ask"])
+  # Drawdown must be <= 0
+  expect_true(all(res$summary$max_dd_pct <= 0.0))
+  # Validation errors
+  bad <- led; bad$outcome[1] <- 2L
+  expect_error(score_paper_ledger(bad), "binary 0/1")
+  expect_error(score_paper_ledger(led[, -1]), "missing required columns")
+})
+
+
 

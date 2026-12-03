@@ -1,0 +1,83 @@
+---
+title: "Study 28: Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Verification"
+subtitle: "EXP-028 — Closing the Zero-Lookahead 2027 Prospective Evaluation Loop"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-028-PAPER-TRADING-SETTLEMENT-MARKOUT` | `ADR-026`)  
+**Scope:** End-to-end paper-trading settlement engine (`mlbr::score_paper_ledger()` + [`R/settle_paper_ledger.R`](../../R/settle_paper_ledger.R)) stress-tested via full-season `2025` dry-run replay (`4,859` K-Prop starts & `1,164` 2nd-half ML games across `182` game dates). Zero 2026 peeking; `ADR-021` compliant.
+:::
+
+## 1. Business & Quantitative Understanding
+
+In [Study 27](27_maker_taker_execution_slate_v2.qmd) (`EXP-027`), we derived Kalshi's exact Maker vs. Taker breakeven surface and upgraded [`R/price_daily_slate.R`](../../R/price_daily_slate.R) to append immutable, UTC-timestamped pre-first-pitch predictions to `data/processed/paper_ledger/`.
+
+Before Opening Day 2027, one operational and statistical risk remains: **how do we settle logged paper trades post-game without lookahead, audit peak-to-trough bankroll drawdown, and quantify the exact adverse-selection markout threshold ($\alpha^*_{\text{AS}}$) where Maker limit orders lose their edge?**
+
+## 2. Settlement Architecture & Invariants
+
+We export `mlbr::score_paper_ledger()` in [`pkg/mlbr/R/market_benchmark.R`](../../pkg/mlbr/R/market_benchmark.R) and wire it into [`R/settle_paper_ledger.R`](../../R/settle_paper_ledger.R):
+
+1. **Strict Input Guards:** Rejects non-binary outcomes (`outcome ∉ {0, 1}`), out-of-bounds probabilities, or missing required ledger columns (`game_date`, `p_model`, `q_baseline`, `outcome`, `series`).
+2. **Proper Scoring Rules:** Computes exact Brier Score and Log-Loss alongside fee-adjusted Taker @ Ask and Maker @ Mid execution PnL.
+3. **Peak-to-Trough Drawdown:** Tracks daily equity $E_t = E_0 + \sum_{s \le t} \text{PnL}_s$ and running peak $M_t = \max(E_0, \max_{s \le t} E_s)$:
+   $$\text{DD}_t = 100 \times \frac{E_t - M_t}{M_t} \le 0, \qquad \text{MaxDD} = \min_t \text{DD}_t$$
+
+## 3. Full-Season 2025 Dry-Run Replay (`$10,000` Bankroll)
+
+Replaying the entire locked `2025` regular season (`100`-contract flat size, `2c` bid-ask spread, `0.5c` Maker adverse-selection haircut, `2.5c` minimum net edge):
+
+| 2025 OOS Market | Role | Settled ($N$) | Trades ($n$) | Brier | Log-Loss | Net PnL ($) | Net ROI (%) | Max Drawdown |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **KXMLBGAME — 2H ML (Jul 1+)** | Taker @ Ask | 1,164 | 278 | `0.24670` | `0.68648` | `+$1,482.5` | `+9.74%` | `-6.03%` |
+| **KXMLBGAME — 2H ML (Jul 1+)** | Maker @ Mid | 1,164 | 514 | `0.24670` | `0.68648` | `+$994.0` | `+3.73%` | `-6.03%` |
+| **KXMLBKS — O5.5 K (All Starts)** | Taker @ Ask | 4,859 | 578 | `0.20602` | `0.59973` | `+$4,410.3` | `+12.39%` | `-4.04%` |
+| **KXMLBKS — O5.5 K (All Starts)** | **Maker @ Mid** | 4,859 | **1,586** | `0.20602` | `0.59973` | **`+$8,590.2`** | **`+12.29%`** | `-6.85%` |
+
+![2025 Full-Season Paper-Trading Replay — Bankroll Equity Curves](../assets/stl28_01_equity_drawdown_curve.png)
+
+### Interactive K-Prop Paper-Trading Equity Curve (`$10,000` Start)
+
+```{=html}
+<iframe src="../assets/stl28_01_equity_drawdown_curve.html" width="100%" height="500" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 4. Adverse-Selection Markout Break-Even Audit (`1,000`-Rep Block Bootstrap)
+
+To test robustness against informed order flow hitting our resting quotes, we sweep post-fill markout cost $\alpha_{\text{AS}} \in [0.0\text{c}, 2.5\text{c}]$ per contract and compute `1,000`-rep **game-date block-bootstrap 95% confidence intervals** (preserving same-day multi-game correlation):
+
+| Markout Cost ($\alpha_{\text{AS}}$) | `KXMLBKS` O5.5 K ROI (95% CI) | `KXMLBGAME` 2H ML ROI (95% CI) |
+| :---: | :---: | :---: |
+| `0.0c` | `+13.42%` (`[+8.57%, +18.33%]`) | `+4.69%` (`[-2.43%, +12.53%]`) |
+| `0.5c` | **`+12.29%` (`[+7.43%, +17.18%]`)** | `+3.73%` (`[-3.39%, +11.57%]`) |
+| `1.0c` | `+11.15%` (`[+6.30%, +16.05%]`) | `+2.77%` (`[-4.35%, +10.60%]`) |
+| `1.5c` | `+10.02%` (`[+5.16%, +14.91%]`) | `+1.80%` (`[-5.31%, +9.64%]`) |
+| `2.0c` | **`+8.88%` (`[+4.03%, +13.78%]`)** | `+0.84%` (`[-6.27%, +8.67%]`) |
+| `2.5c` | `+7.75%` (`[+2.90%, +12.65%]`) | `-0.13%` (`[-7.23%, +7.71%]`) |
+
+![Maker Adverse-Selection Markout Break-Even Curve with 95% Date-Block Bootstrap CI](../assets/stl28_02_markout_breakeven_ci.png)
+
+## 5. Operational Playbook for Opening Day 2027
+
+The complete zero-lookahead 2027 paper-trading loop requires two daily commands:
+
+```bash
+# 1. Pre-first-pitch (daily): generate v2 slate card & append to paper ledger
+Rscript R/price_daily_slate.R --date YYYY-MM-DD --log-paper-ledger
+
+# 2. Post-game (next morning): settle completed outcomes & audit Brier/LL/ROI/MaxDD
+Rscript R/settle_paper_ledger.R --season 2027
+```
+
+## 6. Key Findings & Limitations
+
+1. **Structural Markout Headroom Favors `KXMLBKS`:** Because `KXMLBKS` has `0x` maker fees and larger localized leash/opener signal (`EXP-026`), its `Maker @ Mid` edge survives even a severe `2.5c` adverse-selection markout (`+7.75%`, 95% CI `[+2.90%, +12.65%]`), whereas `KXMLBGAME` 2nd-Half ML crosses zero near `2.4c` markout and has a wide CI crossing zero at every level.
+2. **Replay Baseline Caveat:** This 2025 replay measures v2's incremental information edge over `mlbr`'s own v1 baseline (`p_m6`); true live-market 2027 edge against Kalshi's closing orderbook must be verified prospectively in the 2027 paper ledger.
+
+## 7. Next Steps & Interactive Workbook
+
+- Complete [Lab 28: Paper-Trading Settlement, Markout Audit & Bankroll Drawdown](../workbooks/lab28_paper_trading_settlement_markout_workbook.qmd) to run `mlbr::score_paper_ledger()` and inspect the drawdown and markout tables hands-on.

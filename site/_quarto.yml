@@ -113,6 +113,8 @@ website:
               href: workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd
             - text: "Lab 27: Maker vs. Taker Execution & Slate v2"
               href: workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd
+            - text: "Lab 28: Paper Settlement & Markout Audit"
+              href: workbooks/lab28_paper_trading_settlement_markout_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -171,6 +173,8 @@ website:
               href: analyses/26_dynamic_inseason_team_kprop_v2.qmd
             - text: "Study 27: Maker vs. Taker Execution & Slate v2"
               href: analyses/27_maker_taker_execution_slate_v2.qmd
+            - text: "Study 28: Paper Settlement & Markout Audit"
+              href: analyses/28_paper_trading_settlement_markout.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

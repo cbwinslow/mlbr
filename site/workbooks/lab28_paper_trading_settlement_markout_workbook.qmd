@@ -1,0 +1,39 @@
+---
+title: "Lab 28: Paper-Trading Settlement, Markout Audit & Bankroll Drawdown"
+subtitle: "Interactive Code-Along Workbook for Study 28 (EXP-028 / ADR-026)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 28](../analyses/28_paper_trading_settlement_markout.qmd), you will:
+
+1. Call `mlbr::score_paper_ledger()` to compute proper scoring rules (`Brier`, `Log-Loss`), Kalshi Taker vs. Maker PnL, and peak-to-trough bankroll drawdown (`max_dd_pct`).
+2. Audit the full-season `2025` dry-run replay across `182` MLB game dates (`4,859` K-Prop starts and `1,164` 2nd-half ML games).
+3. Inspect the adverse-selection markout sensitivity curve (`0.0c` to `2.5c` per contract) with `1,000`-rep game-date block-bootstrap 95% confidence intervals.
+4. Run the standalone post-game settlement CLI [`R/settle_paper_ledger.R`](../../R/settle_paper_ledger.R).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab28_paper_trading_settlement_markout_workbook.R
+```
+
+## End-to-End 2027 Prospective Paper-Trading Loop
+
+```bash
+# 1. Pre-first-pitch: price daily slate & log immutable UTC-timestamped rows
+Rscript R/price_daily_slate.R --date 2025-07-04 --log-paper-ledger
+
+# 2. Post-game: join completed MLB outcomes & score Brier, Log-Loss, ROI, MaxDD
+Rscript R/settle_paper_ledger.R --season 2025
+```
+
+## Checkpoint Reflection
+
+- Why must bankroll bootstrap confidence intervals resample **whole game dates** rather than individual games or pitcher starts?
+- How does `KXMLBKS` Maker @ Mid's drawdown compare to `Taker @ Ask` when trade volume expands `2.74x`?
+- What live markout threshold ($\alpha_{\text{AS}}$) should trigger a halt on resting limit orders during 2027 paper-trading?

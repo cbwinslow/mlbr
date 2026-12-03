@@ -184,5 +184,15 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   3. **Production Slate v2 & Paper Ledger:** Upgrade `R/price_daily_slate.R` to use `M7b_DynRD_Plus_Lineup` and `M7_LeashAware_KProp_v2` (`theta = 136.67`), emit exact Kalshi Taker/Maker max-pay quotes, and support `--log-paper-ledger` writing append-only UTC-timestamped pre-game rows to `data/processed/paper_ledger/paper_ledger_YYYY.parquet` for zero-lookahead 2027 prospective evaluation.
 - **Consequences:** All 2027 prospective paper-trading evaluations will be logged prior to first pitch with exact maker/taker breakeven hurdles and full `ADR-021` privacy compliance (zero raw market prices published).
 
+## ADR-026: Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Guardrails (`EXP-028`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-028` `VALIDATED`)
+- **Context:** `EXP-027` (`ADR-025`) added append-only pre-game paper-ledger logging (`R/price_daily_slate.R --log-paper-ledger`), but lacked a deterministic post-game settlement CLI, bankroll drawdown audit, and adverse-selection markout break-even characterization.
+- **Decision:**
+  1. **Settlement Engine:** Export `mlbr::score_paper_ledger()` in `pkg/mlbr/R/market_benchmark.R` (with strict binary-outcome and probability-bounds assertions) and pair it with standalone CLI `R/settle_paper_ledger.R`.
+  2. **2025 Full-Season Replay Findings:** Across `4,859` K-Prop starts (`182` game dates, `$10,000` start, `100`-contract flat size, `2c` spread, `0.5c` markout), `KXMLBKS Maker @ Mid` generated `+$8,590.2` (`+12.29%` ROI, 95% game-date block-bootstrap CI `[+7.43%, +17.18%]`, `MaxDD = -6.85%`) vs. `Taker @ Ask` `+$4,410.3` (`+12.39%` ROI, `MaxDD = -4.04%`), and stayed statistically positive even at `2.0c` markout (`+8.88%`, `[+4.03%, +13.78%]`). `KXMLBGAME` 2nd-Half ML had much thinner headroom (`+3.73%`, `[-3.39%, +11.57%]`, crossing zero near `2.4c` markout).
+- **Consequences:** Establishes `KXMLBKS` Maker-first paper-trading as the primary 2027 prospective testbed with automated pre-game logging (`R/price_daily_slate.R`) and post-game settlement (`R/settle_paper_ledger.R`).
+
+
 
 

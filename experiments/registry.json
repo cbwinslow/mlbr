@@ -1485,5 +1485,49 @@
       "study": "site/analyses/27_maker_taker_execution_slate_v2.qmd",
       "workbook": "workbooks/lab27_maker_taker_execution_slate_v2_workbook.R"
     }
+  },
+  {
+    "id": "EXP-028-PAPER-TRADING-SETTLEMENT-MARKOUT",
+    "title": "Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Verification",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 14:12:57 UTC",
+    "summary": "Built and validated the end-to-end paper-trading settlement engine (mlbr::score_paper_ledger() + R/settle_paper_ledger.R) via full-season 2025 dry-run replay (182 game dates, 4,859 K-Prop starts & 1,164 2nd-half ML games). On KXMLBKS Over 5.5 K ($10,000 start, 100-contract flat size, 2c spread, 0.5c markout), Maker @ Mid delivered $+8590 net PnL (+12.29% ROI, 95% date-boot CI [+7.43%, +17.18%], MaxDD -6.85%) vs. Taker @ Ask $+4410 (+12.39% ROI, MaxDD -4.04%). Even under a severe 2.0c adverse-selection markout haircut, KXMLBKS Maker @ Mid retained +8.88% ROI (95% CI [+4.03%, +13.78%]).",
+    "hypotheses": [
+      "mlbr::score_paper_ledger() and R/settle_paper_ledger.R cleanly settle pre-game paper ledgers with strict binary outcome, probability-bounds, and drawdown invariants.",
+      "Maker @ Mid on KXMLBKS O5.5 K retains statistically significant positive ROI (95% game-date block-bootstrap lower bound > 0%) up to at least a 2.0c adverse-selection markout haircut."
+    ],
+    "formulas": {
+      "peak_to_trough_dd": "DD_t = 100 * (E_t - max_{s<=t} E_s) / max_{s<=t} E_s",
+      "markout_net_pnl": "PnL_maker = C * (y_side - q_side - fee_maker - alpha_AS)"
+    },
+    "metrics": {
+      "kp_maker_net_pnl": 8590.2,
+      "kp_maker_roi_pct": 12.29,
+      "kp_maker_roi_ci95_lo": 7.43,
+      "kp_maker_roi_ci95_hi": 17.18,
+      "kp_maker_max_dd_pct": -6.85,
+      "kp_taker_net_pnl": 4410.3,
+      "kp_taker_max_dd_pct": -4.04,
+      "ml_2h_maker_net_pnl": 994,
+      "ml_2h_maker_max_dd_pct": -6.03,
+      "kp_maker_roi_at_2c_as": 8.88
+    },
+    "features": [
+      "game_date",
+      "p_model",
+      "q_baseline",
+      "outcome",
+      "series",
+      "as_haircut_cents"
+    ],
+    "artifacts": {
+      "spec": "specs/28_paper_trading_settlement_markout.md",
+      "script": "models/28_paper_trading_settlement_markout.R",
+      "settlement_cli": "R/settle_paper_ledger.R",
+      "study": "site/analyses/28_paper_trading_settlement_markout.qmd",
+      "workbook": "workbooks/lab28_paper_trading_settlement_markout_workbook.R"
+    }
   }
 ]
