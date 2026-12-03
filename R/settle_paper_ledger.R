@@ -1,9 +1,10 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# mlbr Paper-Trading Settlement & Markout Audit CLI (EXP-028 / ADR-026)
+# mlbr Paper-Trading Settlement, Live Drift & Circuit-Breaker CLI (v2 — EXP-028/031)
 # Reads append-only pre-game paper ledger (data/processed/paper_ledger/paper_ledger_YYYY.parquet),
-# joins completed MLB outcomes post-hoc from v_retrosheet_games, and scores via
-# mlbr::score_paper_ledger().
+# joins completed MLB outcomes post-hoc from v_retrosheet_games + slate_v3_kprop_ladder,
+# scores via mlbr::score_paper_ledger(), reports live causal K/start drift delta_t,
+# and evaluates the active mlbr::paper_drawdown_guardrail() circuit-breaker state.
 #
 # CLI:
 #   Rscript R/settle_paper_ledger.R --season 2025
@@ -33,7 +34,7 @@ led <- arrow::read_parquet(led_file)
 con <- mlbr::lake_duckdb(lake)
 on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-# Join actual completed MLB game outcomes from v_retrosheet_games
+# 1. Join actual completed MLB game outcomes from v_retrosheet_games (KXMLBGAME)
 res_ml <- DBI::dbGetQuery(con, sprintf("
   SELECT GAME_ID AS game_id,
          CASE WHEN CAST(HOME_SCORE_CT AS INTEGER) > CAST(AWAY_SCORE_CT AS INTEGER) THEN 1 ELSE 0 END AS home_win
@@ -42,7 +43,7 @@ res_ml <- DBI::dbGetQuery(con, sprintf("
     AND HOME_SCORE_CT IS NOT NULL AND AWAY_SCORE_CT IS NOT NULL
 ", season))
 
-settled <- led |>
+settled_ml <- led |>
   inner_join(res_ml, by = "game_id") |>
   transmute(
     game_id, game_date, away_team, home_team, model_version,
@@ -52,12 +53,12 @@ settled <- led |>
     outcome = as.integer(home_win)
   )
 
-if (nrow(settled) == 0L) {
+if (nrow(settled_ml) == 0L) {
   stop(sprintf("No completed games matched paper ledger for season %d.", season), call. = FALSE)
 }
 
-sc <- mlbr::score_paper_ledger(
-  settled,
+sc_ml <- mlbr::score_paper_ledger(
+  settled_ml,
   min_edge = 0.025,
   spread_cents = 2L,
   as_haircut_cents = 0.5,
@@ -65,13 +66,52 @@ sc <- mlbr::score_paper_ledger(
   start_bankroll = 10000
 )
 
-cat(sprintf("\n=== mlbr Paper-Trading Settlement Report (%d | %d settled games) ===\n", season, nrow(settled)))
-print(as_tibble(sc$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
+cat(sprintf("\n=== mlbr Paper-Trading Settlement Report v2 (%d | %d settled ML games) ===\n", season, nrow(settled_ml)))
+print(as_tibble(sc_ml$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
+
+# 2. Settle KXMLBKS v3 Ladder Starts & Report Live Drift + Circuit-Breaker State
+p_v3 <- file.path(lake, "data/processed", sprintf("slate_v3_kprop_ladder_%d.parquet", season))
+if (file.exists(p_v3)) {
+  v3 <- arrow::read_parquet(p_v3) |>
+    filter(game_id %in% unique(settled_ml$game_id))
+  if (nrow(v3) > 0L) {
+    v3_k <- v3 |>
+      transmute(
+        game_id, game_date = gdate,
+        series = "KXMLBKS",
+        p_model = p_ge_6,
+        q_baseline = as.numeric(mlbr::kalshi_k_ladder_probs(mu_m4, theta = 90.0, thresholds = 6L)),
+        outcome = as.integer(sp_actual_so >= 6L)
+      )
+    sc_k <- mlbr::score_paper_ledger(
+      v3_k, min_edge = 0.025, spread_cents = 2L, as_haircut_cents = 0.5,
+      contracts = 100L, start_bankroll = 10000
+    )
+    cat(sprintf("\n=== KXMLBKS v3 Ladder Settlement (%d matched starts | 6+ K rung) ===\n", nrow(v3_k)))
+    print(as_tibble(sc_k$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
+
+    # Live Drift & Circuit-Breaker State (G1_Soft10_Hard20 default)
+    mk_daily <- sc_k$daily |> filter(role == "Maker @ Mid")
+    gb <- mlbr::paper_drawdown_guardrail(
+      mk_daily$daily_pnl, start_bankroll = 10000.0,
+      soft_dd_pct = -10.0, hard_dd_pct = -20.0, soft_scale = 0.50, recovery_pct = -5.0
+    )
+    latest_delta <- tail(v3$delta_t[order(v3$gdate)], 1L)
+    cat(sprintf("\n=== Live Operations Monitor (G1_Soft10_Hard20 Circuit-Breaker) ===\n"))
+    cat(sprintf("  Latest Causal League K-Drift delta_t : %+.5f (multiplier %.4fx)\n",
+                latest_delta, exp(latest_delta)))
+    cat(sprintf("  Active Circuit-Breaker State         : %s (Next-Day Scale: %.2fx)\n",
+                gb$summary$end_state,
+                if (gb$summary$end_state == "NORMAL") 1.0 else if (gb$summary$end_state == "THROTTLED") 0.5 else 0.0))
+    cat(sprintf("  Guarded Equity / MaxDD               : $%.2f / %.2f%%\n",
+                gb$summary$final_equity, gb$summary$max_dd_pct))
+  }
+}
 
 if (!is_smoke) {
   out_file <- file.path(lake, "data/processed/paper_ledger", sprintf("settled_%d.parquet", season))
-  arrow::write_parquet(settled, out_file, compression = "zstd")
+  arrow::write_parquet(settled_ml, out_file, compression = "zstd")
   cat(sprintf("\nSaved settled paper ledger: %s\n", out_file))
 } else {
-  cat("\nSMOKE PASS: Paper-trading settlement CLI verified cleanly.\n")
+  cat("\nSMOKE PASS: Paper-trading settlement CLI v2 verified cleanly.\n")
 }

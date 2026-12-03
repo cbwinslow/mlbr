@@ -233,3 +233,23 @@ test_that("kalshi_k_ladder_kelly enforces nested covariance and per-starter caps
   # Non-monotonic p_model rejected
   expect_error(kalshi_k_ladder_kelly(rev(p_mod), q_mkt, thresholds = 4:9), "monotonically")
 })
+
+test_that("paper_drawdown_guardrail enforces zero-lookahead, hysteresis, and hard halt", {
+  # Day 1: -1100 (-11% DD -> enters THROTTLED for Day 2)
+  # Day 2: +400 * 0.5 = +200 (equity 9100, DD -9% -> stays THROTTLED due to -5% recovery hysteresis)
+  # Day 3: +1200 * 0.5 = +600 (equity 9700, DD -3% -> recovers to NORMAL for Day 4)
+  # Day 4: -1600 * 1.0 = -1600 (equity 8100, DD -19% -> enters HALTED for Day 5)
+  # Day 5: -2000 * 0.0 = 0 (equity stays 8100, HALTED)
+  pnl <- c(-1100, 400, 1200, -1600, -2000)
+  res <- paper_drawdown_guardrail(pnl, start_bankroll = 10000,
+                                  soft_dd_pct = -10.0, hard_dd_pct = -15.0,
+                                  soft_scale = 0.50, recovery_pct = -5.0)
+  expect_equal(res$daily$state, c("NORMAL", "THROTTLED", "THROTTLED", "NORMAL", "HALTED"))
+  expect_equal(res$daily$scale, c(1.0, 0.5, 0.5, 1.0, 0.0))
+  expect_equal(res$daily$equity, c(8900, 9100, 9700, 8100, 8100))
+  expect_equal(res$summary$days_throttled, 2L)
+  expect_equal(res$summary$days_halted, 1L)
+  expect_equal(res$summary$end_state, "HALTED")
+  expect_error(paper_drawdown_guardrail(pnl, soft_dd_pct = -5, hard_dd_pct = -2), "Thresholds")
+})
+

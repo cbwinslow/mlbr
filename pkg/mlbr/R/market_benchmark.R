@@ -548,3 +548,117 @@ kalshi_k_ladder_kelly <- function(p_model, q_market, thresholds = 4:9,
     stringsAsFactors = FALSE
   )
 }
+
+#' Strictly causal paper-trading drawdown circuit-breaker state machine
+#'
+#' Applies a zero-lookahead, hysteresis-protected drawdown risk overlay to a
+#' chronological vector of daily unguarded PnL values (`daily_pnl`). At the
+#' start of day \eqn{t}, the active stake multiplier (`1.0`, `soft_scale`, or
+#' `0.0`) is determined strictly from the realized peak-to-trough drawdown at
+#' the close of day \eqn{t - 1}:
+#' \itemize{
+#'   \item `NORMAL` (`scale = 1.0`): default state.
+#'   \item `THROTTLED` (`scale = soft_scale`): entered when trailing drawdown
+#'     \eqn{\le} `soft_dd_pct`; returns to `NORMAL` only when trailing drawdown
+#'     recovers above `recovery_pct` (hysteresis band prevents whipsaw).
+#'   \item `HALTED` (`scale = 0.0`): entered when trailing drawdown \eqn{\le}
+#'     `hard_dd_pct`; remains halted until manual review.
+#' }
+#'
+#' @param daily_pnl Numeric vector of chronological daily unguarded PnL in dollars.
+#' @param start_bankroll Starting working capital in dollars (`10000` by default).
+#' @param soft_dd_pct Negative drawdown percentage triggering throttling (`-10.0`).
+#' @param hard_dd_pct Negative drawdown percentage triggering hard halt (`-15.0`).
+#' @param soft_scale Stake multiplier while throttled (`0.50` by default).
+#' @param recovery_pct Negative drawdown percentage required to exit `THROTTLED`
+#'   back to `NORMAL` (`-5.0` by default; must satisfy `soft_dd_pct < recovery_pct <= 0`).
+#' @return A list with `summary` (1-row data frame with `final_equity`, `net_pnl`,
+#'   `max_dd_pct`, `ann_sharpe`, `calmar`, `days_throttled`, `days_halted`,
+#'   `end_state`) and `daily` (day-by-day `day`, `state`, `scale`, `guarded_pnl`,
+#'   `equity`, `dd_pct`).
+#' @export
+paper_drawdown_guardrail <- function(daily_pnl, start_bankroll = 10000.0,
+                                     soft_dd_pct = -10.0, hard_dd_pct = -15.0,
+                                     soft_scale = 0.50, recovery_pct = -5.0) {
+  if (!is.numeric(daily_pnl) || length(daily_pnl) == 0L || any(is.na(daily_pnl))) {
+    stop("daily_pnl must be a non-empty numeric vector without NAs.", call. = FALSE)
+  }
+  if (!is.numeric(start_bankroll) || length(start_bankroll) != 1L || start_bankroll <= 0) {
+    stop("start_bankroll must be a single positive number.", call. = FALSE)
+  }
+  if (hard_dd_pct > soft_dd_pct || soft_dd_pct >= recovery_pct || recovery_pct > 0) {
+    stop("Thresholds must satisfy hard_dd_pct <= soft_dd_pct < recovery_pct <= 0.", call. = FALSE)
+  }
+  if (soft_scale < 0 || soft_scale > 1) {
+    stop("soft_scale must lie in [0, 1].", call. = FALSE)
+  }
+
+  n <- length(daily_pnl)
+  state_vec <- character(n)
+  scale_vec <- numeric(n)
+  gpnl_vec  <- numeric(n)
+  eq_vec    <- numeric(n)
+  dd_vec    <- numeric(n)
+
+  eq <- as.numeric(start_bankroll)
+  pk <- eq
+  cur_state <- "NORMAL"
+  cur_scale <- 1.0
+
+  for (t in seq_len(n)) {
+    # Strictly causal: today's state & scale were set from day t-1 close
+    state_vec[t] <- cur_state
+    scale_vec[t] <- cur_scale
+    gp <- as.numeric(daily_pnl[t]) * cur_scale
+    gpnl_vec[t] <- gp
+    eq <- eq + gp
+    pk <- max(pk, eq)
+    dd <- 100.0 * (eq - pk) / pk
+    eq_vec[t] <- eq
+    dd_vec[t] <- dd
+
+    # Update state for day t + 1
+    if (cur_state != "HALTED") {
+      if (dd <= hard_dd_pct) {
+        cur_state <- "HALTED"
+        cur_scale <- 0.0
+      } else if (cur_state == "NORMAL" && dd <= soft_dd_pct) {
+        cur_state <- "THROTTLED"
+        cur_scale <- soft_scale
+      } else if (cur_state == "THROTTLED" && dd >= recovery_pct) {
+        cur_state <- "NORMAL"
+        cur_scale <- 1.0
+      }
+    }
+  }
+
+  ret <- gpnl_vec / start_bankroll
+  ann_sharpe <- if (n > 1L && stats::sd(ret) > 0) sqrt(n) * mean(ret) / stats::sd(ret) else 0.0
+  tot_ret_pct <- 100.0 * (eq - start_bankroll) / start_bankroll
+  max_dd <- min(dd_vec)
+  calmar <- if (max_dd < -1e-9) tot_ret_pct / abs(max_dd) else NA_real_
+
+  list(
+    summary = data.frame(
+      final_equity   = round(eq, 2),
+      net_pnl        = round(eq - start_bankroll, 2),
+      max_dd_pct     = round(max_dd, 2),
+      ann_sharpe     = round(ann_sharpe, 2),
+      calmar         = round(calmar, 2),
+      days_throttled = sum(state_vec == "THROTTLED"),
+      days_halted    = sum(state_vec == "HALTED"),
+      end_state      = cur_state,
+      stringsAsFactors = FALSE
+    ),
+    daily = data.frame(
+      day         = seq_len(n),
+      state       = state_vec,
+      scale       = scale_vec,
+      guarded_pnl = gpnl_vec,
+      equity      = eq_vec,
+      dd_pct      = dd_vec,
+      stringsAsFactors = FALSE
+    )
+  )
+}
+

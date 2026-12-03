@@ -1,0 +1,53 @@
+---
+title: "Lab 31: Drawdown Circuit-Breakers & Live Drift Operations Monitor"
+subtitle: "Interactive RStudio Work-Along Companion to Study 31 (EXP-031)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Learning Objectives
+1. Inspect the Upside-Preservation vs. Adversarial Tail-Drawdown Pareto frontier across 4 zero-lookahead circuit-breaker configurations.
+2. Audit the live strictly causal K/start drift multiplier $\exp(\hat{\delta}_t)$ over the full `2025` regular season.
+3. Stress-test `mlbr::paper_drawdown_guardrail()` interactively on a sudden adverse-selection shock.
+
+## Run the Workbook Script
+```bash
+Rscript workbooks/lab31_drawdown_guardrails_live_settlement_workbook.R
+```
+
+## Live Walkthrough
+
+```{r}
+#| label: lab31-walkthrough
+#| message: false
+#| warning: false
+suppressPackageStartupMessages({
+  .libPaths(c("/mnt/storage/R/library", .libPaths()))
+  library(mlbr)
+  library(arrow)
+  library(dplyr)
+  library(knitr)
+})
+
+lake <- mlbr::default_lake()
+proc_dir <- file.path(lake, "data/processed")
+
+pareto <- arrow::read_parquet(file.path(proc_dir, "drawdown_guardrail_pareto_2025.parquet"))
+knitr::kable(pareto, digits = 2, caption = "EXP-031 Drawdown Circuit-Breaker Pareto Frontier")
+```
+
+### Hands-On Circuit-Breaker Stress Test (`mlbr::paper_drawdown_guardrail`)
+
+```{r}
+#| label: lab31-shock-demo
+shock_pnl <- rep(-350.0, 10L)
+g1_res <- mlbr::paper_drawdown_guardrail(
+  shock_pnl, start_bankroll = 10000,
+  soft_dd_pct = -10.0, hard_dd_pct = -20.0, soft_scale = 0.50, recovery_pct = -5.0
+)
+knitr::kable(g1_res$daily, digits = 2, caption = "Day-by-Day G1_Soft10_Hard20 State Machine Under a 10-Day -$350/day Shock")
+```
+
+See [Study 31](../analyses/31_drawdown_guardrails_live_settlement.qmd) for full adversarial stress-test analysis and `ADR-029`.

@@ -34,6 +34,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-028-PAPER-TRADING-SETTLEMENT-MARKOUT](registry.json)** | 5 | Paper-Trading Settlement Engine, Markout Audit & Bankroll Drawdown Verification | `VALIDATED` | `peak_to_trough_dd`: DD_t = 100 * (E_t - max_{s<=t} E_s) ... | 2026-12-03 |
 | **[EXP-029-KPROP-LADDER-HETERO-DISPERSION](registry.json)** | 5 | Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Starter-Conditioned Dispersion Calibration | `VALIDATED` | `ladder_survival`: P(SO >= k) = 1 - F_NegBin(k - 1; mu_i,... | 2026-12-03 |
 | **[EXP-030-KPROP-LADDER-PORTFOLIO-DRIFT](registry.json)** | 5 | Multi-Rung Correlated K-Ladder Portfolio Sizing, Online Drift Calibration & Slate CLI v3 | `VALIDATED` | `online_drift`: delta_t = log((sum_{d<t} y_i + N0*mu_bar_... | 2026-12-03 |
+| **[EXP-031-DRAWDOWN-GUARDRAILS-LIVE-SETTLEMENT](registry.json)** | 5 | Automated Drawdown Circuit-Breakers, Live Drift Monitoring & Unified v3 Paper Settlement | `VALIDATED` | `guardrail_state`: NORMAL (1.0x) -> THROTTLED (0.5x if dd... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

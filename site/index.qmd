@@ -117,7 +117,7 @@ res <- proof_lake()
 
 ---
 
-## 5-Tier Q-CRISP Research Gallery (`30 / 30` Study–Lab Parity)
+## 5-Tier Q-CRISP Research Gallery (`31 / 31` Study–Lab Parity)
 
 Every numbered study in the `mlbr` platform follows the **Quantitative CRISP-DM (Q-CRISP)** lifecycle, enforces strict chronological out-of-sample validation, preserves 4-asset Dark Cyber figures, and ships with a matching runnable RStudio work-along lab (`workbooks/labXX_*.R`). Explore the complete [Experiment Registry](analyses/experiment_registry.html) or jump directly into any tier:
 
@@ -154,6 +154,7 @@ Every numbered study in the `mlbr` platform follows the **Quantitative CRISP-DM 
 - [**Study 28: Paper Settlement, Markout & Drawdown Audit**](analyses/28_paper_trading_settlement_markout.html) | [**Lab 28**](workbooks/lab28_paper_trading_settlement_markout_workbook.html) — Post-game settlement CLI & 1,000-rep block-bootstrap adverse-selection stress test (`ADR-026`).
 - [**Study 29: Multi-Threshold K-Ladder & Heteroscedastic Dispersion**](analyses/29_kprop_ladder_hetero_dispersion.html) | [**Lab 29**](workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html) — `17x–35x` Post-IL/Opener overdispersion across `29,154` `4+`–`9+ K` contracts (`ADR-027`).
 - [**Study 30: Correlated K-Ladder Portfolio Sizing & Online Drift Calibration**](analyses/30_kprop_ladder_portfolio_drift.html) | [**Lab 30**](workbooks/lab30_kprop_ladder_portfolio_drift_workbook.html) — Strictly causal online K/start drift tracker, exact nested-event multivariate Kelly, and Daily Slate CLI v3 (`ADR-028`).
+- [**Study 31: Drawdown Circuit-Breakers, Live Drift Monitor & Settlement v2**](analyses/31_drawdown_guardrails_live_settlement.html) | [**Lab 31**](workbooks/lab31_drawdown_guardrails_live_settlement_workbook.html) — Zero-lookahead `G1_Soft10_Hard20` Pareto-optimal circuit-breaker (`98.1%` upside retained, `100%` adversarial halt protection) & unified v3 settlement (`ADR-029`).
 
 ### Exploratory Gallery Classics
 - [**Unsupervised Pitch Clustering**](analyses/pitch_clustering.html) | [**Pitch Classification (RF)**](analyses/pitch_classification.html) | [**Non-linear xwOBA Surface**](analyses/xwoba_surface.html) | [**Run Expectancy Matrix (RE24)**](analyses/run_expectancy.html)

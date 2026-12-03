@@ -1,0 +1,70 @@
+---
+title: "Study 31: Automated Drawdown Circuit-Breakers, Live Drift Monitoring & Unified v3 Settlement"
+subtitle: "EXP-031 — Mapping the False-Halt vs. Adversarial-Ruin Pareto Frontier & Completing the 2027 Paper-Trading Loop"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-031-DRAWDOWN-GUARDRAILS-LIVE-SETTLEMENT` | `ADR-029`)  
+**Scope:** Two-regime evaluation of zero-lookahead hysteresis drawdown circuit-breakers (`mlbr::paper_drawdown_guardrail()`) across (1) the benign locked `2025` OOS `P2_Best_Single_Rung` season (`184` game dates) and (2) `1,000` block-bootstrapped adversarial negative-EV stress paths, paired with unified `KXMLBGAME` + `KXMLBKS` v3 settlement in `R/settle_paper_ledger.R` v2.
+:::
+
+## 1. Business & Quantitative Understanding
+
+A live prediction-market model can fail silently if market makers sharpen their quotes or a mid-season MLB rule/ball change breaks prior calibration. Conversely, an overly tight stop-loss can **falsely halt a genuinely profitable model** during routine early-season variance.
+
+`EXP-031` quantifies this exact trade-off using a strictly causal, hysteresis-protected 3-state machine (`mlbr::paper_drawdown_guardrail()`):
+
+- **`NORMAL` (`scale = 1.00`)**: Default execution state.
+- **`THROTTLED` (`scale = 0.50`)**: Entered on day $t$ if day $t - 1$ trailing drawdown $dd_{t-1} \le d_{\text{soft}}$; recovers to `NORMAL` only when $dd_{t-1} \ge d_{\text{rec}}$ (hysteresis band eliminates whipsaw).
+- **`HALTED` (`scale = 0.00`)**: Entered on day $t$ if $dd_{t-1} \le d_{\text{hard}}$; halts new paper orders pending manual post-mortem.
+
+## 2. Two-Regime Pareto Frontier (`Benign 2025 OOS` vs. `1,000` Adversarial Paths)
+
+| Circuit-Breaker Policy | Benign `2025` Upside Retained | Benign MaxDD | Benign Calmar | Days Throttled / Halted | Adversarial 95% Tail DD (`CVaR-DD`) | Adversarial Median Ending Equity | Adversarial Halt Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `G0_Unguarded` | `100.00%` | `-18.24%` | `43.49` | `0 / 0` | **`-313.78%` (WIPEOUT)** | **`-$6,029.0`** | `0.0%` |
+| **`G1_Soft10_Hard20`** | **`98.13%`** | **`-18.24%`** | **`42.68`** | **`23 / 0`** | **`-26.24%`** | **`$8,232.0`** | **`100.0%`** |
+| `G2_Soft08_Hard15` | `-2.10%` (False Halt!) | `-18.24%` | `-0.91` | `0 / 180` | `-22.84%` | `$8,658.3` | `100.0%` |
+| `G3_Soft05_Hard12` | `-2.10%` (False Halt!) | `-18.24%` | `-0.91` | `0 / 180` | `-19.33%` | `$8,818.0` | `100.0%` |
+
+![EXP-031 Drawdown Circuit-Breaker Pareto Frontier](../assets/klg31_01_guardrail_pareto_frontier.png)
+
+### Interactive Circuit-Breaker Pareto Explorer
+
+```{=html}
+<iframe src="../assets/klg31_01_guardrail_pareto_frontier.html" width="100%" height="480" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 3. Critical Finding: The False-Halt Cliff vs. the `G1_Soft10_Hard20` Pareto Knee
+
+1. **Why Tight Stops (`-12%`, `-15%`) Fail:** Even on a strong `+11.98%` ROI season (`P2_Best_Single_Rung`), normal early-season variance produced an `-18.24%` dip. Both `G2_Soft08_Hard15` and `G3_Soft05_Hard12` triggered a **false-positive hard halt**, freezing the strategy for `180` days and turning a `+$79,333` winning season into `-2.10%` realized PnL.
+2. **Why `G1_Soft10_Hard20` Dominates:** Setting the soft throttle at `-10%` (recovering at `-5%`) and the hard halt at `-20%` sits strictly outside natural winning-season variance: it triggered **zero false halts**, retained **`98.13%`** of benign upside (`Calmar 42.68`), and in the adversarial negative-EV shock regime halted **`100.0%`** of broken paths — slashing 95th-percentile tail drawdown from **`-313.78%` to `-26.24%`** and preserving **`$8,232.0`** median capital (vs. `-$6,029.0` wipeout).
+
+## 4. Live Causal League K/Start Drift Monitor (`2025` OOS)
+
+Alongside drawdown monitoring, `R/settle_paper_ledger.R` v2 tracks the daily strictly causal league strikeout multiplier $\exp(\hat{\delta}_t) - 1$ (`N0 = 500` prior starts, zero same-day leakage), smoothly adapting from `0.00%` on Opening Day to `+1.05%` by season close:
+
+![EXP-031 Live Strictly Causal In-Season K/Start Drift Monitor (2025 OOS)](../assets/klg31_02_live_drift_monitor_2025.png)
+
+## 5. Production Operations Loop (`ADR-029`)
+
+The complete `2027` prospective paper-trading loop is now self-contained and deterministic:
+
+```bash
+# 1. Pre-game (before first pitch): generate v3 ML + 4+ to 9+ K ladders & log immutable ledger
+Rscript R/price_daily_slate.R --date YYYY-MM-DD --log-paper-ledger
+
+# 2. Post-game (next morning): settle KXMLBGAME + KXMLBKS v3, print live delta_t & circuit-breaker state
+Rscript R/settle_paper_ledger.R --season YYYY
+```
+
+## 6. Reproducibility & Assets
+- **Spec:** `specs/31_drawdown_guardrails_live_settlement.md`
+- **Model Script:** `models/31_drawdown_guardrails_live_settlement.R` (`--smoke` / `--full`)
+- **Package Export:** `mlbr::paper_drawdown_guardrail()` in `pkg/mlbr/R/market_benchmark.R`
+- **Settlement CLI v2:** `R/settle_paper_ledger.R`
+- **Companion Workbook:** [Lab 31: Drawdown Circuit-Breakers & Live Drift Monitor](../workbooks/lab31_drawdown_guardrails_live_settlement_workbook.qmd) (`workbooks/lab31_drawdown_guardrails_live_settlement_workbook.R`)

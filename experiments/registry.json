@@ -1628,5 +1628,44 @@
       "study": "site/analyses/30_kprop_ladder_portfolio_drift.qmd",
       "workbook": "workbooks/lab30_kprop_ladder_portfolio_drift_workbook.R"
     }
+  },
+  {
+    "id": "EXP-031-DRAWDOWN-GUARDRAILS-LIVE-SETTLEMENT",
+    "title": "Automated Drawdown Circuit-Breakers, Live Drift Monitoring & Unified v3 Paper Settlement",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 15:00:10 UTC",
+    "summary": "Evaluated zero-lookahead two-stage drawdown circuit-breakers (mlbr::paper_drawdown_guardrail()) across both benign locked 2025 OOS (P2_Best_Single_Rung, 182 game dates) and 1,000 block-bootstrapped adversarial negative-EV paths. Unguarded G0 suffered -313.8% 95th-percentile adversarial tail drawdown (median equity $-6,029), whereas G1_Soft10_Hard20 retained 98.1% of benign upside (Calmar 42.68, 0 halted days) while capping 95th-percentile adversarial tail drawdown at -26.2% (median equity $8,232). Upgraded R/settle_paper_ledger.R to v2 unifying KXMLBGAME + KXMLBKS v3 settlement, live drift delta_t, and circuit-breaker status.",
+    "hypotheses": [
+      "A zero-lookahead hysteresis drawdown circuit-breaker (soft throttle + hard halt) sharply caps adversarial-regime tail drawdown while retaining >85% of benign-season PnL.",
+      "Unifying KXMLBGAME + KXMLBKS v3 settlement with live causal drift tracking and circuit-breaker state completes the automated 2027 prospective paper-trading loop."
+    ],
+    "formulas": {
+      "guardrail_state": "NORMAL (1.0x) -> THROTTLED (0.5x if dd_{t-1} <= soft_dd; exit if dd_{t-1} >= recovery) -> HALTED (0.0x if dd_{t-1} <= hard_dd)"
+    },
+    "metrics": {
+      "g0_adv_cvar95_dd_pct": -313.78,
+      "g0_adv_med_equity": -6029,
+      "g1_benign_upside_pct": 98.13,
+      "g1_benign_calmar": 42.68,
+      "g1_adv_cvar95_dd_pct": -26.24,
+      "g1_adv_med_equity": 8232,
+      "g2_benign_upside_pct": -2.1,
+      "g2_adv_cvar95_dd_pct": -22.84
+    },
+    "features": [
+      "daily_pnl",
+      "dd_pct",
+      "delta_t",
+      "guardrail_state",
+      "scale"
+    ],
+    "artifacts": {
+      "spec": "specs/31_drawdown_guardrails_live_settlement.md",
+      "script": "models/31_drawdown_guardrails_live_settlement.R",
+      "study": "site/analyses/31_drawdown_guardrails_live_settlement.qmd",
+      "workbook": "workbooks/lab31_drawdown_guardrails_live_settlement_workbook.R"
+    }
   }
 ]
