@@ -38,6 +38,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-032-BATTER-PROPS-V2-PULLAIR-BATTRACK](registry.json)** | 5 | Batter HR & Total-Bases Props v2: Causal In-Season Bat-Tracking, Pull-Air% & Opposing Pitcher Vulnerability | `VALIDATED` | `pull_air`: I(launch_angle >= 10 & ((R & spray < -15) | (... | 2026-12-03 |
 | **[EXP-033-UNIFIED-SLATE-V31-SGP-COPULA-V2](registry.json)** | 5 | Unified Daily Slate CLI v3.1 (Batter Props v2) & Full-Stack v2/v3 Marginal SGP Copula Refresh | `VALIDATED` | `sklar_gaussian_copula`: P(Y1=1, Y2=1) = Phi_2(Phi^-1(p1_... | 2026-12-03 |
 | **[EXP-034-F5-TOTALS-V2-SGP1-RESOLUTION](registry.json)** | 5 | F5 Home Win v2, Full-Game Totals v2 & SGP1 Mixed-Generation Copula Resolution | `VALIDATED` | `f5_v2_logit`: logit(P(F5_Home)) = offset(logit(p_m6_f5))... | 2026-12-03 |
+| **[EXP-035-TOTALS-MULTISEASON-STABILITY](registry.json)** | 5 | Multi-Season Totals v2 Retraining & Second-Half Stability Audit | `REJECTED` | `exp_total_base`: actual_total_runs ~ pf_runs_c + weather... | 2026-12-03 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

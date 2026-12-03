@@ -1,0 +1,45 @@
+---
+title: "Lab 35: Multi-Season Totals v2 Retraining & Second-Half Stability Audit"
+subtitle: "Hands-on RStudio workbook: why quadrupling the training window made Over 8.5 worse, and how to prove a Totals edge is real"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 35: Multi-Season Totals v2 & Second-Half Stability](../analyses/35_totals_multiseason_stability.html) (`EXP-035`, `ADR-033`), you will:
+
+1. Read the locked-`2025` sample-size ablation and confirm that training on `2021-2024` (`9,716` games) is **worse** than training on `2024` alone (`2,429` games).
+2. Audit the leave-one-season-out coefficient table and distinguish a stable effect (`rpg_sum_inf`) from an unidentifiable one (`lg_rpg_prior`, which flips sign).
+3. Run `mlbr::gate_promotion()` and `mlbr::gate_bootstrap()` yourself and see why a `-5.79 bps` point estimate is not a promotion.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab35_totals_multiseason_stability_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — More data made it worse
+`H1` predicted that fitting on `2021-2024` would beat the `2024`-only fit. It did not: `ms_T2` Log-Loss `0.690513` vs `2024_T2` `0.688589` (**`+19.24 bps` worse**), and the 2nd half also got worse (`0.689562` vs `0.689339`). Look at the `bias_pp` column: the multi-season models over-predict Over 8.5 by `~1.85 pp` while the `2024`-only models sit within `0.3 pp`.
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Sign stability is necessary, not sufficient
+`beta(rpg_sum_inf)` is positive in all four folds (`+0.253`, `+0.419`, `+0.256`, `+0.071`), so `H2` passes. But it decays toward the most recent fold, and `lg_rpg_prior` swings from `-0.94` to `+2.20`. With only four seasons, a season-level shifter competes with the intercept for the same variation. A positive coefficient does not mean the term is helping out of sample.
+:::
+
+::: {.callout-note}
+### Checkpoint 3 — The gate passes, the rule does not
+`gate_promotion()` returns `PROMOTE` on point estimates (`-5.79` bps overall, `-34.73` bps 2H, AUC `+0.0035`). But `SPEC-35` requires `AC1 AND AC2 AND AC3`, and `AC1` fails: the multi-season challenger is not better than the `2024`-only fit on the 2nd half. `gate_bootstrap()` shows why this discipline matters — the `-5.79 bps` edge has a `95%` interval of `[-54.6, +42.7]`, i.e. it is noise. Production stays `T0_v1_Static_EXP014` at CLI `v3.2`.
+:::
+
+## Exercise
+
+1. Recompute `gate_bootstrap()` using only the second-half games (`is_2h == 1`) for both `ms_T2` and `2024_T2` against production. Which candidate, if any, separates?
+2. Refit the multi-season family with `lg_rpg_prior` frozen at its `2021-2024` mean. Does the `+19.24 bps` penalty shrink? If it does, the sample-size story in `H1` was really a confounded-intercept story.
+3. Compute the minimum detectable effect for `n = 2,430` at `95%` using the bootstrap standard deviation. How many seasons of OOS games would you need to resolve a `5 bps` Totals improvement?

@@ -1,0 +1,111 @@
+---
+title: "Study 35: Multi-Season Totals v2 Retraining & Second-Half Stability Audit"
+subtitle: "Does quadrupling the training window rescue Over 8.5, or is a 2,430-game season simply too noisy to separate models?"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+::: {.callout-tip}
+## Companion Work-Along Lab & Artifacts
+- **Experiment ID:** `EXP-035-TOTALS-MULTISEASON-STABILITY` (**`NEGATIVE / RETAINED`**) | **Decision:** `ADR-033`
+- **Specification:** `specs/35_totals_multiseason_stability.md` (pre-registered before evaluation) | **Script:** `models/35_totals_multiseason_stability.R`
+- **Production CLI:** unchanged — `R/price_daily_slate.R` **v3.2** (`T0_v1_Static_EXP014` retained)
+- **Interactive Student Workbook:** [Lab 35: Multi-Season Totals v2 & Second-Half Stability](../workbooks/lab35_totals_multiseason_stability_workbook.html) (`workbooks/lab35_totals_multiseason_stability_workbook.R`)
+:::
+
+## 1. Business & Quantitative Objective
+
+In [Study 34](34_f5_totals_v2_sgp1_resolution.html) (`EXP-034`, `ADR-032`) we declined to promote `T2_v2_Plus_CausalRPG` for Full-Game Over 8.5 even though it beat the incumbent on full-season Log-Loss (`0.691091 -> 0.690473`, `-6.18 bps`). Its **2nd-Half Log-Loss degraded** (`0.693035 -> 0.693501`, `+4.66 bps`): the edge lived in the early season of a single `2,430`-game window.
+
+The stated follow-up was a multi-season retrain. The reasoning was that with only `~2,430` training games, the coefficient on the in-season scoring feature (`rpg_sum_inf`) is estimated from roughly half a season of within-season signal per team. `EXP-035` asks three questions, **pre-registered before a single `2025` outcome was scored**:
+
+1. Does fitting on `2021-2024` (`~9,716` games) rather than `2024` alone improve locked `2025` Log-Loss **and** remove the 2nd-half degradation?
+2. Is `beta(rpg_sum_inf)` positive in **all four** leave-one-season-out folds? A sign flip would falsify the feature.
+3. Does the multi-season challenger pass `mlbr::gate_promotion()` against the live `EXP-014` production prediction?
+
+## 2. Method & Known Deviation
+
+- **Training:** `2021-2024` regular season, `9,716` games. **`2020` excluded** (60-game season, universal DH, temporary extra-innings rule).
+- **Locked OOS:** `2025` regular season, `2,430` games, `y_over85 = 1[total_runs >= 9]`.
+- **Causal features:** `rpg_sum_inf` and `rd_diff_inf` use only prior same-season dates (`d < t`) with empirical-Bayes shrinkage (`N_0 = 20`).
+- **Lineups:** `EXP-015` methodology — prior-season FanGraphs EB wOBA/K, `+/-0.012` platoon adjustment, prior-season park HR factors — rebuilt for `2021-2025`.
+- **Selection:** by training AIC only, never by test performance.
+
+::: {.callout-warning}
+## Known deviation: the internal baseline is not `EXP-014`
+`EXP-034`'s baseline (`exp_total_m6`) depends on Markov inputs (`p_m3`, `p_m4`) materialized only for `2024-2025`, so it cannot be refit on `2021-2023`. `EXP-035` therefore uses a **self-contained causal baseline** `exp_total_base` (`pf_runs_c`, `weather_runs_adj`, `ump_rpg_eb`, `lg_rpg_prior`). Internal deltas are **not** continuations of `EXP-034` numbers. The deployment comparison stays apples-to-apples: both candidate and incumbent are scored on the same locked `2025` games, and the incumbent is the actual saved `EXP-014` prediction.
+:::
+
+## 3. Locked `2025` OOS Sample-Size Ablation
+
+```{r}
+#| label: exp035-ablation
+#| echo: false
+suppressPackageStartupMessages({
+  library(arrow); library(dplyr); library(knitr)
+})
+ab35 <- arrow::read_parquet("../../data/processed/totals_v2_multiseason_ablation_2025.parquet") |>
+  transmute(
+    Specification = spec,
+    `Training window` = train_window,
+    `2025 N` = n_oos,
+    `Log-Loss` = sprintf("%.5f", logloss),
+    `2H Log-Loss` = sprintf("%.5f", logloss_2h),
+    `ROC-AUC` = sprintf("%.4f", auc),
+    `Runs RMSE` = sprintf("%.3f", rmse),
+    `Bias (pp)` = sprintf("%+.2f", bias_pp)
+  )
+knitr::kable(ab35, format.args = list(big.mark = ","))
+```
+
+Production `EXP-014` `T0_v1` on the same `2,430` games: Log-Loss `0.691091`, 2nd-half `0.693035`, AUC `0.5437`, bias **`-2.94 pp`**.
+
+## 4. Key Findings
+
+1. **`H1` is falsified on both clauses.** Multi-season `ms_T2` is **worse** than the `2024`-only `T2` on full-season Log-Loss (`0.690513` vs `0.688589`, **`+19.24 bps`**, `95% CI [-12.0, +50.6]`) and **still worse on the 2nd half** (`0.689562` vs `0.689339`, `+2.23 bps`). More data did not help; it diluted the recent-season signal.
+2. **`H2` passes, and the passing is the warning.** `beta(rpg_sum_inf)` is positive in all four leave-one-season-out folds — `+0.253`, `+0.419`, `+0.256`, `+0.071` — but decays monotonically toward the most recent fold. The feature is real and small.
+3. **A four-season window cannot identify a season-level intercept shifter.** `lg_rpg_prior` flips sign across folds (`-0.94`, `-0.52`, `+2.20`, `-0.51`) and hands the multi-season models `~+1.85 pp` over-prediction of Over 8.5 on `2025`. The "more seasons" idea imported a between-season confound along with the extra rows.
+4. **No candidate is statistically separable from production.** Paired bootstrap over games gives `95%` intervals of `[-54.6, +42.7]` bps (`ms_T2`), `[-60.8, +10.9]` (`2024_T2`) and `[-44.2, +13.6]` (`2024_T0`). The one exception is `T1` trained on `2024` only, whose **2nd-half** interval excludes zero (`-42.25 bps`, `[-81.9, -2.75]`) — a single-season, single-metric edge, not a deployable result.
+5. **`AC1` fails, so production is unchanged.** `gate_promotion()` returns `PROMOTE` on point estimates (`-5.79` bps overall, `-34.73` bps 2H, AUC `+0.0035`), but the pre-registered rule is `AC1 AND AC2 AND AC3`. `AC1` fails on the `2H` clause, so `T0_v1_Static_EXP014` is **retained** and the CLI stays at `v3.2`.
+6. **Production is visibly miscalibrated but not beatably so.** `T0_v1` under-predicts Over 8.5 by `-2.94 pp` on `2025`, while the simple `2024`-only causal baseline lands within `0.2 pp`. The calibration gain is real; the Log-Loss gain is not distinguishable from noise at `n = 2,430`.
+
+## 5. Dark Cyber Diagnostic Visualizations
+
+### Is any candidate separable from production?
+
+![EXP-035 sample-size stability](../assets/ms35_01_sample_size_stability.png)
+
+<iframe src="../assets/ms35_01_sample_size_stability.html" width="100%" height="520" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+Absolute Log-Loss bars were useless here — the entire contest lives inside `~40 bps`, and a zero-based bar chart renders six identical columns. The figure plots the **paired difference against production** with its bootstrap interval, which is the question that actually matters.
+
+### Which coefficients are stable enough to trust?
+
+![EXP-035 LOSO coefficient stability](../assets/ms35_02_causal_rpg_coefficient_audit.png)
+
+<iframe src="../assets/ms35_02_causal_rpg_coefficient_audit.html" width="100%" height="460" style="border:1px solid #1e293b; border-radius:8px; background:#090d16;"></iframe>
+
+## 6. What This Changes in the Platform
+
+Two package functions now exist so this class of mistake cannot recur silently:
+
+- **`mlbr::gate_promotion()`** — the deterministic promotion rule. It applies a training AIC screen (recorded as `not_applicable` when the incumbent is not nested), an OOS Log-Loss requirement, a **2nd-half degradation ceiling**, and an optional AUC floor. Its `checks` table is written verbatim into `experiments/registry.json`. `EXP-034`'s ad-hoc `o85_improved <- calc_ll(...) < calc_ll(...)` would have promoted `T2`; the gate retains it.
+- **`mlbr::gate_bootstrap()`** — the paired significance check. A point estimate that clears the gate can still be noise; this reports the interval and sets `significant` only when the whole interval is below zero.
+
+Both are covered by `pkg/mlbr/tests/testthat/test-model-gates.R` (`46` assertions), including the exact `EXP-034` scenario.
+
+## 7. Limitations
+
+1. **Single locked test season.** `n = 2,430` games supports roughly `+/- 40 bps` of Log-Loss resolution at `95%`. Any Totals claim smaller than that is unverifiable with one season; this is the binding constraint on the entire Tier-4 programme, not a defect of this experiment.
+2. **Baseline substitution.** As disclosed in §2, `T0_base` is not `EXP-034`'s `exp_total_m6`. Internal rankings are internally consistent but not comparable to `EXP-034`'s table.
+3. **`lg_rpg_prior` is confounded with season.** With four seasons there are four distinct values, so the term competes with the intercept for the same variation. It should be replaced by a shrunk multi-year league baseline, or frozen at a constant, in any future multi-season fit.
+4. **`gate_bootstrap()` was added during execution.** It is disclosed as post-hoc and does not enter the decision rule.
+
+## 8. Next Steps
+
+- **Freeze `lg_rpg_prior`** (or shrink it toward a multi-year mean) and re-run `ms_T2` to see whether the `+19.24 bps` penalty was the confound rather than the sample size. This is the cheapest single test of the `H1` refutation.
+- **Evaluate on a pooled multi-season OOS window** (`2023-2025`, `~7,289` games) instead of one season, which is the only way to buy the `~20 bps` resolution this question needs.
+- **Adopt `gate_promotion()` universally**: refactor `models/34_*.R` to call it in place of its local boolean, and require a `gate_bootstrap()` interval in every future Tier-4 promotion note.
+- **Leave Totals production alone.** `T0_v1_Static_EXP014` at `v3.2` stands; there is no evidence-backed replacement.

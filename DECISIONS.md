@@ -256,3 +256,14 @@ Concise log of lasting architectural, storage, and methodological decisions for 
 
 
 
+
+## ADR-033: Multi-Season Totals v2 Refuted — Retain `T0_v1_Static_EXP014` and Institutionalize `gate_promotion()` / `gate_bootstrap()` (`EXP-035`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-035` `REJECTED` — negative result, production unchanged)
+- **Context:** `ADR-032` deferred `T2_v2_Plus_CausalRPG` to a multi-season retrain on the theory that `~2,430` training games left the in-season scoring coefficient (`rpg_sum_inf`) under-estimated. `SPEC-35` pre-registered that test — `H1` (more data improves locked-`2025` Log-Loss and removes the 2nd-half degradation), `H2` (`beta(rpg_sum_inf) > 0` in all four leave-one-season-out folds), `H3` (pass `mlbr::gate_promotion()` against production) — **before** any `2025` outcome was scored.
+- **Decision:**
+  1. **Retain `T0_v1_Static_EXP014`; `R/price_daily_slate.R` stays at `v3.2`.** The pre-registered rule is `AC1 AND AC2 AND AC3`. `AC2` passes and `AC3` returns `PROMOTE` on point estimates (`-5.79 bps` overall, `-34.73 bps` 2H, AUC `+0.0035`), but **`AC1` fails**: the multi-season `T2` is *worse* than the `2024`-only `T2` on full-season Log-Loss (`0.690513` vs `0.688589`, `+19.24 bps`) **and** on the 2nd half (`0.689562` vs `0.689339`, `+2.23 bps`). `H1` is falsified on both clauses.
+  2. **`H2` passes and the passing is the caveat.** `beta(rpg_sum_inf)` = `+0.2530`, `+0.4188`, `+0.2556`, `+0.0705` across the four held-out seasons: the sign is stable, the magnitude decays monotonically toward the most recent fold.
+  3. **A four-season window cannot identify a season-level intercept shifter.** `lg_rpg_prior` flips sign across folds (`-0.9413`, `-0.5159`, `+2.1964`, `-0.5071`) and hands the multi-season fits `~+1.85 pp` over-prediction of Over 8.5 on `2025`, versus `~-0.2 pp` for the `2024`-only fits. Any future multi-season Totals fit must freeze or shrink this term.
+  4. **Institutionalize the gates.** `mlbr::gate_promotion()` (deterministic promotion rule with a 2nd-half degradation ceiling) and `mlbr::gate_bootstrap()` (paired bootstrap significance check) are exported, documented, and covered by `46` test assertions in `pkg/mlbr/tests/testthat/test-model-gates.R`. Future Tier-4/Tier-5 promotion notes must record the `gate_promotion()` `checks` table and a `gate_bootstrap()` interval in `experiments/registry.json`.
+- **Consequences:** The Totals market remains on the `EXP-014` baseline; there is no evidence-backed replacement. The durable output of `EXP-035` is methodological — a single `2,430`-game season resolves only `~40 bps` of Log-Loss at `95%` (all four candidate intervals span zero: `[-54.6, +42.7]`, `[-60.8, +10.9]`, `[-44.2, +13.6]`), so future Totals claims must be evaluated on a pooled multi-season OOS window or explicitly declared as sub-noise.
