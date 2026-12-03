@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Study 36: Totals v2 Intercept Confounder Resolution &amp; Pooled Multi-Season Walk-Forward Power Audit – mlbr</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-1d6f68ac07d6e45f311d12062c618a6a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">mlbr</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/experiment_registry.html"> 
+<span class="menu-text">Knowledge Base</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/01_pitch_quality_eda.html"> 
+<span class="menu-text">Q-CRISP Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../workbooks/lab01_aerodynamics_workbook.html"> 
+<span class="menu-text">Student Labs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../gallery.html"> 
+<span class="menu-text">Analyses Gallery</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../architecture.html"> 
+<span class="menu-text">Architecture</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../setup.html"> 
+<span class="menu-text">Setup &amp; API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../crosswalk.html"> 
+<span class="menu-text">ID Crosswalk</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../verification.html"> 
+<span class="menu-text">Data Proofs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../agent_context.html"> 
+<span class="menu-text">AI Agent Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../data_dictionary.html"> 
+<span class="menu-text">Data Dictionary</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/cbwinslow/mlbr"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/36_totals_intercept_shrinkage_pooled_oos.html">Study 36: Totals Intercept Confounder &amp; Pooled Power Audit</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Getting Started</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview &amp; Dashboard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Installation &amp; Setup</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../crosswalk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Universal ID Crosswalk</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Architecture &amp; Storage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../verification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Verification &amp; Proofs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../agent_context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI Agent Data Manifest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Dictionary &amp; Schemas</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Student Work-Along Labs</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab01_aerodynamics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 01: Aerodynamics &amp; Trajectory Math</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab02_platoon_physics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 02: 4-Quadrant Platoon Physics &amp; PVI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab03_tunneling_stuff_plus_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 03: Pitch Tunneling &amp; Stuff+ / Loc+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab04_player_projections_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 04: Player Projections &amp; Delta Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab05_decomposed_pitching_decisions_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab06_ballpark_factors_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 06: Regressed Ballpark Factors &amp; Altitude</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab07_pecota_zips_ensemble_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 07: PECOTA Comps, ZiPS Aging &amp; Defense EDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab08_team_baseruns_pythagenpat_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 08: BaseRuns, Pythagenpat &amp; 2026 Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab09_game_monte_carlo_simulator_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 09: Markov Game Simulator &amp; Win Expectancy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab10_market_edge_prediction_valuation_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 10: Market Edge, CLV &amp; Fractional Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab12_weather_umpire_catcher_framing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab13_pitcher_stamina_bullpen_fatigue_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab14_unified_pro_game_f5_totals_bracket_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab15_daily_lineups_platoon_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab17_batter_hr_total_bases_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab18_sgp_correlation_copula_pricing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab19_ordered_tb_exp_decay_statespace_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab20_dynamic_workload_multivariate_kelly_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab22_rest_il_recovery_travel_jetlag_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab24_spray_angle_park_wall_xhr_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab25_market_benchmark_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab27_maker_taker_execution_slate_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab28_paper_trading_settlement_markout_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab30_kprop_ladder_portfolio_drift_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 30: Correlated K-Ladder Sizing &amp; Online Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab31_drawdown_guardrails_live_settlement_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 31: Drawdown Circuit-Breakers &amp; Live Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab32_batter_props_v2_pullair_battrack_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 32: Batter HR &amp; TB Props v2 (Pull-Air%)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 33: Unified Slate v3.1 &amp; SGP Copula Refresh</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 34: F5 Home Win v2 &amp; SGP1 Matched-Generation Resolution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab35_totals_multiseason_stability_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 35: Multi-Season Totals v2 &amp; Second-Half Stability</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 36: Totals Intercept Confounder &amp; Pooled Power Audit</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Q-CRISP Research Series</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/experiment_registry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Knowledge Base &amp; Registry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/01_pitch_quality_eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 01: Aerodynamics &amp; Approach Angles</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/02_platoon_physics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 02: 4-Quadrant Platoon Physics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/03_tunneling_stuff_plus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 03: Pitch Tunneling &amp; Stuff+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/04_player_projections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 04: Player Projections &amp; Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/05_decomposed_pitching_decisions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_ballpark_factors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 06: Empirical Ballpark Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/07_pecota_zips_ensemble.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 07: PECOTA k-NN, ZiPS &amp; Meta-Ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_team_baseruns_pythagenpat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 08: BaseRuns, Pythagenpat &amp; Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/09_game_monte_carlo_simulator.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 09: Markov Game Simulator &amp; WPA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/10_market_edge_prediction_valuation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 10: Market Edge &amp; Prediction Markets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/11_bat_tracking_arm_slot_biomechanics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/12_weather_umpire_catcher_framing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/13_pitcher_stamina_bullpen_fatigue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/14_unified_pro_game_f5_totals_bracket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/15_daily_lineups_platoon_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/16_dynamic_statespace_negbin_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/17_batter_hr_total_bases_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/18_sgp_correlation_copula_pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/19_ordered_tb_exp_decay_statespace.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/20_dynamic_workload_multivariate_kelly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/21_pitch_sequencing_entropy_markov.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/22_rest_il_recovery_travel_jetlag.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/23_live_bayesian_win_prob_leverage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/24_spray_angle_park_wall_xhr.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/25_market_benchmark_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/26_dynamic_inseason_team_kprop_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/27_maker_taker_execution_slate_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/28_paper_trading_settlement_markout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/29_kprop_ladder_hetero_dispersion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/30_kprop_ladder_portfolio_drift.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 30: Correlated K-Ladder Sizing &amp; Online Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/31_drawdown_guardrails_live_settlement.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 31: Drawdown Circuit-Breakers &amp; Live Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/32_batter_props_v2_pullair_battrack.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 32: Batter HR &amp; TB Props v2 (Pull-Air%)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/33_unified_slate_v31_sgp_copula_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 33: Unified Slate v3.1 &amp; SGP Copula Refresh</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/34_f5_totals_v2_sgp1_resolution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 34: F5 Home Win v2 &amp; SGP1 Matched-Generation Resolution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/35_totals_multiseason_stability.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 35: Multi-Season Totals v2 &amp; Second-Half Stability</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/36_totals_intercept_shrinkage_pooled_oos.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Study 36: Totals Intercept Confounder &amp; Pooled Power Audit</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Analyses Gallery</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../gallery.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gallery Overview</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_clustering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Clustering (K-Means / GMM)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Classification (Random Forest)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/xwoba_surface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">xWOBA / Exit Velocity Surface</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/run_expectancy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Run Expectancy RE24 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#executive-summary-abstract-tldr" id="toc-executive-summary-abstract-tldr" class="nav-link active" data-scroll-target="#executive-summary-abstract-tldr">1. Executive Summary &amp; Abstract (TL;DR)</a></li>
+  <li><a href="#domain-problem-theoretical-physics" id="toc-domain-problem-theoretical-physics" class="nav-link" data-scroll-target="#domain-problem-theoretical-physics">2. Domain Problem &amp; Theoretical Physics</a></li>
+  <li><a href="#mathematical-formulation-lake-wide-pipeline" id="toc-mathematical-formulation-lake-wide-pipeline" class="nav-link" data-scroll-target="#mathematical-formulation-lake-wide-pipeline">3. Mathematical Formulation &amp; Lake-Wide Pipeline</a></li>
+  <li><a href="#exploratory-data-analysis-eda-feature-diagnostics" id="toc-exploratory-data-analysis-eda-feature-diagnostics" class="nav-link" data-scroll-target="#exploratory-data-analysis-eda-feature-diagnostics">4. Exploratory Data Analysis (EDA) &amp; Feature Diagnostics</a></li>
+  <li><a href="#model-architecture-temporal-validation" id="toc-model-architecture-temporal-validation" class="nav-link" data-scroll-target="#model-architecture-temporal-validation">5. Model Architecture &amp; Temporal Validation</a>
+  <ul class="collapse">
+  <li><a href="#locked-2025-oos-n-2430-pooled-20222025-walk-forward-n-9718" id="toc-locked-2025-oos-n-2430-pooled-20222025-walk-forward-n-9718" class="nav-link" data-scroll-target="#locked-2025-oos-n-2430-pooled-20222025-walk-forward-n-9718">Locked <code>2025</code> OOS (<code>n = 2,430</code>) &amp; Pooled <code>2022–2025</code> Walk-Forward (<code>n = 9,718</code>)</a></li>
+  <li><a href="#paired-bootstrap-95-cis-mlbrgate_mde-power-floor" id="toc-paired-bootstrap-95-cis-mlbrgate_mde-power-floor" class="nav-link" data-scroll-target="#paired-bootstrap-95-cis-mlbrgate_mde-power-floor">Paired Bootstrap 95% CIs &amp; <code>mlbr::gate_mde()</code> Power Floor</a></li>
+  </ul></li>
+  <li><a href="#case-studies-diagnostic-breakdown" id="toc-case-studies-diagnostic-breakdown" class="nav-link" data-scroll-target="#case-studies-diagnostic-breakdown">6. Case Studies &amp; Diagnostic Breakdown</a></li>
+  <li><a href="#downstream-integration-market-applications" id="toc-downstream-integration-market-applications" class="nav-link" data-scroll-target="#downstream-integration-market-applications">7. Downstream Integration &amp; Market Applications</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/36_totals_intercept_shrinkage_pooled_oos.html">Study 36: Totals Intercept Confounder &amp; Pooled Power Audit</a></li></ol></nav>
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Study 36: Totals v2 Intercept Confounder Resolution &amp; Pooled Multi-Season Walk-Forward Power Audit</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<p class="subtitle lead">EXP-036 (ADR-034): Why removing lg_rpg_prior halves bias, why pooled walk-forward (n = 9,718) closes the book on dynamic lineup/RPG Totals, and the -13.0 bps Online EB Drift signal</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="executive-summary-abstract-tldr" class="level2">
+<h2 class="anchored" data-anchor-id="executive-summary-abstract-tldr">1. Executive Summary &amp; Abstract (TL;DR)</h2>
+<p><code>EXP-036</code> (<code>SPEC-36</code>, <code>ADR-034</code>) pre-registered a direct test of the two open questions left by <code>EXP-035</code> (<code>ADR-033</code>): <strong>(1)</strong> whether removing the unidentifiable season-level <code>lg_rpg_prior</code> intercept shifter fixes multi-season Over 8.5 calibration on locked <code>2025</code> OOS (<code>n = 2,430</code>), and <strong>(2)</strong> whether expanding evaluation to a <strong>4-season pooled expanding-window walk-forward</strong> (<code>2022–2025</code>, <code>n = 9,718</code> games) provides enough statistical power (<code>mlbr::gate_mde()</code>) to separate dynamic Totals specifications from the static environmental baseline (<code>W0_Static_NoPrior</code>).</p>
+<ul>
+<li><strong>Pre-Registered Verdict (<code>AC1 &amp;&amp; AC2 &amp;&amp; AC3</code> = <code>FALSE</code> -&gt; <code>REJECTED</code>):</strong> Production remains unchanged on <strong><code>T0_v1_Static_EXP014</code></strong> (<code>R/price_daily_slate.R</code> <code>v3.2</code>).</li>
+<li><strong>Confounder Confirmed, But Not Enough (<code>H1</code>):</strong> Dropping <code>lg_rpg_prior</code> cut locked <code>2025</code> OOS over-prediction bias nearly in half (<code>+2.215 pp -&gt; +1.151 pp</code> for <code>W2_CausalRPG_NoPrior</code>, and <code>+0.763 pp</code> with causal online drift <code>W3</code>), trimming Log-Loss by <code>-3.70 bps [-12.83, +5.32]</code> vs <code>W_Conf_WithPrior</code>. However, <code>W2</code> (<code>0.691055</code>) still failed <code>AC1</code> (<code>&lt; 0.690513</code> &amp; <code>|bias| &lt; 1.00 pp</code>) and was indistinguishable from production <code>T0_v1</code> (<code>-0.37 bps [-44.82, +43.44]</code>, <code>MDE = 57.69 bps</code>).</li>
+<li><strong>Pooled Walk-Forward Power Audit (<code>H2</code>, <code>n = 9,718</code>):</strong> Quadrupling the OOS window lowered the 80%-power MDE to <strong><code>10.2–16.6 bps</code></strong>. At that resolution, adding daily lineups (<code>W1</code>: <code>+6.46 bps [-2.30, +15.26]</code>) and causal team RPG (<code>W2</code>: <code>+1.49 bps [-7.98, +10.98]</code>) delivers <strong>zero out-of-sample edge</strong> over static park/weather/umpire (<code>W0</code>).</li>
+<li><strong>One Genuine Signal Discovered:</strong> Strictly causal in-season <strong>Empirical-Bayes Run-Environment Drift</strong> (<code>W3</code>, <span class="math inline">\(N_0 = 500\)</span> games, <span class="math inline">\(d &lt; t\)</span>) delivered a <strong>statistically significant <code>-13.04 bps [-20.93, -4.81]</code></strong> Log-Loss improvement over <code>W2</code> (<code>MDE = 10.20 bps</code>, <code>significant = TRUE</code>) and <code>-11.54 bps [-24.93, +1.54]</code> over <code>W0</code> (AUC <code>0.5607 -&gt; 0.5659</code>), mirroring <code>EXP-030</code>’s K/start online drift discovery.</li>
+</ul>
+<iframe src="../assets/tot36_01_confounder_bias_and_drift.html" width="100%" height="500px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;">
+</iframe>
+<hr>
+</section>
+<section id="domain-problem-theoretical-physics" class="level2">
+<h2 class="anchored" data-anchor-id="domain-problem-theoretical-physics">2. Domain Problem &amp; Theoretical Physics</h2>
+<p>Baseball game totals (<code>Over 8.5</code> binary probability) sit at the noisiest boundary of Tier-4 simulation. Single-game total runs have a standard deviation of <code>~4.6 runs</code>, which means per-game paired log-loss differences between two reasonable models have a standard deviation of <code>400–1,140 bps</code>.</p>
+<p>Two distinct failure modes compound this noise: 1. <strong>Macro Regime Drift vs.&nbsp;Unidentifiable Intercepts:</strong> Between <code>2021</code> and <code>2025</code>, MLB altered ball restitution, humidor deployment, pitch clocks, and shift restrictions. Including a season-level scalar (<code>lg_rpg_prior</code>) in a 4-season pooled GLM gives only 4 unique macro observations — mathematically insufficient to separate a slope from the intercept. 2. <strong>In-Season Scoring Drift:</strong> Within any given season, ball-flight and run-scoring environments shift slowly relative to prior-year expectations. A strictly causal empirical-Bayes intercept tracker (<span class="math inline">\(d &lt; t\)</span>) adapts smoothly to the realized season environment without overfitting cross-season intercepts.</p>
+<hr>
+</section>
+<section id="mathematical-formulation-lake-wide-pipeline" class="level2">
+<h2 class="anchored" data-anchor-id="mathematical-formulation-lake-wide-pipeline">3. Mathematical Formulation &amp; Lake-Wide Pipeline</h2>
+<p>Using the verified <code>12,146</code>-game causal regular-season spine (<code>data/processed/totals_v2_multiseason_games_2021_2025.parquet</code>, zero NAs), we fit expanding-window logistic models for each evaluation season <span class="math inline">\(s \in \{2022, 2023, 2024, 2025\}\)</span> strictly on <span class="math inline">\(t_{\text{train}} &lt; s\)</span>:</p>
+<p><span class="math display">\[\text{logit}(p_i^{(W_0)}) = \beta_0 + \beta_1 \text{pf\_runs\_c}_i + \beta_2 \text{weather\_runs\_adj}_i + \beta_3 \text{ump\_rpg\_eb}_i\]</span></p>
+<p><span class="math display">\[\text{logit}(p_i^{(W_2)}) = \text{logit}(p_i^{(W_0)}) + \beta_4 \text{lineup\_woba\_sum}_i + \beta_5 \text{lineup\_k\_sum}_i + \beta_6 \text{rpg\_sum\_inf}_i\]</span></p>
+<p>For <strong><code>W3_CausalRPG_OnlineDrift</code></strong>, on each game date <span class="math inline">\(t\)</span> within season <span class="math inline">\(s\)</span> (strictly prior games <span class="math inline">\(d_j &lt; t\)</span>, <span class="math inline">\(N_0 = 500\)</span>):</p>
+<p><span class="math display">\[\hat{p}_{\text{obs}, t} = \frac{\sum_{d_j &lt; t} y_j + N_0 \bar{p}_{\text{train}}}{n_{&lt;t} + N_0}, \qquad \hat{p}_{\text{exp}, t} = \frac{\sum_{d_j &lt; t} \hat{p}_j^{(W_2)} + N_0 \bar{p}_{\text{train}}}{n_{&lt;t} + N_0}\]</span></p>
+<p><span class="math display">\[\hat{\delta}_t = \text{logit}(\hat{p}_{\text{obs}, t}) - \text{logit}(\hat{p}_{\text{exp}, t}), \qquad p_i^{(W_3)} = \text{logit}^{-1}\!\left(\text{logit}(p_i^{(W_2)}) + \hat{\delta}_t\right)\]</span></p>
+<p>Minimum Detectable Effect (<code>mlbr::gate_mde()</code>) for paired per-game log-loss differences with standard deviation <span class="math inline">\(\sigma_{\Delta,\text{bps}}\)</span> across <span class="math inline">\(n\)</span> games:</p>
+<p><span class="math display">\[\text{MDE}_{\text{bps}} = (z_{1-\alpha} + z_{\text{power}})\,\frac{\sigma_{\Delta,\text{bps}}}{\sqrt{n}}\]</span></p>
+<hr>
+</section>
+<section id="exploratory-data-analysis-eda-feature-diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="exploratory-data-analysis-eda-feature-diagnostics">4. Exploratory Data Analysis (EDA) &amp; Feature Diagnostics</h2>
+<p>Across the <code>2021–2025</code> spine (<code>2,428</code> / <code>2,429</code> / <code>2,430</code> / <code>2,429</code> / <code>2,430</code> games), every causal covariate passed the fail-fast <code>nobs()</code> guard (<code>0</code> dropped rows). Removing <code>lg_rpg_prior</code> immediately removed the <code>+1.1 pp</code> excess over-prediction bias on <code>2025</code> (<code>+2.215 pp -&gt; +1.151 pp</code>), while online EB drift (<code>W3</code>) pulled <code>2025</code> bias down to <code>+0.763 pp</code> with zero Opening Day leakage (<span class="math inline">\(\hat{\delta}_{t_0} \equiv 0.000000\)</span>).</p>
+<hr>
+</section>
+<section id="model-architecture-temporal-validation" class="level2">
+<h2 class="anchored" data-anchor-id="model-architecture-temporal-validation">5. Model Architecture &amp; Temporal Validation</h2>
+<section id="locked-2025-oos-n-2430-pooled-20222025-walk-forward-n-9718" class="level3">
+<h3 class="anchored" data-anchor-id="locked-2025-oos-n-2430-pooled-20222025-walk-forward-n-9718">Locked <code>2025</code> OOS (<code>n = 2,430</code>) &amp; Pooled <code>2022–2025</code> Walk-Forward (<code>n = 9,718</code>)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Scope</th>
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;"><code>n</code></th>
+<th style="text-align: right;">OOS LL</th>
+<th style="text-align: right;">2nd-Half LL</th>
+<th style="text-align: right;">Brier</th>
+<th style="text-align: right;">AUC</th>
+<th style="text-align: right;">Bias (pp)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>T0_v1_Static_EXP014</code> (Prod)</td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.691091</code></td>
+<td style="text-align: right;"><code>0.693035</code></td>
+<td style="text-align: right;"><code>0.248966</code></td>
+<td style="text-align: right;"><code>0.5437</code></td>
+<td style="text-align: right;"><code>-2.944</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>W_Conf_WithPrior</code> (<code>EXP-035</code>)</td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.691425</code></td>
+<td style="text-align: right;"><code>0.690357</code></td>
+<td style="text-align: right;"><code>0.249146</code></td>
+<td style="text-align: right;"><code>0.5453</code></td>
+<td style="text-align: right;"><code>+2.215</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>W0_Static_NoPrior</code></td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.691160</code></td>
+<td style="text-align: right;"><code>0.689758</code></td>
+<td style="text-align: right;"><code>0.249015</code></td>
+<td style="text-align: right;"><code>0.5424</code></td>
+<td style="text-align: right;"><code>+0.760</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>W1_Lineup_NoPrior</code></td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.692343</code></td>
+<td style="text-align: right;"><code>0.690047</code></td>
+<td style="text-align: right;"><code>0.249594</code></td>
+<td style="text-align: right;"><code>0.5389</code></td>
+<td style="text-align: right;"><code>+1.167</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>W2_CausalRPG_NoPrior</code></td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.691055</code></td>
+<td style="text-align: right;"><code>0.689804</code></td>
+<td style="text-align: right;"><code>0.248966</code></td>
+<td style="text-align: right;"><code>0.5433</code></td>
+<td style="text-align: right;"><code>+1.151</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Locked 2025 OOS</td>
+<td style="text-align: left;"><code>W3_CausalRPG_OnlineDrift</code></td>
+<td style="text-align: right;">2,430</td>
+<td style="text-align: right;"><code>0.691192</code></td>
+<td style="text-align: right;"><code>0.689848</code></td>
+<td style="text-align: right;"><code>0.249037</code></td>
+<td style="text-align: right;"><code>0.5413</code></td>
+<td style="text-align: right;"><code>+0.763</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pooled 2022–2025 WF</td>
+<td style="text-align: left;"><code>W0_Static_NoPrior</code></td>
+<td style="text-align: right;">9,718</td>
+<td style="text-align: right;"><code>0.688306</code></td>
+<td style="text-align: right;"><code>0.687284</code></td>
+<td style="text-align: right;"><code>0.247574</code></td>
+<td style="text-align: right;"><code>0.5607</code></td>
+<td style="text-align: right;"><code>+0.332</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Pooled 2022–2025 WF</td>
+<td style="text-align: left;"><code>W1_Lineup_NoPrior</code></td>
+<td style="text-align: right;">9,718</td>
+<td style="text-align: right;"><code>0.688952</code></td>
+<td style="text-align: right;"><code>0.688280</code></td>
+<td style="text-align: right;"><code>0.247883</code></td>
+<td style="text-align: right;"><code>0.5592</code></td>
+<td style="text-align: right;"><code>+0.778</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pooled 2022–2025 WF</td>
+<td style="text-align: left;"><code>W2_CausalRPG_NoPrior</code></td>
+<td style="text-align: right;">9,718</td>
+<td style="text-align: right;"><code>0.688455</code></td>
+<td style="text-align: right;"><code>0.687848</code></td>
+<td style="text-align: right;"><code>0.247633</code></td>
+<td style="text-align: right;"><code>0.5611</code></td>
+<td style="text-align: right;"><code>+0.773</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Pooled 2022–2025 WF</td>
+<td style="text-align: left;"><strong><code>W3_CausalRPG_OnlineDrift</code></strong></td>
+<td style="text-align: right;">9,718</td>
+<td style="text-align: right;"><strong><code>0.687152</code></strong></td>
+<td style="text-align: right;"><strong><code>0.685667</code></strong></td>
+<td style="text-align: right;"><strong><code>0.247000</code></strong></td>
+<td style="text-align: right;"><strong><code>0.5659</code></strong></td>
+<td style="text-align: right;"><code>+1.074</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="paired-bootstrap-95-cis-mlbrgate_mde-power-floor" class="level3">
+<h3 class="anchored" data-anchor-id="paired-bootstrap-95-cis-mlbrgate_mde-power-floor">Paired Bootstrap 95% CIs &amp; <code>mlbr::gate_mde()</code> Power Floor</h3>
+<iframe src="../assets/tot36_02_pooled_walkforward_mde_power.html" width="100%" height="520px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;">
+</iframe>
+<hr>
+</section>
+</section>
+<section id="case-studies-diagnostic-breakdown" class="level2">
+<h2 class="anchored" data-anchor-id="case-studies-diagnostic-breakdown">6. Case Studies &amp; Diagnostic Breakdown</h2>
+<ul>
+<li><strong>Why <code>W1</code> &amp; <code>W2</code> failed on <code>n = 9,718</code>:</strong> Adding daily lineup wOBA/K (<code>W1</code>) actually degraded pooled OOS Log-Loss by <code>+6.46 bps [-2.30, +15.26]</code>, and adding <code>rpg_sum_inf</code> (<code>W2</code>) only recovered back to <code>+1.49 bps [-7.98, +10.98]</code> vs <code>W0_Static_NoPrior</code>. Because the 80%-power MDE was only <code>11.88 bps</code>, this cleanly refutes the hypothesis that those features carry a large hidden edge masked by small sample size.</li>
+<li><strong>Why <code>W3_CausalRPG_OnlineDrift</code> separated (<code>-13.04 bps [-20.93, -4.81]</code>):</strong> Run-scoring regimes shift across seasons (e.g., dead-ball <code>2022</code> vs live-ball <code>2023</code>). A causal EB intercept tracker (<code>N0 = 500</code>) absorbs that macro drift automatically without the instability of a free <code>lg_rpg_prior</code> slope.</li>
+</ul>
+<hr>
+</section>
+<section id="downstream-integration-market-applications" class="level2">
+<h2 class="anchored" data-anchor-id="downstream-integration-market-applications">7. Downstream Integration &amp; Market Applications</h2>
+<ul>
+<li><strong>Production Status (<code>ADR-034</code>):</strong> <code>T0_v1_Static_EXP014</code> remains in production and <code>R/price_daily_slate.R</code> stays at <code>v3.2</code>. No unverified Totals v2 changes are deployed.</li>
+<li><strong>Machine-Auditable Gate Registry:</strong> <code>EXP-036</code> is the first experiment logged with <code>mlbr::lake_log_experiment(..., gate = ..., bootstrap = ..., mde = ...)</code>, embedding the full <code>gate_promotion()</code>, <code>gate_bootstrap()</code>, and <code>gate_mde()</code> audit tables directly into <code>experiments/registry.json</code>.</li>
+<li><strong>Cleanest Future Totals Candidate:</strong> Rather than adding noisy lineup/RPG covariates, the single evidence-backed candidate for a future Totals upgrade is applying <strong>causal EB Online Drift (<code>N0 = 500</code>) directly on top of <code>T0_v1</code> / <code>W0</code></strong>.</li>
+</ul>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/cloudcurio\.cc");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Study 36: Totals v2 Intercept Confounder Resolution &amp; Pooled Multi-Season Walk-Forward Power Audit"</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "EXP-036 (ADR-034): Why removing lg_rpg_prior halves bias, why pooled walk-forward (n = 9,718) closes the book on dynamic lineup/RPG Totals, and the -13.0 bps Online EB Drift signal"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Executive Summary &amp; Abstract (TL;DR)</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="in">`EXP-036`</span> (<span class="in">`SPEC-36`</span>, <span class="in">`ADR-034`</span>) pre-registered a direct test of the two open questions left by <span class="in">`EXP-035`</span> (<span class="in">`ADR-033`</span>): **(1)** whether removing the unidentifiable season-level `lg_rpg_prior` intercept shifter fixes multi-season Over 8.5 calibration on locked `2025` OOS (`n = 2,430`), and **(2)** whether expanding evaluation to a **4-season pooled expanding-window walk-forward** (<span class="in">`2022–2025`</span>, <span class="in">`n = 9,718`</span> games) provides enough statistical power (<span class="in">`mlbr::gate_mde()`</span>) to separate dynamic Totals specifications from the static environmental baseline (<span class="in">`W0_Static_NoPrior`</span>).</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pre-Registered Verdict (`AC1 &amp;&amp; AC2 &amp;&amp; AC3` = `FALSE` -&gt; `REJECTED`):** Production remains unchanged on **`T0_v1_Static_EXP014`** (<span class="in">`R/price_daily_slate.R`</span> <span class="in">`v3.2`</span>).</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Confounder Confirmed, But Not Enough (`H1`):** Dropping <span class="in">`lg_rpg_prior`</span> cut locked <span class="in">`2025`</span> OOS over-prediction bias nearly in half (<span class="in">`+2.215 pp -&gt; +1.151 pp`</span> for <span class="in">`W2_CausalRPG_NoPrior`</span>, and <span class="in">`+0.763 pp`</span> with causal online drift <span class="in">`W3`</span>), trimming Log-Loss by <span class="in">`-3.70 bps [-12.83, +5.32]`</span> vs <span class="in">`W_Conf_WithPrior`</span>. However, <span class="in">`W2`</span> (<span class="in">`0.691055`</span>) still failed <span class="in">`AC1`</span> (<span class="in">`&lt; 0.690513`</span> &amp; <span class="in">`|bias| &lt; 1.00 pp`</span>) and was indistinguishable from production <span class="in">`T0_v1`</span> (<span class="in">`-0.37 bps [-44.82, +43.44]`</span>, <span class="in">`MDE = 57.69 bps`</span>).</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pooled Walk-Forward Power Audit (`H2`, `n = 9,718`):** Quadrupling the OOS window lowered the 80%-power MDE to **`10.2–16.6 bps`**. At that resolution, adding daily lineups (`W1`: `+6.46 bps [-2.30, +15.26]`) and causal team RPG (`W2`: `+1.49 bps [-7.98, +10.98]`) delivers **zero out-of-sample edge** over static park/weather/umpire (<span class="in">`W0`</span>).</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**One Genuine Signal Discovered:** Strictly causal in-season **Empirical-Bayes Run-Environment Drift** (`W3`, $N_0 = 500$ games, $d &lt; t$) delivered a **statistically significant `-13.04 bps [-20.93, -4.81]`** Log-Loss improvement over <span class="in">`W2`</span> (<span class="in">`MDE = 10.20 bps`</span>, <span class="in">`significant = TRUE`</span>) and <span class="in">`-11.54 bps [-24.93, +1.54]`</span> over <span class="in">`W0`</span> (AUC <span class="in">`0.5607 -&gt; 0.5659`</span>), mirroring <span class="in">`EXP-030`</span>'s K/start online drift discovery.</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"../assets/tot36_01_confounder_bias_and_drift.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"500px"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Domain Problem &amp; Theoretical Physics</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>Baseball game totals (<span class="in">`Over 8.5`</span> binary probability) sit at the noisiest boundary of Tier-4 simulation. Single-game total runs have a standard deviation of <span class="in">`~4.6 runs`</span>, which means per-game paired log-loss differences between two reasonable models have a standard deviation of <span class="in">`400–1,140 bps`</span>.</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>Two distinct failure modes compound this noise:</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Macro Regime Drift vs. Unidentifiable Intercepts:** Between <span class="in">`2021`</span> and <span class="in">`2025`</span>, MLB altered ball restitution, humidor deployment, pitch clocks, and shift restrictions. Including a season-level scalar (<span class="in">`lg_rpg_prior`</span>) in a 4-season pooled GLM gives only 4 unique macro observations — mathematically insufficient to separate a slope from the intercept.</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**In-Season Scoring Drift:** Within any given season, ball-flight and run-scoring environments shift slowly relative to prior-year expectations. A strictly causal empirical-Bayes intercept tracker ($d &lt; t$) adapts smoothly to the realized season environment without overfitting cross-season intercepts.</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Mathematical Formulation &amp; Lake-Wide Pipeline</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>Using the verified <span class="in">`12,146`</span>-game causal regular-season spine (<span class="in">`data/processed/totals_v2_multiseason_games_2021_2025.parquet`</span>, zero NAs), we fit expanding-window logistic models for each evaluation season $s \in <span class="sc">\{</span>2022, 2023, 2024, 2025<span class="sc">\}</span>$ strictly on $t_{\text{train}} &lt; s$:</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>$$\text{logit}(p_i^{(W_0)}) = \beta_0 + \beta_1 \text{pf<span class="sc">\_</span>runs<span class="sc">\_</span>c}_i + \beta_2 \text{weather<span class="sc">\_</span>runs<span class="sc">\_</span>adj}_i + \beta_3 \text{ump<span class="sc">\_</span>rpg<span class="sc">\_</span>eb}_i$$</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>$$\text{logit}(p_i^{(W_2)}) = \text{logit}(p_i^{(W_0)}) + \beta_4 \text{lineup<span class="sc">\_</span>woba<span class="sc">\_</span>sum}_i + \beta_5 \text{lineup<span class="sc">\_</span>k<span class="sc">\_</span>sum}_i + \beta_6 \text{rpg<span class="sc">\_</span>sum<span class="sc">\_</span>inf}_i$$</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>For **`W3_CausalRPG_OnlineDrift`**, on each game date $t$ within season $s$ (strictly prior games $d_j &lt; t$, $N_0 = 500$):</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>$$\hat{p}_{\text{obs}, t} = \frac{\sum_{d_j &lt; t} y_j + N_0 \bar{p}_{\text{train}}}{n_{&lt;t} + N_0}, \qquad \hat{p}_{\text{exp}, t} = \frac{\sum_{d_j &lt; t} \hat{p}_j^{(W_2)} + N_0 \bar{p}_{\text{train}}}{n_{&lt;t} + N_0}$$</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>$$\hat{\delta}_t = \text{logit}(\hat{p}_{\text{obs}, t}) - \text{logit}(\hat{p}_{\text{exp}, t}), \qquad p_i^{(W_3)} = \text{logit}^{-1}<span class="sc">\!</span>\left(\text{logit}(p_i^{(W_2)}) + \hat{\delta}_t\right)$$</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>Minimum Detectable Effect (<span class="in">`mlbr::gate_mde()`</span>) for paired per-game log-loss differences with standard deviation $\sigma_{\Delta,\text{bps}}$ across $n$ games:</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>$$\text{MDE}_{\text{bps}} = (z_{1-\alpha} + z_{\text{power}})\,\frac{\sigma_{\Delta,\text{bps}}}{\sqrt{n}}$$</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Exploratory Data Analysis (EDA) &amp; Feature Diagnostics</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>Across the <span class="in">`2021–2025`</span> spine (<span class="in">`2,428`</span> / <span class="in">`2,429`</span> / <span class="in">`2,430`</span> / <span class="in">`2,429`</span> / <span class="in">`2,430`</span> games), every causal covariate passed the fail-fast <span class="in">`nobs()`</span> guard (<span class="in">`0`</span> dropped rows). Removing <span class="in">`lg_rpg_prior`</span> immediately removed the <span class="in">`+1.1 pp`</span> excess over-prediction bias on <span class="in">`2025`</span> (<span class="in">`+2.215 pp -&gt; +1.151 pp`</span>), while online EB drift (<span class="in">`W3`</span>) pulled <span class="in">`2025`</span> bias down to <span class="in">`+0.763 pp`</span> with zero Opening Day leakage ($\hat{\delta}_{t_0} \equiv 0.000000$).</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="fu">## 5. Model Architecture &amp; Temporal Validation</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="fu">### Locked `2025` OOS (`n = 2,430`) &amp; Pooled `2022–2025` Walk-Forward (`n = 9,718`)</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Scope <span class="pp">|</span> Model <span class="pp">|</span> <span class="in">`n`</span> <span class="pp">|</span> OOS LL <span class="pp">|</span> 2nd-Half LL <span class="pp">|</span> Brier <span class="pp">|</span> AUC <span class="pp">|</span> Bias (pp) <span class="pp">|</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|:---|:---|---:|---:|---:|---:|---:|---:|</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`T0_v1_Static_EXP014`</span> (Prod) <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.691091`</span> <span class="pp">|</span> <span class="in">`0.693035`</span> <span class="pp">|</span> <span class="in">`0.248966`</span> <span class="pp">|</span> <span class="in">`0.5437`</span> <span class="pp">|</span> <span class="in">`-2.944`</span> <span class="pp">|</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`W_Conf_WithPrior`</span> (<span class="in">`EXP-035`</span>) <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.691425`</span> <span class="pp">|</span> <span class="in">`0.690357`</span> <span class="pp">|</span> <span class="in">`0.249146`</span> <span class="pp">|</span> <span class="in">`0.5453`</span> <span class="pp">|</span> <span class="in">`+2.215`</span> <span class="pp">|</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`W0_Static_NoPrior`</span> <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.691160`</span> <span class="pp">|</span> <span class="in">`0.689758`</span> <span class="pp">|</span> <span class="in">`0.249015`</span> <span class="pp">|</span> <span class="in">`0.5424`</span> <span class="pp">|</span> <span class="in">`+0.760`</span> <span class="pp">|</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`W1_Lineup_NoPrior`</span> <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.692343`</span> <span class="pp">|</span> <span class="in">`0.690047`</span> <span class="pp">|</span> <span class="in">`0.249594`</span> <span class="pp">|</span> <span class="in">`0.5389`</span> <span class="pp">|</span> <span class="in">`+1.167`</span> <span class="pp">|</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`W2_CausalRPG_NoPrior`</span> <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.691055`</span> <span class="pp">|</span> <span class="in">`0.689804`</span> <span class="pp">|</span> <span class="in">`0.248966`</span> <span class="pp">|</span> <span class="in">`0.5433`</span> <span class="pp">|</span> <span class="in">`+1.151`</span> <span class="pp">|</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Locked 2025 OOS <span class="pp">|</span> <span class="in">`W3_CausalRPG_OnlineDrift`</span> <span class="pp">|</span> 2,430 <span class="pp">|</span> <span class="in">`0.691192`</span> <span class="pp">|</span> <span class="in">`0.689848`</span> <span class="pp">|</span> <span class="in">`0.249037`</span> <span class="pp">|</span> <span class="in">`0.5413`</span> <span class="pp">|</span> <span class="in">`+0.763`</span> <span class="pp">|</span></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pooled 2022–2025 WF <span class="pp">|</span> <span class="in">`W0_Static_NoPrior`</span> <span class="pp">|</span> 9,718 <span class="pp">|</span> <span class="in">`0.688306`</span> <span class="pp">|</span> <span class="in">`0.687284`</span> <span class="pp">|</span> <span class="in">`0.247574`</span> <span class="pp">|</span> <span class="in">`0.5607`</span> <span class="pp">|</span> <span class="in">`+0.332`</span> <span class="pp">|</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pooled 2022–2025 WF <span class="pp">|</span> <span class="in">`W1_Lineup_NoPrior`</span> <span class="pp">|</span> 9,718 <span class="pp">|</span> <span class="in">`0.688952`</span> <span class="pp">|</span> <span class="in">`0.688280`</span> <span class="pp">|</span> <span class="in">`0.247883`</span> <span class="pp">|</span> <span class="in">`0.5592`</span> <span class="pp">|</span> <span class="in">`+0.778`</span> <span class="pp">|</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pooled 2022–2025 WF <span class="pp">|</span> <span class="in">`W2_CausalRPG_NoPrior`</span> <span class="pp">|</span> 9,718 <span class="pp">|</span> <span class="in">`0.688455`</span> <span class="pp">|</span> <span class="in">`0.687848`</span> <span class="pp">|</span> <span class="in">`0.247633`</span> <span class="pp">|</span> <span class="in">`0.5611`</span> <span class="pp">|</span> <span class="in">`+0.773`</span> <span class="pp">|</span></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pooled 2022–2025 WF <span class="pp">|</span> **`W3_CausalRPG_OnlineDrift`** | 9,718 | **`0.687152`** | **`0.685667`** | **`0.247000`** | **`0.5659`** <span class="pp">|</span> <span class="in">`+1.074`</span> <span class="pp">|</span></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="fu">### Paired Bootstrap 95% CIs &amp; `mlbr::gate_mde()` Power Floor</span></span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"../assets/tot36_02_pooled_walkforward_mde_power.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"520px"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a><span class="fu">## 6. Case Studies &amp; Diagnostic Breakdown</span></span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why `W1` &amp; `W2` failed on `n = 9,718`:** Adding daily lineup wOBA/K (<span class="in">`W1`</span>) actually degraded pooled OOS Log-Loss by <span class="in">`+6.46 bps [-2.30, +15.26]`</span>, and adding <span class="in">`rpg_sum_inf`</span> (<span class="in">`W2`</span>) only recovered back to <span class="in">`+1.49 bps [-7.98, +10.98]`</span> vs <span class="in">`W0_Static_NoPrior`</span>. Because the 80%-power MDE was only <span class="in">`11.88 bps`</span>, this cleanly refutes the hypothesis that those features carry a large hidden edge masked by small sample size.</span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why `W3_CausalRPG_OnlineDrift` separated (`-13.04 bps [-20.93, -4.81]`):** Run-scoring regimes shift across seasons (e.g., dead-ball <span class="in">`2022`</span> vs live-ball <span class="in">`2023`</span>). A causal EB intercept tracker (<span class="in">`N0 = 500`</span>) absorbs that macro drift automatically without the instability of a free <span class="in">`lg_rpg_prior`</span> slope.</span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Downstream Integration &amp; Market Applications</span></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Production Status (`ADR-034`):** <span class="in">`T0_v1_Static_EXP014`</span> remains in production and <span class="in">`R/price_daily_slate.R`</span> stays at <span class="in">`v3.2`</span>. No unverified Totals v2 changes are deployed.</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Machine-Auditable Gate Registry:** <span class="in">`EXP-036`</span> is the first experiment logged with <span class="in">`mlbr::lake_log_experiment(..., gate = ..., bootstrap = ..., mde = ...)`</span>, embedding the full <span class="in">`gate_promotion()`</span>, <span class="in">`gate_bootstrap()`</span>, and <span class="in">`gate_mde()`</span> audit tables directly into <span class="in">`experiments/registry.json`</span>.</span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cleanest Future Totals Candidate:** Rather than adding noisy lineup/RPG covariates, the single evidence-backed candidate for a future Totals upgrade is applying **causal EB Online Drift (`N0 = 500`) directly on top of `T0_v1` / `W0`**.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

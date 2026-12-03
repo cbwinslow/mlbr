@@ -129,6 +129,8 @@ website:
               href: workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.qmd
             - text: "Lab 35: Multi-Season Totals v2 & Second-Half Stability"
               href: workbooks/lab35_totals_multiseason_stability_workbook.qmd
+            - text: "Lab 36: Totals Intercept Confounder & Pooled Power Audit"
+              href: workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -203,6 +205,8 @@ website:
               href: analyses/34_f5_totals_v2_sgp1_resolution.qmd
             - text: "Study 35: Multi-Season Totals v2 & Second-Half Stability"
               href: analyses/35_totals_multiseason_stability.qmd
+            - text: "Study 36: Totals Intercept Confounder & Pooled Power Audit"
+              href: analyses/36_totals_intercept_shrinkage_pooled_oos.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

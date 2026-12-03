@@ -1,0 +1,44 @@
+---
+title: "Lab 36: Totals v2 Intercept Confounder Resolution & Pooled Walk-Forward Power"
+subtitle: "Hands-on RStudio workbook: diagnosing lg_rpg_prior bias, scaling statistical power with mlbr::gate_mde(), and isolating the -13.0 bps Online EB Drift signal"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 36: Totals v2 Intercept Confounder & Pooled Walk-Forward Power](../analyses/36_totals_intercept_shrinkage_pooled_oos.html) (`EXP-036`, `ADR-034`), you will:
+
+1. Verify that dropping the unidentifiable `lg_rpg_prior` term cuts locked-`2025` over-prediction bias nearly in half (`+2.22 pp -> +1.15 pp`).
+2. Use `mlbr::gate_mde()` to quantify how expanding from `1` season (`n = 2,430`) to `4` pooled walk-forward seasons (`n = 9,718`) halves the minimum detectable effect (`2x` power resolution).
+3. Run `mlbr::gate_promotion(..., mde_bps = ..., target_delta_bps = ...)` and see how the MDE pre-check refuses underpowered single-season Totals promotions automatically.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Confounder fixed, but lineup/RPG covariates still carry zero pooled edge
+Removing `lg_rpg_prior` eliminated the worst of the `+2.22 pp` bias, yet across `9,718` pooled walk-forward games (`2022–2025`), `W1_Lineup_NoPrior` (`+6.46 bps`) and `W2_CausalRPG_NoPrior` (`+1.49 bps`) still fail to beat static park/weather/umpire (`W0_Static_NoPrior`).
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Why `gate_mde()` is non-negotiable for Tier-4 Totals
+On `n = 2,430` games (`2025`), comparing a challenger against `T0_v1` has an 80%-power MDE of `57.7 bps`. Across `n = 9,718` pooled games, the MDE drops to `10.2–16.6 bps`, which is tight enough to prove `W3_CausalRPG_OnlineDrift` beats `W2_CausalRPG_NoPrior` by **`-13.04 bps [-20.93, -4.81]`** (`significant = TRUE`).
+:::
+
+::: {.callout-note}
+### Checkpoint 3 — Machine-auditable refusal
+Passing `mde_bps` and `target_delta_bps = 15` into `mlbr::gate_promotion()` triggers `power_mde_precheck = FAIL` on single-season `2025` (`15.00 bps < 57.69 bps`), guaranteeing that sub-noise point estimates can never slip into production.
+:::
+
+## Exercise
+
+1. Repeat `Checkpoint 2` applying `apply_causal_eb_drift()` directly on top of `W0_Static_NoPrior` (without `lineup_woba_sum`, `lineup_k_sum`, or `rpg_sum_inf`). Does `W0 + OnlineDrift` beat `W3_CausalRPG_OnlineDrift` on pooled `2022–2025` Log-Loss?
+2. Sweep $N_0 \in \{250, 500, 1000\}$ on `2022–2024` only (never peeking at `2025`!) to test how sensitive the online drift tracker is to prior strength.
