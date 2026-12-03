@@ -393,4 +393,15 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 [Read Study 26 ->](analyses/26_dynamic_inseason_team_kprop_v2.qmd) | [Interactive Leash-Aware K-Prop v2 ->](assets/dyn26_02_kprop_leash_ablation.html) | [Run Lab 26 ->](workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd)
 
+### Study 27: Kalshi Maker vs. Taker Execution Surface, Daily Slate v2 & 2027 Paper Ledger (EXP-027)
+
+::: {layout-ncol=2}
+![Exact Kalshi Maker vs. Taker Breakeven Edge Surface](assets/exe27_01_maker_taker_breakeven_surface.png)
+
+![Locked 2025 OOS v2 Information Edge — Taker vs. Maker ROI](assets/exe27_02_v1_vs_v2_slate_execution_lift.png)
+:::
+
+[Read Study 27 ->](analyses/27_maker_taker_execution_slate_v2.qmd) | [Interactive Breakeven Surface ->](assets/exe27_01_maker_taker_breakeven_surface.html) | [Run Lab 27 ->](workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd)
+
+
 

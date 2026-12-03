@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Study 27: Kalshi Maker vs.&nbsp;Taker Execution Surface, Daily Slate v2 &amp; 2027 Paper-Trading Ledger – mlbr</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-1d6f68ac07d6e45f311d12062c618a6a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">mlbr</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/experiment_registry.html"> 
+<span class="menu-text">Knowledge Base</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/01_pitch_quality_eda.html"> 
+<span class="menu-text">Q-CRISP Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../workbooks/lab01_aerodynamics_workbook.html"> 
+<span class="menu-text">Student Labs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../gallery.html"> 
+<span class="menu-text">Analyses Gallery</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../architecture.html"> 
+<span class="menu-text">Architecture</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../setup.html"> 
+<span class="menu-text">Setup &amp; API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../crosswalk.html"> 
+<span class="menu-text">ID Crosswalk</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../verification.html"> 
+<span class="menu-text">Data Proofs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../agent_context.html"> 
+<span class="menu-text">AI Agent Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../data_dictionary.html"> 
+<span class="menu-text">Data Dictionary</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/cbwinslow/mlbr"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/27_maker_taker_execution_slate_v2.html">Study 27: Maker vs. Taker Execution &amp; Slate v2</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Getting Started</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview &amp; Dashboard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Installation &amp; Setup</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../crosswalk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Universal ID Crosswalk</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Architecture &amp; Storage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../verification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Verification &amp; Proofs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../agent_context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI Agent Data Manifest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Dictionary &amp; Schemas</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Student Work-Along Labs</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab01_aerodynamics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 01: Aerodynamics &amp; Trajectory Math</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab02_platoon_physics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 02: 4-Quadrant Platoon Physics &amp; PVI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab03_tunneling_stuff_plus_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 03: Pitch Tunneling &amp; Stuff+ / Loc+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab04_player_projections_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 04: Player Projections &amp; Delta Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab05_decomposed_pitching_decisions_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab06_ballpark_factors_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 06: Regressed Ballpark Factors &amp; Altitude</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab07_pecota_zips_ensemble_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 07: PECOTA Comps, ZiPS Aging &amp; Defense EDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab08_team_baseruns_pythagenpat_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 08: BaseRuns, Pythagenpat &amp; 2026 Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab09_game_monte_carlo_simulator_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 09: Markov Game Simulator &amp; Win Expectancy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab10_market_edge_prediction_valuation_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 10: Market Edge, CLV &amp; Fractional Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab12_weather_umpire_catcher_framing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab13_pitcher_stamina_bullpen_fatigue_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab14_unified_pro_game_f5_totals_bracket_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab15_daily_lineups_platoon_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab17_batter_hr_total_bases_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab18_sgp_correlation_copula_pricing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab19_ordered_tb_exp_decay_statespace_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab20_dynamic_workload_multivariate_kelly_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab22_rest_il_recovery_travel_jetlag_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab24_spray_angle_park_wall_xhr_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab25_market_benchmark_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab27_maker_taker_execution_slate_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Q-CRISP Research Series</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/experiment_registry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Knowledge Base &amp; Registry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/01_pitch_quality_eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 01: Aerodynamics &amp; Approach Angles</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/02_platoon_physics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 02: 4-Quadrant Platoon Physics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/03_tunneling_stuff_plus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 03: Pitch Tunneling &amp; Stuff+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/04_player_projections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 04: Player Projections &amp; Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/05_decomposed_pitching_decisions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_ballpark_factors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 06: Empirical Ballpark Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/07_pecota_zips_ensemble.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 07: PECOTA k-NN, ZiPS &amp; Meta-Ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_team_baseruns_pythagenpat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 08: BaseRuns, Pythagenpat &amp; Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/09_game_monte_carlo_simulator.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 09: Markov Game Simulator &amp; WPA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/10_market_edge_prediction_valuation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 10: Market Edge &amp; Prediction Markets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/11_bat_tracking_arm_slot_biomechanics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/12_weather_umpire_catcher_framing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/13_pitcher_stamina_bullpen_fatigue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/14_unified_pro_game_f5_totals_bracket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/15_daily_lineups_platoon_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/16_dynamic_statespace_negbin_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/17_batter_hr_total_bases_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/18_sgp_correlation_copula_pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/19_ordered_tb_exp_decay_statespace.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/20_dynamic_workload_multivariate_kelly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/21_pitch_sequencing_entropy_markov.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/22_rest_il_recovery_travel_jetlag.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/23_live_bayesian_win_prob_leverage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/24_spray_angle_park_wall_xhr.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/25_market_benchmark_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/26_dynamic_inseason_team_kprop_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/27_maker_taker_execution_slate_v2.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Study 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Analyses Gallery</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../gallery.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gallery Overview</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_clustering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Clustering (K-Means / GMM)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Classification (Random Forest)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/xwoba_surface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">xWOBA / Exit Velocity Surface</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/run_expectancy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Run Expectancy RE24 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#business-quantitative-understanding" id="toc-business-quantitative-understanding" class="nav-link active" data-scroll-target="#business-quantitative-understanding">1. Business &amp; Quantitative Understanding</a></li>
+  <li><a href="#data-execution-fee-structure" id="toc-data-execution-fee-structure" class="nav-link" data-scroll-target="#data-execution-fee-structure">2. Data &amp; Execution Fee Structure</a></li>
+  <li><a href="#feature-engineering-mathematical-formulation" id="toc-feature-engineering-mathematical-formulation" class="nav-link" data-scroll-target="#feature-engineering-mathematical-formulation">3. Feature Engineering &amp; Mathematical Formulation</a></li>
+  <li><a href="#analytical-breakeven-edge-surface" id="toc-analytical-breakeven-edge-surface" class="nav-link" data-scroll-target="#analytical-breakeven-edge-surface">4. Analytical Breakeven Edge Surface</a>
+  <ul class="collapse">
+  <li><a href="#interactive-breakeven-surface-explorer-4c-spread" id="toc-interactive-breakeven-surface-explorer-4c-spread" class="nav-link" data-scroll-target="#interactive-breakeven-surface-explorer-4c-spread">Interactive Breakeven Surface Explorer (<code>4c</code> Spread)</a></li>
+  </ul></li>
+  <li><a href="#locked-2025-oos-execution-simulation-v2-vs.-v1" id="toc-locked-2025-oos-execution-simulation-v2-vs.-v1" class="nav-link" data-scroll-target="#locked-2025-oos-execution-simulation-v2-vs.-v1">5. Locked 2025 OOS Execution Simulation (<code>v2</code> vs.&nbsp;<code>v1</code>)</a></li>
+  <li><a href="#production-upgrade-unified-daily-slate-cli-v2-paper-ledger" id="toc-production-upgrade-unified-daily-slate-cli-v2-paper-ledger" class="nav-link" data-scroll-target="#production-upgrade-unified-daily-slate-cli-v2-paper-ledger">6. Production Upgrade: Unified Daily Slate CLI v2 &amp; Paper Ledger</a></li>
+  <li><a href="#recommendations-risks-next-steps" id="toc-recommendations-risks-next-steps" class="nav-link" data-scroll-target="#recommendations-risks-next-steps">7. Recommendations, Risks &amp; Next Steps</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/27_maker_taker_execution_slate_v2.html">Study 27: Maker vs. Taker Execution &amp; Slate v2</a></li></ol></nav>
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Study 27: Kalshi Maker vs.&nbsp;Taker Execution Surface, Daily Slate v2 &amp; 2027 Paper-Trading Ledger</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<p class="subtitle lead">EXP-027 — Quantifying Limit-Order Friction Savings and Operationalizing EXP-026 v2</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>Experiment Status:</strong> <code>VALIDATED</code> (<code>EXP-027-MAKER-TAKER-EXECUTION-SLATE-V2</code> | <code>ADR-025</code>)<br>
+<strong>Scope:</strong> Exact analytical Kalshi fee/breakeven surface + strictly chronological <code>2024</code> train <span class="math inline">\(\to\)</span> locked <code>2025</code> OOS execution simulation + production upgrade of <a href="../../R/price_daily_slate.R"><code>R/price_daily_slate.R</code></a>. Zero 2026 market-price peeking; <code>ADR-021</code> compliant (zero raw market quotes published).</p>
+</div>
+</div>
+<section id="business-quantitative-understanding" class="level2">
+<h2 class="anchored" data-anchor-id="business-quantitative-understanding">1. Business &amp; Quantitative Understanding</h2>
+<p>In <a href="../analyses/25_market_benchmark_2026.html">Study 25</a> (<code>EXP-025</code>), crossing the bid-ask spread as a <strong>taker</strong> on 2026 Kalshi MLB markets failed both incremental log-loss and fee-adjusted ROI gates. In <a href="../analyses/26_dynamic_inseason_team_kprop_v2.html">Study 26</a> (<code>EXP-026</code>), we fixed both modeling root causes strictly out-of-sample on <code>2025</code> (<code>M7b_DynRD_Plus_Lineup</code> cut 2nd-half ML log-loss by <code>-0.00178</code>; <code>M7_LeashAware_KProp_v2</code> cut K-Prop count NLL by <code>-0.00937</code> and lifted NegBin <span class="math inline">\(\theta\)</span> from <code>89.25</code> to <code>136.67</code>).</p>
+<p>Before Opening Day 2027 prospective paper-trading, two critical execution and engineering questions remain:</p>
+<ol type="1">
+<li><strong>Execution Friction:</strong> How much edge is surrendered by crossing the spread as a <strong>taker</strong> versus resting a limit order as a <strong>maker</strong> across Kalshi’s published <code>KXMLBGAME</code> (<code>0.25x</code> maker fee) and <code>KXMLBKS</code> (<code>0.00x</code> maker fee) schedules?</li>
+<li><strong>Production Readiness:</strong> How do we wire <code>EXP-026</code> v2, exact Kalshi taker/maker breakeven quotes, and an immutable pre-first-pitch <strong>Paper-Trading Ledger</strong> into <code>R/price_daily_slate.R</code>?</li>
+</ol>
+</section>
+<section id="data-execution-fee-structure" class="level2">
+<h2 class="anchored" data-anchor-id="data-execution-fee-structure">2. Data &amp; Execution Fee Structure</h2>
+<p>Kalshi’s published binary-contract fee schedule uses a quadratic formula scaled by series multiplier <span class="math inline">\(M = 0.5\)</span> and rounded up to the nearest cent (<code>mlbr::kalshi_taker_fee()</code>, <code>mlbr::kalshi_maker_fee()</code>, <code>mlbr::kalshi_breakeven_prob()</code>):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Series</th>
+<th style="text-align: left;">Fee Type</th>
+<th style="text-align: center;">Multiplier (<span class="math inline">\(M\)</span>)</th>
+<th style="text-align: center;">Maker Ratio (<span class="math inline">\(r\)</span>)</th>
+<th style="text-align: center;">Taker Fee @ 50c (100 cts)</th>
+<th style="text-align: center;">Maker Fee @ 50c (100 cts)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>KXMLBGAME</code></td>
+<td style="text-align: left;"><code>quadratic_with_maker_fees</code></td>
+<td style="text-align: center;"><code>0.5</code></td>
+<td style="text-align: center;"><code>0.25</code></td>
+<td style="text-align: center;"><code>$0.88</code> (<code>0.88c/ct</code>)</td>
+<td style="text-align: center;"><code>$0.22</code> (<code>0.22c/ct</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;"><code>quadratic</code></td>
+<td style="text-align: center;"><code>0.5</code></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>$0.88</code> (<code>0.88c/ct</code>)</td>
+<td style="text-align: center;"><code>$0.00</code> (<code>0.00c/ct</code>)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="feature-engineering-mathematical-formulation" class="level2">
+<h2 class="anchored" data-anchor-id="feature-engineering-mathematical-formulation">3. Feature Engineering &amp; Mathematical Formulation</h2>
+<p>For a contract with fair mid-price <span class="math inline">\(q \in (0, 1)\)</span>, full bid-ask spread <span class="math inline">\(S = 2s\)</span>, and order size <span class="math inline">\(C = 100\)</span> contracts:</p>
+<ul>
+<li><strong>Taker @ Ask</strong> executes at <span class="math inline">\(P_{\text{ask}} = \min(q + s, 0.99)\)</span> and breaks even at: <span class="math display">\[p^*_{\text{taker}}(q, s) = P_{\text{ask}} + \frac{\text{fee}_{\text{taker}}(P_{\text{ask}}, C)}{C}\]</span></li>
+<li><strong>Maker @ Mid</strong> rests at <span class="math inline">\(P_{\text{mid}} = q\)</span> and breaks even at: <span class="math display">\[p^*_{\text{maker}}(q) = q + \frac{\text{fee}_{\text{maker}}(q, C)}{C}\]</span></li>
+<li><strong>Adverse-Selection Haircut (<span class="math inline">\(\alpha_{\text{AS}}\)</span>):</strong> Because resting limit orders face higher fill probabilities when informed flow moves against the quote, we stress-test maker net ROI across <span class="math inline">\(\alpha_{\text{AS}} \in \{0.0\text{c}, 0.5\text{c}, 1.0\text{c}, 1.5\text{c}, 2.0\text{c}\}\)</span>.</li>
+</ul>
+</section>
+<section id="analytical-breakeven-edge-surface" class="level2">
+<h2 class="anchored" data-anchor-id="analytical-breakeven-edge-surface">4. Analytical Breakeven Edge Surface</h2>
+<p>At a <code>50c</code> mid-price with a <code>4c</code> bid-ask spread (<code>100</code>-contract order), crossing as a <strong>Taker @ Ask</strong> requires <strong><code>+2.88c</code></strong> of model edge above mid-price just to break even (<code>2.00c</code> half-spread + <code>0.88c</code> fee). Resting as a <strong>Maker @ Mid</strong> slashes that hurdle to <strong><code>+0.22c</code></strong> on <code>KXMLBGAME</code> (<code>-2.66c</code> friction savings) and <strong><code>0.00c</code></strong> on <code>KXMLBKS</code> (<code>-2.88c</code> friction savings).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../assets/exe27_01_maker_taker_breakeven_surface.png" class="img-fluid figure-img"></p>
+<figcaption>Exact Kalshi Maker vs.&nbsp;Taker Breakeven Edge Hurdle Surface</figcaption>
+</figure>
+</div>
+<section id="interactive-breakeven-surface-explorer-4c-spread" class="level3">
+<h3 class="anchored" data-anchor-id="interactive-breakeven-surface-explorer-4c-spread">Interactive Breakeven Surface Explorer (<code>4c</code> Spread)</h3>
+<iframe src="../assets/exe27_01_maker_taker_breakeven_surface.html" width="100%" height="520" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+</section>
+</section>
+<section id="locked-2025-oos-execution-simulation-v2-vs.-v1" class="level2">
+<h2 class="anchored" data-anchor-id="locked-2025-oos-execution-simulation-v2-vs.-v1">5. Locked 2025 OOS Execution Simulation (<code>v2</code> vs.&nbsp;<code>v1</code>)</h2>
+<p>To quantify how <code>EXP-026</code> v2’s validated probability updates perform under realistic Taker vs.&nbsp;Maker friction (with <strong>zero 2026 peeking</strong>), we simulate executing <code>M7b_DynRD_Plus_Lineup</code> and <code>M7_LeashAware_KProp_v2</code> against the frozen <code>v1</code> baseline (<code>2c</code> spread, <code>0.5c</code> adverse-selection haircut, minimum net edge <code>2.5c</code>):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">2025 OOS Regime</th>
+<th style="text-align: left;">Series</th>
+<th style="text-align: left;">Execution Mode</th>
+<th style="text-align: right;">Trades (<span class="math inline">\(n\)</span>)</th>
+<th style="text-align: right;">Net ROI (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>ML 2nd Half (Jul 1+)</strong></td>
+<td style="text-align: left;"><code>KXMLBGAME</code></td>
+<td style="text-align: left;">Taker @ Ask</td>
+<td style="text-align: right;">278</td>
+<td style="text-align: right;"><code>+9.74%</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>ML 2nd Half (Jul 1+)</strong></td>
+<td style="text-align: left;"><code>KXMLBGAME</code></td>
+<td style="text-align: left;"><strong>Maker @ Mid</strong></td>
+<td style="text-align: right;"><strong>514</strong></td>
+<td style="text-align: right;"><code>+3.73%</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>K-Prop O5.5 All Starts</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;">Taker @ Ask</td>
+<td style="text-align: right;">578</td>
+<td style="text-align: right;"><code>+12.39%</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>K-Prop O5.5 All Starts</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;"><strong>Maker @ Mid</strong></td>
+<td style="text-align: right;"><strong>1,586</strong></td>
+<td style="text-align: right;"><code>+12.29%</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>K-Prop O5.5 Post-IL #1</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;">Taker @ Ask</td>
+<td style="text-align: right;">185</td>
+<td style="text-align: right;"><code>+13.67%</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>K-Prop O5.5 Post-IL #1</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;"><strong>Maker @ Mid</strong></td>
+<td style="text-align: right;"><strong>188</strong></td>
+<td style="text-align: right;"><strong><code>+15.36%</code></strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>K-Prop O5.5 Openers</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;">Taker @ Ask</td>
+<td style="text-align: right;">236</td>
+<td style="text-align: right;"><code>+7.14%</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>K-Prop O5.5 Openers</strong></td>
+<td style="text-align: left;"><code>KXMLBKS</code></td>
+<td style="text-align: left;"><strong>Maker @ Mid</strong></td>
+<td style="text-align: right;"><strong>238</strong></td>
+<td style="text-align: right;"><strong><code>+8.84%</code></strong></td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../assets/exe27_02_v1_vs_v2_slate_execution_lift.png" class="img-fluid figure-img"></p>
+<figcaption>Locked 2025 OOS v2 Information Edge — Taker vs.&nbsp;Maker Net ROI</figcaption>
+</figure>
+</div>
+</section>
+<section id="production-upgrade-unified-daily-slate-cli-v2-paper-ledger" class="level2">
+<h2 class="anchored" data-anchor-id="production-upgrade-unified-daily-slate-cli-v2-paper-ledger">6. Production Upgrade: Unified Daily Slate CLI v2 &amp; Paper Ledger</h2>
+<p><a href="../../R/price_daily_slate.R"><code>R/price_daily_slate.R</code></a> now runs the <code>v2_EXP026_EXP027</code> engine end-to-end:</p>
+<ul>
+<li>Automatically overlays <code>M7b_DynRD_Plus_Lineup</code> (<code>p_m7b_v2</code>) and <code>M7_LeashAware_KProp_v2</code> (<code>mu_m7</code>, <code>theta = 136.67</code>, <code>[IL1]</code>/<code>[IL2]</code>/<code>[OPN]</code> badges).</li>
+<li>Emits exact Kalshi Taker and Maker max-pay quotes (<code>K_ML_Tk</code>, <code>K_ML_Mk</code>, <code>K_K_Mk</code>) via <code>mlbr::kalshi_taker_fee()</code> and <code>mlbr::kalshi_maker_fee()</code>.</li>
+<li>Supports <code>--log-paper-ledger</code>, appending UTC-timestamped, deduplicated pre-first-pitch predictions to <code>data/processed/paper_ledger/paper_ledger_YYYY.parquet</code> for zero-lookahead 2027 prospective evaluation.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> R/price_daily_slate.R <span class="at">--date</span> 2025-07-04 <span class="at">--log-paper-ledger</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="recommendations-risks-next-steps" class="level2">
+<h2 class="anchored" data-anchor-id="recommendations-risks-next-steps">7. Recommendations, Risks &amp; Next Steps</h2>
+<ol type="1">
+<li><strong>Maker-First Execution Policy for 2027:</strong> On <code>KXMLBKS</code> (<code>0x</code> maker fee), resting limit orders eliminates <code>2.88c</code> of friction at a <code>4c</code> spread and expands actionable volume <code>2.74x</code> on locked <code>2025</code> OOS.</li>
+<li><strong>Adverse Selection Monitoring:</strong> Maker profitability erodes once adverse-selection costs exceed <code>1.5c–2.0c</code>; 2027 paper-trading must log both limit-order fill rates and post-fill price movement (markout).</li>
+<li><strong>Interactive Practice:</strong> Complete <a href="../workbooks/lab27_maker_taker_execution_slate_v2_workbook.html">Lab 27: Maker vs.&nbsp;Taker Execution &amp; Daily Slate v2</a> to inspect the breakeven surface, compute your own maker/taker edge hurdles, and inspect the append-only paper-trading ledger.</li>
+</ol>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/cloudcurio\.cc");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Study 27: Kalshi Maker vs. Taker Execution Surface, Daily Slate v2 &amp; 2027 Paper-Trading Ledger"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "EXP-027 — Quantifying Limit-Order Friction Savings and Operationalizing EXP-026 v2"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>**Experiment Status:** <span class="in">`VALIDATED`</span> (<span class="in">`EXP-027-MAKER-TAKER-EXECUTION-SLATE-V2`</span> | <span class="in">`ADR-025`</span>)  </span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>**Scope:** Exact analytical Kalshi fee/breakeven surface + strictly chronological <span class="in">`2024`</span> train $\to$ locked <span class="in">`2025`</span> OOS execution simulation + production upgrade of <span class="co">[</span><span class="ot">`R/price_daily_slate.R`</span><span class="co">](../../R/price_daily_slate.R)</span>. Zero 2026 market-price peeking; <span class="in">`ADR-021`</span> compliant (zero raw market quotes published).</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Business &amp; Quantitative Understanding</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>In <span class="co">[</span><span class="ot">Study 25</span><span class="co">](25_market_benchmark_2026.qmd)</span> (<span class="in">`EXP-025`</span>), crossing the bid-ask spread as a **taker** on 2026 Kalshi MLB markets failed both incremental log-loss and fee-adjusted ROI gates. In <span class="co">[</span><span class="ot">Study 26</span><span class="co">](26_dynamic_inseason_team_kprop_v2.qmd)</span> (<span class="in">`EXP-026`</span>), we fixed both modeling root causes strictly out-of-sample on <span class="in">`2025`</span> (<span class="in">`M7b_DynRD_Plus_Lineup`</span> cut 2nd-half ML log-loss by <span class="in">`-0.00178`</span>; <span class="in">`M7_LeashAware_KProp_v2`</span> cut K-Prop count NLL by <span class="in">`-0.00937`</span> and lifted NegBin $\theta$ from <span class="in">`89.25`</span> to <span class="in">`136.67`</span>).</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>Before Opening Day 2027 prospective paper-trading, two critical execution and engineering questions remain:</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Execution Friction:** How much edge is surrendered by crossing the spread as a **taker** versus resting a limit order as a **maker** across Kalshi's published <span class="in">`KXMLBGAME`</span> (<span class="in">`0.25x`</span> maker fee) and <span class="in">`KXMLBKS`</span> (<span class="in">`0.00x`</span> maker fee) schedules?</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Production Readiness:** How do we wire `EXP-026` v2, exact Kalshi taker/maker breakeven quotes, and an immutable pre-first-pitch **Paper-Trading Ledger** into <span class="in">`R/price_daily_slate.R`</span>?</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Data &amp; Execution Fee Structure</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>Kalshi's published binary-contract fee schedule uses a quadratic formula scaled by series multiplier $M = 0.5$ and rounded up to the nearest cent (<span class="in">`mlbr::kalshi_taker_fee()`</span>, <span class="in">`mlbr::kalshi_maker_fee()`</span>, <span class="in">`mlbr::kalshi_breakeven_prob()`</span>):</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Series <span class="pp">|</span> Fee Type <span class="pp">|</span> Multiplier ($M$) <span class="pp">|</span> Maker Ratio ($r$) <span class="pp">|</span> Taker Fee @ 50c (100 cts) <span class="pp">|</span> Maker Fee @ 50c (100 cts) <span class="pp">|</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">| :---:</span> <span class="pp">| :---:</span> <span class="pp">| :---:</span> <span class="pp">| :---:</span> <span class="pp">|</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`KXMLBGAME`</span> <span class="pp">|</span> <span class="in">`quadratic_with_maker_fees`</span> <span class="pp">|</span> <span class="in">`0.5`</span> <span class="pp">|</span> <span class="in">`0.25`</span> <span class="pp">|</span> <span class="in">`$0.88`</span> (<span class="in">`0.88c/ct`</span>) <span class="pp">|</span> <span class="in">`$0.22`</span> (<span class="in">`0.22c/ct`</span>) <span class="pp">|</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`KXMLBKS`</span> <span class="pp">|</span> <span class="in">`quadratic`</span> <span class="pp">|</span> <span class="in">`0.5`</span> <span class="pp">|</span> <span class="in">`0.00`</span> <span class="pp">|</span> <span class="in">`$0.88`</span> (<span class="in">`0.88c/ct`</span>) <span class="pp">|</span> <span class="in">`$0.00`</span> (<span class="in">`0.00c/ct`</span>) <span class="pp">|</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Feature Engineering &amp; Mathematical Formulation</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>For a contract with fair mid-price $q \in (0, 1)$, full bid-ask spread $S = 2s$, and order size $C = 100$ contracts:</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Taker @ Ask** executes at $P_{\text{ask}} = \min(q + s, 0.99)$ and breaks even at:</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  $$p^*_{\text{taker}}(q, s) = P_{\text{ask}} + \frac{\text{fee}_{\text{taker}}(P_{\text{ask}}, C)}{C}$$</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Maker @ Mid** rests at $P_{\text{mid}} = q$ and breaks even at:</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  $$p^*_{\text{maker}}(q) = q + \frac{\text{fee}_{\text{maker}}(q, C)}{C}$$</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Adverse-Selection Haircut ($\alpha_{\text{AS}}$):** Because resting limit orders face higher fill probabilities when informed flow moves against the quote, we stress-test maker net ROI across $\alpha_{\text{AS}} \in <span class="sc">\{</span>0.0\text{c}, 0.5\text{c}, 1.0\text{c}, 1.5\text{c}, 2.0\text{c}<span class="sc">\}</span>$.</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Analytical Breakeven Edge Surface</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>At a <span class="in">`50c`</span> mid-price with a <span class="in">`4c`</span> bid-ask spread (<span class="in">`100`</span>-contract order), crossing as a **Taker @ Ask** requires **`+2.88c`** of model edge above mid-price just to break even (`2.00c` half-spread + `0.88c` fee). Resting as a **Maker @ Mid** slashes that hurdle to **`+0.22c`** on `KXMLBGAME` (`-2.66c` friction savings) and **`0.00c`** on <span class="in">`KXMLBKS`</span> (<span class="in">`-2.88c`</span> friction savings).</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="al">![Exact Kalshi Maker vs. Taker Breakeven Edge Hurdle Surface](../assets/exe27_01_maker_taker_breakeven_surface.png)</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="fu">### Interactive Breakeven Surface Explorer (`4c` Spread)</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;iframe src="../assets/exe27_01_maker_taker_breakeven_surface.html" width="100%" height="520" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"&gt;&lt;/iframe&gt;</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="fu">## 5. Locked 2025 OOS Execution Simulation (`v2` vs. `v1`)</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>To quantify how <span class="in">`EXP-026`</span> v2's validated probability updates perform under realistic Taker vs. Maker friction (with **zero 2026 peeking**), we simulate executing <span class="in">`M7b_DynRD_Plus_Lineup`</span> and <span class="in">`M7_LeashAware_KProp_v2`</span> against the frozen <span class="in">`v1`</span> baseline (<span class="in">`2c`</span> spread, <span class="in">`0.5c`</span> adverse-selection haircut, minimum net edge <span class="in">`2.5c`</span>):</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2025 OOS Regime <span class="pp">|</span> Series <span class="pp">|</span> Execution Mode <span class="pp">|</span> Trades ($n$) <span class="pp">|</span> Net ROI (%) <span class="pp">|</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">| ---:</span> <span class="pp">| ---:</span> <span class="pp">|</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **ML 2nd Half (Jul 1+)** <span class="pp">|</span> <span class="in">`KXMLBGAME`</span> <span class="pp">|</span> Taker @ Ask <span class="pp">|</span> 278 <span class="pp">|</span> <span class="in">`+9.74%`</span> <span class="pp">|</span></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **ML 2nd Half (Jul 1+)** | `KXMLBGAME` | **Maker @ Mid** | **514** <span class="pp">|</span> <span class="in">`+3.73%`</span> <span class="pp">|</span></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 All Starts** <span class="pp">|</span> <span class="in">`KXMLBKS`</span> <span class="pp">|</span> Taker @ Ask <span class="pp">|</span> 578 <span class="pp">|</span> <span class="in">`+12.39%`</span> <span class="pp">|</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 All Starts** | `KXMLBKS` | **Maker @ Mid** | **1,586** <span class="pp">|</span> <span class="in">`+12.29%`</span> <span class="pp">|</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 Post-IL #1** <span class="pp">|</span> <span class="in">`KXMLBKS`</span> <span class="pp">|</span> Taker @ Ask <span class="pp">|</span> 185 <span class="pp">|</span> <span class="in">`+13.67%`</span> <span class="pp">|</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 Post-IL #1** | `KXMLBKS` | **Maker @ Mid** | **188** | **`+15.36%`** <span class="pp">|</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 Openers** <span class="pp">|</span> <span class="in">`KXMLBKS`</span> <span class="pp">|</span> Taker @ Ask <span class="pp">|</span> 236 <span class="pp">|</span> <span class="in">`+7.14%`</span> <span class="pp">|</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **K-Prop O5.5 Openers** | `KXMLBKS` | **Maker @ Mid** | **238** | **`+8.84%`** <span class="pp">|</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="al">![Locked 2025 OOS v2 Information Edge — Taker vs. Maker Net ROI](../assets/exe27_02_v1_vs_v2_slate_execution_lift.png)</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="fu">## 6. Production Upgrade: Unified Daily Slate CLI v2 &amp; Paper Ledger</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">`R/price_daily_slate.R`</span><span class="co">](../../R/price_daily_slate.R)</span> now runs the <span class="in">`v2_EXP026_EXP027`</span> engine end-to-end:</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Automatically overlays <span class="in">`M7b_DynRD_Plus_Lineup`</span> (<span class="in">`p_m7b_v2`</span>) and <span class="in">`M7_LeashAware_KProp_v2`</span> (<span class="in">`mu_m7`</span>, <span class="in">`theta = 136.67`</span>, <span class="in">`[IL1]`</span>/<span class="in">`[IL2]`</span>/<span class="in">`[OPN]`</span> badges).</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Emits exact Kalshi Taker and Maker max-pay quotes (<span class="in">`K_ML_Tk`</span>, <span class="in">`K_ML_Mk`</span>, <span class="in">`K_K_Mk`</span>) via <span class="in">`mlbr::kalshi_taker_fee()`</span> and <span class="in">`mlbr::kalshi_maker_fee()`</span>.</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Supports <span class="in">`--log-paper-ledger`</span>, appending UTC-timestamped, deduplicated pre-first-pitch predictions to <span class="in">`data/processed/paper_ledger/paper_ledger_YYYY.parquet`</span> for zero-lookahead 2027 prospective evaluation.</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> R/price_daily_slate.R <span class="at">--date</span> 2025-07-04 <span class="at">--log-paper-ledger</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Recommendations, Risks &amp; Next Steps</span></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Maker-First Execution Policy for 2027:** On <span class="in">`KXMLBKS`</span> (<span class="in">`0x`</span> maker fee), resting limit orders eliminates <span class="in">`2.88c`</span> of friction at a <span class="in">`4c`</span> spread and expands actionable volume <span class="in">`2.74x`</span> on locked <span class="in">`2025`</span> OOS.</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Adverse Selection Monitoring:** Maker profitability erodes once adverse-selection costs exceed <span class="in">`1.5c–2.0c`</span>; 2027 paper-trading must log both limit-order fill rates and post-fill price movement (markout).</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Interactive Practice:** Complete <span class="co">[</span><span class="ot">Lab 27: Maker vs. Taker Execution &amp; Daily Slate v2</span><span class="co">](../workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd)</span> to inspect the breakeven surface, compute your own maker/taker edge hurdles, and inspect the append-only paper-trading ledger.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

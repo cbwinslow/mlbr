@@ -111,6 +111,8 @@ website:
               href: workbooks/lab25_market_benchmark_2026_workbook.qmd
             - text: "Lab 26: Dynamic In-Season ML v2 & K-Prop v2"
               href: workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.qmd
+            - text: "Lab 27: Maker vs. Taker Execution & Slate v2"
+              href: workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -167,6 +169,8 @@ website:
               href: analyses/25_market_benchmark_2026.qmd
             - text: "Study 26: Dynamic In-Season ML v2 & K-Prop v2"
               href: analyses/26_dynamic_inseason_team_kprop_v2.qmd
+            - text: "Study 27: Maker vs. Taker Execution & Slate v2"
+              href: analyses/27_maker_taker_execution_slate_v2.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

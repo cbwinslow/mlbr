@@ -1,0 +1,55 @@
+---
+title: "Lab 27: Kalshi Maker vs. Taker Execution Surface & Daily Slate v2"
+subtitle: "Interactive Code-Along Workbook for Study 27 (EXP-027 / ADR-025)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 27](../analyses/27_maker_taker_execution_slate_v2.qmd), you will:
+
+1. Compute exact Kalshi quadratic taker and maker fees using `mlbr::kalshi_taker_fee()`, `mlbr::kalshi_maker_fee()`, and `mlbr::kalshi_breakeven_prob()`.
+2. Inspect how resting limit orders (`Maker @ Mid`) slash the breakeven edge hurdle compared to crossing the spread (`Taker @ Ask`).
+3. Audit the locked `2025` OOS `v2`-vs-`v1` execution simulation across adverse-selection haircuts (`0.0c` to `1.0c`).
+4. Run [`R/price_daily_slate.R`](../../R/price_daily_slate.R) with `--log-paper-ledger` and inspect the append-only 2027 paper-trading ledger schema.
+
+## Runnable Script
+
+Run the full code-along script in RStudio Server or from the terminal:
+
+```bash
+Rscript workbooks/lab27_maker_taker_execution_slate_v2_workbook.R
+```
+
+## Key Exercises
+
+### 1. Computing Exact Kalshi Taker vs. Maker Breakeven Probabilities
+
+```r
+library(mlbr)
+prices <- c(0.25, 0.40, 0.50, 0.60, 0.75)
+
+# Compare Taker vs. KXMLBGAME Maker (0.25x) vs. KXMLBKS Maker (0.0x)
+mlbr::kalshi_breakeven_prob(prices, role = "taker", multiplier = 0.5, contracts = 100L)
+mlbr::kalshi_breakeven_prob(prices, role = "maker", multiplier = 0.5, maker_ratio = 0.25, contracts = 100L)
+mlbr::kalshi_breakeven_prob(prices, role = "maker", multiplier = 0.5, maker_ratio = 0.00, contracts = 100L)
+```
+
+### 2. Running the Daily Slate v2 CLI & Logging to the Paper Ledger
+
+```bash
+# Dry-run smoke check
+Rscript R/price_daily_slate.R --smoke
+
+# Generate full v2 slate card + append UTC-timestamped pre-game rows
+Rscript R/price_daily_slate.R --date 2025-07-04 --log-paper-ledger
+```
+
+### 3. Checkpoint Reflection
+
+- Why does `KXMLBKS` (`maker_ratio = 0.0`) benefit more from Maker-first execution than `KXMLBGAME` (`maker_ratio = 0.25`)?
+- At what adverse-selection haircut $\alpha_{\text{AS}}$ does `Maker @ Mid` lose its advantage over `Taker @ Ask` on a `2c` spread versus a `4c` spread?
+- Why must the paper-trading ledger deduplicate on `(game_id, model_version)` and record `logged_at_utc` strictly before first pitch?

@@ -56,7 +56,8 @@
     - `24_spray_angle_park_wall_xhr.qmd`: Study 24 — Batted-Ball Spray-Angle, Pull-Air% & Park-Wall Geometry xHR Physics (`EXP-024`).
     - `25_market_benchmark_2026.qmd`: Study 25 — 2026 Real-Price Kalshi Market Benchmark (`EXP-025`, `REJECTED` for paper trading; aggregate-only per `ADR-021`).
     - `26_dynamic_inseason_team_kprop_v2.qmd`: Study 26 — Dynamic In-Season Team Strength (ML v2) & Leash-Aware Starter Strikeout Engine v2 (`EXP-026`, `ADR-024`).
-  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab26`).
+    - `27_maker_taker_execution_slate_v2.qmd`: Study 27 — Kalshi Maker vs. Taker Execution Surface, Unified Daily Slate v2 & 2027 Paper-Trading Ledger (`EXP-027`, `ADR-025`).
+  - `workbooks/*.qmd`: Companion Student Work-Along Labs (1:1 parity with every numbered Q-CRISP study: `lab01`–`lab27`).
 - Build command: `quarto render site/` from project root.
 
 ## Verification

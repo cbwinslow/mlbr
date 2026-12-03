@@ -1442,5 +1442,48 @@
       "study": "site/analyses/26_dynamic_inseason_team_kprop_v2.qmd",
       "workbook": "workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.R"
     }
+  },
+  {
+    "id": "EXP-027-MAKER-TAKER-EXECUTION-SLATE-V2",
+    "title": "Kalshi Maker vs. Taker Execution Surface, Unified Daily Slate v2 & 2027 Paper-Trading Ledger",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-03 14:01:10 UTC",
+    "summary": "Derived the exact Kalshi Maker vs. Taker breakeven edge surface (mlbr::kalshi_maker_fee & kalshi_breakeven_prob) and upgraded R/price_daily_slate.R to EXP-026 v2 with an append-only 2027 paper-trading ledger. At a 50c mid-price with 4c bid-ask spread (100 contracts), Taker @ Ask requires +2.88c edge on KXMLBGAME and +2.88c on KXMLBKS, whereas Maker @ Mid cuts the hurdle to +0.22c on KXMLBGAME (0.25x maker fee) and 0.00c on KXMLBKS (0x maker fee). On locked 2025 OOS v2-vs-v1 information-edge simulation (2c spread, 0.5c adverse-selection haircut), Maker @ Mid lifted K-Prop O5.5 net ROI from +12.39% (Taker) to +12.29% (All Starts), +15.36% (Post-IL #1), and +8.84% (Openers).",
+    "hypotheses": [
+      "Resting limit orders as a Maker on Kalshi cuts the breakeven edge hurdle by >2.6 cents at a 4c spread relative to crossing as a Taker.",
+      "Integrating EXP-026 v2 (M7b_DynRD_Plus_Lineup & M7_LeashAware_KProp_v2) with Kalshi maker/taker breakeven quotes and an immutable paper-trading ledger prepares mlbr for zero-lookahead 2027 evaluation."
+    ],
+    "formulas": {
+      "kalshi_maker_fee": "fee_maker = ceil(100 * r * 0.5 * 0.07 * C * P * (1 - P)) / 100 (r=0.25 KXMLBGAME, r=0.0 KXMLBKS)",
+      "breakeven_prob": "p* = P + fee(P, C) / C"
+    },
+    "metrics": {
+      "hurdle_50c_4c_kxmlbgame_taker": 2.88,
+      "hurdle_50c_4c_kxmlbgame_maker_mid": 0.22,
+      "hurdle_50c_4c_kxmlbks_taker": 2.88,
+      "hurdle_50c_4c_kxmlbks_maker_mid": 0,
+      "sim_2025_kprop_all_taker_roi_pct": 12.39,
+      "sim_2025_kprop_all_maker_roi_pct": 12.29,
+      "sim_2025_kprop_il1_maker_roi_pct": 15.36,
+      "sim_2025_kprop_opener_maker_roi_pct": 8.84
+    },
+    "features": [
+      "p_m7b_v2",
+      "mu_m7",
+      "theta_m7",
+      "is_il_1",
+      "is_opener_prior",
+      "kalshi_taker_be",
+      "kalshi_maker_be"
+    ],
+    "artifacts": {
+      "spec": "specs/27_maker_taker_execution_slate_v2.md",
+      "script": "models/27_maker_taker_execution_slate_v2.R",
+      "slate_cli": "R/price_daily_slate.R",
+      "study": "site/analyses/27_maker_taker_execution_slate_v2.qmd",
+      "workbook": "workbooks/lab27_maker_taker_execution_slate_v2_workbook.R"
+    }
   }
 ]

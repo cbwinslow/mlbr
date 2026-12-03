@@ -174,4 +174,15 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   2. **`M7_LeashAware_KProp_v2` (Starter K-Prop v2):** Wires causal `EXP-022` Post-IL return flags (`is_il_1` $\beta = -0.202, z = -5.21$; `is_il_2`, `is_il_3`), reliever-opener indicator (`is_opener_prior` $\beta = -0.233, z = -6.46$), and rest-day flags (`is_short_rest`, `is_long_rest`) into `M6_DynWorkload_H180_BFInf`. Lifts NegBin `theta` `89.25 -> 136.67` (`-35%` remaining overdispersion) and improves locked `2025` OOS (`n = 4,859`) Count NLL `2.22522 -> 2.21585`, SO RMSE `2.2879 -> 2.2690`, and `Over 5.5 K` ROC AUC `0.68545 -> 0.69201` (`+0.00656`), cutting Post-IL #1 RMSE `-8.2%` (`2.0367 -> 1.8707`) and Opener RMSE `-7.1%` (`2.4705 -> 2.2956`).
 - **Consequences:** Establishes new canonical Level 4/5 v2 baselines for future out-of-sample 2027 live market testing.
 
+## ADR-025: Kalshi Maker vs. Taker Execution Surface, Unified Daily Slate v2 & 2027 Paper-Trading Ledger (`EXP-027`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-027` `VALIDATED`)
+- **Context:** `EXP-025` (`ADR-023`) evaluated crossing the spread as a taker (`+2.88c` hurdle above mid at a `50c` contract with `4c` spread). `EXP-026` (`ADR-024`) validated `M7b_DynRD_Plus_Lineup` and `M7_LeashAware_KProp_v2` on locked `2025` OOS, but `R/price_daily_slate.R` still ran v1 models without Kalshi execution quotes or an immutable pre-first-pitch paper-trading ledger.
+- **Decision:**
+  1. **Package Execution Primitives:** Export `mlbr::kalshi_maker_fee()` (`r = 0.25` for `KXMLBGAME`, `r = 0.00` for `KXMLBKS`) and `mlbr::kalshi_breakeven_prob()` alongside `kalshi_taker_fee()` in `pkg/mlbr/R/market_benchmark.R`.
+  2. **Maker-First Execution Economics:** At a `50c` mid-price (`4c` spread, 100 contracts), `Maker @ Mid` lowers the breakeven hurdle from `+2.88c` (`Taker @ Ask`) to `+0.22c` on `KXMLBGAME` and `0.00c` on `KXMLBKS` (`-2.66c` to `-2.88c` friction savings). On locked `2025` OOS v2-vs-v1 information-edge simulation (`2c` spread, `0.5c` adverse-selection haircut), `Maker @ Mid` lifted `K-Prop O5.5` trade volume `2.74x` (`578 -> 1,586` starts) at `+12.29%` ROI (`+15.36%` on Post-IL #1, `+8.84%` on Openers).
+  3. **Production Slate v2 & Paper Ledger:** Upgrade `R/price_daily_slate.R` to use `M7b_DynRD_Plus_Lineup` and `M7_LeashAware_KProp_v2` (`theta = 136.67`), emit exact Kalshi Taker/Maker max-pay quotes, and support `--log-paper-ledger` writing append-only UTC-timestamped pre-game rows to `data/processed/paper_ledger/paper_ledger_YYYY.parquet` for zero-lookahead 2027 prospective evaluation.
+- **Consequences:** All 2027 prospective paper-trading evaluations will be logged prior to first pitch with exact maker/taker breakeven hurdles and full `ADR-021` privacy compliance (zero raw market prices published).
+
+
 

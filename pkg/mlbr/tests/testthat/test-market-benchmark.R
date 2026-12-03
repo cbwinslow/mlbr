@@ -136,3 +136,23 @@ test_that("kalshi_taker_fee matches Kalshi published quadratic formula", {
   expect_true(all(is.na(kalshi_taker_fee(c(-0.1, 1.1, NA_real_)))))
 })
 
+test_that("kalshi_maker_fee and kalshi_breakeven_prob match KXMLBGAME and KXMLBKS schedules", {
+  # KXMLBGAME maker fee: 0.25 * 0.5 * 0.07 * 100 * 0.25 = $0.21875 -> $0.22
+  expect_equal(kalshi_maker_fee(0.50, multiplier = 0.5, maker_ratio = 0.25, contracts = 100L, round_up = FALSE), 0.21875)
+  expect_equal(kalshi_maker_fee(0.50, multiplier = 0.5, maker_ratio = 0.25, contracts = 100L, round_up = TRUE), 0.22)
+  # KXMLBKS maker fee: zero (maker_ratio = 0.0)
+  expect_equal(kalshi_maker_fee(c(0.25, 0.50, 0.75), multiplier = 0.5, maker_ratio = 0.0, contracts = 100L), c(0, 0, 0))
+  # Breakeven probabilities at 50c (100 contracts, rounded)
+  expect_equal(kalshi_breakeven_prob(0.50, role = "taker", multiplier = 0.5, contracts = 100L), 0.5088)
+  expect_equal(kalshi_breakeven_prob(0.50, role = "maker", multiplier = 0.5, maker_ratio = 0.25, contracts = 100L), 0.5022)
+  expect_equal(kalshi_breakeven_prob(0.50, role = "maker", multiplier = 0.5, maker_ratio = 0.0, contracts = 100L), 0.5000)
+  # Taker breakeven always >= Maker breakeven >= price
+  qs <- seq(0.10, 0.90, by = 0.10)
+  be_t <- kalshi_breakeven_prob(qs, role = "taker", multiplier = 0.5, contracts = 100L)
+  be_m <- kalshi_breakeven_prob(qs, role = "maker", multiplier = 0.5, maker_ratio = 0.25, contracts = 100L)
+  expect_true(all(be_t >= be_m))
+  expect_true(all(be_m >= qs))
+  expect_error(kalshi_maker_fee(0.5, maker_ratio = -0.1), "non-negative")
+})
+
+

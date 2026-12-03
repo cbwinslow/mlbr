@@ -170,3 +170,72 @@ kalshi_taker_fee <- function(price, multiplier = 0.5, contracts = 1L, round_up =
   }
 }
 
+#' Kalshi quadratic maker fee
+#'
+#' Computes Kalshi's maker fee for resting limit orders priced at `price` in
+#' dollars (`0 <= price <= 1`):
+#' \deqn{\text{fee}_{\text{maker}} = r \times M \times 0.07 \times C \times P \times (1 - P)}
+#' where `M` is the series `fee_multiplier` (`0.5` for MLB series) and `r` is the
+#' series `maker_ratio` (`0.25` for `KXMLBGAME` which uses
+#' `quadratic_with_maker_fees`, and `0.0` for `KXMLBKS` which uses `quadratic`
+#' with zero maker fee).
+#'
+#' @param price Numeric vector of limit order execution prices in dollars `[0, 1]`.
+#' @param multiplier Series fee multiplier (`0.5` for MLB series).
+#' @param maker_ratio Ratio of maker fee to taker fee (`0.25` for `KXMLBGAME`,
+#'   `0.0` for `KXMLBKS`).
+#' @param contracts Number of contracts traded (`1L` by default).
+#' @param round_up Logical; if `TRUE`, round up to the nearest cent (`$0.01`).
+#' @return Numeric vector of total maker fees in dollars.
+#' @export
+kalshi_maker_fee <- function(price, multiplier = 0.5, maker_ratio = 0.25,
+                             contracts = 1L, round_up = TRUE) {
+  if (!is.numeric(maker_ratio) || length(maker_ratio) != 1L || is.na(maker_ratio) || maker_ratio < 0) {
+    stop("maker_ratio must be a single non-negative number", call. = FALSE)
+  }
+  kalshi_taker_fee(
+    price = price,
+    multiplier = multiplier * maker_ratio,
+    contracts = contracts,
+    round_up = round_up
+  )
+}
+
+#' Breakeven win probability for a Kalshi binary contract
+#'
+#' Given an execution price `price` in dollars (`0 < price < 1`), computes the
+#' minimum true win probability \eqn{p^*} required for zero expected profit
+#' after Kalshi taker or maker fees:
+#' \deqn{p^* = P + \frac{\text{fee}(P, C)}{C}}
+#' Because a winning contract pays `$1.00` gross and costs `P + fee/C`, expected
+#' profit \eqn{p \cdot 1 - (P + \text{fee}/C) = 0} at \eqn{p = p^*}.
+#'
+#' @param price Numeric vector of contract execution prices in dollars `[0, 1]`.
+#' @param role Execution role: `"taker"` (crossing the spread) or `"maker"`
+#'   (resting a limit order).
+#' @param multiplier Series fee multiplier (`0.5` for MLB series).
+#' @param maker_ratio Ratio of maker fee to taker fee when `role = "maker"`
+#'   (`0.25` for `KXMLBGAME`, `0.0` for `KXMLBKS`).
+#' @param contracts Order size in contracts (`100L` by default to amortize
+#'   cent-rounding realistically).
+#' @param round_up Logical; if `TRUE`, apply Kalshi's cent-ceiling fee rounding.
+#' @return Numeric vector of breakeven probabilities clipped to `[0, 1]`.
+#' @export
+kalshi_breakeven_prob <- function(price, role = c("taker", "maker"),
+                                  multiplier = 0.5, maker_ratio = 0.25,
+                                  contracts = 100L, round_up = TRUE) {
+  role <- match.arg(role)
+  fee <- if (role == "taker") {
+    kalshi_taker_fee(price = price, multiplier = multiplier,
+                     contracts = contracts, round_up = round_up)
+  } else {
+    kalshi_maker_fee(price = price, multiplier = multiplier,
+                     maker_ratio = maker_ratio, contracts = contracts,
+                     round_up = round_up)
+  }
+  out <- as.numeric(price) + fee / as.numeric(contracts)
+  out[is.na(fee)] <- NA_real_
+  pmin(pmax(out, 0.0), 1.0)
+}
+
+

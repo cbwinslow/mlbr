@@ -1,0 +1,88 @@
+---
+title: "Study 27: Kalshi Maker vs. Taker Execution Surface, Daily Slate v2 & 2027 Paper-Trading Ledger"
+subtitle: "EXP-027 — Quantifying Limit-Order Friction Savings and Operationalizing EXP-026 v2"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-note}
+**Experiment Status:** `VALIDATED` (`EXP-027-MAKER-TAKER-EXECUTION-SLATE-V2` | `ADR-025`)  
+**Scope:** Exact analytical Kalshi fee/breakeven surface + strictly chronological `2024` train $\to$ locked `2025` OOS execution simulation + production upgrade of [`R/price_daily_slate.R`](../../R/price_daily_slate.R). Zero 2026 market-price peeking; `ADR-021` compliant (zero raw market quotes published).
+:::
+
+## 1. Business & Quantitative Understanding
+
+In [Study 25](25_market_benchmark_2026.qmd) (`EXP-025`), crossing the bid-ask spread as a **taker** on 2026 Kalshi MLB markets failed both incremental log-loss and fee-adjusted ROI gates. In [Study 26](26_dynamic_inseason_team_kprop_v2.qmd) (`EXP-026`), we fixed both modeling root causes strictly out-of-sample on `2025` (`M7b_DynRD_Plus_Lineup` cut 2nd-half ML log-loss by `-0.00178`; `M7_LeashAware_KProp_v2` cut K-Prop count NLL by `-0.00937` and lifted NegBin $\theta$ from `89.25` to `136.67`).
+
+Before Opening Day 2027 prospective paper-trading, two critical execution and engineering questions remain:
+
+1. **Execution Friction:** How much edge is surrendered by crossing the spread as a **taker** versus resting a limit order as a **maker** across Kalshi's published `KXMLBGAME` (`0.25x` maker fee) and `KXMLBKS` (`0.00x` maker fee) schedules?
+2. **Production Readiness:** How do we wire `EXP-026` v2, exact Kalshi taker/maker breakeven quotes, and an immutable pre-first-pitch **Paper-Trading Ledger** into `R/price_daily_slate.R`?
+
+## 2. Data & Execution Fee Structure
+
+Kalshi's published binary-contract fee schedule uses a quadratic formula scaled by series multiplier $M = 0.5$ and rounded up to the nearest cent (`mlbr::kalshi_taker_fee()`, `mlbr::kalshi_maker_fee()`, `mlbr::kalshi_breakeven_prob()`):
+
+| Series | Fee Type | Multiplier ($M$) | Maker Ratio ($r$) | Taker Fee @ 50c (100 cts) | Maker Fee @ 50c (100 cts) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `KXMLBGAME` | `quadratic_with_maker_fees` | `0.5` | `0.25` | `$0.88` (`0.88c/ct`) | `$0.22` (`0.22c/ct`) |
+| `KXMLBKS` | `quadratic` | `0.5` | `0.00` | `$0.88` (`0.88c/ct`) | `$0.00` (`0.00c/ct`) |
+
+## 3. Feature Engineering & Mathematical Formulation
+
+For a contract with fair mid-price $q \in (0, 1)$, full bid-ask spread $S = 2s$, and order size $C = 100$ contracts:
+
+- **Taker @ Ask** executes at $P_{\text{ask}} = \min(q + s, 0.99)$ and breaks even at:
+  $$p^*_{\text{taker}}(q, s) = P_{\text{ask}} + \frac{\text{fee}_{\text{taker}}(P_{\text{ask}}, C)}{C}$$
+- **Maker @ Mid** rests at $P_{\text{mid}} = q$ and breaks even at:
+  $$p^*_{\text{maker}}(q) = q + \frac{\text{fee}_{\text{maker}}(q, C)}{C}$$
+- **Adverse-Selection Haircut ($\alpha_{\text{AS}}$):** Because resting limit orders face higher fill probabilities when informed flow moves against the quote, we stress-test maker net ROI across $\alpha_{\text{AS}} \in \{0.0\text{c}, 0.5\text{c}, 1.0\text{c}, 1.5\text{c}, 2.0\text{c}\}$.
+
+## 4. Analytical Breakeven Edge Surface
+
+At a `50c` mid-price with a `4c` bid-ask spread (`100`-contract order), crossing as a **Taker @ Ask** requires **`+2.88c`** of model edge above mid-price just to break even (`2.00c` half-spread + `0.88c` fee). Resting as a **Maker @ Mid** slashes that hurdle to **`+0.22c`** on `KXMLBGAME` (`-2.66c` friction savings) and **`0.00c`** on `KXMLBKS` (`-2.88c` friction savings).
+
+![Exact Kalshi Maker vs. Taker Breakeven Edge Hurdle Surface](../assets/exe27_01_maker_taker_breakeven_surface.png)
+
+### Interactive Breakeven Surface Explorer (`4c` Spread)
+
+```{=html}
+<iframe src="../assets/exe27_01_maker_taker_breakeven_surface.html" width="100%" height="520" style="border: 1px solid #1e293b; border-radius: 8px; background: #090d16;"></iframe>
+```
+
+## 5. Locked 2025 OOS Execution Simulation (`v2` vs. `v1`)
+
+To quantify how `EXP-026` v2's validated probability updates perform under realistic Taker vs. Maker friction (with **zero 2026 peeking**), we simulate executing `M7b_DynRD_Plus_Lineup` and `M7_LeashAware_KProp_v2` against the frozen `v1` baseline (`2c` spread, `0.5c` adverse-selection haircut, minimum net edge `2.5c`):
+
+| 2025 OOS Regime | Series | Execution Mode | Trades ($n$) | Net ROI (%) |
+| :--- | :--- | :--- | ---: | ---: |
+| **ML 2nd Half (Jul 1+)** | `KXMLBGAME` | Taker @ Ask | 278 | `+9.74%` |
+| **ML 2nd Half (Jul 1+)** | `KXMLBGAME` | **Maker @ Mid** | **514** | `+3.73%` |
+| **K-Prop O5.5 All Starts** | `KXMLBKS` | Taker @ Ask | 578 | `+12.39%` |
+| **K-Prop O5.5 All Starts** | `KXMLBKS` | **Maker @ Mid** | **1,586** | `+12.29%` |
+| **K-Prop O5.5 Post-IL #1** | `KXMLBKS` | Taker @ Ask | 185 | `+13.67%` |
+| **K-Prop O5.5 Post-IL #1** | `KXMLBKS` | **Maker @ Mid** | **188** | **`+15.36%`** |
+| **K-Prop O5.5 Openers** | `KXMLBKS` | Taker @ Ask | 236 | `+7.14%` |
+| **K-Prop O5.5 Openers** | `KXMLBKS` | **Maker @ Mid** | **238** | **`+8.84%`** |
+
+![Locked 2025 OOS v2 Information Edge — Taker vs. Maker Net ROI](../assets/exe27_02_v1_vs_v2_slate_execution_lift.png)
+
+## 6. Production Upgrade: Unified Daily Slate CLI v2 & Paper Ledger
+
+[`R/price_daily_slate.R`](../../R/price_daily_slate.R) now runs the `v2_EXP026_EXP027` engine end-to-end:
+
+- Automatically overlays `M7b_DynRD_Plus_Lineup` (`p_m7b_v2`) and `M7_LeashAware_KProp_v2` (`mu_m7`, `theta = 136.67`, `[IL1]`/`[IL2]`/`[OPN]` badges).
+- Emits exact Kalshi Taker and Maker max-pay quotes (`K_ML_Tk`, `K_ML_Mk`, `K_K_Mk`) via `mlbr::kalshi_taker_fee()` and `mlbr::kalshi_maker_fee()`.
+- Supports `--log-paper-ledger`, appending UTC-timestamped, deduplicated pre-first-pitch predictions to `data/processed/paper_ledger/paper_ledger_YYYY.parquet` for zero-lookahead 2027 prospective evaluation.
+
+```bash
+Rscript R/price_daily_slate.R --date 2025-07-04 --log-paper-ledger
+```
+
+## 7. Recommendations, Risks & Next Steps
+
+1. **Maker-First Execution Policy for 2027:** On `KXMLBKS` (`0x` maker fee), resting limit orders eliminates `2.88c` of friction at a `4c` spread and expands actionable volume `2.74x` on locked `2025` OOS.
+2. **Adverse Selection Monitoring:** Maker profitability erodes once adverse-selection costs exceed `1.5c–2.0c`; 2027 paper-trading must log both limit-order fill rates and post-fill price movement (markout).
+3. **Interactive Practice:** Complete [Lab 27: Maker vs. Taker Execution & Daily Slate v2](../workbooks/lab27_maker_taker_execution_slate_v2_workbook.qmd) to inspect the breakeven surface, compute your own maker/taker edge hurdles, and inspect the append-only paper-trading ledger.
