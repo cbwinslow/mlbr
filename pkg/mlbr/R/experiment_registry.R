@@ -31,6 +31,12 @@ VALID_STATUSES <- c("PROPOSED", "IN_PROGRESS", "VALIDATED", "REJECTED", "DEPRECA
 #' @param metrics Named list of empirical findings and validation scores
 #' @param features Character vector of engineered feature names
 #' @param artifacts Named list of associated files (script, spec, study)
+#' @param gate Optional return list from [gate_promotion()], serialized into
+#'   `gate_audit$promotion` so promotion checks are machine-auditable.
+#' @param bootstrap Optional return list from [gate_bootstrap()], serialized
+#'   into `gate_audit$bootstrap`.
+#' @param mde Optional return list from [gate_mde()], serialized into
+#'   `gate_audit$mde`.
 #' @param sync_manifest Logical, whether to auto-sync agent_context.json (default: TRUE)
 #' @param lake Project root directory (default: mlbr default_lake)
 #' @return Invisibly returns the updated registry list
@@ -45,6 +51,9 @@ lake_log_experiment <- function(id,
                                 metrics = list(),
                                 features = character(),
                                 artifacts = list(),
+                                gate = NULL,
+                                bootstrap = NULL,
+                                mde = NULL,
                                 sync_manifest = TRUE,
                                 lake = NULL) {
   if (!requireNamespace("jsonlite", quietly = TRUE)) {
@@ -72,6 +81,32 @@ lake_log_experiment <- function(id,
     list()
   }
   
+  gate_audit <- list()
+  if (!is.null(gate)) {
+    if (!is.list(gate) || !all(c("promote", "decision", "reasons", "checks") %in% names(gate)) ||
+        !is.data.frame(gate$checks)) {
+      stop("`gate` must be a valid return object from `gate_promotion()`.", call. = FALSE)
+    }
+    gate_audit$promotion <- list(
+      decision = gate$decision,
+      promote = isTRUE(gate$promote),
+      reasons = gate$reasons,
+      checks = gate$checks
+    )
+  }
+  if (!is.null(bootstrap)) {
+    if (!is.list(bootstrap) || !("table" %in% names(bootstrap)) || !is.data.frame(bootstrap$table)) {
+      stop("`bootstrap` must be a valid return object from `gate_bootstrap()`.", call. = FALSE)
+    }
+    gate_audit$bootstrap <- bootstrap$table
+  }
+  if (!is.null(mde)) {
+    if (!is.list(mde) || !("table" %in% names(mde)) || !is.data.frame(mde$table)) {
+      stop("`mde` must be a valid return object from `gate_mde()`.", call. = FALSE)
+    }
+    gate_audit$mde <- mde$table
+  }
+
   record <- list(
     id = id,
     title = title,
@@ -86,6 +121,9 @@ lake_log_experiment <- function(id,
     features = as.list(features),
     artifacts = artifacts
   )
+  if (length(gate_audit) > 0L) {
+    record$gate_audit <- gate_audit
+  }
   
   # Upsert into registry (idempotent in-place update)
   existing_ids <- vapply(registry, function(x) x$id, character(1))

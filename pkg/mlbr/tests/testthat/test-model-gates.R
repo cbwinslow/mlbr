@@ -258,3 +258,55 @@ test_that("gate_bootstrap exposes sd_delta_bps and se_bps for gate_mde", {
   m <- gate_mde(n = n, sd_delta_bps = b$sd_delta_bps, target_delta_bps = 10)
   expect_true(is.finite(m$mde_bps))
 })
+
+test_that("lake_log_experiment serializes gate, bootstrap, and mde audits", {
+  skip_if_not_installed("jsonlite")
+  tmp_lake <- tempfile("mlbr_gate_reg_")
+  dir.create(tmp_lake, recursive = TRUE)
+  on.exit(unlink(tmp_lake, recursive = TRUE), add = TRUE)
+
+  g <- gate_promotion(
+    incumbent_logloss    = 0.691091, challenger_logloss    = 0.690473,
+    incumbent_logloss_2h = 0.693035, challenger_logloss_2h = 0.693501
+  )
+  set.seed(101)
+  y <- rbinom(200, 1, 0.45)
+  p0 <- rep(0.45, 200)
+  p1 <- plogis(qlogis(0.45) + 0.1 * (y - 0.45))
+  b <- gate_bootstrap(y, p0, p1, n_boot = 200, seed = 101)
+  m <- gate_mde(n = 200L, sd_delta_bps = b$sd_delta_bps, target_delta_bps = 20)
+
+  lake_log_experiment(
+    id = "EXP-TEST-GATE-AUDIT",
+    title = "Test Gate Serialization",
+    tier = 4L,
+    status = "REJECTED",
+    summary = "Unit test for gate_audit serialization.",
+    gate = g,
+    bootstrap = b,
+    mde = m,
+    sync_manifest = FALSE,
+    lake = tmp_lake
+  )
+
+  rec <- lake_get_experiment("EXP-TEST-GATE-AUDIT", lake = tmp_lake)
+  expect_false(is.null(rec$gate_audit))
+  expect_equal(rec$gate_audit$promotion$decision, "RETAIN")
+  expect_false(rec$gate_audit$promotion$promote)
+  expect_equal(length(rec$gate_audit$promotion$checks), nrow(g$checks))
+  expect_equal(rec$gate_audit$bootstrap[[1]]$n, 200L)
+  expect_equal(rec$gate_audit$mde[[1]]$n, 200L)
+
+  expect_error(
+    lake_log_experiment("EXP-BAD", "Bad", 4L, gate = list(a = 1), sync_manifest = FALSE, lake = tmp_lake),
+    "gate_promotion"
+  )
+  expect_error(
+    lake_log_experiment("EXP-BAD", "Bad", 4L, bootstrap = list(a = 1), sync_manifest = FALSE, lake = tmp_lake),
+    "gate_bootstrap"
+  )
+  expect_error(
+    lake_log_experiment("EXP-BAD", "Bad", 4L, mde = list(a = 1), sync_manifest = FALSE, lake = tmp_lake),
+    "gate_mde"
+  )
+})

@@ -15,6 +15,9 @@ lake_log_experiment(
   metrics = list(),
   features = character(),
   artifacts = list(),
+  gate = NULL,
+  bootstrap = NULL,
+  mde = NULL,
   sync_manifest = TRUE,
   lake = NULL
 )
@@ -39,6 +42,15 @@ lake_log_experiment(
 \item{features}{Character vector of engineered feature names}
 
 \item{artifacts}{Named list of associated files (script, spec, study)}
+
+\item{gate}{Optional return list from \code{\link[=gate_promotion]{gate_promotion()}}, serialized into
+\code{gate_audit$promotion} so promotion checks are machine-auditable.}
+
+\item{bootstrap}{Optional return list from \code{\link[=gate_bootstrap]{gate_bootstrap()}}, serialized
+into \code{gate_audit$bootstrap}.}
+
+\item{mde}{Optional return list from \code{\link[=gate_mde]{gate_mde()}}, serialized into
+\code{gate_audit$mde}.}
 
 \item{sync_manifest}{Logical, whether to auto-sync agent_context.json (default: TRUE)}
 
