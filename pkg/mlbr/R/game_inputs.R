@@ -99,3 +99,67 @@ statcast_starting_lineups <- function(con, seasons, game_types = c("R", "F", "D"
     ORDER BY game_pk, bat_home, slot",
     statcast_pitches_sql(seasons, game_types)))
 }
+
+#' Zero-leakage rolling 1-day and 3-day bullpen pitch workload from Statcast
+#'
+#' Identifies each club's starting pitcher strictly from Inning 1 (first pitch thrown
+#' by each defending club) and aggregates reliever pitches strictly over prior dates
+#' (`g2.game_date < g1.game_date`), matching `EXP-013`.
+#'
+#' @inheritParams statcast_game_starts
+#' @return One row per `(game_pk, team_statcast)` with `season`, `game_date`,
+#'   `bp_pitches_today`, `bp_arms_today`, `bp_pitches_1d`, `bp_pitches_3d`, and
+#'   `bp_arm_apps_3d`.
+#' @export
+statcast_bullpen_fatigue <- function(con, seasons, game_types = c("R", "F", "D", "L", "W")) {
+  seasons <- suppressWarnings(as.integer(seasons))
+  if (!length(seasons) || anyNA(seasons)) stop("seasons must be integers")
+  if (!length(game_types) || !all(game_types %in% c("R", "F", "D", "L", "W", "S"))) {
+    stop("game_types must be among R, F, D, L, W, S")
+  }
+  DBI::dbGetQuery(con, sprintf("
+    WITH p_team AS (
+      SELECT
+        CAST(game_year AS INTEGER) AS season,
+        CAST(game_date AS DATE) AS game_date,
+        game_pk,
+        CASE WHEN inning_topbot = 'Top' THEN home_team ELSE away_team END AS def_team,
+        CAST(pitcher AS INTEGER) AS pitcher_mlbam,
+        inning, at_bat_number, pitch_number
+      FROM v_statcast
+      WHERE game_year IN (%s) AND game_type IN (%s) AND pitcher IS NOT NULL
+    ),
+    starters AS (
+      SELECT
+        game_pk, def_team,
+        arg_min(pitcher_mlbam, (at_bat_number, pitch_number)) AS sp_mlbam
+      FROM p_team
+      WHERE inning = 1
+      GROUP BY game_pk, def_team
+    ),
+    team_game_daily AS (
+      SELECT
+        p.season, p.game_date, p.game_pk, p.def_team AS team_statcast,
+        CAST(SUM(CASE WHEN p.pitcher_mlbam <> s.sp_mlbam OR s.sp_mlbam IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS bp_pitches_today,
+        CAST(COUNT(DISTINCT CASE WHEN p.pitcher_mlbam <> s.sp_mlbam OR s.sp_mlbam IS NULL THEN p.pitcher_mlbam END) AS INTEGER) AS bp_arms_today
+      FROM p_team p
+      LEFT JOIN starters s ON p.game_pk = s.game_pk AND p.def_team = s.def_team
+      GROUP BY p.season, p.game_date, p.game_pk, p.def_team
+    )
+    SELECT
+      g1.season, g1.game_date, g1.game_pk, g1.team_statcast,
+      g1.bp_pitches_today, g1.bp_arms_today,
+      CAST(COALESCE(SUM(CASE WHEN g2.game_date = g1.game_date - INTERVAL 1 DAY THEN g2.bp_pitches_today ELSE 0 END), 0) AS INTEGER) AS bp_pitches_1d,
+      CAST(COALESCE(SUM(CASE WHEN g2.game_date BETWEEN g1.game_date - INTERVAL 3 DAY AND g1.game_date - INTERVAL 1 DAY THEN g2.bp_pitches_today ELSE 0 END), 0) AS INTEGER) AS bp_pitches_3d,
+      CAST(COALESCE(SUM(CASE WHEN g2.game_date BETWEEN g1.game_date - INTERVAL 3 DAY AND g1.game_date - INTERVAL 1 DAY THEN g2.bp_arms_today ELSE 0 END), 0) AS INTEGER) AS bp_arm_apps_3d
+    FROM team_game_daily g1
+    LEFT JOIN team_game_daily g2
+      ON g1.team_statcast = g2.team_statcast
+     AND g2.game_date BETWEEN g1.game_date - INTERVAL 3 DAY AND g1.game_date - INTERVAL 1 DAY
+     AND g2.game_date < g1.game_date
+    GROUP BY g1.season, g1.game_date, g1.game_pk, g1.team_statcast,
+             g1.bp_pitches_today, g1.bp_arms_today
+    ORDER BY g1.game_date, g1.game_pk, g1.team_statcast",
+    paste(seasons, collapse = ", "), sql_list(game_types)))
+}
+

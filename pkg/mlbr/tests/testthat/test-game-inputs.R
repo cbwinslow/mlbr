@@ -69,3 +69,39 @@ test_that("only the requested game types are returned", {
   expect_equal(unique(statcast_game_starts(con, 2025, game_types = "S")$game_pk), 2)
   expect_error(statcast_game_starts(con, 2025, game_types = "R'; drop"), "game_types")
 })
+
+test_that("statcast_bullpen_fatigue counts only strictly prior reliever pitches", {
+  mk <- function(gpk, gdate, pitcher, inning, ab, pno) {
+    data.frame(
+      game_pk = gpk, game_year = 2025L, game_date = as.Date(gdate),
+      game_type = "R", home_team = "BAL", away_team = "CWS",
+      inning_topbot = "Top", inning = inning, at_bat_number = ab,
+      pitch_number = pno, pitcher = pitcher
+    )
+  }
+  df <- rbind(
+    # Day 1 (Apr 1): starter 100 throws 2 pitches, reliever 101 throws 3 pitches
+    mk(1L, "2025-04-01", 100L, 1L, 1L, 1L),
+    mk(1L, "2025-04-01", 100L, 1L, 1L, 2L),
+    mk(1L, "2025-04-01", 101L, 7L, 2L, 1L),
+    mk(1L, "2025-04-01", 101L, 7L, 2L, 2L),
+    mk(1L, "2025-04-01", 101L, 7L, 2L, 3L),
+    # Day 2 (Apr 2): starter 102 throws 1 pitch, reliever 103 throws 2 pitches
+    mk(2L, "2025-04-02", 102L, 1L, 1L, 1L),
+    mk(2L, "2025-04-02", 103L, 8L, 2L, 1L),
+    mk(2L, "2025-04-02", 103L, 8L, 2L, 2L),
+    # Day 5 (Apr 5): 3 days after Apr 2, 4 days after Apr 1 (Apr 1 drops out of 3d window)
+    mk(3L, "2025-04-05", 104L, 1L, 1L, 1L)
+  )
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  duckdb::duckdb_register(con, "v_statcast", df)
+
+  bp <- statcast_bullpen_fatigue(con, 2025, game_types = "R")
+  expect_equal(nrow(bp), 3L)
+  expect_equal(bp$bp_pitches_today, c(3L, 2L, 0L))
+  expect_equal(bp$bp_pitches_1d, c(0L, 3L, 0L))
+  expect_equal(bp$bp_pitches_3d, c(0L, 3L, 2L))
+  expect_equal(bp$bp_arm_apps_3d, c(0L, 1L, 1L))
+})
+

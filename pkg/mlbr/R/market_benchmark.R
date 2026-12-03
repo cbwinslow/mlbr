@@ -135,3 +135,38 @@ match_kalshi_events <- function(event_ticker, schedule, lead_minutes = 30) {
     stringsAsFactors = FALSE
   )
 }
+
+#' Kalshi quadratic taker fee
+#'
+#' Computes Kalshi's published quadratic taker fee for a contract priced at `price`
+#' in dollars (`0 < price < 1`):
+#' \deqn{\text{fee} = M \times 0.07 \times C \times P \times (1 - P)}
+#' where `M` is the series `fee_multiplier` (`0.5` for `KXMLBGAME` and `KXMLBKS`)
+#' and `C` is the number of contracts. When `round_up = TRUE`, the total fee is
+#' rounded up to the nearest cent (`ceiling(100 * raw) / 100`).
+#'
+#' @param price Numeric vector of contract execution prices in dollars `[0, 1]`.
+#' @param multiplier Series fee multiplier (`0.5` for MLB game/strikeout series).
+#' @param contracts Number of contracts traded (`1L` by default).
+#' @param round_up Logical; if `TRUE`, round up to the nearest cent (`$0.01`).
+#' @return Numeric vector of total taker fees in dollars.
+#' @export
+kalshi_taker_fee <- function(price, multiplier = 0.5, contracts = 1L, round_up = TRUE) {
+  if (!is.numeric(price)) stop("price must be numeric", call. = FALSE)
+  if (!is.numeric(multiplier) || length(multiplier) != 1L || is.na(multiplier) || multiplier < 0) {
+    stop("multiplier must be a single non-negative number", call. = FALSE)
+  }
+  if (!is.numeric(contracts) || length(contracts) != 1L || is.na(contracts) || contracts <= 0) {
+    stop("contracts must be a single positive number", call. = FALSE)
+  }
+  p <- as.numeric(price)
+  raw <- multiplier * 0.07 * contracts * p * (1.0 - p)
+  raw[is.na(p) | p < 0 | p > 1] <- NA_real_
+  if (isTRUE(round_up)) {
+    # Guard against floating-point overshoot (e.g. 1.7500000000000002 -> 1.76)
+    ceiling(round(100.0 * raw, 9L)) / 100.0
+  } else {
+    raw
+  }
+}
+

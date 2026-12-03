@@ -121,3 +121,18 @@ test_that("two games equally close to the ticker time are reported as ambiguous"
   expect_equal(m$match_status, "ambiguous")
   expect_true(is.na(m$game_pk))
 })
+
+test_that("kalshi_taker_fee matches Kalshi published quadratic formula", {
+  # Standard multiplier = 1.0, 100 contracts at 50c => 0.07 * 100 * 0.25 = $1.75
+  expect_equal(kalshi_taker_fee(0.50, multiplier = 1.0, contracts = 100L), 1.75)
+  # MLB series multiplier = 0.5, 100 contracts at 50c => 0.035 * 100 * 0.25 = $0.875 -> $0.88
+  expect_equal(kalshi_taker_fee(0.50, multiplier = 0.5, contracts = 100L, round_up = TRUE), 0.88)
+  expect_equal(kalshi_taker_fee(0.50, multiplier = 0.5, contracts = 100L, round_up = FALSE), 0.875)
+  # Symmetry: P and 1 - P yield identical fees
+  expect_equal(kalshi_taker_fee(c(0.20, 0.80), multiplier = 0.5, round_up = FALSE),
+               c(0.0056, 0.0056))
+  # Boundary and out-of-range prices
+  expect_equal(kalshi_taker_fee(c(0.0, 1.0), multiplier = 0.5, round_up = TRUE), c(0.0, 0.0))
+  expect_true(all(is.na(kalshi_taker_fee(c(-0.1, 1.1, NA_real_)))))
+})
+

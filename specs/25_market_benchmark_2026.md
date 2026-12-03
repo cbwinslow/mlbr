@@ -132,9 +132,10 @@ longer a clean test for it.
   cheaper route) and **one position per pitcher-game** for `KXMLBKS` (the largest edge).
 - Every triggered trade counts, settling at `settlement_value_dollars`, including `scalar`
   results and postponed games.
-- Fees: `raw.kalshi_series` lists `quadratic_with_maker_fees` (game) and `quadratic` (strikeouts),
-  multiplier `0.5`. **The formula and its history must be confirmed from Kalshi's published fee
-  schedule before any profit figure is reported.**
+- Fees: `kalshi_series` lists `quadratic_with_maker_fees` (`KXMLBGAME`) and `quadratic`
+  (`KXMLBKS`), both with `fee_multiplier = 0.5`. Confirmed against Kalshi's published fee schedule:
+  taker fee is `M * 0.07 * C * P * (1 - P)` (rounded up to the nearest cent), implemented and
+  unit-tested in `mlbr::kalshi_taker_fee()` (`0.035 * P * (1 - P)` per contract for `M = 0.5`).
 - Flat 1-unit stakes first; fractional Kelly only if flat staking is positive.
 - Report trade count, ROI with a date-bootstrap interval, and results by bid-ask spread bucket.
 
@@ -191,6 +192,15 @@ passed). Park ids from a 2024 venue mapping differ only for the 165 games at fou
 "starting" lineups held later substitutes. The code is fixed; **saved results of EXP-015 to
 EXP-020 still come from the old code.** Proposed, pending owner approval: re-publish them and fit
 the frozen 2026 models on the corrected 2024 rows.
+
+### 8.3 Phase 2 results: 2025 reproduction & 2026 pre-game inputs (`models/25_build_2026_inputs.R`, 2026-12-03)
+
+Passed with zero peeking at 2026 Kalshi prices or 2026 outcomes:
+- **Frozen `models/14` `fit_ml` (2024 fit):** exact 2025 reproduction (`Brier = 0.244353`, `max |p diff| = 0.00e+00`).
+- **Frozen `models/20` `M6_DynWorkload_H180_BFInf` (2024 fit):** exact 2025 reproduction (`theta = 89.252`, `NLL = 2.22522`, `RMSE = 2.2879`, `Over 5.5 K AUC = 0.68545`).
+- **2025 bullpen fatigue reconciliation (`mlbr::statcast_bullpen_fatigue()`):** `4,860` team-games, `100.000%` exact 3-day pitch match, `max |adj diff| = 0.00000`.
+- **2026 umpires (`data/raw/mlbmeta/umpires-2026.parquet`):** `2,469/2,469` (`100.00%`) played 2026 games matched; `80.7%` mapped to pre-test `2015–2023` Retrosheet K-factors (rookie/post-2022 umpires shrink to `0.0`).
+- **2026 pre-game model predictions saved (zero market prices):** `2,469` games (`data/processed/market_benchmark_game_preds_2026.parquet`) and `4,938` starts (`data/processed/market_benchmark_kprop_preds_2026.parquet`, with both `mu_so` and `mu_so_no_ump`).
 
 ## 9. Constraints
 
