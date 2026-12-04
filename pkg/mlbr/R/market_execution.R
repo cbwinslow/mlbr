@@ -240,3 +240,158 @@ assert_pit_causal <- function(feature_names, horizon_hours) {
   }
   invisible(TRUE)
 }
+
+#' Build Unified 3-Tier Pitcher Name -> MLBAM ID Crosswalk
+#'
+#' Resolves normalized ASCII alphanumeric player name keys to `sp_mlbam`
+#' using a prioritized 3-tier waterfall over the lake's DuckDB views:
+#' (1) FanGraphs pitching (`Season >= min_season`), (2) Chadwick register,
+#' and (3) Statcast (`game_year >= min_season`). Eliminates duplicated
+#' crosswalk SQL across Tier-5 prop-market scripts.
+#'
+#' @param con Active DuckDB `DBIConnection` from [lake_duckdb()].
+#' @param min_season Integer minimum season for FanGraphs/Statcast priority
+#'   (default `2018L`).
+#'
+#' @return A `data.frame` with unique `name_key` and integer `sp_mlbam`.
+#' @export
+pitcher_name_crosswalk <- function(con, min_season = 2018L) {
+  if (!DBI::dbIsValid(con)) stop("`con` must be a valid DBI connection.", call. = FALSE)
+  min_season <- suppressWarnings(as.integer(min_season))
+  if (length(min_season) != 1L || is.na(min_season)) stop("`min_season` must be a single non-NA integer.", call. = FALSE)
+  norm_k <- function(x) {
+    x <- iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")
+    gsub("[^a-z0-9]", "", tolower(x))
+  }
+
+  fg <- DBI::dbGetQuery(con, sprintf(
+    "SELECT CAST(xMLBAMID AS INTEGER) AS sp_mlbam, PlayerName AS full_name,
+            MAX(CAST(Season AS INTEGER)) AS max_yr
+     FROM v_fangraphs_pitch
+     WHERE xMLBAMID IS NOT NULL AND CAST(Season AS INTEGER) >= %d
+     GROUP BY 1, 2", min_season
+  ))
+  fg$name_key <- norm_k(fg$full_name)
+  fg <- fg[order(fg$name_key, -fg$max_yr), , drop = FALSE]
+  fg <- fg[!duplicated(fg$name_key), c("name_key", "sp_mlbam"), drop = FALSE]
+  fg$prio <- 1L
+
+  cw <- DBI::dbGetQuery(con, sprintf(
+    "SELECT CAST(key_mlbam AS INTEGER) AS sp_mlbam,
+            TRIM(name_first || ' ' || name_last) AS full_name,
+            COALESCE(mlb_played_last, 0) AS max_yr
+     FROM v_chadwick_register
+     WHERE key_mlbam IS NOT NULL AND (mlb_played_last >= %d OR mlb_played_last IS NULL)",
+    min_season
+  ))
+  cw$name_key <- norm_k(cw$full_name)
+  cw <- cw[order(cw$name_key, -cw$max_yr), , drop = FALSE]
+  cw <- cw[!duplicated(cw$name_key), c("name_key", "sp_mlbam"), drop = FALSE]
+  cw$prio <- 2L
+
+  sc <- DBI::dbGetQuery(con, sprintf(
+    "SELECT DISTINCT CAST(pitcher AS INTEGER) AS sp_mlbam, player_name
+     FROM v_statcast
+     WHERE game_year >= %d AND pitcher IS NOT NULL AND player_name IS NOT NULL",
+    min_season
+  ))
+  sc$full_name <- ifelse(
+    grepl(",", sc$player_name),
+    paste(trimws(sub("^[^,]+,", "", sc$player_name)), trimws(sub(",.*$", "", sc$player_name))),
+    sc$player_name
+  )
+  sc$name_key <- norm_k(sc$full_name)
+  sc <- sc[!duplicated(sc$name_key), c("name_key", "sp_mlbam"), drop = FALSE]
+  sc$prio <- 3L
+
+  lut <- rbind(fg, cw, sc)
+  lut <- lut[order(lut$name_key, lut$prio), , drop = FALSE]
+  lut <- lut[!duplicated(lut$name_key), c("name_key", "sp_mlbam"), drop = FALSE]
+  rownames(lut) <- NULL
+  lut
+}
+
+#' Extract Multi-Horizon Kalshi 1-Minute Candle Snapshots via DuckDB
+#'
+#' Performs a single-pass DuckDB scan over a bronze Kalshi 1-minute candle
+#' directory (`series=KXMLB*`), normalizing both `*_dollars` and fallback
+#' dollar columns, and returns the last valid `(ts, bid, ask)` snapshot in
+#' `[t0 - h*3600 - window_sec, t0 - h*3600]` for each requested pre-game
+#' horizon `h` (in hours).
+#'
+#' @param con Active DuckDB `DBIConnection`.
+#' @param candle_dir Path to the partitioned candle directory containing
+#'   `*.parquet` files.
+#' @param gate_df A `data.frame` containing `ticker` (character) and `t0_ep`
+#'   (numeric UTC epoch seconds of scheduled first pitch).
+#' @param horizons_hours Named numeric vector of pre-game horizons in hours
+#'   (e.g., `c("12h" = 12, "05h" = 0.5)`).
+#' @param window_sec Numeric lookback width in seconds for each horizon
+#'   snapshot window (default `1800`, i.e., 30 minutes).
+#'
+#' @return A `data.frame` keyed by `ticker` with `ts_<name>`, `bid_<name>`,
+#'   and `ask_<name>` columns for each entry in `horizons_hours`.
+#' @export
+kalshi_candle_snapshot <- function(con, candle_dir, gate_df, horizons_hours,
+                                   window_sec = 1800) {
+  if (!DBI::dbIsValid(con)) stop("`con` must be a valid DBI connection.", call. = FALSE)
+  if (!dir.exists(candle_dir)) stop(sprintf("Candle directory not found: %s", candle_dir), call. = FALSE)
+  if (!all(c("ticker", "t0_ep") %in% names(gate_df))) {
+    stop("`gate_df` must contain columns `ticker` and `t0_ep`.", call. = FALSE)
+  }
+  if (length(horizons_hours) == 0L || is.null(names(horizons_hours)) ||
+      any(!nzchar(names(horizons_hours))) || any(!is.finite(horizons_hours) | horizons_hours < 0)) {
+    stop("`horizons_hours` must be a non-empty named non-negative numeric vector.", call. = FALSE)
+  }
+  if (!all(grepl("^[A-Za-z0-9_]+$", names(horizons_hours))) || anyDuplicated(names(horizons_hours)) > 0L) {
+    stop("`names(horizons_hours)` must be unique SQL-safe alphanumeric/underscore identifiers.", call. = FALSE)
+  }
+  candle_dir_sql <- gsub("'", "''", candle_dir, fixed = TRUE)
+  if (!is.numeric(window_sec) || length(window_sec) != 1L || !is.finite(window_sec) || window_sec <= 0) {
+    stop("`window_sec` must be a positive finite scalar.", call. = FALSE)
+  }
+
+  reg_df <- data.frame(
+    ticker = as.character(gate_df$ticker),
+    t0_ep  = as.numeric(gate_df$t0_ep),
+    stringsAsFactors = FALSE
+  )
+  duckdb::duckdb_register(con, "_mlbr_candle_gate", reg_df, overwrite = TRUE)
+  on.exit(try(duckdb::duckdb_unregister(con, "_mlbr_candle_gate"), silent = TRUE), add = TRUE)
+
+  max_back <- max(horizons_hours) * 3600.0 + window_sec
+  min_back <- min(horizons_hours) * 3600.0
+
+  aggs <- vapply(names(horizons_hours), function(nm) {
+    h_sec <- horizons_hours[[nm]] * 3600.0
+    lo_s  <- h_sec + window_sec
+    hi_s  <- h_sec
+    sprintf(
+      paste0(
+        "MAX(ts) FILTER (WHERE ts BETWEEN t0_ep - %.0f AND t0_ep - %.0f AND b IS NOT NULL AND a IS NOT NULL) AS ts_%s,\n",
+        "    arg_max(b, ts) FILTER (WHERE ts BETWEEN t0_ep - %.0f AND t0_ep - %.0f AND b IS NOT NULL AND a IS NOT NULL) AS bid_%s,\n",
+        "    arg_max(a, ts) FILTER (WHERE ts BETWEEN t0_ep - %.0f AND t0_ep - %.0f AND b IS NOT NULL AND a IS NOT NULL) AS ask_%s"
+      ),
+      lo_s, hi_s, nm, lo_s, hi_s, nm, lo_s, hi_s, nm
+    )
+  }, character(1))
+
+  sql <- sprintf("
+    WITH raw_c AS (
+      SELECT c.ticker,
+             CAST(c.ts AS BIGINT) AS ts,
+             TRY_CAST(coalesce(nullif(c.yes_bid_close_dollars, ''), c.yes_bid_close) AS DOUBLE) AS b,
+             TRY_CAST(coalesce(nullif(c.yes_ask_close_dollars, ''), c.yes_ask_close) AS DOUBLE) AS a,
+             g.t0_ep
+      FROM read_parquet('%s/*.parquet') c
+      JOIN _mlbr_candle_gate g ON c.ticker = g.ticker
+      WHERE CAST(c.ts AS BIGINT) BETWEEN g.t0_ep - %.0f AND g.t0_ep - %.0f
+    )
+    SELECT ticker,
+      %s
+    FROM raw_c
+    GROUP BY ticker
+  ", candle_dir_sql, max_back, min_back, paste(aggs, collapse = ",\n      "))
+
+  DBI::dbGetQuery(con, sql)
+}

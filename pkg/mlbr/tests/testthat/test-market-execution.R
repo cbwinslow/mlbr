@@ -80,3 +80,47 @@ test_that("kalshi_clv_summary handles factor game_date with zero-fill days and r
   dates_na[1] <- NA
   expect_error(kalshi_clv_summary(side, lim, q_in, q_cl, settle, dates_na, filled), "must not contain NA")
 })
+
+test_that("kalshi_candle_snapshot extracts exact multi-horizon snapshots on synthetic parquet", {
+  td <- tempfile("candles_")
+  dir.create(td, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+
+  t0 <- 1775050000
+  df <- data.frame(
+    ticker = rep("KXMLBTOTAL-TEST-8", 4),
+    ts = as.character(c(t0 - 44000, t0 - 43500, t0 - 2500, t0 - 2000)),
+    yes_bid_close_dollars = c("0.44", "0.45", "", ""),
+    yes_ask_close_dollars = c("0.48", "0.49", "", ""),
+    yes_bid_close         = c("", "", "0.50", "0.51"),
+    yes_ask_close         = c("", "", "0.52", "0.53"),
+    stringsAsFactors = FALSE
+  )
+  arrow::write_parquet(df, file.path(td, "part-0.parquet"))
+
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  gate <- data.frame(ticker = "KXMLBTOTAL-TEST-8", t0_ep = t0)
+  out <- kalshi_candle_snapshot(con, td, gate, horizons_hours = c("12h" = 12, "05h" = 0.5))
+  expect_equal(nrow(out), 1L)
+  expect_equal(out$ts_12h, t0 - 43500)
+  expect_equal(out$bid_12h, 0.45)
+  expect_equal(out$ask_12h, 0.49)
+  expect_equal(out$ts_05h, t0 - 2000)
+  expect_equal(out$bid_05h, 0.51)
+  expect_equal(out$ask_05h, 0.53)
+})
+
+test_that("kalshi_candle_snapshot rejects unsafe SQL horizon names and duplicates", {
+  td <- tempfile("candles_guard_")
+  dir.create(td, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  gate <- data.frame(ticker = "T1", t0_ep = 1775050000)
+  expect_error(kalshi_candle_snapshot(con, td, gate, c("0.5h" = 0.5)), "SQL-safe")
+  expect_error(kalshi_candle_snapshot(con, td, gate, c("t0-12h" = 12)), "SQL-safe")
+  expect_error(kalshi_candle_snapshot(con, td, gate, c("h12" = 12, "h12" = 6)), "unique SQL-safe")
+  expect_error(pitcher_name_crosswalk(con, min_season = NA_integer_), "single non-NA integer")
+})
