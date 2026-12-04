@@ -404,3 +404,13 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
 
 ### Decision
 - Honor the pre-registered `SPEC-46` gate (`AC1 = FALSE` -> `REJECTED` for immediate live auto-deployment), while promoting `mlbr::pitch_biomech_fatigue_features()` and `mlbr::fit_live_hook_survival()` into `pkg/mlbr` and designating **`T5_TightSpread_6c` (`+3.98% [+0.89%, +7.07%]` Test, `+5.11%` Dev)** as the **primary live paper-trading candidate** for `EXP-047` (independent liquidity/volume-weighted capacity & slippage stress audit).
+
+## ADR-045: Live In-Game `KXMLBKS` Innings 1–5 Survival, Bullpen Workload & `<= 0.02x` Kelly Sizing Mandate (`EXP-047`)
+- **Date:** 2026-12-04
+- **Status:** Accepted (Architecture & Sizing Rule); `SPEC-47` formally `REJECTED` strictly on `AC3` (`0.25x` Kelly drawdown gate)
+- **Context:** `EXP-047` extended `mlbr::fit_live_hook_survival()` to Innings `1:5` (`21,429` checkpoints, `46,404` strictly post-event quotes) with date-blocked cross-fitted Stage 1 stacking (`cross_fit = TRUE`), strict PIT `d < t` 3-day bullpen workload (`mlbr::bullpen_workload_features()`), and 5-fold date-blocked OOF Dev evaluation.
+- **Findings:**
+  1. `bp_pitches_3d` causally reduces starter pull log-odds (`-0.00285`, `z = -2.57`, `p = 0.0102`); Locked Test `I=1:5` Hook-Hazard `BSS = 0.2300` (`0.2886` in `I=4:5`) and LogLoss improves **`-41.89 bps [-69.3, -14.52]`** vs `Live_Base` and **`-20.69 bps`** vs `Live_KB_v1` (matching OOF Dev `-40.64 bps` / `-20.54 bps`).
+  2. Deduplicated 1-strike-per-checkpoint `T5_TightSpread_6c` (`n = 3,981` Test) achieves **`+6.16% [+2.22%, +9.90%]`** at `+0c`, remains statistically significant at **`+4.17% [+0.30%, +7.84%]`** at **`+1c` adverse slippage** (on top of exact 7% Kalshi taker fees), holds on causal prior-20m `vol_20m > 0` (`+3.59%`) and `vol_entry > 0` (`+6.17%`), and generalizes cleanly from 5-fold OOF Dev (`+7.06% [+3.56%, +10.80%]`).
+  3. At ~45 live trades/day, `0.25x` Kelly (`cap = 2%`) produces `-73.5%` max drawdown (daily-settled, failing `AC3`), whereas `0.02x` Kelly (`cap = 0.5%`) delivers **`+220.1%` (`-17.8%` max DD)** at `+0c` and **`+130.4%` (`-19.5%` max DD)** at `+1c`.
+- **Decision:** Adopt `mlbr::bullpen_workload_features()` and `cross_fit = TRUE` as the canonical live `KXMLBKS` survival stack across Innings `1:5`, enforce **deduplicated 1 best-edge strike per checkpoint**, and mandate **`<= 0.02x` Fractional Kelly (`<= 0.50%` bankroll per checkpoint)** for all live paper-trading execution.

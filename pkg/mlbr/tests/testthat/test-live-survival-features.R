@@ -125,3 +125,85 @@ test_that("fit_live_hook_survival fails fast on unseen inning levels in newdata"
   bad_new$inning <- 4L
   expect_error(fit_live_hook_survival(df, newdata = bad_new), "unseen inning")
 })
+
+test_that("bullpen_workload_features enforces strict d < t causality and excludes starters", {
+  sched <- tibble::tibble(
+    game_pk = c(1001L, 1002L, 1003L),
+    teams_home_team_id = c(10L, 10L, 10L),
+    teams_away_team_id = c(20L, 20L, 20L)
+  )
+  # Game 1001 (Apr 1): home SP = 1 (5 pitches), home RP = 2 (30 pitches -> heavy)
+  # Game 1002 (Apr 2): home SP = 3 (5 pitches), home RP = 4 (15 pitches -> normal)
+  # Game 1003 (Apr 6): 4 days after Apr 2, 5 days after Apr 1 -> 3d = 0, 7d = 45
+  make_g <- function(gpk, dt, sp, rp, n_rp) {
+    tibble::tibble(
+      game_pk = rep(gpk, 5L + n_rp),
+      game_date = rep(as.Date(dt), 5L + n_rp),
+      pitcher_id = c(rep(sp, 5L), rep(rp, n_rp)),
+      half_inning = rep("top", 5L + n_rp),
+      at_bat_index = c(rep(1L, 5L), seq_len(n_rp) + 1L),
+      pitch_number = rep(1L, 5L + n_rp)
+    )
+  }
+  pitches <- dplyr::bind_rows(
+    make_g(1001L, "2026-04-01", 1L, 2L, 30L),
+    make_g(1002L, "2026-04-02", 3L, 4L, 15L),
+    make_g(1003L, "2026-04-06", 5L, 6L, 20L)
+  )
+  bp <- bullpen_workload_features(pitches, sched)
+  g1 <- bp[bp$game_pk == 1001L, ]
+  g2 <- bp[bp$game_pk == 1002L, ]
+  g3 <- bp[bp$game_pk == 1003L, ]
+  expect_equal(g1$bp_pitches_3d, 0)
+  expect_equal(g1$bp_pitches_7d, 0)
+  expect_equal(g2$bp_pitches_3d, 30)
+  expect_equal(g2$bp_apps_3d, 1)
+  expect_equal(g2$bp_heavy_apps_3d, 1)
+  expect_equal(g3$bp_pitches_3d, 0)
+  expect_equal(g3$bp_pitches_7d, 45)
+  expect_error(bullpen_workload_features(pitches[, -1], sched), "missing required columns")
+})
+
+test_that("fit_live_hook_survival supports cross_fit = TRUE and bullpen covariates", {
+  set.seed(47)
+  n <- 400L
+  df <- tibble::tibble(
+    game_date = as.Date("2026-04-01") + rep(0:39, each = 10L),
+    mu_so = stats::runif(n, 3.5, 7.5),
+    dyn_csw = stats::runif(n, 0.24, 0.34),
+    dyn_k = stats::runif(n, 0.16, 0.30),
+    inning = sample(1:5, n, replace = TRUE),
+    pitches_so_far = 15L * inning + sample(-4:12, n, replace = TRUE),
+    bf_so_far = 4L * inning + sample(-1:3, n, replace = TRUE),
+    is_tto2p = as.integer(inning >= 3L),
+    k_so_far = stats::rbinom(n, 4L, 0.25) + pmax(inning - 2L, 0L),
+    bb_so_far = stats::rbinom(n, 3L, 0.2),
+    csw_so_far = round(pitches_so_far * 0.29),
+    runs_allowed_so_far = stats::rpois(n, 1.0),
+    pitches_in_cur_inn = sample(8:28, n, replace = TRUE),
+    runs_in_cur_inn = stats::rpois(n, 0.3),
+    bb_in_cur_inn = stats::rbinom(n, 2L, 0.15),
+    score_diff = sample(-4:4, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = stats::rnorm(n, 0, 0.8),
+    dv_ff_in_game = stats::rnorm(n, 0, 0.5),
+    dspin_ff = stats::rnorm(n, 0, 40),
+    dext_ff = stats::rnorm(n, 0, 0.1),
+    drel_drift = abs(stats::rnorm(n, 0.1, 0.05)),
+    bp_pitches_3d = stats::runif(n, 40, 180),
+    bp_pitches_7d = stats::runif(n, 150, 400),
+    hooked_before_next = stats::rbinom(n, 1L, stats::plogis(-5.5 + 0.055 * pitches_so_far + 0.4 * inning - 0.004 * bp_pitches_3d)),
+    rem_bf = pmax(0L, round((1 - hooked_before_next) * stats::rpois(n, pmax(1, 14 - 2 * inning)))),
+    k_rem = stats::rbinom(n, rem_bf, 0.24)
+  )
+  tr <- df[1:300, ]
+  te <- df[301:400, ]
+  fit_cf <- fit_live_hook_survival(tr, newdata = te, cross_fit = TRUE, n_folds = 5L)
+  expect_true(isTRUE(fit_cf$cross_fitted))
+  expect_true(isTRUE(fit_cf$used_bullpen))
+  expect_equal(nrow(fit_cf$predictions), 100L)
+  expect_true(all(is.finite(fit_cf$predictions$mu_rem)))
+  expect_error(fit_live_hook_survival(tr[, setdiff(names(tr), "game_date")], cross_fit = TRUE), "game_date")
+  tr_na <- tr; tr_na$game_date[1] <- as.Date(NA)
+  expect_error(fit_live_hook_survival(tr_na, cross_fit = TRUE), "must not contain NA")
+})

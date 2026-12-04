@@ -4,7 +4,14 @@
 \alias{fit_live_hook_survival}
 \title{Fit Two-Stage Discrete-Time Hook-Hazard Survival & Conjugate Bayesian Remaining-K Model}
 \usage{
-fit_live_hook_survival(train_df, newdata = NULL, m_csw = 40, m_k = 20)
+fit_live_hook_survival(
+  train_df,
+  newdata = NULL,
+  m_csw = 40,
+  m_k = 20,
+  cross_fit = FALSE,
+  n_folds = 5L
+)
 }
 \arguments{
 \item{train_df}{Training checkpoint data frame (e.g., Dev split only).}
@@ -16,24 +23,39 @@ shrinkage (default \code{40.0}).}
 
 \item{m_k}{Prior pseudo-BF count for pitcher-specific K-rate Bayesian
 shrinkage (default \code{20.0}).}
+
+\item{cross_fit}{Logical; if \code{TRUE}, use date-blocked K-fold
+cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
+\code{game_date} in \code{train_df}.}
+
+\item{n_folds}{Integer number of contiguous date-blocked folds when
+\code{cross_fit = TRUE} (default \code{5L}).}
 }
 \value{
 A list with fitted models (\code{fit_hook}, \code{fit_rem_bf}, \code{fit_k_rem}),
-\code{theta_rem}, and scored \code{predictions} (tibble with \code{p_hook_next},
-\code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{mu_rem}, \code{theta_rem}) for \code{newdata}
-(or \code{train_df} when \code{newdata} is \code{NULL}).
+\code{theta_rem}, \code{cross_fitted}, \code{used_bullpen}, and scored \code{predictions}
+(tibble with \code{p_hook_next}, \code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{mu_rem},
+\code{theta_rem}) for \code{newdata} (or \code{train_df} when \code{newdata} is \code{NULL}).
 }
 \description{
 Fits a strictly causal two-stage live strikeout model on \code{train_df}:
 \itemize{
 \item \strong{Stage 1a (Hook Hazard):} Logistic regression for \code{hooked_before_next}
 using pitch count, inning, immediate-inning stress, score-differential
-leverage, and biomechanical fatigue deltas.
-\item \strong{Stage 1b (Remaining Batters Faced):} Negative Binomial GLM for \code{rem_bf}
+leverage, biomechanical fatigue deltas, and (optionally) rolling 3-day/7-day
+team bullpen workload (\code{bp_pitches_3d}, \code{bp_pitches_7d}).
+\item \strong{Stage 1b (Remaining Batters Faced):} Poisson GLM for \code{rem_bf}
 incorporating the Stage-1a hook probability.
 \item \strong{Stage 2 (Compound Survival Remaining-K):} Negative Binomial GLM for
 \code{k_rem} combining \code{log(e_rem_bf)}, \code{p_hook_next}, conjugate pitcher-specific
 Bayesian CSW/K-rate posteriors (\code{csw_post}, \code{k_post}), and biomechanical
 fatigue deltas.
 }
+}
+\details{
+When \code{cross_fit = TRUE}, Stage 1a (\code{p_hook_next}) and Stage 1b
+(\code{e_rem_bf}) training features for Stage 2 are generated via contiguous
+\strong{date-blocked K-fold out-of-fold cross-fitting} on \code{game_date}, preventing
+nested in-sample stacking bias while fitting full-\code{train_df} Stage 1 models
+for out-of-sample \code{newdata} scoring.
 }

@@ -1,0 +1,45 @@
+---
+title: "Lab 47: Live Innings 1–5 Hook-Hazard Survival, Bullpen Workload & Slippage Stress"
+subtitle: "Work-Along Workbench for Study 47 (EXP-047 / SPEC-47 / ADR-045)"
+format: html
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This work-along lab loads the aggregate-only Gold Parquets (`ADR-021`) produced by `models/47_kalshi_live_taker_capacity_slippage_and_inn1to5_2026.R` and verifies:
+1. Innings `1:5` Hook-Hazard BSS and LogLoss lift across 5-fold date-blocked OOF Dev and Locked Test.
+2. Deduplicated 1-best-edge-strike-per-checkpoint Net ROI under `+0c`, `+1c`, and `+2c` adverse taker slippage and volume filters (`vol_20m > 0`, `vol_entry > 0`).
+3. The Fractional Kelly risk-return frontier (`0.02x` vs `0.25x` Kelly).
+
+```{r}
+library(arrow); library(dplyr); library(knitr)
+
+skill <- read_parquet("../../data/gold/kalshi_2026_live_inn1to5_model_skill.parquet")
+audit <- read_parquet("../../data/gold/kalshi_2026_live_inn1to5_slippage_audit.parquet")
+kelly <- read_parquet("../../data/gold/kalshi_2026_live_inn1to5_kelly_curve.parquet")
+
+kable(skill |> select(split, inning_bucket, hook_rate_pct, hook_bss, ll_v2, d_v2_vs_base_bps, d_v2_vs_kb1_bps),
+      digits = 3, caption = "Innings 1-5 Calibration & Hook-Hazard Skill")
+```
+
+```{r}
+kable(audit |>
+  filter(split == "test", dedup_mode == "dedup_1strike", liquidity_tier == "all_active", slippage_cents %in% c(0L, 1L)) |>
+  filter(inning_bucket == "I=1:5") |>
+  select(strategy, slippage_cents, n_trades, net_roi_pct, ci_lo_pct, ci_hi_pct),
+  digits = 2, caption = "Locked Test Deduplicated 1-Strike Strategies (+0c & +1c Slippage)")
+```
+
+```{r}
+k_sum <- kelly |>
+  group_by(kelly_frac, slippage_cents) |>
+  summarise(
+    final_bankroll = last(bankroll),
+    cum_ret_pct    = 100 * (last(bankroll) - 1),
+    max_dd_pct     = min(max_dd_day_pct),
+    .groups = "drop"
+  )
+kable(k_sum, digits = 2, caption = "Locked Test Fractional Kelly Bankroll & Max-Drawdown Frontier")
+```

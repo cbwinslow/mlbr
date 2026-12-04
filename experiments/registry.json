@@ -2559,5 +2559,60 @@
       "fig1": "site/assets/fig46_live_hook_survival_calibration.png",
       "fig2": "site/assets/fig46_live_taker_policy_roi.png"
     }
+  },
+  {
+    "id": "EXP-047",
+    "title": "Live In-Game KXMLBKS Innings 1-5 Hook-Hazard Survival, Cross-Fitted Stacking, Bullpen Workload & Taker Slippage Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 06:42:33 UTC",
+    "summary": "I=1:5 Test Hook BSS=0.2300, dLL(v2-Base)=-41.89bps [-68.54,-14.52]; Deduped T5_TightSpread_6c Test +0c=+6.16% [+2.22%,+9.90%], +1c=+4.17% [+0.30%,+7.84%], OOF Dev=+7.06%; 0.02x Kelly +220.1% (MaxDD -17.8%), 0.25x Kelly MaxDD -73.5% (AC3 sizing gate failed)",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "hook_bss_test_i1to5": 0.230009,
+      "d_ll_vs_base_bps_test": -41.885747,
+      "d_ll_vs_kb1_bps_test": -20.685352,
+      "t5_dedup_test_0c_roi_pct": 6.156604,
+      "t5_dedup_test_0c_lo_pct": 2.215571,
+      "t5_dedup_test_1c_roi_pct": 4.169116,
+      "t5_dedup_test_1c_lo_pct": 0.297612,
+      "t5_dedup_test_vol20_roi_pct": 3.587146,
+      "t5_dedup_oof_dev_0c_roi_pct": 7.056814,
+      "kelly_002_0c_ret_pct": 220.07839,
+      "kelly_002_0c_maxdd_pct": -17.769582,
+      "kelly_005_0c_ret_pct": 764.539595,
+      "kelly_005_0c_maxdd_pct": -36.515469,
+      "kelly_025_0c_ret_pct": 2681.58291,
+      "kelly_025_0c_maxdd_pct": -73.542323
+    },
+    "features": [
+      "p_hook_next",
+      "e_rem_bf",
+      "bp_pitches_3d",
+      "bp_pitches_7d",
+      "csw_post",
+      "k_post",
+      "pitches_in_cur_inn",
+      "runs_in_cur_inn",
+      "bb_in_cur_inn",
+      "score_diff",
+      "abs_score_diff",
+      "dv_ff",
+      "dv_ff_in_game",
+      "dspin_ff",
+      "dext_ff",
+      "drel_drift"
+    ],
+    "artifacts": {
+      "spec": "specs/47_kalshi_live_taker_capacity_slippage_and_inn1to5_2026.md",
+      "adr": "ADR-045",
+      "gold_slippage": "data/gold/kalshi_2026_live_inn1to5_slippage_audit.parquet",
+      "gold_skill": "data/gold/kalshi_2026_live_inn1to5_model_skill.parquet",
+      "gold_kelly": "data/gold/kalshi_2026_live_inn1to5_kelly_curve.parquet",
+      "fig1": "site/assets/fig47_01_inn1to5_hook_hazard_and_skill.png",
+      "fig2": "site/assets/fig47_02_deduped_taker_slippage_and_kelly.png"
+    }
   }
 ]
