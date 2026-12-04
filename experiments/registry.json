@@ -2331,5 +2331,52 @@
       "study": "site/analyses/41_kalshi_opening_vs_closing_clv_2026.qmd",
       "workbook": "workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-042-KALSHI-MORNING-OPEN-FILL-RATE-TAPE-2026",
+    "title": "Morning-Open (t0-12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit (2026 KXMLBKS)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 02:01:55 UTC",
+    "summary": "Simulated causal 1-minute tape fills in (ts_entry, t0-30m] for 1187 locked 2026 Test KXMLBKS P2 orders posted at t0-12h. Best STRICT passive tier L3_Maker_Improve1c: 61.2% fill rate, filled CLV +0.14c [-0.09, +0.36], mid AS gap -5.00c, filled Net ROI -1.95% [-11.26%, +6.96%]. AC1=TRUE, AC2=FALSE, AC3=FALSE.",
+    "hypotheses": [
+      "AC1: At least one passive tier (L1-L3) achieves STRICT fill rate >= 25% and filled CLV 95% CI lower bound > 0c.",
+      "AC2: At least one passive tier (L1-L3) achieves STRICT filled-only Net ROI > 0%.",
+      "AC3: At least one passive tier achieves STRICT filled Net ROI 95% CI > 0% AND filled CLV 95% CI > +1.0c."
+    ],
+    "formulas": {
+      "strict_fill_yes": "MIN(yes_ask_low) <= L_yes OR MIN(price_low) < L_yes for ts in (ts_entry, t0-30m]",
+      "strict_fill_no": "MAX(yes_bid_high) >= (1 - L_no) OR MAX(price_high) > (1 - L_no) for ts in (ts_entry, t0-30m]",
+      "adverse_selection": "AS_gap_mid = mean(CLV_mid | filled) - mean(CLV_mid | unfilled)"
+    },
+    "metrics": {
+      "best_passive_tier": "L3_Maker_Improve1c",
+      "fill_rate_pct": 61.25,
+      "clv_filled_c": 0.135,
+      "as_gap_mid_c": -4.996,
+      "roi_filled_pct": -1.954,
+      "roi_filled_lo_pct": -11.259,
+      "roi_filled_hi_pct": 6.959,
+      "ac1_pass": true,
+      "ac2_pass": false,
+      "ac3_pass": false
+    },
+    "features": [
+      "bid_12h",
+      "ask_12h",
+      "yes_ask_low",
+      "yes_bid_high",
+      "price_low",
+      "price_high",
+      "p_k4"
+    ],
+    "artifacts": {
+      "spec": "specs/42_kalshi_morning_open_fill_rate_tape_2026.md",
+      "script": "models/42_kalshi_morning_open_fill_rate_tape_2026.R",
+      "gold": "data/processed/kalshi_2026_morning_open_fill_rate_audit.parquet",
+      "study": "site/analyses/42_kalshi_morning_open_fill_rate_tape_2026.qmd",
+      "workbook": "workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.R"
+    }
   }
 ]

@@ -141,6 +141,8 @@ website:
               href: workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.qmd
             - text: "Lab 41: Opening vs. Closing CLV Audit (2026 Candles)"
               href: workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.qmd
+            - text: "Lab 42: Morning-Open Fill-Rate & Adverse Selection"
+              href: workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -227,6 +229,8 @@ website:
               href: analyses/40_kprop_v4_live_leash_rolling_refit_2026.qmd
             - text: "Study 41: Opening vs. Closing CLV Audit (2026 Candles)"
               href: analyses/41_kalshi_opening_vs_closing_clv_2026.qmd
+            - text: "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+              href: analyses/42_kalshi_morning_open_fill_rate_tape_2026.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

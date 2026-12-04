@@ -1,0 +1,28 @@
+---
+title: "Lab 42: Morning-Open Passive Maker Fill-Rate & Adverse-Selection Audit"
+subtitle: "Hands-on RStudio workbook: quantifying the -5.0c adverse-selection gap and strict t0-12h causal filled-only Net ROI on 2026 Kalshi KXMLBKS candles"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 42: Morning-Open Fill-Rate & Adverse-Selection Audit](../analyses/42_kalshi_morning_open_fill_rate_tape_2026.html) (`EXP-042`, `ADR-040`), you will:
+
+1. Verify how removing same-day lineup/catcher/umpire lookahead and enforcing real 1-minute tape fills (`STRICT`) creates a **`-5.0c`** adverse-selection gap (`+5.45c` unfilled vs. `+0.31c` filled CLV at `L2_Maker_Mid`).
+2. Confirm that **every** passive tier turns negative-EV under strict `t0 - 12h` causality (`-5.18%` `L1_Maker_Bid`, `-3.18%` `L2_Maker_Mid`, `-1.95%` `L3_Maker_Improve1c`), preventing a negative-EV paper-trading deployment.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-warning}
+### Checkpoint 1 — Point-in-time causality + fill mechanics are non-negotiable
+Notional 100%-fill ROI (`+7.15%` at bid, `+2.35%` at mid) flips to `-5.18%` and `-3.18%` once real adverse selection (`-5.0c`) is simulated on strictly `t0 - 12h`-causal features.
+:::

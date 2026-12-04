@@ -1,0 +1,84 @@
+---
+title: "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit"
+subtitle: "EXP-042 (ADR-040): Strict t0-12h causal audit on 8.4M 2026 Kalshi KXMLBKS 1-minute candles — adverse selection wipes out passive maker EV"
+date: "2026-12-03"
+categories: [Tier 5, Market Microstructure, Kalshi, Adverse Selection, K-Props]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-warning}
+### Executive Verdict (`SPEC-42` / `ADR-040`) — `REJECTED` (Negative Filled EV Across Every Tier)
+- **AC1 (Fill Rate >= 25% & Positive Filled CLV 95% CI > 0):** **PASS (Marginal)** (`L2_Maker_Mid`: `57.5%` `STRICT` fill rate, `+0.312c [+0.074c, +0.564c]` filled CLV; `L1_Maker_Bid` & `L3_Maker_Improve1c` fail).
+- **AC2 (Fill Rate >= 25% & Positive `STRICT` Filled-Only Net ROI):** **FAIL** — **every** passive tier is negative on locked 2026 Test (`L1_Maker_Bid`: **`-5.18%`**, `L2_Maker_Mid`: **`-3.18%`**, `L3_Maker_Improve1c`: **`-1.95%`**) and negative on Dev (`-3.19%` to `-6.58%`), and remains negative even under the optimistic `TOUCH` upper bound (`-0.33%` to `-1.26%` Test).
+- **AC3 (Live-Capital Gate: 95% CI Filled ROI > 0% & CLV > +1.0c):** **FAIL**.
+- **Operational Action (`ADR-040`):** **Cancel blind `t0 - 12h` passive quoting.** Redirect Tier-5 execution research to **event-driven lineup-drop latency (`t0 - 4h` to `t0 - 2h`)**, where the real `opp_lineup_k` / `cat_csaa_1k` / `ump_k_eb` information shock enters the market.
+:::
+
+## 1. Research Question & Point-in-Time Causality Guard
+
+[Study 41](41_kalshi_opening_vs_closing_clv_2026.html) (`EXP-041`, `ADR-039`) found that scoring `K4_v4_LiveLeash` against `t0 - 12h` Kalshi `KXMLBKS` quotes produced `+2.54c` notional CLV and `+4.62%` notional Maker @ Mid ROI. However, an independent `surgeon-reviewer` point-in-time audit revealed **two fatal real-world microstructure traps**:
+
+1. **Same-Day Lineup/Catcher/Umpire Lookahead:** `market_benchmark_kprop_preds_2026.parquet` was engineered for `t0 - 30m` closing-line evaluation and contains confirmed 9-man starting lineups (`opp_lineup_k`), starting catchers (`cat_csaa_1k`), and home-plate umpires (`ump_k_eb`) — none of which are announced at `t0 - 12h`.
+2. **Real-Tape Adverse Selection (Winner's Curse):** Passive resting limits on sharp orders go unfilled while stale limits get picked off by late news and sharp money.
+
+`EXP-042` eliminates both biases simultaneously by refitting a **strictly `t0 - 12h`-causal** NegBin model (`K4_v4_MorningOpen_Causal`, replacing `opp_lineup_k` with prior-game `d < t` opponent team rolling K-rate and excluding `cat_csaa_1k` and `ump_k_eb`) and simulating exact passive limit fills across all **8,437,462** real 2026 Kalshi `KXMLBKS` 1-minute bronze candles (`ADR-021`: aggregate outputs only).
+
+## 2. Data & Experimental Design
+
+- **Model (`K4_v4_MorningOpen_Causal`):** Rolling `2024–2025` NegBin refit (`n = 9,714` starts) using strictly `t0 - 12h`-available features only (`log(prior_exp_so)`, `log(dyn_bf)`, strictly causal `d < t` `opp_team_k_causal`, `sp_ivb_slot`, `pf_so`, `dyn_csw`, `dyn_k`, `log(prev_pitches_ema)`, `is_post_il`, `is_short_rest`, `roll_csw_30d`) + causal Online EB Drift ($N_0 = 500$, $d < t$). Post-`t0 - 12h` columns (`opp_lineup_k`, `cat_csaa_1k`, `ump_k_eb`) are explicitly dropped before scoring.
+- **Candidate Order Set:** Identical `P2_Best_Single_Rung` (`edge_mid > 4c` at `t0 - 12h`) orders: **`1,187`** locked 2026 Test orders (`Jul 1+`, median opening spread `2.0c`) and **`1,466`** Development diagnostic orders (`Apr–Jun`).
+- **Execution Tiers (Strictly Non-Crossing Passive Limits on 1c Tick Grid):**
+  1. `L1_Maker_Bid`: join opening bid (`YES` @ `bid_12h`, `NO` @ `1 - ask_12h`).
+  2. `L2_Maker_Mid`: rest at opening midpoint (clamped strictly passive inside spread).
+  3. `L3_Maker_Improve1c`: 1c inside midpoint (clamped strictly passive inside spread).
+  4. `L4_Taker_Ask`: immediate crossing benchmark at `t0 - 12h` (100% fill, full `kalshi_taker_fee`).
+- **Causal 1-Minute Tape Fill Rules (`ts ∈ (ts_entry, t0 - 30m]`):**
+  - **`STRICT` (Primary, Queue-Cleared):** `YES` limit at $L$ fills iff $\min(\text{yes\_ask\_low}) \le L$ or $\min(\text{price\_low}) < L$; `NO` limit at $L$ ($S_{\text{yes}} = 1 - L$) fills iff $\max(\text{yes\_bid\_high}) \ge S_{\text{yes}}$ or $\max(\text{price\_high}) > S_{\text{yes}}$.
+  - **`TOUCH` (Upper Bound, Top-of-Queue):** includes trade prints touching $L$ ($\min(\text{price\_low}) \le L$ / $\max(\text{price\_high}) \ge S_{\text{yes}}$).
+
+## 3. Core Findings: Strict `t0 - 12h` Causal Fill Rates & Adverse Selection
+
+| Regime | Execution Tier | Orders | Fill Rate | Med TTF | Filled CLV [95% CI] | Unfilled CLV | AS Gap (Mid) | Notional ROI | Filled Net ROI [95% CI] | EV / Order |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `STRICT` | `L1_Maker_Bid` | 1,187 | 37.8% | 216m | `+0.17c [-0.16, +0.47]` | `+6.75c` | `-5.02c` | `+7.15%` | **`-5.18% [-16.00%, +5.10%]`** | `-0.78c` |
+| `STRICT` | `L2_Maker_Mid` | 1,187 | 57.5% | 104m | `+0.31c [+0.07, +0.56]` | `+5.45c` | `-4.98c` | `+2.35%` | **`-3.18% [-12.62%, +5.69%]`** | `-0.72c` |
+| `STRICT` | `L3_Maker_Improve1c` | 1,187 | 61.2% | 84m | `+0.14c [-0.09, +0.36]` | `+5.46c` | `-5.00c` | `+1.57%` | **`-1.95% [-11.26%, +6.96%]`** | `-0.47c` |
+| `STRICT` | `L4_Taker_Ask` | 1,187 | 100.0% | 0m | `+0.33c [+0.13, +0.54]` | — | — | `-2.99%` | `-2.99% [-9.55%, +3.57%]` | `-1.24c` |
+| `TOUCH` | `L1_Maker_Bid` | 1,187 | 58.6% | 82m | `+1.19c [+0.94, +1.41]` | `+8.60c` | `-5.01c` | `+7.15%` | `-0.33% [-8.99%, +8.82%]` | `-0.08c` |
+| `TOUCH` | `L2_Maker_Mid` | 1,187 | 75.0% | 67m | `+0.91c [+0.71, +1.11]` | `+7.25c` | `-6.27c` | `+2.35%` | `-1.26% [-9.46%, +7.13%]` | `-0.37c` |
+| `TOUCH` | `L3_Maker_Improve1c` | 1,187 | 77.8% | 58m | `+0.71c [+0.51, +0.89]` | `+7.42c` | `-6.65c` | `+1.57%` | `-0.49% [-8.85%, +7.66%]` | `-0.15c` |
+
+## 4. Visual Evidence
+
+### Fill Rate & Adverse-Selection Gap (`STRICT` vs. `TOUCH` 1-Minute Tape)
+
+![Morning-Open Fill Rate & Adverse Selection](../assets/fig42_morning_open_fill_vs_adverse_selection.png)
+
+<iframe src="../assets/fig42_morning_open_fill_vs_adverse_selection.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+### Notional 100%-Fill ROI vs. Real-Tape Filled-Only Net ROI (`STRICT`)
+
+![Notional vs Real-Tape Filled Net ROI](../assets/fig42_morning_open_filled_roi_vs_notional.png)
+
+<iframe src="../assets/fig42_morning_open_filled_roi_vs_notional.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+## 5. Microstructure Interpretation & Diagnostics
+
+1. **Adverse Selection Destroys Notional Morning-Open ROI (`-5.0c` AS Gap):** Ignoring fill mechanics produces an illusory `+7.15%` notional ROI at `L1_Maker_Bid` (`+2.35%` at `L2_Maker_Mid`). Once real 1-minute tape fills are enforced, the sharpest orders (`+5.45c` to `+6.75c` CLV) run away unfilled while adversely selected fills drag `STRICT` Net ROI down by **`-5.5` to `-12.3 pp`** into solidly negative territory (`-1.95%` to `-5.18%` Test; `-3.19%` to `-6.58%` Dev).
+2. **Where the Real Alpha Lives (Lineup-Drop Information Shock):** The pre-audit lookahead run (`+4.53%` `L1`, `+2.53%` `L2`) versus this strict `t0 - 12h`-causal run (`-5.18%` `L1`, `-3.18%` `L2`) isolates **`+5.7` to `+9.7 pp` of realized ROI** coming directly from knowing confirmed 9-man lineups (`opp_lineup_k`), starting catchers (`cat_csaa_1k`), and home-plate umpires (`ump_k_eb`) before Kalshi reprices.
+3. **100% Consistency Across Halves:** Every single execution tier (`L1`–`L4`), across both `STRICT` and `TOUCH` and both Development (`Apr–Jun`) and Test (`Jul–Sep`), produced negative filled Net ROI under strict `t0 - 12h` causality.
+
+## 6. Operational Decision (`ADR-040`)
+
+- **Live Capital & Blind `t0 - 12h` Paper Quoting:** Both remain **disabled/cancelled** (`AC2 = FALSE`, `AC3 = FALSE`).
+- **Next Tier-5 Hypothesis (`EXP-043`):** Audit **event-driven lineup-drop repricing latency** (`t0 - 4h` to `t0 - 2h`) to determine whether reacting immediately when confirmed MLB starting lineups/catchers/umpires drop captures positive realized EV before `t0 - 30m` closing convergence.
+
+## 7. Companion Workbook & Reproducibility
+
+- **Specification:** `specs/42_kalshi_morning_open_fill_rate_tape_2026.md`
+- **Model Script:** `models/42_kalshi_morning_open_fill_rate_tape_2026.R` (`--smoke` / `--full`)
+- **Aggregate Gold Output (`ADR-021`):** `data/processed/kalshi_2026_morning_open_fill_rate_audit.parquet`
+- **Hands-On Lab:** [Lab 42: Morning-Open Passive Maker Fill-Rate & Adverse-Selection Audit](../workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.html)
