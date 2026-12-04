@@ -44,3 +44,4 @@ __pycache__/
 .pytest_cache/
 *_interactive_files/
 *_files/
+data/paper_trading/

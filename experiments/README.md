@@ -51,7 +51,8 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-045](registry.json)** | 5 | Live In-Game KXMLBKS (6c-11c Spread) Pitch-Telemetry, Continuous Fatigue & Local-Projection Repricing Audit | `REJECTED` | test_ll_market: 0.467169 | 2026-12-04 |
 | **[EXP-046](registry.json)** | 5 | Live In-Game Two-Stage Starter Hook-Hazard Survival, Conjugate Bayesian Rate Updating & High-Conviction Taker Audit | `REJECTED` | test_ll_market: 0.467169 | 2026-12-04 |
 | **[EXP-047](registry.json)** | 5 | Live In-Game KXMLBKS Innings 1-5 Hook-Hazard Survival, Cross-Fitted Stacking, Bullpen Workload & Taker Slippage Audit | `REJECTED` | hook_bss_test_i1to5: 0.230009 | 2026-12-04 |
-| **[EXP-048](registry.json)** | 5 | Open-Meteo Ballpark Weather Physics, KB 2507_01238 Bat-Tracking Count-Intent & Real-Tape 2026 Kalshi Batter Props Audit | `REJECTED` | hr_dll_vs_base_bps: -5.77751374523916 | 2026-12-04 |
+| **[EXP-048](registry.json)** | 5 | Open-Meteo Ballpark Weather Physics, KB 2507_01238 Bat-Tracking Count-Intent & Real-Tape 2026 Kalshi Batter Props Audit | `REJECTED` | hr_dll_vs_base_bps: -5.777514 | 2026-12-04 |
+| **[EXP-049](registry.json)** | 5 | 2026 ABS Challenge Regime & Live Hook-Survival Transfer (KXMLBHA, KXMLBERA, KXMLBF5TOTAL) | `REJECTED` | ac1_pass: TRUE | 2026-12-04 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

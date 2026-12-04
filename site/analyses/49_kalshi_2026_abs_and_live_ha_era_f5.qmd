@@ -1,0 +1,67 @@
+---
+title: "Study 49: 2026 MLB ABS Challenge Regime & Live Hook-Survival Transfer (`KXMLBHA`, `KXMLBERA`, `KXMLBF5TOTAL`)"
+subtitle: "EXP-049 / ADR-047 — Confirming ABS Count-Pressure Compression (KB `arxiv_2609_03786`) and Mapping the Goldilocks Boundary of Live Kalshi Alpha"
+date: "2026-12-04"
+categories: [Tier 5, Kalshi, Live Survival, ABS Challenge, Microstructure]
+format:
+  html:
+    code-fold: true
+---
+
+## 1. Executive Summary & Pre-Registered Verdict
+
+- **Experiment:** `EXP-049` ([SPEC-49](../../specs/49_kalshi_2026_abs_regime_and_live_pitcher_props_ha_era_f5.md)) | **Decision:** **`REJECTED`** (`ADR-047`) on live transfer (`AC1 = TRUE`, `AC2 = FALSE`, `AC3 = FALSE`).
+- **Scientific Confirmation (`AC1 = TRUE`):** Across **`257,424`** taken pitches in the 0.25-ft (`3-inch`) strike-zone boundary band (`128,247` in 2025 Pre-ABS vs. `129,177` in 2026 ABS Challenge), MLB's 2026 ABS Challenge System significantly compressed human umpire count-pressure bias (`0-2` vs. `0-0`: **`-19.7 pp` → `-15.0 pp`**, **`+4.64 pp` compression, `z = +4.80`, `p = 1.56e-6`**; `1-2` vs. `0-0`: **`-15.0 pp` → `-12.2 pp`**, `p = 4.33e-4`), raised geometric boundary accuracy from **`78.0%` → `79.1%`** (`p = 6.95e-13`), and compressed catcher-framing CSOE dispersion by `-8.8%` (`0.0296` → `0.0270`).
+- **Live Market Microstructure Discovery (`AC2 = FALSE`, `AC3 = FALSE`):**
+  - **`KXMLBHA` (Hits Allowed)** and **`KXMLBERA` (Earned Runs Allowed)** launched late-season (`2026-08-18`) and suffer from **uncrossable `32c–33c` median live spreads** (`0` and `6` qualifying `T5_TightSpread_6c` trades, respectively).
+  - **`KXMLBF5TOTAL` (First 5 Innings Total Runs)** confirms strong live physics & ABS signals (`air_density_kgm3` `z = -6.63`, `wind_out_mph` `z = +3.32`, `ump_csoe_eb` `z = +4.56`), yet Locked Test (`20,944` live quotes, `1,133` games) spreads tightened from `6.0c` (H1) to **`1.0c`** (H2), making live F5 Totals efficient (`+0.08% [-4.39%, +4.67%]` at `+0c`, `-1.81% [-6.73%, +3.27%]` at `+1c`).
+- **Strategic Implication:** This completes the **Grand Unified 2026 Kalshi MLB Market Map (`EXP-042`–`EXP-049`)** — **live in-game `KXMLBKS` (`EXP-046`/`EXP-047`) is uniquely positioned in the Goldilocks liquidity-vs-efficiency zone** (`~6c` spreads, `+4.17% [+0.30%, +7.84%]` net ROI at `+1c` slippage).
+
+## 2. Scientific Hypotheses & Literature Grounding
+
+- **KB `arxiv_2609_03786` & `arxiv_2609_25525`:** Documented severe human umpire count-pressure bias (`0-2` `-17.2 pp`, `3-0` `+6.6 pp`) in the 0.25-ft boundary band that collapses under ABS. Implemented in `pkg/mlbr` Release #6 via `mlbr::abs_zone_boundary_features()`.
+- **Live Hook-Survival Transfer (`mlbr::fit_live_hook_survival()` + `mlbr::live_count_prop_prob()`):** Tested whether starter hook survival + 3-day bullpen workload + Negative-Binomial run overdispersion (`er_alpha = 0.339`, `f5_alpha = 0.386`) transfers from `KXMLBKS` to `KXMLBHA`, `KXMLBERA`, and `KXMLBF5TOTAL`.
+
+## 3. Data Governance & Zero-Leakage Architecture
+
+- **Pre-Launch Zero-Overlap Split (`KXMLBHA` / `KXMLBERA`):** Survival & rate models trained strictly on pre-launch 2026 games (`< 2026-08-17`, `16,427` checkpoints) and evaluated 100% OOS on `2026-08-18` to `2026-10-29` (`5,002` checkpoints).
+- **Full-Season Split (`KXMLBF5TOTAL`):** 5-fold date-blocked OOF Dev (`< 2026-07-01`, `17,219` quotes) vs. Locked Test (`>= 2026-07-01`, `20,944` quotes).
+- **Privacy (`ADR-021`):** Zero raw Kalshi prices or `KXMLB*` tickers are published; only aggregate Gold Parquets and figures are stored.
+
+## 4. ABS Regime Audit Results (`2025` vs. `2026`)
+
+![](../figures/fig49_abs_regime_compression.png)
+
+```{r}
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+abs_tbl <- read_parquet("../../data/gold/mlb_2025_2026_abs_regime_audit.parquet")
+kable(abs_tbl |> select(metric, est_2025, est_2026, delta_26_minus_25, z_stat, p_value), digits = 4)
+```
+
+## 5. Live Market Skill & Real-Tape Execution Audit
+
+![](../figures/fig49_live_ha_era_f5_audit.png)
+
+```{r}
+#| message: false
+skill_tbl <- read_parquet("../../data/gold/kalshi_2026_live_ha_era_f5_model_skill.parquet")
+exec_tbl  <- read_parquet("../../data/gold/kalshi_2026_live_ha_era_f5_execution_audit.parquet")
+kable(skill_tbl |> select(series, split, n_quotes, med_spread_c, ll_base, ll_surv, ll_mkt, delta_surv_vs_base_bps), digits = 4)
+kable(exec_tbl |> filter(series == "KXMLBF5TOTAL_Locked_Test") |>
+      select(tier, slippage_c, n_trades, win_rate, net_roi, roi_lo, roi_hi, kelly02_ret, kelly02_maxdd), digits = 4)
+```
+
+## 6. Operational Takeaways & Unified Market Map
+
+| 2026 Kalshi Series | Regime | Median Spread | Live/Close Verdict |
+| :--- | :--- | :---: | :--- |
+| `KXMLBKS` (Pre-Game), `KXMLBTOTAL`, `KXMLBHR`, `KXMLBTB`, `KXMLBHIT` | Pre-Game Close | `1c–2c` | **Efficient** (`-4%` to `-15%` taker ROI) |
+| `KXMLBF5TOTAL` (Live `I=1:4`) | Live In-Game | `1c` (H2) | **Efficient** (`-1.81%` at `+1c`) |
+| `KXMLBHA`, `KXMLBERA` (Live `I=1:5`) | Live In-Game | `32c–33c` | **Illiquid / Uncrossable** |
+| **`KXMLBKS` (Live `I=1:5`, `EXP-047`)** | **Live In-Game** | **`~6c`** | **CONFIRMED ALPHA (`+4.17% [+0.30%, +7.84%]` at `+1c`, `0.02x` Kelly)** |
+
+## 7. Reproducibility & Work-Along Lab
+
+- **Production Script:** `models/49_kalshi_2026_abs_and_live_ha_era_f5.R --full`
+- **Work-Along Lab:** [Lab 49: ABS Regime & Live Pitcher Props](../workbooks/lab49_abs_regime_and_live_ha_era_f5.qmd)

@@ -255,6 +255,8 @@ website:
               href: analyses/47_kalshi_live_inn1to5_slippage_audit.qmd
             - text: "48. Batter Props Weather & Bat-Tracking Audit"
               href: analyses/48_kalshi_2026_batter_props_weather_battrack.qmd
+            - text: "Study 49: ABS Regime & Live Pitcher Props (HA/ERA/F5)"
+              href: analyses/49_kalshi_2026_abs_and_live_ha_era_f5.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

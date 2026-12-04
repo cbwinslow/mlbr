@@ -1,0 +1,43 @@
+---
+title: "Lab 49: ABS Strike-Zone Boundary Audit & Live Count-Prop Survival Tails"
+subtitle: "Work-Along Companion to Study 49 (EXP-049 / ADR-047)"
+date: "2026-12-04"
+format:
+  html:
+    code-fold: false
+---
+
+This lab walks through `mlbr::abs_zone_boundary_features()`, `mlbr::live_count_prop_prob()`, and the aggregate Gold audit tables from `EXP-049`.
+
+```{r}
+#| message: false
+library(mlbr)
+library(arrow)
+library(dplyr)
+library(knitr)
+
+abs_tbl   <- read_parquet("../../data/gold/mlb_2025_2026_abs_regime_audit.parquet")
+skill_tbl <- read_parquet("../../data/gold/kalshi_2026_live_ha_era_f5_model_skill.parquet")
+exec_tbl  <- read_parquet("../../data/gold/kalshi_2026_live_ha_era_f5_execution_audit.parquet")
+
+kable(abs_tbl |> select(metric, est_2025, est_2026, delta_26_minus_25, p_value), digits = 4)
+```
+
+### Poisson vs. Negative-Binomial Tail Pricing (`mlbr::live_count_prop_prob()`)
+
+```{r}
+tibble(
+  model = c("Poisson (Hits, alpha=0.00)", "Negative Binomial (ER, alpha=0.336)", "Negative Binomial (F5, alpha=0.390)"),
+  prob_over_3_5 = c(
+    mlbr::live_count_prop_prob(1, 2.0, 3.5, overdispersion = 0.00),
+    mlbr::live_count_prop_prob(1, 2.0, 3.5, overdispersion = 0.336),
+    mlbr::live_count_prop_prob(1, 2.0, 3.5, overdispersion = 0.390)
+  )
+) |> kable(digits = 4)
+```
+
+### Live Series Liquidity & Execution Summary
+
+```{r}
+kable(skill_tbl |> select(series, split, n_quotes, med_spread_c, ll_base, ll_surv, ll_mkt), digits = 4)
+```

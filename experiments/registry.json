@@ -2654,5 +2654,32 @@
       "fig1": "site/assets/fig48_01_batter_props_physics_battrack_skill.png",
       "fig2": "site/assets/fig48_02_batter_props_real_tape_roi_and_spreads.png"
     }
+  },
+  {
+    "id": "EXP-049",
+    "title": "2026 ABS Challenge Regime & Live Hook-Survival Transfer (KXMLBHA, KXMLBERA, KXMLBF5TOTAL)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 07:42:19 UTC",
+    "summary": "ABS 0.25-ft boundary compression confirmed (AC1=TRUE: 0-2 bias -19.7pp -> -15.0pp, p=1.56e-6). Live transfer REJECTED (AC2=FALSE, AC3=FALSE): KXMLBHA/KXMLBERA have 32c-33c uncrossable spreads; KXMLBF5TOTAL Locked Test has 1c spreads and is live-efficient (+0.53% at +0c, -1.22% at +1c).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "ac1_pass": true,
+      "ac2_pass": false,
+      "ac3_pass": false,
+      "er_alpha": 0.336,
+      "f5_alpha": 0.39
+    },
+    "features": [
+      "abs_zone_boundary_features",
+      "ump_csoe_eb",
+      "fit_live_hook_survival",
+      "bullpen_workload_features",
+      "air_density_kgm3",
+      "wind_out_mph"
+    ],
+    "artifacts": ["data/gold/mlb_2025_2026_abs_regime_audit.parquet", "data/gold/kalshi_2026_live_ha_era_f5_model_skill.parquet", "data/gold/kalshi_2026_live_ha_era_f5_execution_audit.parquet"]
   }
 ]
