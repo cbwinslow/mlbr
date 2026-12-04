@@ -124,7 +124,7 @@ fetch_ballpark_weather <- function(games_df, out_path = NULL, overwrite = FALSE)
   } else {
     ts_chr <- trimws(as.character(g$first_pitch_utc))
     ts_norm <- sub("([+-][0-9]{2}:?[0-9]{2}|Z)$", "", sub("T", " ", ts_chr, fixed = TRUE))
-    ts_norm <- sub("\.[0-9]+$", "", ts_norm)
+    ts_norm <- sub("\\.[0-9]+$", "", ts_norm)
     ts_utc <- as.POSIXct(ts_norm, format = "%Y-%m-%d %H:%M:%S", tz = "UTC")
   }
   if (anyNA(ts_utc)) {
