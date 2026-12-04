@@ -2469,5 +2469,49 @@
       "study": "site/analyses/44_kalshi_totals_2026_efficiency_and_drift_audit.qmd",
       "workbook": "workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.R"
     }
+  },
+  {
+    "id": "EXP-045",
+    "title": "Live In-Game KXMLBKS (6c-11c Spread) Pitch-Telemetry, Continuous Fatigue & Local-Projection Repricing Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 04:09:38 UTC",
+    "summary": "Strict post-event (ts_entry >= ts_chk + 60s) live KXMLBKS audit on 2026 Test: dLL(KB-Base)=-17.41bps [-34.80,-1.08]; dLL(KB-Mkt)=+27.69bps; LP beta_5m=+0.085; best STRICT/TAKER ROI=+0.99% (CLV=-1.60c, n=20779)",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "test_ll_market": 0.467169,
+      "test_ll_live_base": 0.471678,
+      "test_ll_live_kb": 0.469938,
+      "dll_kb_vs_base_bps": -17.406003,
+      "dll_kb_vs_mkt_bps": 27.689545,
+      "lp_beta_5m": 0.084787,
+      "best_strict_roi_pct": 0.986261,
+      "best_strict_clv_c": -1.598609
+    },
+    "features": [
+      "mu_so",
+      "k_so_far",
+      "pitches_so_far",
+      "inning",
+      "bf_so_far",
+      "is_tto2p",
+      "bb_so_far",
+      "runs_allowed_so_far",
+      "csw_rate_so_far",
+      "dv_ff",
+      "dspin_ff",
+      "dext_ff",
+      "drel_drift"
+    ],
+    "artifacts": {
+      "spec": "specs/45_kalshi_live_ingame_kprop_telemetry_2026.md",
+      "adr": "ADR-043",
+      "gold_exec": "data/processed/kalshi_2026_live_ingame_kprop_audit.parquet",
+      "gold_lp": "data/processed/kalshi_2026_live_ingame_local_projections.parquet",
+      "fig1": "site/assets/fig45_live_kprop_repricing_impulse.png",
+      "fig2": "site/assets/fig45_live_kprop_tape_execution_roi.png"
+    }
   }
 ]

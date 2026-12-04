@@ -48,6 +48,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-042-KALSHI-MORNING-OPEN-FILL-RATE-TAPE-2026](registry.json)** | 5 | Morning-Open (t0-12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit (2026 KXMLBKS) | `REJECTED` | `strict_fill_yes`: MIN(yes_ask_low) <= L_yes OR MIN(price... | 2026-12-04 |
 | **[EXP-043-KALSHI-LINEUP-DROP-REPRICING-AUDIT-2026](registry.json)** | 5 | Lineup-Surprise Repricing Latency & Post-Lineup (t0-3h / t0-2h) 1-Minute Tape Execution Audit (2026 KXMLBKS) | `REJECTED` | `dp_lineup`: 100 * (p_postlineup - p_prelineup) with asse... | 2026-12-04 |
 | **[EXP-044-KALSHI-TOTALS-2026-EFFICIENCY-DRIFT-AUDIT](registry.json)** | 5 | Real 2026 Kalshi KXMLBTOTAL Market-Efficiency, Online EB Drift (EXP-037) & 1-Minute Tape Audit | `REJECTED` | `drift`: mu_t1 = mu_t0 * exp(log((cy + 500*mu_bar)/(cm + ... | 2026-12-04 |
+| **[EXP-045](registry.json)** | 5 | Live In-Game KXMLBKS (6c-11c Spread) Pitch-Telemetry, Continuous Fatigue & Local-Projection Repricing Audit | `REJECTED` | test_ll_market: 0.467168740793056 | 2026-12-04 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*
