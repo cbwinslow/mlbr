@@ -36,6 +36,7 @@ Suggests:
     DBI,
     cli,
     jsonlite,
+    httr2,
     htmlwidgets,
     plotly,
     knitr,

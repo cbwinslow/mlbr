@@ -353,3 +353,28 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   1. **Record Complete 3-Market Pre-Game Efficiency & Keep Live Capital Disabled (`AC1–AC3 = FALSE`).** Real 2026 `KXMLBTOTAL` spreads are `1.0c` already at `t0 - 12h`, sharpening from `0.547` (`H12`) to `0.534` (`H005`). `T1_OnlineEB_Drift` is directionally helpful (`-1.94 bps` `H12`, `-0.61 bps` `H005`) and `dLL(B - A)` is `-1.25 bps` (`H12`) / `-0.91 bps` (`H005`), both spanning zero on a single half-season. Real-tape `STRICT` fills at `H12` (`n = 624` `P2` orders) exhibit `-3.5c` to `-3.6c` adverse selection, flipping notional `+7.8%–8.4%` ROI to `-2.76%` to `-3.00%` (`filled CLV = -1.02c` to `-1.13c`).
   2. **Pivot Future Tier-5 Alpha to Live In-Game `KXMLBKS` (`6c–11c` Spreads).** Pre-game `KXMLBKS`, `KXMLBGAME`, and `KXMLBTOTAL` are now exhaustively audited; future live-alpha work requires ingesting MLB Stats API pitch-level UTC wall-clock timestamps to test live in-game `KXMLBKS` pitch-telemetry repricing without timestamp-alignment leakage.
 - **Consequences:** Closes the entire 2026 pre-game Kalshi audit across `~65,300` real contracts with zero unverified assumptions while expanding `pkg/mlbr` to 5 unit-tested market-execution/causality tools (`40/40` tests).
+
+---
+
+## ADR-043: Live In-Game Kalshi `KXMLBKS` (`6c–11c` Spread) Pitch-Telemetry, Continuous Fatigue & Local-Projection Repricing Audit (`EXP-045`)
+
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-045` = **`REJECTED`** for live automated deployment; `Live_KB_Telemetry` model & `mlbr::mlb_live_timestamps_ingest()` **`PROMOTED`** to research/tooling library)
+- **Spec:** `specs/45_kalshi_live_ingame_kprop_telemetry_2026.md`
+- **Artifacts:** `models/45_kalshi_live_ingame_kprop_telemetry_2026.R`, `data/processed/kalshi_2026_live_ingame_kprop_audit.parquet`, `data/processed/kalshi_2026_live_ingame_local_projections.parquet`, `site/analyses/45_kalshi_live_ingame_kprop_telemetry_2026.qmd`, `workbooks/lab45_kalshi_live_ingame_kprop_telemetry.R`
+
+### Context & Literature Grounding (`/mnt/storage/kb`)
+Pre-game 2026 Kalshi MLB markets (`KXMLBKS`, `KXMLBGAME`, `KXMLBTOTAL`) all run at `1.0c–2.0c` spreads with `-3.5c` to `-5.0c` passive adverse selection (`ADR-040`–`ADR-042`). Because live in-game `KXMLBKS` spreads widen to `5c–11c`, we built `mlbr::mlb_live_timestamps_ingest()` to extract exact millisecond UTC pitch/PA clocks and biomechanical pitch telemetry across all `2,451` 2026 `KXMLBKS` games (`720,834` pitches, `0` failures) and audited live end-of-inning checkpoints ($I \in \{1, 2, 3\}$) grounded in three KB papers:
+1. **`2210_06724`** (continuous within-game pitcher fatigue `bf_so_far` vs. discrete TTO jumps).
+2. **`openalex_kang2025_w4409349184`** (SHAP pitch-biomechanics fatigue deltas: `dv_ff`, `dspin_ff`, `dext_ff`, `drel_drift`).
+3. **`arxiv_2609_06739`** (Jordà 2005 local projections for horizon-by-horizon repricing impulse responses).
+
+### Findings (Locked 2026 Test `game_date >= 2026-06-15`, Strict Post-Event `ts_entry` in `[ts_chk + 60s, ts_chk + 180s]`)
+- **AC1 = TRUE (KB Telemetry Skill & Repricing Impulse):** Adding continuous fatigue and biomechanical SHAP features cuts Dev NegBin AIC by `-49.4` (`23,189.7 -> 23,140.3`) and cuts locked Test contract LogLoss (`n = 28,620`) by **`-17.41 bps [-34.80, -1.08]`** (`0.4717 -> 0.4699`, CI strictly `< 0`), narrowing the gap vs. the live market (`0.4672`) to `+27.69 bps [-33.14, +88.60]`. Jordà local projections confirm a monotonic, >12 SE repricing impulse curve: `beta_1m = +0.0555 [+0.0469, +0.0640]` -> `beta_5m = +0.0848 [+0.0732, +0.0970]` -> `beta_10m = +0.1181 [+0.0954, +0.1389]`.
+- **AC2 = FALSE & AC3 = FALSE (Live Tape Execution, `n = 20,779` `P2` orders):**
+  - Passive maker tiers (`L1`–`L3`) suffer catastrophic **`-10.0c` to `-14.7c`** live adverse-selection gaps (3× worse than pre-game), flipping `+4.4%` to `+10.5%` notional ROI to **`-11.88%` to `-14.26%`** `STRICT` filled Net ROI (`-7.19%` to `-9.86%` `TOUCH`; Dev `-18.56%` to `-26.45%` `STRICT`).
+  - Immediate taker execution (`L4_Taker_Ask`) eliminates adverse selection and outperforms passive makers by `+12.9` to `+15.3 pp` (**`+0.99% [-0.99%, +2.75%]`** Test Net ROI; `+1.11%` Dev Net ROI after exact 7% Kalshi taker fees), but the 95% CI spans zero (`CLV = -1.60c` due to crossing the `5c–6c` spread).
+
+### Decision
+- **`EXP-045` = `REJECTED`** for automated live deployment at 60s+ post-inning latency (`AC1 = TRUE, AC2 = FALSE, AC3 = FALSE`).
+- **Architectural Rule:** Never rest passive maker quotes in live in-game `KXMLBKS` (`-10c` to `-15c` toxic flow). Live research must target **high-conviction (`>= 6c–8c`) or biomechanical-shock (`dv_ff` / hook-hazard) taker execution** rather than 20-minute passive resting orders.

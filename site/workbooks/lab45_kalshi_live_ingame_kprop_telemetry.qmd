@@ -1,0 +1,20 @@
+---
+title: "Lab 45: Live In-Game K-Prop Telemetry & Local-Projection Repricing Audit"
+subtitle: "Work-Along Companion to Study 45 (EXP-045 / ADR-043)"
+date: "2026-12-03"
+categories: [Workbook, Tier 5, Markets, Live Telemetry]
+---
+
+## Overview
+
+This work-along lab accompanies [Study 45](../analyses/45_kalshi_live_ingame_kprop_telemetry_2026.qmd) (`EXP-045` / `ADR-043`). It inspects the aggregate-only Gold Parquet outputs (`ADR-021` compliant) and demonstrates `mlbr::parse_mlb_live_feed_pitches()` for strictly causal live pitch-telemetry parsing.
+
+## Runnable Script (`workbooks/lab45_kalshi_live_ingame_kprop_telemetry.R`)
+
+```{r}
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+source("../../workbooks/lab45_kalshi_live_ingame_kprop_telemetry.R")
+```

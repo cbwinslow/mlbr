@@ -1,0 +1,77 @@
+---
+title: "Study 45: Live In-Game Kalshi K-Prop (`6c–11c` Spread) Pitch-Telemetry, Continuous Fatigue & Local-Projection Repricing Audit"
+subtitle: "EXP-045 / SPEC-45 / ADR-043 — Exact MLB Stats API v1.1 UTC Clocks, KB Biomechanical Fatigue Features & Real-Tape Execution"
+date: "2026-12-03"
+categories: [Tier 5, Markets, Microstructure, Strikeouts, Live Telemetry]
+---
+
+## 1. Executive Summary & Promotion Verdict
+
+Across `EXP-042`–`EXP-044` (`ADR-040`–`ADR-042`), all three pre-game 2026 Kalshi MLB markets (`KXMLBKS`, `KXMLBGAME`, `KXMLBTOTAL`, ~65,300 contracts) exhibited tight `1.0c–2.0c` spreads and universal `-3.5c` to `-5.0c` passive adverse selection that erased notional passive alpha. Because live in-game `KXMLBKS` spreads widen to `5c–11c`, `EXP-045` tests whether real-time pitch telemetry aligned via exact millisecond UTC clocks (`mlbr::mlb_live_timestamps_ingest()`, `720,834` pitches across `2,451` 2026 games, `0` failures) unlocks live execution alpha.
+
+- **Gate Verdict:** **`REJECTED`** for automated live deployment at 60s+ post-inning latency (**`AC1 = TRUE`**, **`AC2 = FALSE`**, **`AC3 = FALSE`**; `ADR-043`).
+- **Key Modeling Breakthrough (`AC1 = TRUE`):** Incorporating KB-grounded continuous fatigue (`2210_06724`) and pitch-biomechanics SHAP deltas (`openalex_kang2025_w4409349184`) cuts locked 2026 Test LogLoss by **`-17.41 bps [-34.80, -1.08]`** (`0.4717 -> 0.4699`, `n = 28,620`), statistically matching the live Kalshi market (`0.4672`), and predicts a monotonic >12 SE Jordà local-projection repricing impulse (`+0.0555` at `+1m` to **`+0.1181`** at `+10m`).
+- **Key Microstructure Finding (`AC2 = AC3 = FALSE`):** Resting passive maker orders (`L1`–`L3`) in live `KXMLBKS` suffers **`-10.0c` to `-14.7c`** adverse selection (3× worse than pre-game), yielding **`-11.88%` to `-14.26%`** `STRICT` filled Net ROI. Crossing the spread immediately (`L4_Taker_Ask`) eliminates toxic flow and outperforms passive makers by `+12.9` to `+15.3 pp` (**`+0.99% [-0.99%, +2.75%]`** Test Net ROI; `+1.11%` Dev), but fails to clear the `+2.0%` CI-above-zero promotion gate.
+
+## 2. Literature Grounding & Hypotheses
+
+This study directly applies three peer-reviewed/working-paper methodologies curated in `/mnt/storage/kb`:
+
+1. **Continuous Pitcher Fatigue vs. Discontinuous TTO (`2210_06724`, Eq. 2):** Models within-game pitcher decline via continuous batter-faced index (`bf_so_far`) alongside discrete TTO indicators (`is_tto2p`), testing whether continuous workload and pitch-count interactions dominate discrete TTO cutoffs for remaining strikeouts.
+2. **Biomechanical Pitch-Telemetry Fatigue Features (`openalex_kang2025_w4409349184`, Table 10 SHAP):** Incorporates causal deltas vs. each pitcher's prior-starts baseline (`d < t`, with Inning-1 fallback): fastball velocity drop (`dv_ff`), fastball spin delta (`dspin_ff`), release extension delta (`dext_ff`), and Euclidean release-point drift (`drel_drift`).
+3. **Jordà (2005) Local Projections (`arxiv_2609_06739`):** Estimates horizon-by-horizon market midpoint adjustments $\text{mid}(t + h) - \text{mid}(t) = \alpha_h + \beta_h (p_{\text{KB}} - \text{mid}_t) + \gamma_h \text{mom}_t + \varepsilon_{i,h}$ for $h \in \{1, 2, 3, 5, 10\}$ minutes with exact game-date block-bootstrap 95% CIs.
+
+## 3. Data, Strict Causality & Anti-Leakage Architecture
+
+- **Ingested Live Telemetry:** `mlbr::mlb_live_timestamps_ingest()` fetched `2,451 / 2,451` 2026 `KXMLBKS` games (`720,834` pitches, `0` errors) into `data/raw/mlbmeta/live_pitch_timestamps/season=2026/`, yielding `13,997` completed starter end-of-inning checkpoints ($I \in \{1, 2, 3\}$: `6,090` Dev `< 2026-06-15`, `7,907` Locked Test `>= 2026-06-15`).
+- **Strict Post-Event Quote Discipline:** To guarantee zero stale pre-inning quote leakage, entry quotes (`bid_ord`, `ask_ord`) are drawn strictly from the first active 1-minute candle at `ts_entry` in `[ts_chk + 60s, ts_chk + 180s]` (at least 60 full seconds after the final pitch of the half-inning). Fill windows `(ts_entry, ts_entry + 1200s]` and local-projection horizons `ts_entry + 60h` are strictly posterior to `ts_entry`.
+- **Governance (`ADR-021`):** All published outputs are strictly aggregated metrics and figures; zero raw Kalshi prices or `KXMLB*` tickers are exposed.
+
+## 4. Model Skill & Jordà Local-Projection Impulse Response
+
+Fitting Negative Binomial remaining-K models strictly on Dev (`game_date < 2026-06-15`), `Live_KB_Telemetry` cuts Dev AIC by **`-49.4`** (`23,189.7 -> 23,140.3`, $\theta = 52.25 \to 65.10$). On Locked 2026 Test (`28,620` active live quotes, median spread `6.0c`):
+
+| Model | Locked Test LogLoss | $\Delta$LL vs. `Live_Base` (bps) | $\Delta$LL vs. Live Market (bps) |
+| :--- | ---: | ---: | ---: |
+| Live Kalshi Midpoint (`ts_entry`) | `0.4672` | — | `0.00` |
+| `Live_Base` (`mu_so + k + pitches + inn`) | `0.4717` | `0.00` | `+45.10` |
+| **`Live_KB_Telemetry` (+ Continuous Fatigue & SHAP Biomechanics)** | **`0.4699`** | **`-17.41 [-34.80, -1.08]`** | **`+27.69 [-33.14, +88.60]`** |
+
+![Jordà Local-Projection Repricing Impulse Response](../assets/fig45_live_kprop_repricing_impulse.png)
+
+| Horizon $h$ (min after `ts_entry`) | Test $n$ | Impulse $\hat{\beta}_h$ | 95% Game-Date Block-Bootstrap CI | Median Spread |
+| :---: | ---: | ---: | :---: | ---: |
+| `+1m` | `24,264` | `+0.0555` | `[+0.0469, +0.0640]` | `5.0c` |
+| `+2m` | `24,773` | `+0.0742` | `[+0.0642, +0.0851]` | `5.0c` |
+| `+3m` | `24,129` | `+0.0760` | `[+0.0640, +0.0876]` | `5.0c` |
+| `+5m` | `23,663` | `+0.0848` | `[+0.0732, +0.0970]` | `5.0c` |
+| **`+10m`** | **`19,062`** | **`+0.1181`** | **`[+0.0954, +0.1389]`** | **`5.0c`** |
+
+## 5. Real-Tape Causal Execution Audit (`L1`–`L4`, `STRICT` & `TOUCH`)
+
+Evaluating `n = 20,779` `P2` orders (`|p_kb - mid_ord| >= 3.0c`) on Locked 2026 Test via `mlbr::kalshi_passive_limits()` and `mlbr::kalshi_clv_summary()`:
+
+![Live In-Game KXMLBKS Real-Tape Net ROI](../assets/fig45_live_kprop_tape_execution_roi.png)
+
+| Execution Tier | Regime | Filled $n$ | Fill Rate | Notional ROI | Filled Net ROI (95% CI) | Filled CLV | Adverse-Selection Gap |
+| :--- | :---: | ---: | ---: | ---: | :---: | ---: | ---: |
+| `L1_Maker_Bid` | `STRICT` | `7,130` | `34.3%` | `+10.51%` | `-14.26% [-17.72%, -10.63%]` | `-6.29c` | `-14.68c` |
+| `L1_Maker_Bid` | `TOUCH` | `8,163` | `39.3%` | `+10.51%` | `-9.86% [-13.13%, -6.60%]` | `-4.60c` | `-13.04c` |
+| `L2_Maker_Mid` | `STRICT` | `8,928` | `43.0%` | `+5.71%` | `-12.46% [-15.67%, -9.08%]` | `-6.18c` | `-12.70c` |
+| `L2_Maker_Mid` | `TOUCH` | `10,088` | `48.5%` | `+5.71%` | `-8.79% [-11.96%, -5.66%]` | `-4.77c` | `-11.34c` |
+| `L3_Maker_Improve1c` | `STRICT` | `9,564` | `46.0%` | `+4.44%` | `-11.88% [-14.88%, -8.85%]` | `-6.15c` | `-11.98c` |
+| `L3_Maker_Improve1c` | `TOUCH` | `11,197` | `53.9%` | `+4.44%` | `-7.19% [-10.21%, -4.41%]` | `-4.30c` | `-10.02c` |
+| **`L4_Taker_Ask`** | **`TAKER`** | **`20,779`** | **`100.0%`** | **`+0.99%`** | **`+0.99% [-0.99%, +2.75%]`** | **`-1.60c`** | — |
+
+Dev split (`n = 7,453` `P2` orders) confirms the exact same structural split: passive `STRICT` `-18.56%` to `-26.45%` (`AS gap = -13.55c` to `-17.92c`) vs. `L4_Taker_Ask` `+1.11%`.
+
+## 6. Risks, Limitations & Structural Diagnosis
+
+- **Live Adverse Selection Is 3× Pre-Game:** Resting passive quotes for 20 minutes during live baseball exposes the maker to discrete pitcher-removal (hook) events, rallies, and strikeout bursts. Orders that fill are overwhelmingly the ones where the true probability has already moved *against* the resting limit (`-10c` to `-15c` midpoint gap).
+- **60-Second Candle Latency Ceiling:** Requiring `ts_entry >= ts_chk + 60s` conservatively absorbs both feed latency and 1-minute candle quantization. While `L4_Taker_Ask` still captures `+0.99%` Net ROI (+1.11% Dev) after 7% taker fees, crossing a `5c–6c` spread leaves too little margin at `>= 3c` edge.
+
+## 7. Actionable Next Steps
+
+- **Retire Live Passive Maker Execution:** Do not rest passive maker orders in live `KXMLBKS`.
+- **Next Frontier (`EXP-046`):** Test **high-conviction (`>= 6c–8c` edge) and biomechanical-shock (`dv_ff <= -1.5 mph` / pitch-count hook-hazard) `L4_Taker_Ask` filters** alongside a **pitch-by-pitch survival/hook-hazard model** (predicting exact starter removal probability in the next inning).
+- **Work-Along Lab:** See [Lab 45: Live In-Game K-Prop Telemetry & Local Projections](../workbooks/lab45_kalshi_live_ingame_kprop_telemetry.qmd).
