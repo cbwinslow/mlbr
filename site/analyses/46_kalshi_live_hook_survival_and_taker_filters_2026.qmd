@@ -1,0 +1,67 @@
+---
+title: "Study 46: Live In-Game Two-Stage Starter Hook-Hazard Survival, Conjugate Bayesian Rate Updating & High-Conviction Taker Audit"
+subtitle: "EXP-046 / SPEC-46 / ADR-044 — First Statistically Significant Positive Real-Tape Kalshi Taker Alpha (`+3.98% [+0.89%, +7.07%]`)"
+date: "2026-12-04"
+categories: [Tier 5, Markets, Microstructure, Strikeouts, Survival Analysis, Live Telemetry]
+---
+
+## 1. Executive Summary & Promotion Verdict
+
+Following `EXP-045` (`ADR-043`), which permanently retired passive resting orders in live `KXMLBKS` due to `-10c` to `-15c` adverse selection, `EXP-046` implements a full KB- and literature-grounded modeling upgrade (`mlbr::pitch_biomech_fatigue_features()` + `mlbr::fit_live_hook_survival()`) and audits five pre-registered `L4_Taker_Ask` execution policies on strictly post-event live quotes (`ts_entry` in `[ts_chk + 60s, ts_chk + 180s]`).
+
+- **Gate Verdict:** **`REJECTED`** strictly on the pre-registered incremental `AC1` CI vs. `Live_KB_v1` (**`AC1 = FALSE`**, **`AC2 = TRUE`**, **`AC3 = TRUE`**; `ADR-044`). We do not move goalposts.
+- **Breakthrough Finding (`AC2 = TRUE`, `AC3 = TRUE`):** For the **first time in the `mlbr` platform**, two pre-registered real-tape Kalshi execution policies clear `+2.0%` Net ROI after exact 7% taker fees with **95% game-date block-bootstrap CIs strictly above zero on Locked 2026 Test** AND strong positive replication on Dev:
+  - **`T5_TightSpread_6c`** (`|edge| >= 6c` & `spread <= 6c`): Locked Test **`+3.98% [+0.89%, +7.07%]`** (`n = 8,465`), Dev **`+5.11% [+0.69%, +9.73%]`** (`n = 1,855`).
+  - **`T3_HighConv_8c`** (`|edge| >= 8c`): Locked Test **`+3.05% [+0.06%, +5.96%]`** (`n = 9,705`), Dev **`+5.34% [+2.04%, +8.45%]`** (`n = 3,562`).
+
+## 2. Literature Grounding & Upgraded Architecture
+
+`Live_Surv_KB_v2` synthesizes four quantitative methodologies from `/mnt/storage/kb` and modern survival/microstructure literature:
+
+1. **Discrete-Time Managerial Hook-Hazard Survival** (`retrosheet_pavitt_d_z` Phillips 2017; Cox/discrete-time pitch-count hazard): Stage 1a predicts $p_{\text{hook\_next}} = P(\text{pulled before inning } I + 1 \mid \mathbf{x}_I)$ from pitch count, inning, immediate-inning recency stress (`pitches_in_cur_inn`, `runs_in_cur_inn`, `bb_in_cur_inn`), score-differential leverage (`score_diff`, `abs_score_diff`), and velocity decay (`dv_ff`, `dv_ff_in_game`). Stage 1b predicts expected remaining batters faced $\hat{E}[\text{rem\_bf} \mid \mathbf{x}_I, \hat{p}_{\text{hook\_next}}]$.
+2. **Pitcher-Specific Conjugate Bayesian Updating** (`arxiv_2505_05120`, `2210_06724`): Shrinks observed in-game CSW and K-rate toward each starter's own causal pre-game prior (`dyn_csw`, `dyn_k`) rather than league average (`m_csw = 40`, `m_k = 20`).
+3. **Biomechanical Fatigue Deltas** (`openalex_kang2025_w4409349184`): Adds within-game velocity decay (`dv_ff_in_game` vs. Inning 1) alongside strict `(sp_mlbam, game_date)` `d < t` seasonal baselines (`dv_ff`, `dspin_ff`, `dext_ff`, `drel_drift`).
+4. **Wide-Spread Taker Selection:** Targets high-conviction edges (`>= 6c–8c`) and tight live spreads (`<= 6c`) where the true probability edge exceeds the half-spread plus 7% Kalshi taker fee.
+
+## 3. Data, Causality & Anti-Leakage Discipline
+
+- **Checkpoints:** `13,997` completed starter end-of-inning checkpoints ($I \in \{1, 2, 3\}$: `6,090` Dev `< 2026-06-15`, `7,907` Locked Test `>= 2026-06-15`, `2.06%` immediate-hook rate) built via `mlbr::pitch_biomech_fatigue_features()`.
+- **Strict Post-Event Execution:** Entry quotes are strictly drawn from the first active 1-minute candle at `ts_entry` in `[ts_chk + 60s, ts_chk + 180s]`. All models (`fit_hook`, `fit_rem_bf`, `fit_k_rem`) are fit exclusively on Dev (`< 2026-06-15`).
+- **Governance (`ADR-021`):** All published tables and figures are strictly aggregated; zero raw Kalshi prices or `KXMLB*` tickers are exposed.
+
+## 4. Hook-Hazard Survival Calibration & Remaining-K Model Skill
+
+`Live_Surv_KB_v2` cuts Dev NegBin AIC by an additional **`-67.5`** (`23,189.7 -> 23,140.3 -> 23,072.8`, $\theta = 82.55$), achieves Locked Test Hook-Hazard **Brier Skill Score = `0.0606`** (`0.0213` vs. `0.0226` base rate), and slashes remaining-BF RMSE by **`27.4%`** (`5.51 -> 4.00` batters faced).
+
+![EXP-046 Live Starter Hook-Hazard Survival Calibration](../assets/fig46_live_hook_survival_calibration.png)
+
+| Model | Locked Test LL (`n = 28,620`) | $\Delta$LL vs. `Live_Base` (bps) | $\Delta$LL vs. Live Market (bps) |
+| :--- | ---: | ---: | ---: |
+| Live Kalshi Midpoint (`ts_entry`) | `0.4672` | `-45.10` | `0.00` |
+| `Live_Base` (`EXP-045` baseline) | `0.4717` | `0.00` | `+45.10` |
+| `Live_KB_v1` (`EXP-045`) | `0.4699` | `-17.41 [-34.80, -1.08]` | `+27.69 [-33.14, +88.60]` |
+| **`Live_Surv_KB_v2` (`EXP-046` Two-Stage Survival + Bayes)** | **`0.4692`** | **`-24.83 [-48.72, -1.47]`** | **`+20.26 [-37.56, +78.93]`** |
+
+## 5. Real-Tape `L4_Taker_Ask` Execution Audit Across Conviction Policies
+
+Evaluating all five pre-registered `L4_Taker_Ask` policies after exact 7% Kalshi taker fees (`mlbr::kalshi_clv_summary()`, `1,500` game-date block-bootstrap replicates):
+
+![EXP-046 Live Taker Net ROI by Conviction Policy](../assets/fig46_live_taker_policy_roi.png)
+
+| Pre-Registered Taker Policy | Dev $n$ | Dev Net ROI (95% CI) | Locked Test $n$ | Locked Test Net ROI (95% CI) | Test Med Spread |
+| :--- | ---: | :---: | ---: | :---: | ---: |
+| `T1_All_3c` ($\ge 3\text{c}$) | `7,253` | `+1.21% [-0.99%, +3.23%]` | `20,504` | `+0.45% [-1.34%, +2.19%]` | `5.0c` |
+| `T2_HighConv_6c` ($\ge 6\text{c}$) | `4,881` | `+3.43% [+0.80%, +5.98%]` | `13,233` | `+2.05% [-0.17%, +4.40%]` | `5.0c` |
+| **`T3_HighConv_8c` ($\ge 8\text{c}$)** | **`3,562`** | **`+5.34% [+2.04%, +8.45%]`** | **`9,705`** | **`+3.05% [+0.06%, +5.96%]`** | **`5.0c`** |
+| `T4_HookShock_NO` (`NO`, hook/velo) | `571` | `+9.15% [+2.56%, +15.69%]` | `1,824` | `+2.45% [-2.06%, +7.07%]` | `5.0c` |
+| **`T5_TightSpread_6c` ($\ge 6\text{c}$, spread $\le 6\text{c}$)** | **`1,855`** | **`+5.11% [+0.69%, +9.73%]`** | **`8,465`** | **`+3.98% [+0.89%, +7.07%]`** | **`4.0c`** |
+
+## 6. Risks, Limitations & Liquidity Caveats
+
+- **1-Contract Unit Sizing vs. Book Depth:** `kalshi_clv_summary()` assumes 1-contract fills at `ask_ord`. Live `KXMLBKS` order books can be thin at top-of-book; volume-weighted slippage and capacity stress-testing (`EXP-047`) are mandatory before allocating real capital.
+- **Correlated Multi-Strike Ladder Exposure:** A single starter checkpoint can trigger multiple adjacent strike contracts (e.g., `5+`, `6+`, `7+` K) simultaneously. Game-date block bootstrapping accounts for within-day correlation in CIs, but live portfolio sizing must cap per-starter exposure (e.g., single best-EV strike per starter-checkpoint).
+
+## 7. Actionable Next Steps
+
+- **Run `EXP-047` (Capacity, Single-Best-Strike De-Duplication & Volume-Weighted Slippage Audit on `T5_TightSpread_6c`):** Verify that `+3.98%` Net ROI holds when restricted to **1 contract per starter-checkpoint** (zero ladder doubling), **traded-volume-confirmed candles (`vol_20m > 0`)**, and `+1c`/`+2c` adverse slippage stress tests.
+- **Work-Along Lab:** See [Lab 46: Live Hook-Hazard Survival & Taker Audit](../workbooks/lab46_kalshi_live_hook_survival_taker.qmd).

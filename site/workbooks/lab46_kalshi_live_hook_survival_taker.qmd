@@ -1,0 +1,20 @@
+---
+title: "Lab 46: Live Hook-Hazard Survival & High-Conviction Taker Audit"
+subtitle: "Work-Along Companion to Study 46 (EXP-046 / ADR-044)"
+date: "2026-12-04"
+categories: [Workbook, Tier 5, Markets, Survival Analysis, Live Telemetry]
+---
+
+## Overview
+
+This work-along lab accompanies [Study 46](../analyses/46_kalshi_live_hook_survival_and_taker_filters_2026.qmd) (`EXP-046` / `ADR-044`). It inspects the aggregate-only Gold Parquet outputs (`ADR-021` compliant) for `Live_Surv_KB_v2` and the five pre-registered `L4_Taker_Ask` policies.
+
+## Runnable Script (`workbooks/lab46_kalshi_live_hook_survival_taker.R`)
+
+```{r}
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+source("../../workbooks/lab46_kalshi_live_hook_survival_taker.R")
+```

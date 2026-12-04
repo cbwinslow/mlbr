@@ -2513,5 +2513,51 @@
       "fig1": "site/assets/fig45_live_kprop_repricing_impulse.png",
       "fig2": "site/assets/fig45_live_kprop_tape_execution_roi.png"
     }
+  },
+  {
+    "id": "EXP-046",
+    "title": "Live In-Game Two-Stage Starter Hook-Hazard Survival, Conjugate Bayesian Rate Updating & High-Conviction Taker Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 05:11:21 UTC",
+    "summary": "Live_Surv_KB_v2 Test dLL(v2-KB_v1)=-7.43bps [-26.51,+13.25], dLL(v2-Mkt)=+20.26bps, Hook BSS=0.061; best taker policy T5_TightSpread_6c: +3.98% [+0.89%,+7.07%] (n=8465)",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "test_ll_market": 0.467169,
+      "test_ll_kb1": 0.469938,
+      "test_ll_surv_v2": 0.469195,
+      "dll_v2_vs_kb1_bps": -7.427512,
+      "dll_v2_vs_mkt_bps": 20.262033,
+      "hook_hazard_bss": 0.060648,
+      "best_taker_policy": "T5_TightSpread_6c",
+      "best_taker_roi_pct": 3.983566,
+      "best_taker_roi_lo_pct": 0.886107
+    },
+    "features": [
+      "p_hook_next",
+      "e_rem_bf",
+      "csw_post",
+      "k_post",
+      "pitches_in_cur_inn",
+      "runs_in_cur_inn",
+      "bb_in_cur_inn",
+      "score_diff",
+      "abs_score_diff",
+      "dv_ff",
+      "dv_ff_in_game",
+      "dspin_ff",
+      "dext_ff",
+      "drel_drift"
+    ],
+    "artifacts": {
+      "spec": "specs/46_kalshi_live_hook_survival_and_taker_filters_2026.md",
+      "adr": "ADR-044",
+      "gold_taker": "data/processed/kalshi_2026_live_hook_survival_taker_audit.parquet",
+      "gold_skill": "data/processed/kalshi_2026_live_hook_survival_model_skill.parquet",
+      "fig1": "site/assets/fig46_live_hook_survival_calibration.png",
+      "fig2": "site/assets/fig46_live_taker_policy_roi.png"
+    }
   }
 ]

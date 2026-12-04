@@ -378,3 +378,29 @@ Pre-game 2026 Kalshi MLB markets (`KXMLBKS`, `KXMLBGAME`, `KXMLBTOTAL`) all run 
 ### Decision
 - **`EXP-045` = `REJECTED`** for automated live deployment at 60s+ post-inning latency (`AC1 = TRUE, AC2 = FALSE, AC3 = FALSE`).
 - **Architectural Rule:** Never rest passive maker quotes in live in-game `KXMLBKS` (`-10c` to `-15c` toxic flow). Live research must target **high-conviction (`>= 6c–8c`) or biomechanical-shock (`dv_ff` / hook-hazard) taker execution** rather than 20-minute passive resting orders.
+
+---
+
+## ADR-044: Live In-Game Two-Stage Starter Hook-Hazard Survival, Conjugate Bayesian Rate Updating & High-Conviction Taker Audit (`EXP-046`)
+
+- **Date:** 2026-12-04
+- **Status:** Accepted (`EXP-046` = **`REJECTED`** on strict incremental `AC1` CI vs. `KB_v1`, while **`AC2 = TRUE` & `AC3 = TRUE`** establish the first statistically significant positive real-tape Kalshi execution alpha in `mlbr`; `mlbr::pitch_biomech_fatigue_features()` & `mlbr::fit_live_hook_survival()` **`PROMOTED`** to `pkg/mlbr`)
+- **Spec:** `specs/46_kalshi_live_hook_survival_and_taker_filters_2026.md`
+- **Artifacts:** `pkg/mlbr/R/live_survival_features.R`, `models/46_kalshi_live_hook_survival_and_taker_filters_2026.R`, `data/processed/kalshi_2026_live_hook_survival_taker_audit.parquet`, `data/processed/kalshi_2026_live_hook_survival_model_skill.parquet`, `site/analyses/46_kalshi_live_hook_survival_and_taker_filters_2026.qmd`, `workbooks/lab46_kalshi_live_hook_survival_taker.R`
+
+### Context & Literature Grounding
+Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c` to `-15c` adverse selection) and a deep KB + web synthesis (`retrosheet_pavitt_d_z` Phillips 2017 close-game hook thresholds, `arxiv_2505_05120` conjugate Beta-Bernoulli/state-space updating, `2210_06724` continuous workload, `openalex_kang2025_w4409349184` biomechanical SHAP fatigue), we upgraded our live K-prop engine to a **Two-Stage Discrete-Time Hook-Hazard Survival × Conjugate Bayesian Rate (`Live_Surv_KB_v2`)** model and tested 5 pre-registered `L4_Taker_Ask` policies on strictly post-event live quotes (`ts_entry` in `[ts_chk + 60s, ts_chk + 180s]`).
+
+### Findings (Locked 2026 Test `game_date >= 2026-06-15`, `n = 28,620` active live quotes, exact 7% Kalshi taker fees)
+- **Model Skill (`AC1 = FALSE` strictly on incremental CI vs. `KB_v1`, though strongly positive on every point metric):**
+  - Dev NegBin AIC drops another **`-67.5`** (`23,189.7 -> 23,140.3 -> 23,072.8`, $\theta = 82.55$).
+  - Locked Test Hook-Hazard Brier Skill Score = **`0.0606`** (`0.0213` vs. `0.0226` base rate); remaining-BF RMSE drops **`27.4%`** (`5.51 -> 4.00` BF).
+  - Locked Test LogLoss: `Live_Base = 0.4717` -> `Live_KB_v1 = 0.4699` -> **`Live_Surv_KB_v2 = 0.4692`** (`-24.83 bps [-48.72, -1.47]` vs. `Live_Base`; `-7.43 bps [-26.51, +13.25]` vs. `Live_KB_v1`; `+20.26 bps [-37.56, +78.93]` vs. Live Market `0.4672`).
+- **Real-Tape Taker Execution (`AC2 = TRUE` & `AC3 = TRUE` — First Statistically Significant Positive Kalshi Alpha!):**
+  - **`T5_TightSpread_6c`** (`|edge| >= 6c` & `spread <= 6c`, med spread `4c`): Locked Test **`+3.98% [+0.89%, +7.07%]`** (`n = 8,465`), Dev **`+5.11% [+0.69%, +9.73%]`** (`n = 1,855`).
+  - **`T3_HighConv_8c`** (`|edge| >= 8c`, med spread `5c`): Locked Test **`+3.05% [+0.06%, +5.96%]`** (`n = 9,705`), Dev **`+5.34% [+2.04%, +8.45%]`** (`n = 3,562`).
+  - **`T2_HighConv_6c`** (`|edge| >= 6c`): Locked Test `+2.05% [-0.17%, +4.40%]` (`n = 13,233`), Dev `+3.43% [+0.80%, +5.98%]` (`n = 4,881`).
+  - **`T4_HookShock_NO`**: Locked Test `+2.45% [-2.06%, +7.07%]` (`n = 1,824`), Dev `+9.15% [+2.56%, +15.69%]` (`n = 571`).
+
+### Decision
+- Honor the pre-registered `SPEC-46` gate (`AC1 = FALSE` -> `REJECTED` for immediate live auto-deployment), while promoting `mlbr::pitch_biomech_fatigue_features()` and `mlbr::fit_live_hook_survival()` into `pkg/mlbr` and designating **`T5_TightSpread_6c` (`+3.98% [+0.89%, +7.07%]` Test, `+5.11%` Dev)** as the **primary live paper-trading candidate** for `EXP-047` (independent liquidity/volume-weighted capacity & slippage stress audit).
