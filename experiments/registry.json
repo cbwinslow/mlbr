@@ -2240,5 +2240,56 @@
       "study": "site/analyses/39_ml_v2_real_price_kalshi_2026.qmd",
       "workbook": "workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-040-KPROP-V4-LIVE-LEASH-ROLLING-REFIT-2026",
+    "title": "v4 K-Prop Stack (Rolling 2024-2025 Refit + Live Pitch-Count Leash, Post-IL Rest & 30d CSW%) vs. Real 2026 Kalshi KXMLBKS Prices",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 00:07:44 UTC",
+    "summary": "Evaluated v4 K-Prop stack (2024-2025 refit n=9,714 + causal prev_pitches_ema, is_post_il, is_short_rest, roll_csw_30d) on real 2026 Kalshi KXMLBKS Test Window (n=15226 contracts, 107 dates). 2024-2025 AIC improved -534.9. AC1 (v4 raw LL vs v3): TRUE (-62.91 bps [-106.07, -19.49], LL 0.50772 -> 0.50143 vs Kalshi q 0.48338). AC2 (incremental info over q): FALSE (+11.76 bps [+4.02, +19.87]). AC3 (Maker @ Mid 0.5c P2 ROI > 0%): FALSE (-1.33% [-6.57%, +4.07%], n=1404). Live deployment: REJECTED.",
+    "hypotheses": [
+      "AC1: v4 (2024-2025 refit + causal pitch-count leash, post-IL rest & 30d CSW%) beats v3 raw LL on 2026 Kalshi KXMLBKS Test.",
+      "AC2: v4 adds statistically significant incremental information over real Kalshi midpoint q (Model B vs A).",
+      "AC3: Maker @ Mid (0.5c markout, P2_Best_Single_Rung, edge > 4c) achieves 95% CI ROI > 0% on real 2026 Kalshi quotes."
+    ],
+    "formulas": {
+      "v4_kprop": "log(mu) = M6 + b_p*log(prev_pitches_ema) + b_il*I(days_rest>=15) + b_sr*I(days_rest<=4) + b_csw*roll_csw_30d"
+    },
+    "metrics": {
+      "train_n_2425": 9714,
+      "train_aic_delta": -534.92,
+      "n_test": 15226,
+      "ll_kalshi_q": 0.48338,
+      "ll_v3_k2": 0.50772,
+      "ll_v4_k3": 0.50596,
+      "ll_v4_k4": 0.50143,
+      "delta_v4_vs_v3_bps": -62.91,
+      "delta_BA_bps": 11.76,
+      "maker_p2_roi_pct": -1.33,
+      "maker_p2_lo_pct": -6.57,
+      "maker_p2_hi_pct": 4.07,
+      "ac1_pass": true,
+      "ac2_pass": false,
+      "ac3_pass": false,
+      "deploy_live": false
+    },
+    "features": [
+      "prev_pitches_ema",
+      "is_post_il",
+      "is_short_rest",
+      "roll_csw_30d",
+      "dyn_bf",
+      "delta_t"
+    ],
+    "artifacts": {
+      "spec": "specs/40_kprop_v4_live_leash_rolling_refit_2026.md",
+      "script": "models/40_kprop_v4_live_leash_rolling_refit_2026.R",
+      "info": "data/processed/kprop_v4_kalshi_2026_info_audit.parquet",
+      "exec": "data/processed/kprop_v4_kalshi_2026_execution_surface.parquet",
+      "study": "site/analyses/40_kprop_v4_live_leash_rolling_refit_2026.qmd",
+      "workbook": "workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.R"
+    }
   }
 ]

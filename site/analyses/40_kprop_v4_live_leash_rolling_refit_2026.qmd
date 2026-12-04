@@ -1,0 +1,67 @@
+---
+title: "Study 40: v4 K-Prop Stack (Rolling 2024–2025 Refit + Live Pitch-Count Leash & Post-IL Rest) vs. Real 2026 Kalshi KXMLBKS Prices"
+subtitle: "EXP-040 (ADR-038): -534.9 AIC and -62.91 bps locked 2026 OOS Log-Loss leap over v3 (-79.9 bps over v1), cutting bias to -0.65 pp while honestly quantifying the remaining ~180 bps market-efficiency gap"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-040` (`SPEC-40`, `ADR-038`) upgrades the `mlbr` Strikeout Prop engine from `v3` (`EXP-038`) to **`v4` (`K4_v4_LiveLeash_Rest_Refit2425`)** by **(1)** doubling the Negative Binomial training window from `2024` (`n = 4,855`) to **`2024–2025` (`n = 9,714` starts)** and **(2)** adding four strictly causal ($d < t$) **Live Leash, Rest & Short-Window Stuff** features: `log(prev_pitches_ema)`, `is_post_il` (`days_rest >= 15`), `is_short_rest` (`days_rest <= 4`), and `roll_csw_30d`.
+
+- **Massive Statistical Breakthrough (`AC1 = TRUE`, Locked 2026 Test `Jul 1+`, `n = 15,226` contracts):**
+  - On `2024–2025` training (`n = 9,714`), the 4 leash/rest features slashed NegBin AIC by **`-534.9`** (`43,117.6 -> 42,582.7`), with strong physical elasticities (`log(prev_pitches_ema) = +0.4417`, `is_post_il = -0.1771` [`-16.2%` K], `is_short_rest = -0.3012` [`-26.0%` K], `roll_csw_30d = +0.3210`).
+  - On locked `2026` `KXMLBKS` Test contracts (`n = 15,226`), **`K4_v4_LiveLeash_Rest_Refit2425`** beat `EXP-038`'s `v3` by a **statistically significant `-62.91 bps [-106.07, -19.49]`** (`LL 0.508 -> 0.501`, **`-79.9 bps` total gain over `v1`**), cut calibration bias in half again (`-1.39 pp -> -0.645 pp`), and closed nearly one-third of the gap to real Kalshi midpoint `q` (`0.483`).
+- **Honest Market-Efficiency Refusal (`AC2 = FALSE`, `AC3 = FALSE` -> `REJECTED` for Live Capital):**
+  - Even with our strongest-ever statistical K-Prop model (`0.501`), real pre-game Kalshi closing midpoints (`t0 - 30 min`, `q = 0.483`) remain `~180 bps` sharper, yielding zero incremental information (`dLL(B - A) = +11.76 bps`) and `-1.33% [-6.57%, +4.07%]` Maker @ Mid (`0.5c`) ROI (`1,404` trades). Live closing-line capital remains refused.
+
+<iframe src="../assets/kp40_01_v1_v3_v4_vs_kalshi_2026.html" width="100%" height="480px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 2. Domain Problem & Biomechanical Leash Physics
+
+A starter's strikeout count is the product of **strikeout rate per batter faced** and **managerial pitch-count leash**. In `v1`–`v3`, the model tracked 180-day BF/GS averages, which reacted far too slowly when a pitcher returned from a 15+ day IL stint on a 65-pitch limit, started on short rest (`<= 4` days), or ramped up/down across consecutive outings. Modeling `log(prev_pitches_ema)` (half-life 3 starts), `is_post_il`, `is_short_rest`, and `roll_csw_30d` directly captures those physical leash constraints.
+
+---
+
+## 3. Mathematical Formulation & Leakage-Free Pipeline
+
+$$\log \mu_i^{(K_4)} = \eta_i^{(M_6)} + 0.4417\,\log(\text{prev\_pitches\_ema}_i) - 0.1771\,\mathbb{I}_{\text{PostIL}} - 0.3012\,\mathbb{I}_{\text{ShortRest}} + 0.3210\,\text{roll\_csw\_30d}_i$$
+
+$$\tilde{\mu}_i^{(K_4)} = \mu_i^{(K_4)} \exp(\hat{\delta}_t), \qquad \log \theta_i^{(v4)} = 4.709 + 2.775(\log \mu_i^{(K_4)} - \bar{\ell}_{2425}) - 1.565\,\mathbb{I}_{\text{Opener}} - 0.959\,\mathbb{I}_{\text{PostIL}}$$
+
+All features are strictly causal ($d < t$ within each season; Opening Day / season debuts have `is_post_il = 0`, `is_short_rest = 0`, and $\hat{\delta}_{t_0} \equiv 0$).
+
+---
+
+## 4. Exploratory Data Analysis (EDA) & Execution Surface
+
+<iframe src="../assets/kp40_02_v4_execution_and_leash_lift_2026.html" width="100%" height="520px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 5. Model Architecture & Locked 2026 Test Validation (`Jul 1+`, `n = 15,226`)
+
+| Model | `n_test` | Kalshi `q` LL | Raw Model LL | `dLL` vs `v3` (bps) | 95% Date-Boot CI | Bias (pp) | `dLL (B - A)` (bps) |
+|:---|---:|---:|---:|---:|:---|---:|---:|
+| `K0_v1_EXP025` (2024 Global) | 15,226 | `0.483` | `0.509` | `+17.00` | — | `-2.69` | `+3.89` |
+| `K2_v3_EXP038` (2024 Hetero+Drift) | 15,226 | `0.483` | `0.508` | `0.00` | — | `-1.39` | `+3.97` |
+| `K3_v4_Refit2425_Base` | 15,226 | `0.483` | `0.506` | `-17.60` | — | `-1.30` | `+5.08` |
+| **`K4_v4_LiveLeash_Rest_Refit2425`** | **15,226** | `0.483` | **`0.501`** | **`-62.91`** | **`[-106.07, -19.49]`** | **`-0.65`** | `+11.76` |
+
+---
+
+## 6. Case Studies & Diagnostic Breakdown
+
+- **Decomposing the `-62.91 bps` gain:** Rolling the training window from `2024` to `2024–2025` (`K3`) delivered `-17.6 bps`, while adding the 4 live pitch-count/rest/stuff features (`K4`) delivered an additional **`-45.3 bps`** on top of `K3` (`-534.9` training AIC).
+- **Why closing-line `t0 - 30 min` remains efficient:** By 30 minutes before first pitch, Kalshi market makers have already absorbed sharpest sportsbook consensus and confirmed manager pitch-count announcements. Future alpha research should therefore shift from closing-line (`t0 - 30 min`) to **opening-line / early-morning (`t0 - 6h` to `t0 - 12h`)** liquidity capture and **in-game live pitch-telemetry** (velocity/VAA drop triggers).
+
+---
+
+## 7. Downstream Integration & Market Applications
+
+- **Adopt `K4_v4_LiveLeash_Rest_Refit2425` as the new internal research baseline** (`-79.9 bps` better than `v1`, `-0.65 pp` bias on `2026`).
+- **Maintain Live-Capital Guardrail (`ADR-038`):** Keep closing-line live trading disabled until an opening-line or live in-game microstructure edge clears `AC2` and `AC3` on real market prices.

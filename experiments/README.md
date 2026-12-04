@@ -43,6 +43,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-035-TOTALS-MULTISEASON-STABILITY](registry.json)** | 5 | Multi-Season Totals v2 Retraining & Second-Half Stability Audit | `REJECTED` | `exp_total_base`: actual_total_runs ~ pf_runs_c + weather... | 2026-12-03 |
 | **[EXP-038-KPROP-V3-REAL-PRICE-KALSHI-2026](registry.json)** | 5 | Frozen v3 K-Prop Stack (Hetero-Disp + Causal Online Drift + Maker-First) vs. Real 2026 Kalshi KXMLBKS Prices | `REJECTED` | `v3_kprop_2026`: mu_tilde = mu_2024 * exp(delta_t), log(t... | 2026-12-03 |
 | **[EXP-039-ML-V2-REAL-PRICE-KALSHI-2026](registry.json)** | 5 | Dynamic ML v2 (Causal Team RD & Rolling 2024-2025 Refit) vs. Real 2026 Kalshi KXMLBGAME Prices | `REJECTED` | `ml_v2_2026`: logit(P(HomeWin)) = b0 + b1*lp_m3 + b2*lp_m... | 2026-12-03 |
+| **[EXP-040-KPROP-V4-LIVE-LEASH-ROLLING-REFIT-2026](registry.json)** | 5 | v4 K-Prop Stack (Rolling 2024-2025 Refit + Live Pitch-Count Leash, Post-IL Rest & 30d CSW%) vs. Real 2026 Kalshi KXMLBKS Prices | `REJECTED` | `v4_kprop`: log(mu) = M6 + b_p*log(prev_pitches_ema) + b_... | 2026-12-04 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

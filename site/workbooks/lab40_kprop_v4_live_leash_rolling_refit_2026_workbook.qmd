@@ -1,0 +1,34 @@
+---
+title: "Lab 40: v4 K-Prop Stack (Live Pitch-Count Leash & 2024–2025 Refit)"
+subtitle: "Hands-on RStudio workbook: verifying the -62.91 bps v4 leap over v3 and diagnosing closing-line market efficiency"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 40: v4 K-Prop Stack vs. Real 2026 Kalshi Prices](../analyses/40_kprop_v4_live_leash_rolling_refit_2026.html) (`EXP-040`, `ADR-038`), you will:
+
+1. Inspect the 4-generation K-Prop progression (`v1 -> v3 -> v4_Base -> v4_LiveLeash`) on `15,226` real 2026 Test contracts.
+2. Verify how rolling `2024–2025` refitting (`-17.6 bps`) and live pitch-count/IL leash features (`-45.3 bps`) combine for **`-62.91 bps [-106.07, -19.49]`** over `v3` (`-79.9 bps` over `v1`).
+3. Contrast raw statistical accuracy (`0.501` LL, `-0.65 pp` bias) with real closing-line market efficiency (`q = 0.483`).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Largest single-generation K-Prop leap
+Adding `log(prev_pitches_ema)`, `is_post_il`, `is_short_rest`, and `roll_csw_30d` cut `2024–2025` training AIC by `-534.9` and locked `2026` Test Log-Loss by `-62.91 bps [-106.07, -19.49]`, clearing `AC1` cleanly.
+:::
+
+::: {.callout-note}
+### Checkpoint 2 — Why closing-line `t0 - 30 min` is the wrong entry timestamp
+Even at `0.501` LL, `t0 - 30 min` Kalshi midpoints (`0.483`) already reflect sharp sportsbook consensus. The next alpha frontier is earlier opening-line capture (`t0 - 6h` to `12h`) or live in-game pitch-velocity/VAA drop detection.
+:::

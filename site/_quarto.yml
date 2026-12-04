@@ -137,6 +137,8 @@ website:
               href: workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.qmd
             - text: "Lab 39: Dynamic ML v2 vs. Real 2026 Kalshi KXMLBGAME Prices"
               href: workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.qmd
+            - text: "Lab 40: v4 K-Prop Stack (Live Leash & 2024-25 Refit)"
+              href: workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -219,6 +221,8 @@ website:
               href: analyses/38_kprop_v3_real_price_kalshi_2026.qmd
             - text: "Study 39: Dynamic ML v2 vs. Real 2026 Kalshi KXMLBGAME Prices"
               href: analyses/39_ml_v2_real_price_kalshi_2026.qmd
+            - text: "Study 40: v4 K-Prop Stack (Live Leash & 2024-25 Refit)"
+              href: analyses/40_kprop_v4_live_leash_rolling_refit_2026.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
