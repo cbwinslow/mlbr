@@ -45,6 +45,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-039-ML-V2-REAL-PRICE-KALSHI-2026](registry.json)** | 5 | Dynamic ML v2 (Causal Team RD & Rolling 2024-2025 Refit) vs. Real 2026 Kalshi KXMLBGAME Prices | `REJECTED` | `ml_v2_2026`: logit(P(HomeWin)) = b0 + b1*lp_m3 + b2*lp_m... | 2026-12-03 |
 | **[EXP-040-KPROP-V4-LIVE-LEASH-ROLLING-REFIT-2026](registry.json)** | 5 | v4 K-Prop Stack (Rolling 2024-2025 Refit + Live Pitch-Count Leash, Post-IL Rest & 30d CSW%) vs. Real 2026 Kalshi KXMLBKS Prices | `REJECTED` | `v4_kprop`: log(mu) = M6 + b_p*log(prev_pitches_ema) + b_... | 2026-12-04 |
 | **[EXP-041-KALSHI-OPENING-VS-CLOSING-CLV-2026](registry.json)** | 5 | Pre-Game Market-Efficiency Curve & Closing Line Value (CLV) Audit Across 2026 Kalshi KXMLBKS Candles | `REJECTED` | `clv`: CLV_i = side_i * (q_close - q_h) in cents | 2026-12-04 |
+| **[EXP-042-KALSHI-MORNING-OPEN-FILL-RATE-TAPE-2026](registry.json)** | 5 | Morning-Open (t0-12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit (2026 KXMLBKS) | `REJECTED` | `strict_fill_yes`: MIN(yes_ask_low) <= L_yes OR MIN(price... | 2026-12-04 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*
