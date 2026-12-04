@@ -1,0 +1,28 @@
+---
+title: "Lab 48: Open-Meteo Weather Physics, Bat-Tracking Intent & Batter Props Audit"
+subtitle: "Work-Along Workbench for Study 48 (EXP-048 / SPEC-48 / ADR-046)"
+format: html
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This work-along lab inspects the aggregate-only Gold Parquets (`ADR-021`) produced by `models/48_kalshi_2026_batter_props_weather_battrack.R` across `109,344` active 2026 pre-game Kalshi batter-prop quotes (`KXMLBHR`, `KXMLBTB`, `KXMLBHIT`).
+
+```{r}
+library(arrow); library(dplyr); library(knitr)
+
+skill <- read_parquet("../../data/gold/kalshi_2026_batter_props_model_skill.parquet")
+exec  <- read_parquet("../../data/gold/kalshi_2026_batter_props_execution_audit.parquet")
+
+kable(skill |> select(series, split, n_quotes, med_spread, ll_base, ll_phys, ll_mkt, d_phys_vs_base_bps, d_phys_vs_mkt_bps),
+      digits = 3, caption = "2026 Batter Props Calibration Skill (Open-Meteo Physics + KB 2507_01238)")
+```
+
+```{r}
+kable(exec |>
+  filter(split == "test", slippage_cents %in% c(0L, 1L), policy == "Edge6c_Spr6c") |>
+  select(series, slippage_cents, n_trades, net_roi_pct, ci_lo_pct, ci_hi_pct),
+  digits = 2, caption = "Locked Test Edge6c_Spr6c Pre-Game Taker Execution (+0c & +1c Slippage)")
+```

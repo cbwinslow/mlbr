@@ -153,6 +153,8 @@ website:
               href: workbooks/lab46_kalshi_live_hook_survival_taker.qmd
             - text: "Lab 47: Live Innings 1-5 Survival & Slippage Stress"
               href: workbooks/lab47_kalshi_live_inn1to5_slippage.qmd
+            - text: "Lab 48: Batter Props Weather & Bat-Tracking Audit"
+              href: workbooks/lab48_kalshi_batter_props_weather_battrack.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -251,6 +253,8 @@ website:
               href: analyses/46_kalshi_live_hook_survival_and_taker_filters_2026.qmd
             - text: "47. Live Innings 1-5 Survival, Bullpen & Slippage"
               href: analyses/47_kalshi_live_inn1to5_slippage_audit.qmd
+            - text: "48. Batter Props Weather & Bat-Tracking Audit"
+              href: analyses/48_kalshi_2026_batter_props_weather_battrack.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

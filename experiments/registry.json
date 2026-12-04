@@ -2614,5 +2614,45 @@
       "fig1": "site/assets/fig47_01_inn1to5_hook_hazard_and_skill.png",
       "fig2": "site/assets/fig47_02_deduped_taker_slippage_and_kelly.png"
     }
+  },
+  {
+    "id": "EXP-048",
+    "title": "Open-Meteo Ballpark Weather Physics, KB 2507_01238 Bat-Tracking Count-Intent & Real-Tape 2026 Kalshi Batter Props Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 06:57:19 UTC",
+    "summary": "Locked Test dLL(Phys_KB - Base): KXMLBHR -5.8bps, KXMLBTB +3.9bps, KXMLBHIT -3.7bps (AC1=FALSE, AC2=FALSE, AC3=FALSE)",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "hr_dll_vs_base_bps": -5.777514,
+      "tb_dll_vs_base_bps": 3.932917,
+      "hit_dll_vs_base_bps": -3.724459,
+      "hr_dll_vs_mkt_bps": 33.320247,
+      "tb_dll_vs_mkt_bps": 56.124776,
+      "hit_dll_vs_mkt_bps": 47.035834,
+      "ac1_series_passed": 0
+    },
+    "features": [
+      "air_density_kgm3",
+      "wind_out_mph",
+      "temp_f",
+      "center_ft",
+      "intent_bat_speed_0k",
+      "intent_swing_len_0k",
+      "delta_swing_len_2k",
+      "delta_bat_speed_2k",
+      "attack_angle_eb",
+      "blast_rate_eb"
+    ],
+    "artifacts": {
+      "spec": "specs/48_kalshi_2026_batter_props_weather_and_battrack_intent.md",
+      "adr": "ADR-046",
+      "gold_skill": "data/gold/kalshi_2026_batter_props_model_skill.parquet",
+      "gold_exec": "data/gold/kalshi_2026_batter_props_execution_audit.parquet",
+      "fig1": "site/assets/fig48_01_batter_props_physics_battrack_skill.png",
+      "fig2": "site/assets/fig48_02_batter_props_real_tape_roi_and_spreads.png"
+    }
   }
 ]

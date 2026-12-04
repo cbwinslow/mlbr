@@ -1,0 +1,83 @@
+---
+title: "Study 48: Open-Meteo Ballpark Physics, KB 2507_01238 Bat-Tracking Intent & 2026 Kalshi Batter Props Audit"
+subtitle: "EXP-048 | SPEC-48 | ADR-046 | 109,344 Pre-Game Closing Quotes Across KXMLBHR, KXMLBTB & KXMLBHIT"
+format: html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## 1. Research Question & Economic Motivation
+
+Our `mlbr` lake holds over `397,000` untested 2026 Kalshi batter-prop contracts across **`KXMLBHR` (`1+` HR)**, **`KXMLBTB` (`2+` Total Bases)**, and **`KXMLBHIT` (`1+` Hit)**. Before deploying any capital or building live batter-prop tooling, we test two pre-registered hypotheses (`SPEC-48`):
+
+1. **Physical & Biomechanical Signal Value:** Do hourly ballpark aerodynamics (`mlbr::fetch_ballpark_weather()` / `mlbr::compute_air_density()` — moist air density $\rho$ in $\text{kg/m}^3$ and outfield tailwind `wind_out_mph` via Open-Meteo) plus **KB `2507_01238` bat-tracking count-intent** (`mlbr::batter_swing_intent_features()` — 0-strike intended bat speed, 2-strike swing-length modulation, attack angle, and blast rate) materially improve out-of-sample batter-prop probability calibration over an Empirical Bayes baseline?
+2. **Pre-Game Market Efficiency:** Can a strictly causal pre-game physics + bat-tracking model beat the pre-game Kalshi closing book (`[first_pitch_utc - 900s, first_pitch_utc - 60s]`) net of exact 7% Kalshi taker fees?
+
+---
+
+## 2. Data, Leakage Controls & Governance (`ADR-021`)
+
+- **Open-Meteo Hourly Ballpark Weather (`data/raw/mlbmeta/ballpark_weather-2026.parquet`):** Ingested for **`2,428 / 2,430` (99.92%)** regular-season 2026 MLB games (`temp_f` `[27.1°F, 113.0°F]`, `air_density_kgm3` `[0.946, 1.308]`, `wind_out_mph` `[-18.6, +19.9]`, fixed domes standardized indoors).
+- **KB `2507_01238` Bat-Tracking Count-Intent:** Computed strictly PIT (`d < t`, daily-aggregated lag) over 2024–2026 `v_statcast_biomechanics` joined to `v_statcast.strikes` (`99.8%` prior-swing coverage across `48,649` 2026 batter-games).
+- **2026 Kalshi Batter-Prop Universe:** **`122,654`** matched contracts (`>99.48%` Statcast settlement agreement across all 3 series), yielding **`109,344` active pre-game closing quotes** (`KXMLBHR` `38,718`, `KXMLBTB` `33,346`, `KXMLBHIT` `37,280`) with strict temporal splits: 5-fold date-blocked OOF Dev (`< 2026-07-01`) vs. Locked Test (`>= 2026-07-01`).
+- **Privacy (`ADR-021`):** Zero raw Kalshi prices or `KXMLB*` contract tickers are published; all Gold Parquets and figures contain aggregate statistics only.
+
+---
+
+## 3. Methodology & Pre-Registered Acceptance Criteria (`SPEC-48`)
+
+- **`Batter_Base`:** Logistic GLM on strictly PIT `d < t` EB batter event rate (`eb_hr_rate` / `eb_tb2p_rate` / `eb_hit_rate`), opposing starter `d < t` allowed rate, platoon (`same_hand`), `is_home_bat`, and `eb_pa_per_g`.
+- **`Batter_Phys_KB`:** Adds `air_density_kgm3`, `wind_out_mph`, `temp_f`, `center_ft`, `intent_bat_speed_0k`, `intent_swing_len_0k`, `delta_swing_len_2k`, `delta_bat_speed_2k`, `attack_angle_eb`, and `blast_rate_eb`.
+- **Pre-Registered Gates (`SPEC-48`):** `AC1` (significant Test LogLoss lift over `Batter_Base` on `>= 2/3` series), `AC2` (match/beat closing market LogLoss on `>= 1` series), `AC3` (significant positive Test Net ROI on `Edge6c_Spr6c` at `+0c` + positive at `+1c` + positive OOF Dev).
+
+---
+
+## 4. Empirical Results: Aerodynamic & Bat-Tracking Physics Are Statistically Real
+
+On Development (`n = 16,526` to `20,070` per series), the physical and KB `2507_01238` coefficients are strongly significant with textbook baseball-physics signs:
+
+- **`KXMLBHR` (`1+` HR):** `intent_bat_speed_0k` (`+0.0587`, **`z = +3.87`, `p = 0.0001`**), `attack_angle_eb` (`+0.0323`, **`z = +3.84`, `p = 0.0001`**), `wind_out_mph` (`+0.0107`, **`z = +2.68`, `p = 0.0073`**), `blast_rate_eb` (`+2.678`, **`z = +2.15`, `p = 0.0320`**). 5-fold OOF Dev LogLoss improves **`-23.5 bps [hi = -13.1]`** (Locked Test `-5.8 bps [hi = +5.4]`).
+- **`KXMLBTB` (`2+` TB):** `air_density_kgm3` (`-1.9834`, **`z = -4.37`, `p < 0.0001`**) — thinner air sharply increases multi-base outcomes. 5-fold OOF Dev LogLoss improves **`-13.4 bps [hi = -3.3]`** (Locked Test `+3.9 bps`).
+- **`KXMLBHIT` (`1+` Hit):** `air_density_kgm3` (`-1.3711`, **`z = -3.08`, `p = 0.0021`**) and `attack_angle_eb` (`-0.0118`, **`z = -2.34`, `p = 0.0194`** — flatter swings produce singles while steeper swings produce HRs).
+
+![Physics and Bat-Tracking Calibration Lift](../assets/fig48_01_batter_props_physics_battrack_skill.png)
+
+<iframe src="../assets/fig48_01_batter_props_physics_battrack_skill.html" width="100%" height="520" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 5. Pre-Game Real-Tape Efficiency & Execution Audit
+
+```{r}
+#| label: tbl-exp48-exec
+library(arrow); library(dplyr); library(knitr)
+sk <- read_parquet("../../data/gold/kalshi_2026_batter_props_model_skill.parquet")
+kable(sk |> transmute(
+  Series = series, Split = split, Quotes = n_quotes, `Med Spr` = round(med_spread, 3),
+  `LL Base` = round(ll_base, 4), `LL Phys+KB` = round(ll_phys, 4), `LL Mkt` = round(ll_mkt, 4),
+  `dBase (bps)` = round(d_phys_vs_base_bps, 1), `dMkt (bps)` = round(d_phys_vs_mkt_bps, 1)
+), caption = "EXP-048: 2026 Kalshi Batter Props Pre-Game Calibration vs Closing Midpoint")
+```
+
+- **Razor-Sharp Pre-Game Closing Books:** Locked Test median closing spreads are **`1.0c`** (`KXMLBHR`) and **`2.0c`** (`KXMLBTB`, `KXMLBHIT`). The closing midpoint beats `Batter_Phys_KB` by **`+33.3 bps`** (`KXMLBHR`), **`+56.1 bps`** (`KXMLBTB`), and **`+47.0 bps`** (`KXMLBHIT`) because market makers already incorporate confirmed batting-order slot, weather, and sharp sportsbook consensus.
+- **Taker Execution (`Edge6c_Spr6c`, Locked Test, `+0c`):** Crossing the pre-game closing ask loses **`-15.10% [-25.35%, -5.42%]`** (`KXMLBHR`, `n = 1,044`), **`-5.93% [-10.60%, -1.36%]`** (`KXMLBTB`, `n = 3,221`), and **`-4.01% [-8.06%, +0.11%]`** (`KXMLBHIT`, `n = 2,823`).
+
+![Real-Tape Pre-Game Batter Props Taker ROI](../assets/fig48_02_batter_props_real_tape_roi_and_spreads.png)
+
+<iframe src="../assets/fig48_02_batter_props_real_tape_roi_and_spreads.html" width="100%" height="520" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 6. Governance Verdict & Architectural Decision (`ADR-046`)
+
+- **Pre-Registered Verdict (`SPEC-48`):** `AC1 = FALSE` (`0/3` on Test, `2/3` on OOF Dev), `AC2 = FALSE`, `AC3 = FALSE` → Formally **`REJECTED`**.
+- **Strategic Implication (`ADR-046`):** All six audited 2026 **pre-game** Kalshi MLB series (`KXMLBKS` morning/lineup, `KXMLBTOTAL`, `KXMLBHR`, `KXMLBTB`, `KXMLBHIT`) have `1c–2c` spreads and are informationally efficient against public pre-game models. Retain `mlbr::fetch_ballpark_weather()`, `mlbr::compute_air_density()`, and `mlbr::batter_swing_intent_features()` as permanent tier-2 feature tools, **prohibit pre-game batter-prop taker execution**, and concentrate live capital exclusively on **in-game live `KXMLBKS` survival execution (`EXP-047` / `ADR-045`)**.
+
+---
+
+## 7. Next Steps & Work-Along Lab
+
+- Reproduce all calibration tables and pre-game execution sweeps in **[Lab 48: Batter Props Weather & Bat-Tracking Workbench](../workbooks/lab48_kalshi_batter_props_weather_battrack.qmd)**.
+- Next milestone: Operationalize the audited `EXP-047` live `KXMLBKS` taker edge (`+4.17% [+0.30%, +7.84%]` at `+1c` slippage, `<= 0.02x` Kelly per `ADR-045`) in **`R/live_kprop_paper_trader.R`**, and audit **2026 ABS Challenge Regime (`arxiv_2610_27576`) + `KXMLBF5TOTAL`/`KXMLBHA`/`KXMLBERA`**.
