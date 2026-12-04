@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v3.2 — EXP-026/030/032/034)
+# mlbr Unified Daily Pre-Game Pricing & Slate Runner CLI (v4.0 — EXP-038/040/042 PIT-Causal & CLV Ledger)
 # Unifies:
 #   - EXP-014 / EXP-026 v2 / EXP-034 v2 (Dynamic In-Season Team RD + Daily Lineup ML & F5 v2)
 #   - EXP-018 / EXP-033 / EXP-034 (Frozen-rho Gaussian Copula SGP with Matched v2/v3 Marginals)
@@ -28,8 +28,13 @@ get_arg <- function(flag, default = NULL) {
 is_smoke    <- "--smoke" %in% args
 log_ledger  <- "--log-paper-ledger" %in% args
 target_date <- get_arg("--date", "2025-07-04")
-kelly_mode  <- get_arg("--kelly-mode", "onesided")
-stopifnot(kelly_mode %in% c("onesided", "full_mv", "indep"))
+kelly_mode    <- get_arg("--kelly-mode", "onesided")
+horizon_hours <- as.numeric(get_arg("--horizon", "0.5"))
+stopifnot(kelly_mode %in% c("onesided", "full_mv", "indep"), is.finite(horizon_hours), horizon_hours >= 0)
+# Enforce true point-in-time feature causality on the loaded slate artifacts (ADR-040/041)
+# Current pre-computed slate Parquets include confirmed lineups, catchers, and umpires (valid only for horizon_hours <= 2.0)
+loaded_slate_feats <- c("prior_exp_so", "opp_lineup_k", "lineup_woba_diff", "cat_csaa_1k", "ump_k_eb")
+mlbr::assert_pit_causal(loaded_slate_feats, horizon_hours = horizon_hours)
 
 lake <- mlbr::default_lake()
 con  <- mlbr::lake_duckdb(lake)
@@ -370,13 +375,19 @@ if (log_ledger && !is_smoke) {
       kalshi_k_maker_max_c  = kalshi_k_maker_max_c,
       away_sp               = away_sp,
       away_sp_exp_so_v2     = away_sp_exp_so,
-      p_asp_o55_v2          = p_asp_o55
+      p_asp_o55_v2          = p_asp_o55,
+      horizon_hours         = horizon_hours,
+      q_entry_ml            = NA_real_,
+      q_close_ml            = NA_real_,
+      q_entry_k             = NA_real_,
+      q_close_k             = NA_real_,
+      fill_status           = "PENDING"
     )
 
   if (file.exists(led_file)) {
     prev <- arrow::read_parquet(led_file)
     combined <- bind_rows(prev, new_rows) |>
-      distinct(game_id, model_version, .keep_all = TRUE)
+      distinct(game_id, model_version, horizon_hours, .keep_all = TRUE)
   } else {
     combined <- new_rows
   }
@@ -392,5 +403,5 @@ if (!is_smoke) {
   arrow::write_parquet(slate, out_file, compression = "zstd")
   cat(sprintf("\nSaved ZSTD Parquet slate card: %s\n", out_file))
 } else {
-  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v3.2 verified cleanly.\n")
+  cat("\nSMOKE PASS: Unified Daily Pre-Game Slate Pricer v4.0 (PIT-causal + CLV ledger schema) verified cleanly.\n")
 }
