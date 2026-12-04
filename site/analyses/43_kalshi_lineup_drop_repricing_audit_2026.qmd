@@ -1,0 +1,76 @@
+---
+title: "Study 43: Lineup-Surprise Repricing Latency & Post-Lineup (t0 - 3h / t0 - 2h) 1-Minute Tape Execution Audit"
+subtitle: "EXP-043 (ADR-041): Measurable +0.10c to +0.32c lineup lag is 5x smaller than spread+fees; late-window passive resting suffers severe -13% to -23% toxic-flow adverse selection"
+date: "2026-12-03"
+categories: [Tier 5, Market Microstructure, Kalshi, Lineup Latency, K-Props]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-warning}
+### Executive Verdict (`SPEC-43` / `ADR-041`) — `REJECTED` (Pre-Game `KXMLBKS` Microstructure Audit Complete)
+- **AC1 (Measurable Repricing Latency at `H03`/`H02`):** **PASS** — high lineup-shock contracts (`|dp_lineup| >= 2.0c`, `n ~ 8,000`) exhibit a monotonically decaying, `>5 SE` significant unpriced lag: **`+0.317c`** (`H04`) → **`+0.210c`** (`H03`) → **`+0.101c`** (`H02`).
+- **AC2 (Positive Post-Lineup `STRICT` Filled CLV & Net ROI):** **FAIL** — the `0.10c–0.21c` repricing lag is 5x smaller than the `1.0c` spread + `1.0c` Kalshi fee. Resting passive limits at `t0 - 2h` gets picked off by late toxic flow (`L1` **`-19.6% [-33.4%, -5.75%]`**, `L2` **`-13.7% [-23.8%, -3.53%]`**, statistically negative!).
+- **AC3 (Live/Paper-Trading Gate):** **FAIL**.
+- **Operational Decision (`ADR-041`):** Close the pre-game `KXMLBKS` passive-quoting search across all horizons (`t0 - 12h` through `t0 - 30m`) and pivot Tier-5 alpha research to **live in-game Statcast pitch-telemetry** microstructure (`EXP-044`).
+:::
+
+## 1. Research Question & Point-in-Time Guardrails
+
+[Study 42](42_kalshi_morning_open_fill_rate_tape_2026.html) (`EXP-042`, `ADR-040`) showed that blind morning-open (`t0 - 12h`) quoting loses `-1.95%` to `-5.18%` (`STRICT`), while the contrast against the pre-audit lookahead run isolated `+5.7` to `+9.7 pp` inside confirmed lineup/catcher/umpire news. `EXP-043` tests whether entering **strictly after** MLB lineups and catchers publish (`t0 - 3h` and `t0 - 2h`), while **explicitly forbidding home-plate umpire features** via `mlbr::assert_pit_causal(..., horizon_hours = 3.0)`, captures positive real-tape filled EV using `mlbr::kalshi_passive_limits()` and `mlbr::kalshi_clv_summary()`.
+
+## 2. Repricing Latency Curve (`H04 -> H03 -> H02 -> Close`)
+
+On locked 2026 Test contracts with a large lineup-surprise probability shift (`|dp_lineup| = |p_postlineup - p_prelineup| >= 2.0c`, mean `4.80c`):
+
+| Horizon | Contracts (`n`) | Mean `|dp_lineup|` | Med Spread | Repricing Lag to Close [95% CI] |
+| :--- | ---: | ---: | ---: | ---: |
+| `H04 (t0 - 4h)` | 7,726 | 4.81c | 1.0c | **`+0.317c [+0.231c, +0.410c]`** |
+| `H03 (t0 - 3h)` | 8,016 | 4.80c | 1.0c | **`+0.210c [+0.132c, +0.295c]`** |
+| `H02 (t0 - 2h)` | 8,143 | 4.79c | 1.0c | **`+0.101c [+0.057c, +0.146c]`** |
+
+## 3. Post-Lineup Real-Tape Execution Results (Locked 2026 Test, `STRICT` Fills)
+
+| Horizon | Subset | Tier | Orders | Fill % | Filled CLV [95% CI] | AS Gap (Mid) | Filled Net ROI [95% CI] |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `H03 (t0 - 3h)` | `All_P2` | `L1_Maker_Bid` | 1,397 | 28.2% | `-0.12c [-0.31, +0.07]` | `-2.20c` | `-5.43% [-15.6%, +4.13%]` |
+| `H03 (t0 - 3h)` | `All_P2` | `L2_Maker_Mid` | 1,397 | 37.8% | `-0.06c [-0.22, +0.10]` | `-1.88c` | `-5.17% [-13.2%, +3.48%]` |
+| `H03 (t0 - 3h)` | `HighShock_P2` | `L2_Maker_Mid` | 988 | 35.9% | `+0.05c [-0.15, +0.25]` | `-1.67c` | `-8.41% [-18.7%, +1.70%]` |
+| `H03 (t0 - 3h)` | `HighShock_P2` | `L4_Taker_Ask` | 988 | 100.0% | `+0.04c [-0.09, +0.17]` | — | `+0.85% [-5.44%, +6.68%]` |
+| `H02 (t0 - 2h)` | `All_P2` | `L1_Maker_Bid` | 1,419 | 22.1% | `-0.19c [-0.37, -0.01]` | `-1.57c` | **`-19.6% [-33.4%, -5.75%]`** |
+| `H02 (t0 - 2h)` | `All_P2` | `L2_Maker_Mid` | 1,419 | 31.7% | `-0.22c [-0.35, -0.09]` | `-1.32c` | **`-13.7% [-23.8%, -3.53%]`** |
+| `H02 (t0 - 2h)` | `HighShock_P2` | `L1_Maker_Bid` | 1,017 | 21.4% | `-0.13c [-0.33, +0.06]` | `-1.52c` | **`-22.6% [-36.9%, -7.20%]`** |
+| `H02 (t0 - 2h)` | `HighShock_P2` | `L4_Taker_Ask` | 1,017 | 100.0% | `-0.37c [-0.47, -0.27]` | — | `+1.38% [-4.67%, +7.18%]` |
+
+## 4. Visual Evidence
+
+### Lineup-Shock Repricing Latency Curve (`H04 -> H03 -> H02`)
+
+![Lineup-Shock Repricing Latency](../assets/fig43_lineup_shock_repricing_curve.png)
+
+<iframe src="../assets/fig43_lineup_shock_repricing_curve.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+### Post-Lineup `STRICT` Filled-Only Net ROI (`H03` & `H02`)
+
+![Post-Lineup STRICT Filled Net ROI](../assets/fig43_postlineup_strict_filled_roi.png)
+
+<iframe src="../assets/fig43_postlineup_strict_filled_roi.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+## 5. Microstructure Synthesis (`EXP-038` through `EXP-043`)
+
+1. **Why Late-Window Passive Resting Is Toxic (`-13.7%` to `-22.6%` at `t0 - 2h`):** By `t0 - 2h`, Kalshi `KXMLBKS` spreads are already `1.0c` and lineup news is >95% priced (`+0.10c` remaining lag). The only remaining orderflow between `t0 - 2h` and `t0 - 30m` is informed sharp steam (late scratches, weather, umpire drops), which picks off resting passive bids while `L4_Taker_Ask` avoids adverse selection completely (`+14` to `+24 pp` better than resting limits!).
+2. **Pre-Game `KXMLBKS` Horizon Sweep Complete:** Neither `t0 - 12h` (`EXP-042`, `-1.95%` to `-5.18%`), `t0 - 3h` (`-5.17%` to `-8.44%`), `t0 - 2h` (`-13.2%` to `-22.6%`), nor `t0 - 30m` (`EXP-040`, `-1.33%`) yields positive real-tape pre-game passive maker EV.
+
+## 6. Operational Decision (`ADR-041`)
+
+- Keep all pre-game `KXMLBKS` live capital disabled and codify `mlbr::assert_pit_causal()`, `mlbr::kalshi_passive_limits()`, and `mlbr::kalshi_clv_summary()` as permanent package working tools alongside `R/price_daily_slate.R` `v4.0` and `R/settle_paper_ledger.R` `v3.0`.
+- Redirect future Tier-5 alpha research to **live in-game Statcast pitch-telemetry** repricing (`EXP-044`) or sub-minute lineup-release API latency.
+
+## 7. Companion Workbook & Reproducibility
+
+- **Specification:** `specs/43_kalshi_lineup_drop_repricing_audit_2026.md`
+- **Model Script:** `models/43_kalshi_lineup_drop_repricing_audit_2026.R` (`--smoke` / `--full`)
+- **Aggregate Gold Outputs (`ADR-021`):** `data/processed/kalshi_2026_lineup_repricing_latency.parquet` & `data/processed/kalshi_2026_postlineup_execution_audit.parquet`
+- **Hands-On Lab:** [Lab 43: Lineup-Surprise Repricing Latency & Post-Lineup Tape Audit](../workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.html)

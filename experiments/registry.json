@@ -2378,5 +2378,51 @@
       "study": "site/analyses/42_kalshi_morning_open_fill_rate_tape_2026.qmd",
       "workbook": "workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-043-KALSHI-LINEUP-DROP-REPRICING-AUDIT-2026",
+    "title": "Lineup-Surprise Repricing Latency & Post-Lineup (t0-3h / t0-2h) 1-Minute Tape Execution Audit (2026 KXMLBKS)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 02:18:44 UTC",
+    "summary": "Audited Kalshi KXMLBKS lineup-shock repricing latency (H04->H03->H02) and strictly post-lineup (zero umpire) 1-minute tape execution. H03 lag=+0.21c, H02 lag=+0.10c; best STRICT tier H02 (t0 - 2h) HighShock_P2 L4_Taker_Ask: 100.0% fill, filled CLV -0.37c [-0.47, -0.27], filled Net ROI +1.38% [-4.67%, +7.18%]. AC1=TRUE, AC2=FALSE, AC3=FALSE.",
+    "hypotheses": [
+      "AC1: High lineup-shock contracts (|dp_lineup| >= 2.0c) exhibit positive repricing lag at H03 or H02.",
+      "AC2: At least one STRICT tier (fill >= 25%) at H03 or H02 achieves positive filled CLV (95% CI > 0) and positive filled Net ROI.",
+      "AC3: At least one STRICT tier achieves 95% CI filled Net ROI > 0% and filled CLV > +1.0c."
+    ],
+    "formulas": {
+      "dp_lineup": "100 * (p_postlineup - p_prelineup) with assert_pit_causal(3.0) excluding umpire",
+      "repricing_lag": "sign(dp_lineup) * 100 * (q_close - q_h)"
+    },
+    "metrics": {
+      "h04_lag_c": 0.317,
+      "h03_lag_c": 0.21,
+      "h02_lag_c": 0.101,
+      "best_tier": "H02 (t0 - 2h) | HighShock_P2 | L4_Taker_Ask",
+      "best_roi_filled_pct": 1.383,
+      "best_clv_filled_c": -0.373,
+      "ac1_pass": true,
+      "ac2_pass": false,
+      "ac3_pass": false
+    },
+    "features": [
+      "opp_lineup_k",
+      "cat_csaa_1k",
+      "opp_team_k_causal",
+      "bid_3h",
+      "ask_3h",
+      "bid_2h",
+      "ask_2h"
+    ],
+    "artifacts": {
+      "spec": "specs/43_kalshi_lineup_drop_repricing_audit_2026.md",
+      "script": "models/43_kalshi_lineup_drop_repricing_audit_2026.R",
+      "gold_latency": "data/processed/kalshi_2026_lineup_repricing_latency.parquet",
+      "gold_exec": "data/processed/kalshi_2026_postlineup_execution_audit.parquet",
+      "study": "site/analyses/43_kalshi_lineup_drop_repricing_audit_2026.qmd",
+      "workbook": "workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.R"
+    }
   }
 ]

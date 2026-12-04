@@ -1,0 +1,28 @@
+---
+title: "Lab 43: Lineup-Surprise Repricing Latency & Post-Lineup Tape Audit"
+subtitle: "Hands-on RStudio workbook: measuring the +0.32c to +0.10c lineup lag and -13% to -23% late-window toxic-flow adverse selection"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 43: Lineup-Surprise Repricing Latency & Post-Lineup Audit](../analyses/43_kalshi_lineup_drop_repricing_audit_2026.html) (`EXP-043`, `ADR-041`), you will:
+
+1. Inspect the monotonic Kalshi `KXMLBKS` lineup-shock repricing curve (`+0.317c` at `t0 - 4h` → `+0.210c` at `t0 - 3h` → `+0.101c` at `t0 - 2h`).
+2. Verify why passive resting limits at `t0 - 2h` suffer statistically negative `-13.7%` to `-22.6%` filled ROI from late informed orderflow while `L4_Taker_Ask` avoids adverse selection.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-warning}
+### Checkpoint 1 — Small lags cannot overcome late-window toxic flow
+By `t0 - 2h`, `95%+` of lineup news is already priced into Kalshi's `1c` spread; resting passive limits primarily catches late scratches and sharp steam.
+:::

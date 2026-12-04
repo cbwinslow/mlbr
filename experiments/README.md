@@ -46,6 +46,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-040-KPROP-V4-LIVE-LEASH-ROLLING-REFIT-2026](registry.json)** | 5 | v4 K-Prop Stack (Rolling 2024-2025 Refit + Live Pitch-Count Leash, Post-IL Rest & 30d CSW%) vs. Real 2026 Kalshi KXMLBKS Prices | `REJECTED` | `v4_kprop`: log(mu) = M6 + b_p*log(prev_pitches_ema) + b_... | 2026-12-04 |
 | **[EXP-041-KALSHI-OPENING-VS-CLOSING-CLV-2026](registry.json)** | 5 | Pre-Game Market-Efficiency Curve & Closing Line Value (CLV) Audit Across 2026 Kalshi KXMLBKS Candles | `REJECTED` | `clv`: CLV_i = side_i * (q_close - q_h) in cents | 2026-12-04 |
 | **[EXP-042-KALSHI-MORNING-OPEN-FILL-RATE-TAPE-2026](registry.json)** | 5 | Morning-Open (t0-12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit (2026 KXMLBKS) | `REJECTED` | `strict_fill_yes`: MIN(yes_ask_low) <= L_yes OR MIN(price... | 2026-12-04 |
+| **[EXP-043-KALSHI-LINEUP-DROP-REPRICING-AUDIT-2026](registry.json)** | 5 | Lineup-Surprise Repricing Latency & Post-Lineup (t0-3h / t0-2h) 1-Minute Tape Execution Audit (2026 KXMLBKS) | `REJECTED` | `dp_lineup`: 100 * (p_postlineup - p_prelineup) with asse... | 2026-12-04 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*
