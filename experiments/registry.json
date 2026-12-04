@@ -2291,5 +2291,45 @@
       "study": "site/analyses/40_kprop_v4_live_leash_rolling_refit_2026.qmd",
       "workbook": "workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-041-KALSHI-OPENING-VS-CLOSING-CLV-2026",
+    "title": "Pre-Game Market-Efficiency Curve & Closing Line Value (CLV) Audit Across 2026 Kalshi KXMLBKS Candles",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 00:59:16 UTC",
+    "summary": "Audited 2026 Kalshi KXMLBKS 1-minute candles across 4 pre-game horizons (t0-12h, t0-6h, t0-2h, t0-30m) using v4 K4_LiveLeash. Kalshi midpoint LL tightened from 0.4999 (H12) to 0.4834 (H005); AC1=FALSE, AC2=FALSE, AC3=FALSE.",
+    "hypotheses": [
+      "AC1: K4_v4_LiveLeash adds incremental information over early-day Kalshi midpoints (H12/H06/H02).",
+      "AC2: Early-day P2_Best_Single_Rung entries capture statistically positive CLV vs closing q_close.",
+      "AC3: Early-day Maker @ Mid (0.5c) achieves 95% CI ROI > 0%."
+    ],
+    "formulas": {
+      "clv": "CLV_i = side_i * (q_close - q_h) in cents"
+    },
+    "metrics": {
+      "h12_ll_q": 0.49994,
+      "h005_ll_q": 0.48336,
+      "h12_clv_c": 2.542,
+      "h06_clv_c": 1.228,
+      "ac1_pass": false,
+      "ac2_pass": false,
+      "ac3_pass": false
+    },
+    "features": [
+      "q_12h",
+      "q_6h",
+      "q_2h",
+      "q_close",
+      "p_k4"
+    ],
+    "artifacts": {
+      "spec": "specs/41_kalshi_opening_vs_closing_clv_2026.md",
+      "script": "models/41_kalshi_opening_vs_closing_clv_2026.R",
+      "gold": "data/processed/kalshi_2026_horizon_efficiency_clv.parquet",
+      "study": "site/analyses/41_kalshi_opening_vs_closing_clv_2026.qmd",
+      "workbook": "workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.R"
+    }
   }
 ]

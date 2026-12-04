@@ -1,0 +1,63 @@
+---
+title: "Study 41: Pre-Game Market-Efficiency Curve & Closing Line Value (CLV) Audit Across 2026 Kalshi KXMLBKS 1-Minute Candles"
+subtitle: "EXP-041 (ADR-039): Entering at morning open (t0 - 12h) captures +2.54c [+2.20c, +2.92c] CLV and flips Maker @ Mid ROI by +6.02 pp (-1.40% -> +4.62%)"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-041` (`SPEC-41`, `ADR-039`) scanned the real 2026 Kalshi `KXMLBKS` 1-minute bronze candle archive across **4 pre-game entry horizons** (`t0 - 12h`, `t0 - 6h`, `t0 - 2h`, `t0 - 30m`) using our `v4` baseline **`K4_v4_LiveLeash_Rest_Refit2425`** (fit strictly on `2024–2025`; aggregate metrics only per `ADR-021`).
+
+- **Monotonic Market-Efficiency Curve:** Between `t0 - 12h` (`n = 10,681` Test contracts) and `t0 - 30m` (`n = 15,226`), Kalshi midpoint `q_h` sharpens monotonically by **`166 bps`** (`LL 0.49994 -> 0.48336`), while median bid-ask spread tightens from `2.0c` to `1.0c`.
+- **Statistically Massive Opening-Line CLV (`+2.54c [+2.20c, +2.92c]`):** Entering `P2_Best_Single_Rung` trades (`edge > 4c`) at **`t0 - 12h`** (`1,225` trades) captures **`+2.54 cents`** of Closing Line Value (`>14 SE` above zero!) as the closing line converges toward `K4` (`+1.23c [+1.03, +1.46]` at `t0 - 6h`; `+0.44c [+0.33, +0.56]` at `t0 - 2h`; `0.00c` at `t0 - 30m`).
+- **`+6.02 pp` Realized Maker @ Mid ROI Turnaround:** Moving entry from the efficient closing line (`t0 - 30m`: **`-1.40% [-6.38%, +3.53%]`**) to morning open (`t0 - 12h`) flips realized `Maker @ Mid (0.5c)` ROI monotonically to **`+4.62% [-2.21%, +11.84%]`**.
+- **Pre-Registered Gate Discipline (`REJECTED` for immediate live capital):** Because `AC1` (`Model B` vs `Model A` over `q_h`) and `AC3` (95% ROI lower bound `> 0%`) did not clear 95% significance on a single test half-season, live capital remains gated pending an early-morning fill-rate & adverse-selection audit (`EXP-042`).
+
+<iframe src="../assets/clv41_01_market_efficiency_and_spread_curve.html" width="100%" height="500px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 2. Domain Problem & Pre-Game Microstructure
+
+Prediction markets do not open at full efficiency. At `t0 - 12h` (morning open), Kalshi `KXMLBKS` orderbooks carry wider spreads (`2.0c`) and stale priors before sharp sportsbooks post full limits and confirmed lineups publish. By `t0 - 30m`, market makers have absorbed consensus prices, leaving `-1.40%` negative-EV adverse selection for late entrants. `EXP-041` quantifies the exact timing curve of that convergence.
+
+---
+
+## 3. Mathematical Formulation & Single-Pass Candle Pipeline
+
+Using a single vectorized DuckDB scan over `data/raw/markets_history/kalshi/kalshi_candle/series=KXMLBKS/*.parquet`, we extract the last valid 1-minute bid/ask candle inside `[t0 - h - 30m, t0 - h]` for $h \in \{12\text{h}, 6\text{h}, 2\text{h}, 0.5\text{h}\}$, compute $q_h = \frac{1}{2}(\text{bid}_h + \text{ask}_h)$, and evaluate `P2_Best_Single_Rung` Closing Line Value:
+
+$$\text{CLV}_i = 100 \cdot s_i \cdot (q_{\text{close}, i} - q_{h, i}), \qquad s_i \in \{+1\ (\text{YES}),\ -1\ (\text{NO})\}$$
+
+---
+
+## 4. Exploratory Data Analysis (EDA) & Horizon CLV / ROI Curve
+
+<iframe src="../assets/clv41_02_horizon_clv_and_maker_roi_2026.html" width="100%" height="500px" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 5. Locked 2026 Test Validation (`Jul 1+`, 4 Entry Horizons)
+
+| Horizon | `n_test` | Kalshi `q_h` LL | `K4` LL | Med Spread | `dLL (B - A)` (bps) | `P2` Trades | **Mean CLV (95% CI)** | **Maker @ Mid `0.5c` ROI (95% CI)** |
+|:---|---:|---:|---:|---:|---:|---:|:---|:---|
+| **`H12 (t0 - 12h)`** | 10,681 | `0.49994` | `0.51159` | `2.0c` | `+15.0 [-16.6, +46.3]` | 1,225 | **`+2.54c [+2.20, +2.92]`** | **`+4.62% [-2.21%, +11.84%]`** |
+| **`H06 (t0 - 6h)`** | 12,834 | `0.49636` | `0.51252` | `1.0c` | `+24.9 [+5.6, +43.0]` | 1,344 | **`+1.23c [+1.03, +1.46]`** | **`+1.45% [-4.57%, +7.28%]`** |
+| **`H02 (t0 - 2h)`** | 14,527 | `0.48897` | `0.50561` | `1.0c` | `+12.7 [+1.6, +23.3]` | 1,425 | **`+0.44c [+0.33, +0.56]`** | **`+0.85% [-4.41%, +5.90%]`** |
+| **`H005 (t0 - 30m)`** | 15,226 | `0.48336` | `0.50143` | `1.0c` | `+11.8 [+3.9, +19.6]` | 1,405 | `+0.00c [+0.00, +0.01]` | `-1.40% [-6.38%, +3.53%]` |
+
+---
+
+## 6. Case Studies & Diagnostic Breakdown
+
+- **Why CLV is `+2.54c` even when `K4` trails `q_h` on raw LL (`0.51159` vs `0.49994`):** At `t0 - 12h`, `q_h` has noisy outliers on thinly traded rungs (`spread = 2.0c`). When `K4` selects only the single highest-edge rung per starter (`edge > 4c`), it systematically picks off stale morning quotes that mean-revert `2.54c` toward `K4` by `t0 - 30m`!
+- **Why entry timing dominates model tweaks:** Moving from `t0 - 30m` to `t0 - 12h` delivered a **`+6.02 pp` ROI lift** (`-1.40% -> +4.62%`), far larger than any single covariate addition tested at the close.
+
+---
+
+## 7. Downstream Integration & Market Applications
+
+- **Strategic Pivot (`ADR-039`):** Future 2027 `KXMLBKS` paper-trading should schedule `R/price_daily_slate.R` at **morning open (`t0 - 12h` / 07:00–09:00 ET)** rather than `t0 - 30m`, and explicitly track **realized CLV (`q_close - q_entry`)** alongside settled PnL in `R/settle_paper_ledger.R`.

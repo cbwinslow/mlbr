@@ -315,3 +315,12 @@ Concise log of lasting architectural, storage, and methodological decisions for 
   1. **Adopt `K4_v4_LiveLeash_Rest_Refit2425` as the Internal Statistical K-Prop Baseline (`AC1 = TRUE`).** On `2024–2025` training, `K4` improved NegBin AIC by **`-534.9`**. On `15,226` locked 2026 Kalshi Test contracts, `K4` beat `v3` by **`-62.91 bps [-106.07, -19.49]`** (`0.508 -> 0.501`, `-79.9 bps` total over `v1`) and cut calibration bias to **`-0.645 pp`**, closing nearly one-third of the gap to Kalshi `q` (`0.483`).
   2. **Keep Closing-Line (`t0 - 30 min`) Live Capital Refused (`AC2 = FALSE`, `AC3 = FALSE`).** Real Kalshi closing midpoints remain `~180 bps` sharper than `K4` (`dLL(B - A) = +11.76 bps`; `Maker @ Mid 0.5c` ROI `-1.33% [-6.57%, +4.07%]`).
 - **Consequences:** Establishes the strongest statistical K-Prop model in `mlbr` while redirecting Tier-5 live-alpha research away from efficient `t0 - 30 min` closing lines toward **opening-line (`t0 - 6h` to `12h`)** capture and **live in-game pitch-telemetry** microstructure triggers.
+
+## ADR-039: Pre-Game Market-Efficiency Curve & Opening-Line CLV Discovery on 2026 Kalshi `KXMLBKS` (`EXP-041`) — Pivot 2027 Paper-Trading Entry to Morning Open (`t0 - 12h`)
+- **Date:** 2026-12-03
+- **Status:** Accepted (`EXP-041` `REJECTED` for immediate live capital; opening-line CLV mechanism validated)
+- **Context:** `EXP-038`–`EXP-040` showed that `t0 - 30m` Kalshi closing lines are hyper-efficient (`0.483` LL). `SPEC-41` pre-registered scanning 2026 `KXMLBKS` 1-minute bronze candles across 4 pre-game horizons (`t0 - 12h`, `t0 - 6h`, `t0 - 2h`, `t0 - 30m`) using `K4_v4_LiveLeash` (aggregate outputs only per `ADR-021`).
+- **Decision:**
+  1. **Document Monotonic Pre-Game Efficiency & Opening-Line CLV.** Kalshi `q_h` sharpens by `166 bps` from `t0 - 12h` (`0.49994`) to `t0 - 30m` (`0.48336`). Entering `P2_Best_Single_Rung` trades (`edge > 4c`) at `t0 - 12h` captures **`+2.54c [+2.20c, +2.92c]`** CLV (`>14 SE` above zero) and flips `Maker @ Mid (0.5c)` ROI by **`+6.02 pp`** (`-1.40% -> +4.62% [-2.21%, +11.84%]`).
+  2. **Pivot 2027 Paper-Trading Schedule to Morning Open (`t0 - 12h`) & Add CLV Logging.** Keep live capital gated until `EXP-042` audits actual morning-open Maker fill rates and adverse selection on the 1-minute trade/candle tape.
+- **Consequences:** Establishes timing (`t0 - 12h` morning open) as the primary lever for real-market `KXMLBKS` alpha rather than chasing `t0 - 30m` closing lines.

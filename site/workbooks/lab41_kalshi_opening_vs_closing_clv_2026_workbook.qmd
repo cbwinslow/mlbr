@@ -1,0 +1,28 @@
+---
+title: "Lab 41: Pre-Game Market-Efficiency Curve & Closing Line Value (CLV) Audit"
+subtitle: "Hands-on RStudio workbook: measuring the 166 bps pre-game sharpening curve and +2.54c opening-line CLV on 2026 Kalshi KXMLBKS candles"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 41: Opening vs. Closing CLV Audit](../analyses/41_kalshi_opening_vs_closing_clv_2026.html) (`EXP-041`, `ADR-039`), you will:
+
+1. Verify the monotonic `166 bps` sharpening of real 2026 Kalshi `KXMLBKS` midpoints from `t0 - 12h` (`0.49994`) to `t0 - 30m` (`0.48336`).
+2. Confirm that entering `P2_Best_Single_Rung` trades at `t0 - 12h` captures **`+2.54c [+2.20c, +2.92c]`** of Closing Line Value and swings `Maker @ Mid (0.5c)` ROI by **`+6.02 pp`** (`-1.40% -> +4.62%`).
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-note}
+### Checkpoint 1 — Timing beats late-stage feature tweaks
+Moving entry from `t0 - 30m` to `t0 - 12h` flipped `Maker @ Mid (0.5c)` ROI from `-1.40%` to `+4.62%` with `+2.54c` CLV (`>14 SE` above zero).
+:::
