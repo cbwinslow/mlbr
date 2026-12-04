@@ -2424,5 +2424,50 @@
       "study": "site/analyses/43_kalshi_lineup_drop_repricing_audit_2026.qmd",
       "workbook": "workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.R"
     }
+  },
+  {
+    "id": "EXP-044-KALSHI-TOTALS-2026-EFFICIENCY-DRIFT-AUDIT",
+    "title": "Real 2026 Kalshi KXMLBTOTAL Market-Efficiency, Online EB Drift (EXP-037) & 1-Minute Tape Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-04 03:08:13 UTC",
+    "summary": "Completed 3-market Kalshi trilogy by auditing 12741 locked 2026 Test KXMLBTOTAL contracts (H005). Kalshi q_h LL=0.5337 vs T0=0.5405, T1_OnlineEB=0.5405 (drift=-0.61 bps [-5.71, +4.81], dLL(B-A)=-0.91 bps). H12 best STRICT tier L4_Taker_Ask: 100.0% fill, filled ROI +5.04% [-4.07%, +13.93%]. AC1=FALSE, AC2=FALSE, AC3=FALSE.",
+    "hypotheses": [
+      "AC1: T1_OnlineEB_Drift improves 2026 KXMLBTOTAL Test LL over T0_Static (95% CI < 0 bps).",
+      "AC2: T1_OnlineEB_Drift adds incremental info over Kalshi KXMLBTOTAL midpoint q_h (dLL(B-A) 95% CI < 0 bps).",
+      "AC3: At least one H12 STRICT tier (fill >= 25%) achieves filled Net ROI 95% CI > 0% and CLV 95% CI > +1.0c."
+    ],
+    "formulas": {
+      "drift": "mu_t1 = mu_t0 * exp(log((cy + 500*mu_bar)/(cm + 500*mu_bar)))"
+    },
+    "metrics": {
+      "n_test_h05": 12741,
+      "ll_q_h05": 0.53371,
+      "ll_t1_h05": 0.54047,
+      "drift_bps": -0.61,
+      "delta_BA_h05_bps": -0.91,
+      "best_h12_roi_pct": 5.04,
+      "ac1_pass": false,
+      "ac2_pass": false,
+      "ac3_pass": false
+    },
+    "features": [
+      "pf_runs",
+      "sp_fip_sum",
+      "delta_t",
+      "bid_12h",
+      "ask_12h",
+      "bid_05h",
+      "ask_05h"
+    ],
+    "artifacts": {
+      "spec": "specs/44_kalshi_totals_2026_efficiency_and_drift_audit.md",
+      "script": "models/44_kalshi_totals_2026_efficiency_and_drift_audit.R",
+      "gold_eff": "data/processed/kalshi_2026_totals_efficiency_audit.parquet",
+      "gold_exec": "data/processed/kalshi_2026_totals_execution_audit.parquet",
+      "study": "site/analyses/44_kalshi_totals_2026_efficiency_and_drift_audit.qmd",
+      "workbook": "workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.R"
+    }
   }
 ]

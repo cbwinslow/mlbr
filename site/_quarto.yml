@@ -145,6 +145,8 @@ website:
               href: workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.qmd
             - text: "Lab 43: Lineup-Drop Repricing Latency & Tape Audit"
               href: workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.qmd
+            - text: "Lab 44: 2026 KXMLBTOTAL Efficiency & Tape Audit"
+              href: workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -235,6 +237,8 @@ website:
               href: analyses/42_kalshi_morning_open_fill_rate_tape_2026.qmd
             - text: "Study 43: Lineup-Drop Repricing Latency & Tape Audit"
               href: analyses/43_kalshi_lineup_drop_repricing_audit_2026.qmd
+            - text: "Study 44: 2026 KXMLBTOTAL Efficiency & Tape Audit"
+              href: analyses/44_kalshi_totals_2026_efficiency_and_drift_audit.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

@@ -1,0 +1,28 @@
+---
+title: "Lab 44: 2026 Kalshi KXMLBTOTAL Efficiency, Online EB Drift & Tape Audit"
+subtitle: "Hands-on RStudio workbook: completing the 3-market Kalshi real-price benchmark trilogy across 29,557 Game Totals contracts"
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Learning Objectives
+
+In this companion workbook to [Study 44: 2026 Kalshi KXMLBTOTAL Efficiency & Tape Audit](../analyses/44_kalshi_totals_2026_efficiency_and_drift_audit.html) (`EXP-044`, `ADR-042`), you will:
+
+1. Verify that 2026 Kalshi `KXMLBTOTAL` spreads are already `1.0c` at `t0 - 12h` and sharpen by `130 bps` (`0.547 -> 0.534`) by `t0 - 30m`.
+2. Confirm that `-3.5c` of real-tape adverse selection flips `H12` passive Maker ROI from `+7.8%–8.4%` notional to `-2.76%` to `-3.00%` `STRICT` filled.
+
+## Runnable Script
+
+```bash
+Rscript workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.R
+```
+
+## Mentor Checkpoints
+
+::: {.callout-warning}
+### Checkpoint 1 — Universal pre-game adverse selection across markets
+Both `KXMLBKS` (`-5.0c` AS gap) and `KXMLBTOTAL` (`-3.5c` AS gap) confirm that notional passive backtests overstate realized ROI by `8–12 pp`.
+:::

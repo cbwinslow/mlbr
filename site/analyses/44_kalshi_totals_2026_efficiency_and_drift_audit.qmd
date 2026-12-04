@@ -1,0 +1,71 @@
+---
+title: "Study 44: Real 2026 Kalshi KXMLBTOTAL Efficiency, Online EB Drift & 1-Minute Tape Audit"
+subtitle: "EXP-044 (ADR-042): Completing the 3-market real-price Kalshi benchmark trilogy (KXMLBKS + KXMLBGAME + KXMLBTOTAL) across 29,557 Totals contracts"
+date: "2026-12-03"
+categories: [Tier 5, Market Microstructure, Kalshi, Game Totals, Online Drift]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+::: {.callout-warning}
+### Executive Verdict (`SPEC-44` / `ADR-042`) — `REJECTED` (3-Market Pre-Game Kalshi Trilogy Complete)
+- **AC1 (2026 Online EB Drift `< 0 bps`):** **FAIL** (directionally helpful `-1.94 bps [-7.60, +4.03]` at `H12` and `-0.61 bps [-5.71, +4.81]` at `H005`, but spans zero on a single half-season).
+- **AC2 (Incremental Info over Kalshi `KXMLBTOTAL` `q_h`):** **FAIL** (`dLL(B - A) = -1.25 bps [-5.34, +3.07]` at `H12`, `-0.91 bps [-3.47, +1.95]` at `H005`).
+- **AC3 (`H12` `STRICT` Real-Tape Execution Gate):** **FAIL** — `-3.5c` to `-3.6c` of real-tape adverse selection flips notional `+7.8%–8.4%` ROI into **`-2.76%` to `-3.00%`** `STRICT` filled Net ROI (`filled CLV = -1.02c` to `-1.13c`).
+- **Status:** `REJECTED` for live capital; completes the full 2026 real-price pre-game audit across all three core MLB Kalshi markets (`KXMLBKS`, `KXMLBGAME`, `KXMLBTOTAL`).
+:::
+
+## 1. Research Question & Benchmark Trilogy
+
+With `KXMLBKS` (`EXP-038`, `EXP-040`–`EXP-043`) and `KXMLBGAME` (`EXP-039`) already audited on real 2026 Kalshi quotes, **Game Totals (`KXMLBTOTAL`)** was the final unaudited pillar. `EXP-044` fits a strictly `t0 - 12h`-causal `2021–2025` Negative Binomial Totals model (`n = 12,361` games, $\theta = 7.20$; guarded by `mlbr::assert_pit_causal(12.0)`), pairs it with `EXP-037`'s strictly causal Online EB Drift ($N_0 = 500$, $d < t$), and audits **`29,557`** matched 2026 `KXMLBTOTAL` contracts (`15,316` Dev + `14,241` Test) using our package tools (`mlbr::kalshi_candle_snapshot()`, `mlbr::kalshi_passive_limits()`, `mlbr::kalshi_clv_summary()`).
+
+## 2. Efficiency, Online EB Drift & Incremental Info (Locked 2026 Test)
+
+| Horizon | Test Contracts | Games | Med Spread | Kalshi `q_h` LL | `T0_Static` LL | `T1_OnlineEB` LL | Drift (`T1 - T0`) [95% CI] | Stack `dLL(B - A)` [95% CI] |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `H12 (t0 - 12h)` | 11,045 | 1,127 | `1.0c` | `0.547` | `0.553` | `0.553` | `-1.94 bps [-7.60, +4.03]` | `-1.25 bps [-5.34, +3.07]` |
+| `H005 (t0 - 30m)` | 12,741 | 1,165 | `1.0c` | `0.534` | `0.541` | `0.540` | `-0.61 bps [-5.71, +4.81]` | `-0.91 bps [-3.47, +1.95]` |
+
+## 3. Real-Tape `H12 (t0 - 12h)` Execution Audit (`n = 624` `P2` Orders)
+
+| Regime | Execution Tier | Fill % | Filled CLV [95% CI] | AS Gap (Mid) | Notional ROI | Filled Net ROI [95% CI] |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `STRICT` | `L1_Maker_Bid` | 51.4% | `-1.13c [-1.34, -0.92]` | `-3.62c` | `+8.38%` | **`-2.76% [-16.2%, +10.6%]`** |
+| `STRICT` | `L2_Maker_Mid` | 57.9% | `-1.02c [-1.22, -0.82]` | `-3.54c` | `+7.79%` | **`-2.79% [-15.0%, +10.1%]`** |
+| `STRICT` | `L3_Maker_Improve1c` | 58.0% | `-1.02c [-1.21, -0.82]` | `-3.53c` | `+7.77%` | **`-3.00% [-15.3%, +9.87%]`** |
+| `STRICT` | `L4_Taker_Ask` | 100.0% | `-0.58c [-0.79, -0.37]` | — | `+5.04%` | `+5.04% [-4.07%, +13.9%]` |
+| `TOUCH` | `L1` / `L2` / `L3` | 87.3–90.5% | `+0.10c` to `+0.17c` | `-3.67c` to `-4.14c` | — | `+7.25%` to `+8.21%` (spans zero) |
+
+## 4. Visual Evidence
+
+### 2026 `KXMLBTOTAL` Efficiency & Online EB Drift
+
+![2026 KXMLBTOTAL Efficiency & Drift](../assets/fig44_totals_efficiency_and_drift_2026.png)
+
+<iframe src="../assets/fig44_totals_efficiency_and_drift_2026.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+### `H12 (t0 - 12h)` Notional vs. Real-Tape `STRICT` Filled Net ROI
+
+![KXMLBTOTAL H12 STRICT Filled Net ROI](../assets/fig44_totals_h12_strict_filled_roi.png)
+
+<iframe src="../assets/fig44_totals_h12_strict_filled_roi.html" width="100%" height="500px" style="border:none; background:#090d16;"></iframe>
+
+## 5. Synthesis of the Complete 3-Market 2026 Kalshi Pre-Game Trilogy
+
+Across **`~65,300` real 2026 Kalshi contracts** (`30,855` `KXMLBKS` + `4,884` `KXMLBGAME` + `29,557` `KXMLBTOTAL`), the empirical verdict is unambiguous:
+1. **Closing (`t0 - 30m`) & Opening (`t0 - 12h`) Pre-Game Markets Are Ultra-Tight (`1.0c–2.0c` spreads):** Real Kalshi midpoints beat static/rolling statistical models by `50–180 bps` across all three markets.
+2. **Real-Tape Passive Adverse Selection Is Universal (`-3.5c` to `-5.0c`):** On both `KXMLBKS` (`EXP-042`/`EXP-043`) and `KXMLBTOTAL` (`EXP-044`), notional `+7%–8%` passive ROI collapses to `-2.8%` to `-22.6%` once queue-cleared `STRICT` 1-minute tape fills are enforced.
+
+## 6. Operational Decision (`ADR-042`)
+
+- Keep all pre-game live capital disabled across `KXMLBKS`, `KXMLBGAME`, and `KXMLBTOTAL`.
+- Focus future Tier-5 alpha engineering on **in-game `KXMLBKS` (`6c–11c` live spreads)** once MLB Stats API pitch-level UTC wall-clock timestamps are ingested into the lake.
+
+## 7. Companion Workbook & Reproducibility
+
+- **Specification:** `specs/44_kalshi_totals_2026_efficiency_and_drift_audit.md`
+- **Model Script:** `models/44_kalshi_totals_2026_efficiency_and_drift_audit.R` (`--smoke` / `--full`)
+- **Aggregate Gold Outputs (`ADR-021`):** `data/processed/kalshi_2026_totals_efficiency_audit.parquet` & `data/processed/kalshi_2026_totals_execution_audit.parquet`
+- **Hands-On Lab:** [Lab 44: 2026 Kalshi KXMLBTOTAL Efficiency & Tape Audit](../workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.html)
