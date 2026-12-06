@@ -169,6 +169,8 @@ website:
               href: workbooks/lab54_cross_tier_interoperability_and_drift.qmd
             - text: "Lab 55: PitchNet Neural Pitch Modeling & Feature Bus"
               href: workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd
+            - text: "Lab 56: PitchNet Blending & Sep Hook-Hazard"
+              href: workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"

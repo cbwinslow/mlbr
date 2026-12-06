@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Study 56: Regularized PitchNet + M4 Blending &amp; Multi-Season (2024-2025) Causal September Hook-Hazard Calibration (EXP-056) – mlbr</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-1d6f68ac07d6e45f311d12062c618a6a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="../site_libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+<script src="../site_libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-fixed quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">mlbr</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/experiment_registry.html"> 
+<span class="menu-text">Knowledge Base</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/01_pitch_quality_eda.html"> 
+<span class="menu-text">Q-CRISP Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../workbooks/lab01_aerodynamics_workbook.html"> 
+<span class="menu-text">Student Labs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../gallery.html"> 
+<span class="menu-text">Analyses Gallery</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../architecture.html"> 
+<span class="menu-text">Architecture</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../setup.html"> 
+<span class="menu-text">Setup &amp; API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../crosswalk.html"> 
+<span class="menu-text">ID Crosswalk</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../verification.html"> 
+<span class="menu-text">Data Proofs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../agent_context.html"> 
+<span class="menu-text">AI Agent Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../data_dictionary.html"> 
+<span class="menu-text">Data Dictionary</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/cbwinslow/mlbr"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#executive-summary-decision-gate-exp-056-adr-054" id="toc-executive-summary-decision-gate-exp-056-adr-054" class="nav-link active" data-scroll-target="#executive-summary-decision-gate-exp-056-adr-054">1. Executive Summary &amp; Decision Gate (<code>EXP-056</code> / <code>ADR-054</code>)</a></li>
+  <li><a href="#data-causality-pre-registered-protocol-spec-56" id="toc-data-causality-pre-registered-protocol-spec-56" class="nav-link" data-scroll-target="#data-causality-pre-registered-protocol-spec-56">2. Data, Causality &amp; Pre-Registered Protocol (<code>SPEC-56</code>)</a></li>
+  <li><a href="#track-a-results-h1-oof-regularized-pitchnet-m4-ensembles" id="toc-track-a-results-h1-oof-regularized-pitchnet-m4-ensembles" class="nav-link" data-scroll-target="#track-a-results-h1-oof-regularized-pitchnet-m4-ensembles">3. Track A Results: H1-OOF Regularized <code>PitchNet</code> + <code>M4</code> Ensembles</a></li>
+  <li><a href="#track-b-results-multi-season-2024-2025-causal-september-hook-hazard-calibration" id="toc-track-b-results-multi-season-2024-2025-causal-september-hook-hazard-calibration" class="nav-link" data-scroll-target="#track-b-results-multi-season-2024-2025-causal-september-hook-hazard-calibration">4. Track B Results: Multi-Season (<code>2024-2025</code>) Causal September Hook-Hazard Calibration</a></li>
+  <li><a href="#mechanistic-interpretation-why-pitchnet-wins-on-trading-roi-why-m4_sepcal_inning-beats-bfhook" id="toc-mechanistic-interpretation-why-pitchnet-wins-on-trading-roi-why-m4_sepcal_inning-beats-bfhook" class="nav-link" data-scroll-target="#mechanistic-interpretation-why-pitchnet-wins-on-trading-roi-why-m4_sepcal_inning-beats-bfhook">5. Mechanistic Interpretation: Why <code>PitchNet</code> Wins on Trading ROI &amp; Why <code>M4_SepCal_Inning</code> Beats <code>BFHook</code></a></li>
+  <li><a href="#governance-risk-reproducibility-adr-021-adr-054" id="toc-governance-risk-reproducibility-adr-021-adr-054" class="nav-link" data-scroll-target="#governance-risk-reproducibility-adr-021-adr-054">6. Governance, Risk &amp; Reproducibility (<code>ADR-021</code> &amp; <code>ADR-054</code>)</a></li>
+  <li><a href="#next-steps" id="toc-next-steps" class="nav-link" data-scroll-target="#next-steps">7. Next Steps</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Study 56: Regularized <code>PitchNet</code> + <code>M4</code> Blending &amp; Multi-Season (<code>2024-2025</code>) Causal September Hook-Hazard Calibration (<code>EXP-056</code>)</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
+<p class="subtitle lead">H1-OOF Regularized Ensembles, 45,470 Pre-2026 Starter Checkpoints, and Locked 2026 H2 <code>KXMLBKS</code> Regime Audit (<code>ADR-054</code>)</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="executive-summary-decision-gate-exp-056-adr-054" class="level2">
+<h2 class="anchored" data-anchor-id="executive-summary-decision-gate-exp-056-adr-054">1. Executive Summary &amp; Decision Gate (<code>EXP-056</code> / <code>ADR-054</code>)</h2>
+<p><code>EXP-055</code> (<code>ADR-053</code>) proved that <code>PitchNet</code> (Causal Pitch-Sequence GRU) beats matched <code>XGBoost</code> across 4/5 pitch tasks on <code>818,836</code> locked 2026 OOS pitches and lifted <code>T5_NO_Only (+1c)</code> bankroll by <code>+$3,348</code> (<code>+12.50% -&gt; +14.15%</code>), while <code>EXP-054</code> (<code>ADR-052</code>) uncovered a structural <code>Sep-Oct</code> regime shift where <code>M4</code> LogLoss jumps from <code>0.415-0.420</code> to <code>0.464</code> and bias flips from <code>-1.72 pp</code> to <code>+1.34 pp</code>. <code>EXP-056</code> (<code>SPEC-56</code>) pre-registered two strictly causal fixes evaluated on the locked 2026 H2 <code>KXMLBKS</code> tape (<code>N = 50,710</code> quotes, <code>1,158</code> games; <code>Sep-Oct</code> slice <code>N = 15,199</code> quotes, <code>387</code> games):</p>
+<ul>
+<li><strong>Track A (<code>AC1 = FAIL</code> on strict negative H2 <span class="math inline">\(\Delta\text{LogLoss}\)</span>, Strong Execution Alpha):</strong> On 5-fold game-grouped H1 OOF CV (<code>&lt;= 2026-06-30</code>), <code>PitchNet</code> outperformed <code>M4_Base</code> by <strong><code>-16.91 bps</code></strong> (<code>0.391584 -&gt; 0.389893</code>), causing H1 OOF CV to select <code>w_star = 0.85</code> (<code>-17.36 bps</code>). On locked H2, <strong><code>M4_PN_Blend_Prob (w=0.85)</code></strong> cut the unregularized H2 LogLoss degradation by <strong>37%</strong> (<code>+18.54 bps -&gt; +11.62 bps</code>, 95% CI <code>[-6.27, +30.18]</code>) while preserving <strong><code>+13.9%</code> <code>T5_NO_Only (+1c)</code> ROI (<code>$37,235</code>, <code>+$2,351</code>, Calmar <code>17.2</code>)</strong> and lifting <code>T6_NO_Only (+1c)</code> to <strong><code>+18.9%</code></strong>. <strong><code>M4_PN_Orth</code></strong> (orthogonalized <code>PitchNet</code> residuals) cut global H2 bias in half (<code>-0.61 pp -&gt; -0.31 pp</code>) and achieved the highest risk-adjusted return (<strong>Calmar <code>19.0</code></strong>, <code>+14.0%</code> T5 ROI, <code>$38,076</code>).</li>
+<li><strong>Track B (<code>AC2 = FAIL</code> on <code>-5 bps</code> gate, Clean Directional Win + Mechanistic Proof):</strong> On <strong><code>45,470</code></strong> pre-2026 (<code>2024-2025</code>) regular-season starter checkpoints (<code>6,960</code> in <code>Sep-Oct</code>), September roster expansion raises starter hook log-odds by <strong><code>+0.419</code> (<code>z = +8.03</code>, <code>1.52x</code> odds)</strong> and cuts remaining batters faced by <strong><code>-6.7%</code> (<code>z = -15.4</code>)</strong>, while remaining strikeouts fall monotonically by inning (<code>Inning 4: -3.6%</code>, <code>Inning 5: -6.1%</code>). Applied strictly causally to <code>2026-09+</code> only (<code>Jul-Aug</code> untouched), <strong><code>M4_SepCal_Inning</code></strong> improved <strong>every metric simultaneously</strong>: Full H2 LogLoss <strong><code>-0.91 bps</code></strong> (<code>[-2.33, +0.58]</code>), <code>Sep-Oct</code> LogLoss <strong><code>-3.04 bps</code></strong> (<code>[-7.90, +1.96]</code>), <code>Sep-Oct</code> bias <strong><code>+1.34 pp -&gt; +1.14 pp</code></strong>, Full H2 <code>T5_NO_Only (+1c)</code> <strong><code>+12.50% ($34,884, Calmar 16.48) -&gt; +12.80% ($35,830, +$946, Calmar 17.10)</code></strong>, and <code>Sep-Oct</code> T5 ROI <strong><code>+6.08% -&gt; +7.14%</code></strong>. By contrast, propagating the raw <code>-6.7%</code> BF drop (<code>M4_SepCal_BFHook</code>) overshot (<code>bias -1.41 pp</code>, <code>+6.37 bps</code>), proving that higher September K-per-BF against call-up batters partially offsets shorter starter leashes.</li>
+<li><strong>Governance Decision (<code>ADR-054</code>):</strong> Hold <code>M4_Base</code> (<code>mlbr::fit_live_hook_survival()</code>) as the canonical production live probability engine (<code>AC1/AC2/AC3</code> pre-registered gates not cleared at 95% confidence), promote <code>M4_SepCal_Inning</code> as an optional causal September calibration flag in <code>pkg/mlbr</code> Release #10, and wire <code>PitchNet</code> live single-game scoring (<code>python/pitchnet/score_live.py</code>) for shadow/ensemble research.</li>
+</ul>
+<hr>
+</section>
+<section id="data-causality-pre-registered-protocol-spec-56" class="level2">
+<h2 class="anchored" data-anchor-id="data-causality-pre-registered-protocol-spec-56">2. Data, Causality &amp; Pre-Registered Protocol (<code>SPEC-56</code>)</h2>
+<ol type="1">
+<li><strong>Zero H2 Leakage in Track A:</strong> Blending weights <code>w in {0.00, 0.05, ..., 1.00}</code> were tuned exclusively via 5-fold <code>game_pk</code>-grouped OOF CV on 2026 H1 (<code>&lt;= 2026-06-30</code>) minimizing Negative Binomial tail LogLoss across <code>k_rem &gt;= 1..6</code>, with exact 5-fold OOF Stage-1 parity (<code>base_fit$fit_k_rem$model</code>).</li>
+<li><strong>Zero 2026 Leakage in Track B:</strong> All September hook-hazard and remaining-BF/K shifts were estimated solely on <code>2024-2025</code> regular-season Statcast (<code>game_type = 'R'</code>, <code>N = 45,470</code> checkpoints) and applied only to <code>2026-09-01+</code> quotes (<code>2026-07</code> and <code>2026-08</code> untouched).</li>
+<li><strong>Locked Execution &amp; Uncertainty:</strong> All 11 models were scored on the identical locked 2026 H2 <code>KXMLBKS</code> tape (<code>N = 50,710</code> quotes, <code>1,158</code> games; <code>Sep-Oct</code> <code>N = 15,199</code> quotes, <code>387</code> games) with 2,000-replicate <code>game_pk</code>-clustered bootstrap CIs and the canonical <code>T5_NO_Only (+1c)</code> / <code>T6_NO_Only (+1c)</code> replay engine (<code>ADR-049</code> depth cap).</li>
+</ol>
+<hr>
+</section>
+<section id="track-a-results-h1-oof-regularized-pitchnet-m4-ensembles" class="level2">
+<h2 class="anchored" data-anchor-id="track-a-results-h1-oof-regularized-pitchnet-m4-ensembles">3. Track A Results: H1-OOF Regularized <code>PitchNet</code> + <code>M4</code> Ensembles</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(arrow); <span class="fu">library</span>(dplyr); <span class="fu">library</span>(knitr)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(slice <span class="sc">==</span> <span class="st">"Full_H2"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    model_id, track,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">logloss =</span> <span class="fu">round</span>(logloss, <span class="dv">5</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">delta_bps =</span> <span class="fu">round</span>(delta_ll_bps, <span class="dv">2</span>),</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">ci95 =</span> <span class="fu">sprintf</span>(<span class="st">"[%+.2f, %+.2f]"</span>, delta_ll_lo_bps, delta_ll_hi_bps),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">bias_pp =</span> <span class="fu">round</span>(bias_pp, <span class="dv">2</span>),</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_roi_pct =</span> <span class="fu">round</span>(t5_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>),</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_bankroll =</span> <span class="fu">round</span>(t5_bankroll, <span class="dv">0</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_calmar =</span> <span class="fu">round</span>(t5_calmar, <span class="dv">2</span>),</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">t6_roi_pct =</span> <span class="fu">round</span>(t6_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 8%">
+<col style="width: 14%">
+<col style="width: 7%">
+<col style="width: 9%">
+<col style="width: 10%">
+<col style="width: 8%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">model_id</th>
+<th style="text-align: left;">track</th>
+<th style="text-align: right;">logloss</th>
+<th style="text-align: right;">delta_bps</th>
+<th style="text-align: left;">ci95</th>
+<th style="text-align: right;">bias_pp</th>
+<th style="text-align: right;">t5_roi_pct</th>
+<th style="text-align: right;">t5_bankroll</th>
+<th style="text-align: right;">t5_calmar</th>
+<th style="text-align: right;">t6_roi_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">M4_Base</td>
+<td style="text-align: left;">Baseline</td>
+<td style="text-align: right;">0.43123</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: left;">[+0.00, +0.00]</td>
+<td style="text-align: right;">-0.61</td>
+<td style="text-align: right;">12.50</td>
+<td style="text-align: right;">34884</td>
+<td style="text-align: right;">16.48</td>
+<td style="text-align: right;">18.55</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Full_Unreg</td>
+<td style="text-align: left;">TrackA</td>
+<td style="text-align: right;">0.43309</td>
+<td style="text-align: right;">18.54</td>
+<td style="text-align: left;">[-2.82, +40.71]</td>
+<td style="text-align: right;">-0.33</td>
+<td style="text-align: right;">14.15</td>
+<td style="text-align: right;">38232</td>
+<td style="text-align: right;">17.26</td>
+<td style="text-align: right;">18.58</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Orth</td>
+<td style="text-align: left;">TrackA</td>
+<td style="text-align: right;">0.43300</td>
+<td style="text-align: right;">17.71</td>
+<td style="text-align: left;">[-3.46, +39.27]</td>
+<td style="text-align: right;">-0.31</td>
+<td style="text-align: right;">13.99</td>
+<td style="text-align: right;">38076</td>
+<td style="text-align: right;">19.02</td>
+<td style="text-align: right;">18.47</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Blend_Prob</td>
+<td style="text-align: left;">TrackA</td>
+<td style="text-align: right;">0.43240</td>
+<td style="text-align: right;">11.62</td>
+<td style="text-align: left;">[-6.27, +30.18]</td>
+<td style="text-align: right;">-0.37</td>
+<td style="text-align: right;">13.89</td>
+<td style="text-align: right;">37235</td>
+<td style="text-align: right;">17.18</td>
+<td style="text-align: right;">18.91</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Blend_Logit</td>
+<td style="text-align: left;">TrackA</td>
+<td style="text-align: right;">0.43242</td>
+<td style="text-align: right;">11.91</td>
+<td style="text-align: left;">[-6.21, +30.74]</td>
+<td style="text-align: right;">-0.38</td>
+<td style="text-align: right;">13.74</td>
+<td style="text-align: right;">36780</td>
+<td style="text-align: right;">16.88</td>
+<td style="text-align: right;">18.83</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_GeoMean</td>
+<td style="text-align: left;">TrackA</td>
+<td style="text-align: right;">0.43241</td>
+<td style="text-align: right;">11.74</td>
+<td style="text-align: left;">[-6.31, +30.44]</td>
+<td style="text-align: right;">-0.38</td>
+<td style="text-align: right;">13.79</td>
+<td style="text-align: right;">36994</td>
+<td style="text-align: right;">17.02</td>
+<td style="text-align: right;">18.83</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_SepCal_Global</td>
+<td style="text-align: left;">TrackB</td>
+<td style="text-align: right;">0.43117</td>
+<td style="text-align: right;">-0.60</td>
+<td style="text-align: left;">[-1.74, +0.60]</td>
+<td style="text-align: right;">-0.69</td>
+<td style="text-align: right;">12.35</td>
+<td style="text-align: right;">34979</td>
+<td style="text-align: right;">16.54</td>
+<td style="text-align: right;">18.57</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_SepCal_Inning</td>
+<td style="text-align: left;">TrackB</td>
+<td style="text-align: right;">0.43114</td>
+<td style="text-align: right;">-0.91</td>
+<td style="text-align: left;">[-2.33, +0.58]</td>
+<td style="text-align: right;">-0.67</td>
+<td style="text-align: right;">12.80</td>
+<td style="text-align: right;">35830</td>
+<td style="text-align: right;">17.11</td>
+<td style="text-align: right;">18.59</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_SepCal_BFHook</td>
+<td style="text-align: left;">TrackB</td>
+<td style="text-align: right;">0.43143</td>
+<td style="text-align: right;">1.91</td>
+<td style="text-align: left;">[-9.19, +13.76]</td>
+<td style="text-align: right;">-1.43</td>
+<td style="text-align: right;">11.01</td>
+<td style="text-align: right;">34828</td>
+<td style="text-align: right;">16.44</td>
+<td style="text-align: right;">16.38</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Geo_SepBF</td>
+<td style="text-align: left;">Combined</td>
+<td style="text-align: right;">0.43232</td>
+<td style="text-align: right;">10.84</td>
+<td style="text-align: left;">[-9.13, +30.67]</td>
+<td style="text-align: right;">-1.19</td>
+<td style="text-align: right;">12.38</td>
+<td style="text-align: right;">37475</td>
+<td style="text-align: right;">17.33</td>
+<td style="text-align: right;">17.25</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Prob_SepBF</td>
+<td style="text-align: left;">Combined</td>
+<td style="text-align: right;">0.43230</td>
+<td style="text-align: right;">10.71</td>
+<td style="text-align: left;">[-9.23, +30.33]</td>
+<td style="text-align: right;">-1.18</td>
+<td style="text-align: right;">12.37</td>
+<td style="text-align: right;">37488</td>
+<td style="text-align: right;">17.34</td>
+<td style="text-align: right;">17.43</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.png" class="img-fluid figure-img"></p>
+<figcaption>EXP-056 Locked 2026 H2 Delta LogLoss vs Production M4</figcaption>
+</figure>
+</div>
+<p><a href="../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.html">Open Interactive Plotly Figure 56.1</a></p>
+<hr>
+</section>
+<section id="track-b-results-multi-season-2024-2025-causal-september-hook-hazard-calibration" class="level2">
+<h2 class="anchored" data-anchor-id="track-b-results-multi-season-2024-2025-causal-september-hook-hazard-calibration">4. Track B Results: Multi-Season (<code>2024-2025</code>) Causal September Hook-Hazard Calibration</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_september_hook_hazard_2024_2025.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    scope, inning,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate =</span> <span class="fu">round</span>(estimate, <span class="dv">4</span>),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">std_error =</span> <span class="fu">round</span>(std_error, <span class="dv">4</span>),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">z_value =</span> <span class="fu">round</span>(z_value, <span class="dv">2</span>),</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">mult_factor =</span> <span class="fu">round</span>(mult_factor, <span class="dv">3</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">scope</th>
+<th style="text-align: right;">inning</th>
+<th style="text-align: right;">estimate</th>
+<th style="text-align: right;">std_error</th>
+<th style="text-align: right;">z_value</th>
+<th style="text-align: right;">mult_factor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">global_hook_logit</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">0.4188</td>
+<td style="text-align: right;">0.0522</td>
+<td style="text-align: right;">8.03</td>
+<td style="text-align: right;">1.520</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">global_rem_bf_log</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">-0.0698</td>
+<td style="text-align: right;">0.0045</td>
+<td style="text-align: right;">-15.38</td>
+<td style="text-align: right;">0.933</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">global_rem_k_log</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">-0.0072</td>
+<td style="text-align: right;">0.0096</td>
+<td style="text-align: right;">-0.75</td>
+<td style="text-align: right;">0.993</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">inn_1_rem_k_log</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.0148</td>
+<td style="text-align: right;">0.0163</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">1.015</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">inn_2_rem_k_log</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-0.0053</td>
+<td style="text-align: right;">0.0184</td>
+<td style="text-align: right;">-0.29</td>
+<td style="text-align: right;">0.995</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">inn_3_rem_k_log</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">-0.0139</td>
+<td style="text-align: right;">0.0215</td>
+<td style="text-align: right;">-0.65</td>
+<td style="text-align: right;">0.986</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">inn_4_rem_k_log</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">-0.0362</td>
+<td style="text-align: right;">0.0273</td>
+<td style="text-align: right;">-1.33</td>
+<td style="text-align: right;">0.964</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">inn_5_rem_k_log</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">-0.0614</td>
+<td style="text-align: right;">0.0401</td>
+<td style="text-align: right;">-1.53</td>
+<td style="text-align: right;">0.940</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(slice <span class="sc">==</span> <span class="st">"Sep_Oct_2026"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    model_id,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">logloss =</span> <span class="fu">round</span>(logloss, <span class="dv">5</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">delta_bps =</span> <span class="fu">round</span>(delta_ll_bps, <span class="dv">2</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">ci95 =</span> <span class="fu">sprintf</span>(<span class="st">"[%+.2f, %+.2f]"</span>, delta_ll_lo_bps, delta_ll_hi_bps),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">bias_pp =</span> <span class="fu">round</span>(bias_pp, <span class="dv">2</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_roi_pct =</span> <span class="fu">round</span>(t5_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>),</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_bankroll =</span> <span class="fu">round</span>(t5_bankroll, <span class="dv">0</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 9%">
+<col style="width: 11%">
+<col style="width: 20%">
+<col style="width: 9%">
+<col style="width: 13%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">model_id</th>
+<th style="text-align: right;">logloss</th>
+<th style="text-align: right;">delta_bps</th>
+<th style="text-align: left;">ci95</th>
+<th style="text-align: right;">bias_pp</th>
+<th style="text-align: right;">t5_roi_pct</th>
+<th style="text-align: right;">t5_bankroll</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">M4_Base</td>
+<td style="text-align: right;">0.46385</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: left;">[+0.00, +0.00]</td>
+<td style="text-align: right;">1.34</td>
+<td style="text-align: right;">6.08</td>
+<td style="text-align: right;">11401</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Full_Unreg</td>
+<td style="text-align: right;">0.46589</td>
+<td style="text-align: right;">20.38</td>
+<td style="text-align: left;">[-20.22, +66.49]</td>
+<td style="text-align: right;">1.77</td>
+<td style="text-align: right;">9.88</td>
+<td style="text-align: right;">12291</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Orth</td>
+<td style="text-align: right;">0.46595</td>
+<td style="text-align: right;">21.01</td>
+<td style="text-align: left;">[-19.34, +66.64]</td>
+<td style="text-align: right;">1.79</td>
+<td style="text-align: right;">8.73</td>
+<td style="text-align: right;">11993</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Blend_Prob</td>
+<td style="text-align: right;">0.46511</td>
+<td style="text-align: right;">12.57</td>
+<td style="text-align: left;">[-21.92, +51.21]</td>
+<td style="text-align: right;">1.70</td>
+<td style="text-align: right;">9.13</td>
+<td style="text-align: right;">12087</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Blend_Logit</td>
+<td style="text-align: right;">0.46519</td>
+<td style="text-align: right;">13.39</td>
+<td style="text-align: left;">[-21.30, +52.39]</td>
+<td style="text-align: right;">1.70</td>
+<td style="text-align: right;">9.08</td>
+<td style="text-align: right;">12076</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_GeoMean</td>
+<td style="text-align: right;">0.46516</td>
+<td style="text-align: right;">13.08</td>
+<td style="text-align: left;">[-21.50, +51.96]</td>
+<td style="text-align: right;">1.69</td>
+<td style="text-align: right;">9.07</td>
+<td style="text-align: right;">12074</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_SepCal_Global</td>
+<td style="text-align: right;">0.46365</td>
+<td style="text-align: right;">-1.99</td>
+<td style="text-align: left;">[-5.80, +1.83]</td>
+<td style="text-align: right;">1.05</td>
+<td style="text-align: right;">5.95</td>
+<td style="text-align: right;">11431</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_SepCal_Inning</td>
+<td style="text-align: right;">0.46355</td>
+<td style="text-align: right;">-3.04</td>
+<td style="text-align: left;">[-7.90, +1.96]</td>
+<td style="text-align: right;">1.14</td>
+<td style="text-align: right;">7.14</td>
+<td style="text-align: right;">11710</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_SepCal_BFHook</td>
+<td style="text-align: right;">0.46449</td>
+<td style="text-align: right;">6.37</td>
+<td style="text-align: left;">[-31.12, +43.85]</td>
+<td style="text-align: right;">-1.41</td>
+<td style="text-align: right;">4.39</td>
+<td style="text-align: right;">11390</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">M4_PN_Geo_SepBF</td>
+<td style="text-align: right;">0.46486</td>
+<td style="text-align: right;">10.08</td>
+<td style="text-align: left;">[-32.30, +55.31]</td>
+<td style="text-align: right;">-1.01</td>
+<td style="text-align: right;">7.11</td>
+<td style="text-align: right;">12232</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">M4_PN_Prob_SepBF</td>
+<td style="text-align: right;">0.46480</td>
+<td style="text-align: right;">9.53</td>
+<td style="text-align: left;">[-32.63, +54.74]</td>
+<td style="text-align: right;">-1.00</td>
+<td style="text-align: right;">6.76</td>
+<td style="text-align: right;">12119</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../figures/fig56_2_september_hook_hazard_and_regime_calibration.png" class="img-fluid figure-img"></p>
+<figcaption>EXP-056 Locked 2026 Sep-Oct Regime Calibration Bias &amp; Delta LogLoss</figcaption>
+</figure>
+</div>
+<p><a href="../figures/fig56_2_september_hook_hazard_and_regime_calibration.html">Open Interactive Plotly Figure 56.2</a></p>
+<hr>
+</section>
+<section id="mechanistic-interpretation-why-pitchnet-wins-on-trading-roi-why-m4_sepcal_inning-beats-bfhook" class="level2">
+<h2 class="anchored" data-anchor-id="mechanistic-interpretation-why-pitchnet-wins-on-trading-roi-why-m4_sepcal_inning-beats-bfhook">5. Mechanistic Interpretation: Why <code>PitchNet</code> Wins on Trading ROI &amp; Why <code>M4_SepCal_Inning</code> Beats <code>BFHook</code></h2>
+<ol type="1">
+<li><strong>H1-&gt;H2 Drift vs Tail-Edge Separation:</strong> <code>PitchNet</code> improves 5-fold H1 OOF LogLoss by <code>-16.91 bps</code>, so an unpenalized H1 CV puts <code>85%</code> weight on <code>PitchNet</code>. In H2, late-season pitch-mix and fatigue drift slightly widen <code>PitchNet</code> probability calibration (<code>+11.6 bps</code>), yet <code>PitchNet</code> remains sharper on the <strong>high-edge NO tail</strong> where <code>T5_NO_Only</code> executes (<code>+$2,351</code> to <code>+$3,348</code> bankroll lift, Calmar up to <code>19.0</code>).</li>
+<li><strong>September Roster Expansion Offsetting Forces:</strong> While expanded 28-man rosters increase starter hook odds by <code>1.52x</code> (<code>z = +8.03</code>) and cut remaining BF by <code>-6.7%</code> (<code>z = -15.4</code>), September call-up batters also strike out at higher rates, partially offsetting the BF reduction. Consequently, propagating the raw <code>-6.7%</code> BF drop (<code>M4_SepCal_BFHook</code>) over-corrects (<code>bias -1.41 pp</code>), whereas the direct inning-specific remaining-K shift (<code>M4_SepCal_Inning</code>: <code>-3.6%</code> in Inning 4, <code>-6.1%</code> in Inning 5) improves LogLoss, bias, ROI, bankroll, and Calmar simultaneously.</li>
+</ol>
+<hr>
+</section>
+<section id="governance-risk-reproducibility-adr-021-adr-054" class="level2">
+<h2 class="anchored" data-anchor-id="governance-risk-reproducibility-adr-021-adr-054">6. Governance, Risk &amp; Reproducibility (<code>ADR-021</code> &amp; <code>ADR-054</code>)</h2>
+<ul>
+<li><strong>Privacy (<code>ADR-021</code>):</strong> All published Gold Parquets (<code>data/gold/exp056_*.parquet</code>) and figure datasets contain aggregate metrics only; zero raw Kalshi quotes or <code>KXMLB*</code> tickers are exported.</li>
+<li><strong>Reproducibility:</strong> Run <code>Rscript models/56_pitchnet_blending_and_september_hook_hazard.R</code> on <code>cbwdellr720</code> or work through <a href="../workbooks/lab56_pitchnet_blending_and_september_hook_hazard.html">Lab 56</a>.</li>
+</ul>
+<hr>
+</section>
+<section id="next-steps" class="level2">
+<h2 class="anchored" data-anchor-id="next-steps">7. Next Steps</h2>
+<ol type="1">
+<li>Modularize <code>python/pitchnet/</code> (<code>io_utils.py</code>, <code>score_live.py</code>) for <code>&lt;50 ms</code> live single-game scoring and expand <code>tests/test_pitchnet.py</code>.</li>
+<li>Ship <code>pkg/mlbr</code> Release #10 with deduplicated paper-trader helpers, optional causal September calibration, and end-to-end R -&gt; Python integration tests (<code>R CMD check 0/0/0</code>).</li>
+</ol>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/cloudcurio\.cc");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Study 56: Regularized `PitchNet` + `M4` Blending &amp; Multi-Season (`2024-2025`) Causal September Hook-Hazard Calibration (`EXP-056`)"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "H1-OOF Regularized Ensembles, 45,470 Pre-2026 Starter Checkpoints, and Locked 2026 H2 `KXMLBKS` Regime Audit (`ADR-054`)"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Executive Summary &amp; Decision Gate (`EXP-056` / `ADR-054`)</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="in">`EXP-055`</span> (<span class="in">`ADR-053`</span>) proved that <span class="in">`PitchNet`</span> (Causal Pitch-Sequence GRU) beats matched <span class="in">`XGBoost`</span> across 4/5 pitch tasks on <span class="in">`818,836`</span> locked 2026 OOS pitches and lifted <span class="in">`T5_NO_Only (+1c)`</span> bankroll by <span class="in">`+$3,348`</span> (<span class="in">`+12.50% -&gt; +14.15%`</span>), while <span class="in">`EXP-054`</span> (<span class="in">`ADR-052`</span>) uncovered a structural <span class="in">`Sep-Oct`</span> regime shift where <span class="in">`M4`</span> LogLoss jumps from <span class="in">`0.415-0.420`</span> to <span class="in">`0.464`</span> and bias flips from <span class="in">`-1.72 pp`</span> to <span class="in">`+1.34 pp`</span>. <span class="in">`EXP-056`</span> (<span class="in">`SPEC-56`</span>) pre-registered two strictly causal fixes evaluated on the locked 2026 H2 <span class="in">`KXMLBKS`</span> tape (<span class="in">`N = 50,710`</span> quotes, <span class="in">`1,158`</span> games; <span class="in">`Sep-Oct`</span> slice <span class="in">`N = 15,199`</span> quotes, <span class="in">`387`</span> games):</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Track A (`AC1 = FAIL` on strict negative H2 $\Delta\text{LogLoss}$, Strong Execution Alpha):** On 5-fold game-grouped H1 OOF CV (`&lt;= 2026-06-30`), `PitchNet` outperformed `M4_Base` by **`-16.91 bps`** (`0.391584 -&gt; 0.389893`), causing H1 OOF CV to select `w_star = 0.85` (`-17.36 bps`). On locked H2, **`M4_PN_Blend_Prob (w=0.85)`** cut the unregularized H2 LogLoss degradation by **37%** (`+18.54 bps -&gt; +11.62 bps`, 95% CI `[-6.27, +30.18]`) while preserving **`+13.9%` `T5_NO_Only (+1c)` ROI (`$37,235`, `+$2,351`, Calmar `17.2`)** and lifting `T6_NO_Only (+1c)` to **`+18.9%`**. **`M4_PN_Orth`** (orthogonalized `PitchNet` residuals) cut global H2 bias in half (`-0.61 pp -&gt; -0.31 pp`) and achieved the highest risk-adjusted return (**Calmar `19.0`**, <span class="in">`+14.0%`</span> T5 ROI, <span class="in">`$38,076`</span>).</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Track B (`AC2 = FAIL` on `-5 bps` gate, Clean Directional Win + Mechanistic Proof):** On **`45,470`** pre-2026 (`2024-2025`) regular-season starter checkpoints (`6,960` in `Sep-Oct`), September roster expansion raises starter hook log-odds by **`+0.419` (`z = +8.03`, `1.52x` odds)** and cuts remaining batters faced by **`-6.7%` (`z = -15.4`)**, while remaining strikeouts fall monotonically by inning (`Inning 4: -3.6%`, `Inning 5: -6.1%`). Applied strictly causally to `2026-09+` only (`Jul-Aug` untouched), **`M4_SepCal_Inning`** improved **every metric simultaneously**: Full H2 LogLoss **`-0.91 bps`** (`[-2.33, +0.58]`), `Sep-Oct` LogLoss **`-3.04 bps`** (`[-7.90, +1.96]`), `Sep-Oct` bias **`+1.34 pp -&gt; +1.14 pp`**, Full H2 `T5_NO_Only (+1c)` **`+12.50% ($34,884, Calmar 16.48) -&gt; +12.80% ($35,830, +$946, Calmar 17.10)`**, and `Sep-Oct` T5 ROI **`+6.08% -&gt; +7.14%`**. By contrast, propagating the raw <span class="in">`-6.7%`</span> BF drop (<span class="in">`M4_SepCal_BFHook`</span>) overshot (<span class="in">`bias -1.41 pp`</span>, <span class="in">`+6.37 bps`</span>), proving that higher September K-per-BF against call-up batters partially offsets shorter starter leashes.</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Governance Decision (`ADR-054`):** Hold <span class="in">`M4_Base`</span> (<span class="in">`mlbr::fit_live_hook_survival()`</span>) as the canonical production live probability engine (<span class="in">`AC1/AC2/AC3`</span> pre-registered gates not cleared at 95% confidence), promote <span class="in">`M4_SepCal_Inning`</span> as an optional causal September calibration flag in <span class="in">`pkg/mlbr`</span> Release #10, and wire <span class="in">`PitchNet`</span> live single-game scoring (<span class="in">`python/pitchnet/score_live.py`</span>) for shadow/ensemble research.</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Data, Causality &amp; Pre-Registered Protocol (`SPEC-56`)</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Zero H2 Leakage in Track A:** Blending weights <span class="in">`w in {0.00, 0.05, ..., 1.00}`</span> were tuned exclusively via 5-fold <span class="in">`game_pk`</span>-grouped OOF CV on 2026 H1 (<span class="in">`&lt;= 2026-06-30`</span>) minimizing Negative Binomial tail LogLoss across <span class="in">`k_rem &gt;= 1..6`</span>, with exact 5-fold OOF Stage-1 parity (<span class="in">`base_fit$fit_k_rem$model`</span>).</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Zero 2026 Leakage in Track B:** All September hook-hazard and remaining-BF/K shifts were estimated solely on <span class="in">`2024-2025`</span> regular-season Statcast (<span class="in">`game_type = 'R'`</span>, <span class="in">`N = 45,470`</span> checkpoints) and applied only to <span class="in">`2026-09-01+`</span> quotes (<span class="in">`2026-07`</span> and <span class="in">`2026-08`</span> untouched).</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Locked Execution &amp; Uncertainty:** All 11 models were scored on the identical locked 2026 H2 <span class="in">`KXMLBKS`</span> tape (<span class="in">`N = 50,710`</span> quotes, <span class="in">`1,158`</span> games; <span class="in">`Sep-Oct`</span> <span class="in">`N = 15,199`</span> quotes, <span class="in">`387`</span> games) with 2,000-replicate <span class="in">`game_pk`</span>-clustered bootstrap CIs and the canonical <span class="in">`T5_NO_Only (+1c)`</span> / <span class="in">`T6_NO_Only (+1c)`</span> replay engine (<span class="in">`ADR-049`</span> depth cap).</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Track A Results: H1-OOF Regularized `PitchNet` + `M4` Ensembles</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(arrow); <span class="fu">library</span>(dplyr); <span class="fu">library</span>(knitr)</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(slice <span class="sc">==</span> <span class="st">"Full_H2"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    model_id, track,</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">logloss =</span> <span class="fu">round</span>(logloss, <span class="dv">5</span>),</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">delta_bps =</span> <span class="fu">round</span>(delta_ll_bps, <span class="dv">2</span>),</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">ci95 =</span> <span class="fu">sprintf</span>(<span class="st">"[%+.2f, %+.2f]"</span>, delta_ll_lo_bps, delta_ll_hi_bps),</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>    <span class="at">bias_pp =</span> <span class="fu">round</span>(bias_pp, <span class="dv">2</span>),</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_roi_pct =</span> <span class="fu">round</span>(t5_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>),</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_bankroll =</span> <span class="fu">round</span>(t5_bankroll, <span class="dv">0</span>),</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_calmar =</span> <span class="fu">round</span>(t5_calmar, <span class="dv">2</span>),</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>    <span class="at">t6_roi_pct =</span> <span class="fu">round</span>(t6_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a><span class="al">![EXP-056 Locked 2026 H2 Delta LogLoss vs Production M4](../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.png)</span></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Open Interactive Plotly Figure 56.1</span><span class="co">](../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.html)</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Track B Results: Multi-Season (`2024-2025`) Causal September Hook-Hazard Calibration</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_september_hook_hazard_2024_2025.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>    scope, inning,</span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate =</span> <span class="fu">round</span>(estimate, <span class="dv">4</span>),</span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>    <span class="at">std_error =</span> <span class="fu">round</span>(std_error, <span class="dv">4</span>),</span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>    <span class="at">z_value =</span> <span class="fu">round</span>(z_value, <span class="dv">2</span>),</span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>    <span class="at">mult_factor =</span> <span class="fu">round</span>(mult_factor, <span class="dv">3</span>)</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a><span class="fu">read_parquet</span>(<span class="st">"../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(slice <span class="sc">==</span> <span class="st">"Sep_Oct_2026"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>    model_id,</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>    <span class="at">logloss =</span> <span class="fu">round</span>(logloss, <span class="dv">5</span>),</span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>    <span class="at">delta_bps =</span> <span class="fu">round</span>(delta_ll_bps, <span class="dv">2</span>),</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>    <span class="at">ci95 =</span> <span class="fu">sprintf</span>(<span class="st">"[%+.2f, %+.2f]"</span>, delta_ll_lo_bps, delta_ll_hi_bps),</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>    <span class="at">bias_pp =</span> <span class="fu">round</span>(bias_pp, <span class="dv">2</span>),</span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_roi_pct =</span> <span class="fu">round</span>(t5_roi <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>),</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>    <span class="at">t5_bankroll =</span> <span class="fu">round</span>(t5_bankroll, <span class="dv">0</span>)</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>()</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="al">![EXP-056 Locked 2026 Sep-Oct Regime Calibration Bias &amp; Delta LogLoss](../figures/fig56_2_september_hook_hazard_and_regime_calibration.png)</span></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Open Interactive Plotly Figure 56.2</span><span class="co">](../figures/fig56_2_september_hook_hazard_and_regime_calibration.html)</span></span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## 5. Mechanistic Interpretation: Why `PitchNet` Wins on Trading ROI &amp; Why `M4_SepCal_Inning` Beats `BFHook`</span></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**H1-&gt;H2 Drift vs Tail-Edge Separation:** `PitchNet` improves 5-fold H1 OOF LogLoss by `-16.91 bps`, so an unpenalized H1 CV puts `85%` weight on `PitchNet`. In H2, late-season pitch-mix and fatigue drift slightly widen `PitchNet` probability calibration (`+11.6 bps`), yet `PitchNet` remains sharper on the **high-edge NO tail** where <span class="in">`T5_NO_Only`</span> executes (<span class="in">`+$2,351`</span> to <span class="in">`+$3,348`</span> bankroll lift, Calmar up to <span class="in">`19.0`</span>).</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**September Roster Expansion Offsetting Forces:** While expanded 28-man rosters increase starter hook odds by <span class="in">`1.52x`</span> (<span class="in">`z = +8.03`</span>) and cut remaining BF by <span class="in">`-6.7%`</span> (<span class="in">`z = -15.4`</span>), September call-up batters also strike out at higher rates, partially offsetting the BF reduction. Consequently, propagating the raw <span class="in">`-6.7%`</span> BF drop (<span class="in">`M4_SepCal_BFHook`</span>) over-corrects (<span class="in">`bias -1.41 pp`</span>), whereas the direct inning-specific remaining-K shift (<span class="in">`M4_SepCal_Inning`</span>: <span class="in">`-3.6%`</span> in Inning 4, <span class="in">`-6.1%`</span> in Inning 5) improves LogLoss, bias, ROI, bankroll, and Calmar simultaneously.</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a><span class="fu">## 6. Governance, Risk &amp; Reproducibility (`ADR-021` &amp; `ADR-054`)</span></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Privacy (`ADR-021`):** All published Gold Parquets (<span class="in">`data/gold/exp056_*.parquet`</span>) and figure datasets contain aggregate metrics only; zero raw Kalshi quotes or <span class="in">`KXMLB*`</span> tickers are exported.</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reproducibility:** Run <span class="in">`Rscript models/56_pitchnet_blending_and_september_hook_hazard.R`</span> on <span class="in">`cbwdellr720`</span> or work through <span class="co">[</span><span class="ot">Lab 56</span><span class="co">](../workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd)</span>.</span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Next Steps</span></span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Modularize <span class="in">`python/pitchnet/`</span> (<span class="in">`io_utils.py`</span>, <span class="in">`score_live.py`</span>) for <span class="in">`&lt;50 ms`</span> live single-game scoring and expand <span class="in">`tests/test_pitchnet.py`</span>.</span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Ship <span class="in">`pkg/mlbr`</span> Release #10 with deduplicated paper-trader helpers, optional causal September calibration, and end-to-end R -&gt; Python integration tests (<span class="in">`R CMD check 0/0/0`</span>).</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

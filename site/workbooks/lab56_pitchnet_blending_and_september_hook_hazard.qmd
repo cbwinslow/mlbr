@@ -1,0 +1,50 @@
+---
+title: "Lab 56: Regularized PitchNet Blending & Causal September Hook-Hazard"
+subtitle: "Work-Along Companion to Study 56 (EXP-056 / ADR-054)"
+format:
+  html:
+    toc: true
+---
+
+This work-along lab accompanies [Study 56](../analyses/56_pitchnet_blending_and_september_hook_hazard.qmd) (`EXP-056`, `ADR-054`). Run `workbooks/lab56_pitchnet_blending_and_september_hook_hazard.R` to inspect the strictly causal H1-OOF blend curve, the `2024-2025` September roster-expansion hook-hazard shifts, and the locked 2026 H2 `KXMLBKS` evaluation (`N = 50,710` quotes).
+
+## Exercise 1 â€” Inspect the H1 5-Fold OOF Blending Curve
+
+```{r}
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+read_parquet("../../data/gold/exp056_h1_oof_blend_grid.parquet") |>
+  filter(w_pitchnet %in% c(0, 0.20, 0.40, 0.60, 0.80, 0.85, 1.00)) |>
+  transmute(
+    w_pitchnet,
+    delta_prob_bps  = round(delta_prob_bps, 2),
+    delta_logit_bps = round(delta_logit_bps, 2),
+    delta_geo_bps   = round(delta_geo_bps, 2)
+  ) |>
+  kable()
+```
+
+## Exercise 2 â€” Compare Pre-2026 September Hook-Hazard & Remaining-K Shifts
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/exp056_september_hook_hazard_2024_2025.parquet") |>
+  transmute(scope, inning, estimate = round(estimate, 4), z_value = round(z_value, 2), mult_factor = round(mult_factor, 3)) |>
+  kable()
+```
+
+## Exercise 3 â€” Audit Locked 2026 H2 & `Sep-Oct` Regime Performance
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet") |>
+  filter(model_id %in% c("M4_Base", "M4_PN_Orth", "M4_PN_Blend_Prob", "M4_SepCal_Inning", "M4_SepCal_BFHook")) |>
+  transmute(
+    slice, model_id,
+    delta_bps = round(delta_ll_bps, 2),
+    bias_pp = round(bias_pp, 2),
+    t5_roi_pct = round(t5_roi * 100, 2),
+    t5_bankroll = round(t5_bankroll, 0)
+  ) |>
+  kable()
+```

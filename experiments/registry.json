@@ -2935,5 +2935,22 @@
       "site/analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd",
       "site/workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd"
     ]
+  },
+  {
+    "experiment_id": "EXP-056",
+    "title": "Regularized PitchNet + M4 Blending & Multi-Season (2024-2025) Causal September Hook-Hazard Calibration",
+    "date": "2026-12-06",
+    "status": "completed",
+    "spec": "specs/SPEC-56-pitchnet-blending-and-september-hook-hazard.md",
+    "adr": "ADR-054",
+    "study": "site/analyses/56_pitchnet_blending_and_september_hook_hazard.qmd",
+    "lab": "site/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd",
+    "script": "models/56_pitchnet_blending_and_september_hook_hazard.R",
+    "verdict": "AC1=FAIL (+11.62 bps H2 LL despite +$2,351..+$3,192 T5 ROI lift); AC2=FAIL (-3.04 bps Sep-Oct LL directional win, +$946 H2 bankroll); AC3=FAIL -> Hold M4_Base production, add optional SepCal_Inning",
+    "gold_outputs": [
+      "data/gold/exp056_h1_oof_blend_grid.parquet",
+      "data/gold/exp056_september_hook_hazard_2024_2025.parquet",
+      "data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet"
+    ]
   }
 ]

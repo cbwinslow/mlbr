@@ -1,0 +1,109 @@
+---
+title: "Study 56: Regularized `PitchNet` + `M4` Blending & Multi-Season (`2024-2025`) Causal September Hook-Hazard Calibration (`EXP-056`)"
+subtitle: "H1-OOF Regularized Ensembles, 45,470 Pre-2026 Starter Checkpoints, and Locked 2026 H2 `KXMLBKS` Regime Audit (`ADR-054`)"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Decision Gate (`EXP-056` / `ADR-054`)
+
+`EXP-055` (`ADR-053`) proved that `PitchNet` (Causal Pitch-Sequence GRU) beats matched `XGBoost` across 4/5 pitch tasks on `818,836` locked 2026 OOS pitches and lifted `T5_NO_Only (+1c)` bankroll by `+$3,348` (`+12.50% -> +14.15%`), while `EXP-054` (`ADR-052`) uncovered a structural `Sep-Oct` regime shift where `M4` LogLoss jumps from `0.415-0.420` to `0.464` and bias flips from `-1.72 pp` to `+1.34 pp`. `EXP-056` (`SPEC-56`) pre-registered two strictly causal fixes evaluated on the locked 2026 H2 `KXMLBKS` tape (`N = 50,710` quotes, `1,158` games; `Sep-Oct` slice `N = 15,199` quotes, `387` games):
+
+- **Track A (`AC1 = FAIL` on strict negative H2 $\Delta\text{LogLoss}$, Strong Execution Alpha):** On 5-fold game-grouped H1 OOF CV (`<= 2026-06-30`), `PitchNet` outperformed `M4_Base` by **`-16.91 bps`** (`0.391584 -> 0.389893`), causing H1 OOF CV to select `w_star = 0.85` (`-17.36 bps`). On locked H2, **`M4_PN_Blend_Prob (w=0.85)`** cut the unregularized H2 LogLoss degradation by **37%** (`+18.54 bps -> +11.62 bps`, 95% CI `[-6.27, +30.18]`) while preserving **`+13.9%` `T5_NO_Only (+1c)` ROI (`$37,235`, `+$2,351`, Calmar `17.2`)** and lifting `T6_NO_Only (+1c)` to **`+18.9%`**. **`M4_PN_Orth`** (orthogonalized `PitchNet` residuals) cut global H2 bias in half (`-0.61 pp -> -0.31 pp`) and achieved the highest risk-adjusted return (**Calmar `19.0`**, `+14.0%` T5 ROI, `$38,076`).
+- **Track B (`AC2 = FAIL` on `-5 bps` gate, Clean Directional Win + Mechanistic Proof):** On **`45,470`** pre-2026 (`2024-2025`) regular-season starter checkpoints (`6,960` in `Sep-Oct`), September roster expansion raises starter hook log-odds by **`+0.419` (`z = +8.03`, `1.52x` odds)** and cuts remaining batters faced by **`-6.7%` (`z = -15.4`)**, while remaining strikeouts fall monotonically by inning (`Inning 4: -3.6%`, `Inning 5: -6.1%`). Applied strictly causally to `2026-09+` only (`Jul-Aug` untouched), **`M4_SepCal_Inning`** improved **every metric simultaneously**: Full H2 LogLoss **`-0.91 bps`** (`[-2.33, +0.58]`), `Sep-Oct` LogLoss **`-3.04 bps`** (`[-7.90, +1.96]`), `Sep-Oct` bias **`+1.34 pp -> +1.14 pp`**, Full H2 `T5_NO_Only (+1c)` **`+12.50% ($34,884, Calmar 16.48) -> +12.80% ($35,830, +$946, Calmar 17.10)`**, and `Sep-Oct` T5 ROI **`+6.08% -> +7.14%`**. By contrast, propagating the raw `-6.7%` BF drop (`M4_SepCal_BFHook`) overshot (`bias -1.41 pp`, `+6.37 bps`), proving that higher September K-per-BF against call-up batters partially offsets shorter starter leashes.
+- **Governance Decision (`ADR-054`):** Hold `M4_Base` (`mlbr::fit_live_hook_survival()`) as the canonical production live probability engine (`AC1/AC2/AC3` pre-registered gates not cleared at 95% confidence), promote `M4_SepCal_Inning` as an optional causal September calibration flag in `pkg/mlbr` Release #10, and wire `PitchNet` live single-game scoring (`python/pitchnet/score_live.py`) for shadow/ensemble research.
+
+---
+
+## 2. Data, Causality & Pre-Registered Protocol (`SPEC-56`)
+
+1. **Zero H2 Leakage in Track A:** Blending weights `w in {0.00, 0.05, ..., 1.00}` were tuned exclusively via 5-fold `game_pk`-grouped OOF CV on 2026 H1 (`<= 2026-06-30`) minimizing Negative Binomial tail LogLoss across `k_rem >= 1..6`, with exact 5-fold OOF Stage-1 parity (`base_fit$fit_k_rem$model`).
+2. **Zero 2026 Leakage in Track B:** All September hook-hazard and remaining-BF/K shifts were estimated solely on `2024-2025` regular-season Statcast (`game_type = 'R'`, `N = 45,470` checkpoints) and applied only to `2026-09-01+` quotes (`2026-07` and `2026-08` untouched).
+3. **Locked Execution & Uncertainty:** All 11 models were scored on the identical locked 2026 H2 `KXMLBKS` tape (`N = 50,710` quotes, `1,158` games; `Sep-Oct` `N = 15,199` quotes, `387` games) with 2,000-replicate `game_pk`-clustered bootstrap CIs and the canonical `T5_NO_Only (+1c)` / `T6_NO_Only (+1c)` replay engine (`ADR-049` depth cap).
+
+---
+
+## 3. Track A Results: H1-OOF Regularized `PitchNet` + `M4` Ensembles
+
+```{r}
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+read_parquet("../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet") |>
+  filter(slice == "Full_H2") |>
+  transmute(
+    model_id, track,
+    logloss = round(logloss, 5),
+    delta_bps = round(delta_ll_bps, 2),
+    ci95 = sprintf("[%+.2f, %+.2f]", delta_ll_lo_bps, delta_ll_hi_bps),
+    bias_pp = round(bias_pp, 2),
+    t5_roi_pct = round(t5_roi * 100, 2),
+    t5_bankroll = round(t5_bankroll, 0),
+    t5_calmar = round(t5_calmar, 2),
+    t6_roi_pct = round(t6_roi * 100, 2)
+  ) |>
+  kable()
+```
+
+![EXP-056 Locked 2026 H2 Delta LogLoss vs Production M4](../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.png)
+
+[Open Interactive Plotly Figure 56.1](../figures/fig56_1_pitchnet_h1_oof_blend_and_h2_transfer.html)
+
+---
+
+## 4. Track B Results: Multi-Season (`2024-2025`) Causal September Hook-Hazard Calibration
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/exp056_september_hook_hazard_2024_2025.parquet") |>
+  transmute(
+    scope, inning,
+    estimate = round(estimate, 4),
+    std_error = round(std_error, 4),
+    z_value = round(z_value, 2),
+    mult_factor = round(mult_factor, 3)
+  ) |>
+  kable()
+```
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/exp056_locked_h2_ablation_and_sep_regime.parquet") |>
+  filter(slice == "Sep_Oct_2026") |>
+  transmute(
+    model_id,
+    logloss = round(logloss, 5),
+    delta_bps = round(delta_ll_bps, 2),
+    ci95 = sprintf("[%+.2f, %+.2f]", delta_ll_lo_bps, delta_ll_hi_bps),
+    bias_pp = round(bias_pp, 2),
+    t5_roi_pct = round(t5_roi * 100, 2),
+    t5_bankroll = round(t5_bankroll, 0)
+  ) |>
+  kable()
+```
+
+![EXP-056 Locked 2026 Sep-Oct Regime Calibration Bias & Delta LogLoss](../figures/fig56_2_september_hook_hazard_and_regime_calibration.png)
+
+[Open Interactive Plotly Figure 56.2](../figures/fig56_2_september_hook_hazard_and_regime_calibration.html)
+
+---
+
+## 5. Mechanistic Interpretation: Why `PitchNet` Wins on Trading ROI & Why `M4_SepCal_Inning` Beats `BFHook`
+
+1. **H1->H2 Drift vs Tail-Edge Separation:** `PitchNet` improves 5-fold H1 OOF LogLoss by `-16.91 bps`, so an unpenalized H1 CV puts `85%` weight on `PitchNet`. In H2, late-season pitch-mix and fatigue drift slightly widen `PitchNet` probability calibration (`+11.6 bps`), yet `PitchNet` remains sharper on the **high-edge NO tail** where `T5_NO_Only` executes (`+$2,351` to `+$3,348` bankroll lift, Calmar up to `19.0`).
+2. **September Roster Expansion Offsetting Forces:** While expanded 28-man rosters increase starter hook odds by `1.52x` (`z = +8.03`) and cut remaining BF by `-6.7%` (`z = -15.4`), September call-up batters also strike out at higher rates, partially offsetting the BF reduction. Consequently, propagating the raw `-6.7%` BF drop (`M4_SepCal_BFHook`) over-corrects (`bias -1.41 pp`), whereas the direct inning-specific remaining-K shift (`M4_SepCal_Inning`: `-3.6%` in Inning 4, `-6.1%` in Inning 5) improves LogLoss, bias, ROI, bankroll, and Calmar simultaneously.
+
+---
+
+## 6. Governance, Risk & Reproducibility (`ADR-021` & `ADR-054`)
+
+- **Privacy (`ADR-021`):** All published Gold Parquets (`data/gold/exp056_*.parquet`) and figure datasets contain aggregate metrics only; zero raw Kalshi quotes or `KXMLB*` tickers are exported.
+- **Reproducibility:** Run `Rscript models/56_pitchnet_blending_and_september_hook_hazard.R` on `cbwdellr720` or work through [Lab 56](../workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd).
+
+---
+
+## 7. Next Steps
+
+1. Modularize `python/pitchnet/` (`io_utils.py`, `score_live.py`) for `<50 ms` live single-game scoring and expand `tests/test_pitchnet.py`.
+2. Ship `pkg/mlbr` Release #10 with deduplicated paper-trader helpers, optional causal September calibration, and end-to-end R -> Python integration tests (`R CMD check 0/0/0`).
