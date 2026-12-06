@@ -44,7 +44,8 @@ parse_cli_args <- function(args) {
     live_date      = format(Sys.Date(), "%Y-%m-%d"),
     side                   = "all",
     out_dir                = "data/paper_trading",
-    ignore_circuit_breaker = FALSE
+    ignore_circuit_breaker = FALSE,
+    september_cal          = FALSE
   )
   i <- 1L
   while (i <= length(args)) {
@@ -63,6 +64,7 @@ parse_cli_args <- function(args) {
     else if (a == "--out-dir")        { cfg$out_dir <- val; i <- i + 2L }
     else if (a == "--dry-run")        { cfg$dry_run <- TRUE; i <- i + 1L }
     else if (a == "--ignore-circuit-breaker") { cfg$ignore_circuit_breaker <- TRUE; i <- i + 1L }
+    else if (a == "--september-cal")          { cfg$september_cal <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
@@ -384,7 +386,7 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
               max(tr_df$game_date), nrow(tr_df), min(re_df$game_date), max(re_df$game_date), nrow(re_df)))
 
   surv <- mlbr::fit_live_hook_survival(train_df = tr_df, newdata = re_df, cross_fit = TRUE, n_folds = 5L)
-  re_df$mu_rem    <- surv$predictions$mu_rem
+  re_df$mu_rem    <- mlbr::apply_september_k_calibration(surv$predictions$mu_rem, re_df$inning, re_df$game_date, enabled = isTRUE(cfg$september_cal))
   re_df$theta_rem <- surv$predictions$theta_rem
   re_df$alpha_nb  <- 1.0 / pmax(re_df$theta_rem, 0.25)
 
@@ -410,12 +412,11 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
   ", mdir)) |> as_tibble()
 
   # Starter-only crosswalk (disambiguates duplicate reliever names like Yunior Marte)
-  norm_k <- function(x) gsub("[^a-z0-9]", "", tolower(iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")))
   cw <- live_ts |>
     inner_join(sp_keys, by = c("game_pk", "half_inning")) |>
     filter(as.integer(pitcher_id) == sp_mlbam, !is.na(pitcher_name)) |>
     distinct(sp_mlbam, pitcher_name) |>
-    mutate(name_key = norm_k(pitcher_name)) |>
+    mutate(name_key = mlbr::normalize_pitcher_key(pitcher_name)) |>
     group_by(name_key) |>
     filter(n() == 1L) |>
     ungroup()
@@ -424,7 +425,7 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
   mkts <- mkts |>
     mutate(
       game_date = as.Date(substr(ev_suf, 1, 7), format = "%y%b%d"),
-      name_key  = norm_k(trimws(sub(":.*$", "", yes_sub_title))),
+      name_key  = mlbr::normalize_pitcher_key(trimws(sub(":.*$", "", yes_sub_title))),
       strike    = as.numeric(floor_strike),
       y_out     = as.integer(result == "yes")
     ) |>
@@ -845,7 +846,7 @@ run_live_paper_poll_cycle <- function(cfg,
   sc$csw_post    <- preds$csw_post
   sc$k_post      <- preds$k_post
   sc$whiff_post  <- preds$whiff_post
-  sc$mu_rem      <- preds$mu_rem
+  sc$mu_rem      <- mlbr::apply_september_k_calibration(preds$mu_rem, sc$inning, rep(d_today, nrow(sc)), enabled = isTRUE(cfg$september_cal))
   sc$alpha_nb    <- 1.0 / fit_obj$theta_rem
 
   open_mkts <- fetch_kalshi_open_kprop_markets("KXMLBKS", status = "open", http_get = http_get)
@@ -853,9 +854,8 @@ run_live_paper_poll_cycle <- function(cfg,
     return(list(status = "NO_OPEN_MARKETS", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
 
-  norm_k <- function(x) gsub("[^a-z0-9]", "", tolower(iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")))
   sc_u <- sc |>
-    mutate(name_key = norm_k(sp_name)) |>
+    mutate(name_key = mlbr::normalize_pitcher_key(sp_name)) |>
     group_by(name_key) |>
     filter(n_distinct(sp_mlbam) == 1L, n_distinct(game_pk) == 1L) |>
     ungroup()
@@ -865,7 +865,7 @@ run_live_paper_poll_cycle <- function(cfg,
   mkts_u <- open_mkts |>
     mutate(
       event_date = suppressWarnings(as.Date(substr(ev_suf, 1, 7), format = "%y%b%d")),
-      name_key   = norm_k(trimws(sub(":.*$", "", yes_sub_title)))
+      name_key   = mlbr::normalize_pitcher_key(trimws(sub(":.*$", "", yes_sub_title)))
     ) |>
     filter(!is.na(event_date), event_date == d_today) |>
     group_by(name_key) |>

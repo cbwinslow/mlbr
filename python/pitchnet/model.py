@@ -13,6 +13,11 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+PITCH_TYPES = [
+    "FF", "SI", "FC", "SL", "ST", "CU", "KC", "CH", "FS", "SV", "KN", "EP", "SC", "FO", "CS"
+]
+PT_MAP = {pt: i + 1 for i, pt in enumerate(PITCH_TYPES)}  # 0 = unknown/other
+
 NUM_FEATURES = [
     "release_speed",
     "release_spin_rate",

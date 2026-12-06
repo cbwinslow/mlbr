@@ -20,6 +20,7 @@ import xgboost as xgb
 from sklearn.metrics import log_loss, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pitchnet.io_utils import write_rows_parquet
 from pitchnet.model import PitchNet, NUM_FEATURES, CAT_CARDINALITIES
 from pitchnet.train_and_export import (
     load_statcast_hawk_eye,
@@ -27,19 +28,6 @@ from pitchnet.train_and_export import (
     predict_pitchnet,
     eval_metrics,
 )
-
-
-def write_rows_via_duckdb(rows: list[dict], parquet_path: str) -> None:
-    Path(parquet_path).parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="") as tf:
-        w = csv.DictWriter(tf, fieldnames=list(rows[0].keys()))
-        w.writeheader()
-        w.writerows(rows)
-        tmp_csv = tf.name
-    con = duckdb.connect()
-    con.execute(f"COPY (SELECT * FROM read_csv_auto('{tmp_csv}')) TO '{parquet_path}' (FORMAT PARQUET)")
-    con.close()
-    os.unlink(tmp_csv)
 
 
 def main() -> None:
@@ -50,7 +38,7 @@ def main() -> None:
 
     ckpt = torch.load("models/pitchnet_v1.pt", weights_only=False)
     if "curve_rows" in ckpt and ckpt["curve_rows"]:
-        write_rows_via_duckdb(ckpt["curve_rows"], "data/gold/pitchnet_training_curve.parquet")
+        write_rows_parquet(ckpt["curve_rows"], "data/gold/pitchnet_training_curve.parquet")
     mu = ckpt["mu"]
     sd = ckpt["sd"]
     model = PitchNet(n_num=len(NUM_FEATURES), d_model=ckpt["d_model"], num_layers=ckpt["num_layers"], dropout=0.10)
@@ -133,7 +121,7 @@ def main() -> None:
         print(f"  XGB head '{tname}' done in {time.time() - t_x:.1f}s (best_iter={clf.best_iteration})", flush=True)
 
     bench_rows.extend(eval_metrics(y_te, p_te_xgb, "XGB_PitchBaseline", "test_2026"))
-    write_rows_via_duckdb(bench_rows, "data/gold/pitchnet_2026_pitch_level_benchmark.parquet")
+    write_rows_parquet(bench_rows, "data/gold/pitchnet_2026_pitch_level_benchmark.parquet")
 
     print("\n=== LOCKED 2026 OOS PITCH-LEVEL BENCHMARK (N = 818,836 pitches) ===")
     for r in bench_rows:

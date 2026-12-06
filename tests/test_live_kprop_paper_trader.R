@@ -533,10 +533,20 @@ test_that("check_paper_circuit_breaker halts daemon on breached drawdown and pas
   old_wd <- getwd()
   on.exit(setwd(old_wd), add = TRUE)
   setwd(tempdir())
-  cb_outside <- check_paper_circuit_breaker(sub_dir, lake = old_wd)
+  repo_root <- if (file.exists(file.path(old_wd, "R", "report_paper_trading.R"))) old_wd else dirname(old_wd)
+  cb_outside <- check_paper_circuit_breaker(sub_dir, lake = repo_root)
   expect_equal(cb_outside$status, "HALT")
-  setwd(old_wd)
+  setwd(repo_root)
   res_halt <- run_live_paper_daemon(cfg_halt, lake = td)
+  setwd(old_wd)
   expect_equal(res_halt$status, "CIRCUIT_BREAKER_HALT")
   expect_equal(res_halt$n_new_orders, 0L)
+})
+
+
+test_that("CLI parses --september-cal flag with FALSE default (ADR-054)", {
+  cfg_def <- parse_cli_args(character(0))
+  expect_false(isTRUE(cfg_def$september_cal))
+  cfg_on <- parse_cli_args(c("--september-cal"))
+  expect_true(isTRUE(cfg_on$september_cal))
 })

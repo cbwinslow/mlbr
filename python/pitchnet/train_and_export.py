@@ -23,12 +23,9 @@ import xgboost as xgb
 from sklearn.metrics import log_loss, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pitchnet.model import PitchNet, NUM_FEATURES, CAT_CARDINALITIES
+from pitchnet.io_utils import write_rows_parquet
+from pitchnet.model import PitchNet, NUM_FEATURES, CAT_CARDINALITIES, PITCH_TYPES, PT_MAP
 
-PITCH_TYPES = [
-    "FF", "SI", "FC", "SL", "ST", "CU", "KC", "CH", "FS", "SV", "KN", "EP", "SC", "FO", "CS"
-]
-PT_MAP = {pt: i + 1 for i, pt in enumerate(PITCH_TYPES)}  # 0 = unknown/other
 
 
 def load_statcast_hawk_eye(lake_root: str) -> dict[str, np.ndarray]:
@@ -223,19 +220,6 @@ def eval_metrics(y_true: np.ndarray, p_pred: np.ndarray, model_name: str, split_
             }
         )
     return rows
-
-
-def write_rows_parquet(rows: list[dict], path: str) -> None:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="") as tf:
-        w = csv.DictWriter(tf, fieldnames=list(rows[0].keys()))
-        w.writeheader()
-        w.writerows(rows)
-        tmp_csv = tf.name
-    con = duckdb.connect()
-    con.execute(f"COPY (SELECT * FROM read_csv_auto('{tmp_csv}')) TO '{path}' (FORMAT PARQUET)")
-    con.close()
-    os.unlink(tmp_csv)
 
 
 def main() -> None:

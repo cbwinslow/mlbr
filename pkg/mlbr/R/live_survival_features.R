@@ -929,3 +929,145 @@ lineup_pocket_k_features <- function(pitches_df,
   })
   tibble::as_tibble(dplyr::bind_rows(out_list))
 }
+
+
+#' Normalize Pitcher Name to ASCII Alphanumeric Join Key
+#'
+#' Canonical pitcher-name normalization helper shared across live Kalshi
+#' market matching and historical replay pipelines (Release #10).
+#'
+#' @param x Character vector of pitcher names.
+#' @return Lowercase ASCII alphanumeric character vector.
+#' @export
+normalize_pitcher_key <- function(x) {
+  ascii <- iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")
+  ascii <- ifelse(is.na(ascii), as.character(x), ascii)
+  gsub("[^a-z0-9]", "", tolower(ascii))
+}
+
+#' Apply Causal Pre-2026 Inning-Specific September Remaining-K Calibration
+#'
+#' Implements the EXP-056 (ADR-054) pre-2026 (2024-2025, N = 45,470 checkpoints)
+#' causal September roster-expansion remaining-strikeout calibration. Defaults
+#' to `enabled = FALSE` (production M4_Base unchanged) and is a strict no-op
+#' outside September/October (`month < 9`).
+#'
+#' @param mu_rem Numeric vector of predicted remaining strikeouts (non-negative).
+#' @param inning Integer vector of completed innings (1..5).
+#' @param game_date Date (or ISO character) vector of game dates.
+#' @param enabled Logical scalar; if `FALSE`, returns `mu_rem` unchanged.
+#' @param shifts Named numeric vector of log-rate shifts keyed by inning `"1"`..`"5"`.
+#' @return Numeric vector of calibrated remaining-strikeout means.
+#' @export
+apply_september_k_calibration <- function(
+  mu_rem,
+  inning,
+  game_date,
+  enabled = FALSE,
+  shifts = c("1" = 0.0148, "2" = -0.00529, "3" = -0.0139, "4" = -0.0362, "5" = -0.0614)
+) {
+  mu_rem <- as.numeric(mu_rem)
+  if (any(!is.finite(mu_rem)) || any(mu_rem < 0)) {
+    stop("apply_september_k_calibration(): mu_rem must be finite and non-negative.", call. = FALSE)
+  }
+  n <- length(mu_rem)
+  if (length(inning) != n || length(game_date) != n) {
+    stop("apply_september_k_calibration(): mu_rem, inning, and game_date must have identical length.", call. = FALSE)
+  }
+  if (!isTRUE(enabled) || n == 0L) {
+    return(mu_rem)
+  }
+  gd <- as.Date(game_date)
+  if (any(is.na(gd))) {
+    stop("apply_september_k_calibration(): game_date contains invalid/NA dates.", call. = FALSE)
+  }
+  is_sep <- as.integer(format(gd, "%m")) >= 9L
+  inn_chr <- as.character(as.integer(inning))
+  sh <- unname(shifts[inn_chr])
+  sh[is.na(sh)] <- 0.0
+  ifelse(is_sep, pmax(mu_rem * exp(sh), 0.05), mu_rem)
+}
+
+#' Score Live Pitches Through PitchNet Causal GRU (R -> Python Bridge)
+#'
+#' Serializes a live-game pitch data frame to a temporary CSV, invokes
+#' `python3 -m python.pitchnet.score_live` with Ivy-Bridge-safe CPU flags
+#' (`DNNL_MAX_CPU_ISA=AVX`, `ATEN_CPU_CAPABILITY=default`), and returns
+#' strictly causal per-inning Feature Bus checkpoints as a tibble.
+#'
+#' @param live_pitches_df Data frame of live pitches (MLB Stats API or Statcast schema).
+#' @param checkpoint_path Path to trained PitchNet `.pt` checkpoint.
+#' @param repo_root Repository root containing `python/pitchnet/score_live.py`.
+#' @param python_bin Path or name of Python 3 executable.
+#' @param max_inning Maximum inning checkpoint to emit (default `5L`).
+#' @return Tibble with columns `game_pk`, `pitcher_id`, `half_inning`, `inning`,
+#'   `pn_n_pitches_cum`, `pn_csw_p_cum`, `pn_whiff_p_cum`, `pn_k_p_cum`,
+#'   and `pn_csw_delta_inn`.
+#' @export
+score_live_pitchnet_checkpoints <- function(
+  live_pitches_df,
+  checkpoint_path = file.path(Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"), "models", "pitchnet_v1.pt"),
+  repo_root = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"),
+  python_bin = "python3",
+  max_inning = 5L
+) {
+  if (!is.data.frame(live_pitches_df) || nrow(live_pitches_df) == 0L) {
+    stop("score_live_pitchnet_checkpoints(): live_pitches_df must be a non-empty data.frame.", call. = FALSE)
+  }
+  if (!file.exists(checkpoint_path)) {
+    stop(sprintf("score_live_pitchnet_checkpoints(): checkpoint not found at '%s'.", checkpoint_path), call. = FALSE)
+  }
+  checkpoint_abs <- normalizePath(checkpoint_path, mustWork = TRUE)
+  scorer_py <- file.path(repo_root, "python", "pitchnet", "score_live.py")
+  if (!file.exists(scorer_py)) {
+    stop(sprintf("score_live_pitchnet_checkpoints(): scorer module not found at '%s'.", scorer_py), call. = FALSE)
+  }
+
+  in_csv  <- tempfile(pattern = "pitchnet_in_", fileext = ".csv")
+  out_csv <- tempfile(pattern = "pitchnet_out_", fileext = ".csv")
+  on.exit({
+    if (file.exists(in_csv)) unlink(in_csv)
+    if (file.exists(out_csv)) unlink(out_csv)
+  }, add = TRUE)
+
+  utils::write.csv(live_pitches_df, in_csv, row.names = FALSE, na = "")
+
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
+  setwd(repo_root)
+
+  res <- system2(
+    command = python_bin,
+    args = c(
+      "-m", "python.pitchnet.score_live",
+      "--input", in_csv,
+      "--output", out_csv,
+      "--checkpoint", checkpoint_abs,
+      "--max-inning", as.character(as.integer(max_inning))
+    ),
+    env = c("DNNL_MAX_CPU_ISA=AVX", "ATEN_CPU_CAPABILITY=default"),
+    stdout = TRUE,
+    stderr = TRUE
+  )
+  status <- attr(res, "status")
+  if (!is.null(status) && status != 0L) {
+    stop(sprintf("score_live_pitchnet_checkpoints(): python scorer failed (exit %d): %s",
+                 status, paste(res, collapse = "
+")), call. = FALSE)
+  }
+  if (!file.exists(out_csv)) {
+    stop("score_live_pitchnet_checkpoints(): scorer completed without writing output CSV.", call. = FALSE)
+  }
+  out <- utils::read.csv(out_csv, stringsAsFactors = FALSE)
+  tibble::tibble(
+    game_pk          = as.integer(out$game_pk),
+    pitcher_id       = as.integer(out$pitcher_id),
+    half_inning      = as.character(out$half_inning),
+    inning           = as.integer(out$inning),
+    pn_n_pitches_cum = as.integer(out$pn_n_pitches_cum),
+    pn_csw_p_cum     = as.numeric(out$pn_csw_p_cum),
+    pn_whiff_p_cum   = as.numeric(out$pn_whiff_p_cum),
+    pn_k_p_cum       = as.numeric(out$pn_k_p_cum),
+    pn_csw_delta_inn = as.numeric(out$pn_csw_delta_inn)
+  )
+}

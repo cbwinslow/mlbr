@@ -386,3 +386,72 @@ test_that("lineup_pocket_k_features with batting_order_df unlocks exact next3_k_
     "missing required columns"
   )
 })
+
+
+test_that("Release #10: normalize_pitcher_key normalizes accents and punctuation", {
+  expect_equal(normalize_pitcher_key(c("Jos\u00e9 Berr\u00edos", "Gerrit Cole ", "A.J. Puk")),
+               c("joseberrios", "gerritcole", "ajpuk"))
+})
+
+test_that("Release #10: apply_september_k_calibration is no-op when disabled or pre-September", {
+  mu <- c(3.0, 2.5, 2.0, 1.5, 1.0)
+  inns <- 1:5
+  jul_dates <- rep(as.Date("2026-07-15"), 5)
+  sep_dates <- rep(as.Date("2026-09-15"), 5)
+
+  expect_equal(apply_september_k_calibration(mu, inns, sep_dates, enabled = FALSE), mu)
+  expect_equal(apply_september_k_calibration(mu, inns, jul_dates, enabled = TRUE), mu)
+  # Audit #14 Fix #4: strict bit-for-bit no-op below 0.05 outside September
+  tiny_mu <- c(0.001, 0.01, 0.04, 1.0, 2.0)
+  expect_identical(apply_september_k_calibration(tiny_mu, inns, jul_dates, enabled = TRUE), tiny_mu)
+
+  cal_sep <- apply_september_k_calibration(mu, inns, sep_dates, enabled = TRUE)
+  expect_gt(cal_sep[1], mu[1])   # Inning 1: +0.0148
+  expect_lt(cal_sep[4], mu[4])   # Inning 4: -0.0362
+  expect_lt(cal_sep[5], mu[5])   # Inning 5: -0.0614
+  expect_error(apply_september_k_calibration(c(-1.0), 1L, as.Date("2026-09-15"), enabled = TRUE))
+})
+
+test_that("Release #10: score_live_pitchnet_checkpoints R->Python bridge enforces strict causality", {
+  lake_root <- Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+  ckpt <- file.path(lake_root, "models", "pitchnet_v1.pt")
+  scorer <- file.path(lake_root, "python", "pitchnet", "score_live.py")
+  testthat::skip_if_not(file.exists(ckpt) && file.exists(scorer),
+                        "Local PitchNet checkpoint/scorer not present in check sandbox")
+
+  rows <- list()
+  k <- 0L
+  for (inn in 1:3) {
+    for (ab in 1:3) {
+      for (pn in 1:4) {
+        k <- k + 1L
+        rows[[k]] <- data.frame(
+          game_pk = 999002L, pitcher_id = 543037L, half_inning = "top",
+          inning = inn, at_bat_index = (inn - 1L) * 3L + ab, pitch_number = pn,
+          start_speed = 95.0 - 0.1 * inn, spin_rate = 2350, pfx_x = -0.4, pfx_z = 1.2,
+          px = 0.1 * ((-1)^pn), pz = 2.5, pitch_type = ifelse(pn %% 2L == 1L, "FF", "SL"),
+          p_throws = "R", stand = ifelse(ab %% 2L == 0L, "L", "R"),
+          balls = min(pn - 1L, 3L), strikes = min(pn - 1L, 2L), outs = ab - 1L,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+  }
+  df_full <- do.call(rbind, rows)
+  df_inn2 <- df_full[df_full$inning <= 2L, ]
+
+  res_inn2 <- score_live_pitchnet_checkpoints(df_inn2, checkpoint_path = ckpt, repo_root = lake_root)
+  res_full <- score_live_pitchnet_checkpoints(df_full, checkpoint_path = ckpt, repo_root = lake_root)
+
+  expect_equal(nrow(res_inn2), 2L)
+  expect_equal(nrow(res_full), 3L)
+  expect_equal(res_inn2$pn_csw_p_cum, res_full$pn_csw_p_cum[1:2], tolerance = 1e-6)
+  expect_equal(res_inn2$pn_whiff_p_cum, res_full$pn_whiff_p_cum[1:2], tolerance = 1e-6)
+  expect_true(all(res_full$pn_csw_p_cum >= 0 & res_full$pn_csw_p_cum <= 1))
+
+  # Audit #14 Fix #5: inning > max_inning returns clean 0-row typed tibble
+  df_inn6 <- df_full[1:4, ]; df_inn6$inning <- 6L
+  res_empty <- score_live_pitchnet_checkpoints(df_inn6, checkpoint_path = ckpt, repo_root = lake_root, max_inning = 5L)
+  expect_equal(nrow(res_empty), 0L)
+  expect_true("pn_csw_p_cum" %in% names(res_empty))
+})
