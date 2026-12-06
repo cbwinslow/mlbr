@@ -1,0 +1,84 @@
+---
+title: "Study 50: Live KXMLBKS Causal Stuff/Command & ABS Ablation + Full-H2 Production Paper-Trader Replay"
+subtitle: "EXP-050 / ADR-048 — Rejecting Full-Season Stuff+ Lookahead, Validating Causal Whiff-Rate Signal (z = +6.36), and Stress-Testing R/live_kprop_paper_trader.R Across All 107 H2 Game Days"
+date: "2026-12-05"
+categories: [Tier 5, Kalshi, Live Survival, Paper Trading, Microstructure]
+format:
+  html:
+    code-fold: true
+---
+
+## 1. Executive Summary & Pre-Registered Verdict
+
+- **Experiment:** `EXP-050` ([SPEC-50](../../specs/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.md)) | **Decision:** **`VALIDATED`** (`ADR-048`: `AC1 = TRUE`, `AC2 = TRUE`, `AC3 = TRUE`).
+- **Leakage Audit (Fail-Fast):** Pre-execution inspection of `data/raw/mlbmeta/stuff_plus.parquet` (`n = 7,776`) and `command_plus.parquet` (`n = 1,792`) revealed that both tables contain **only full-season 2026 aggregates (`season == 2026`)**. They were **explicitly excluded** to prevent temporal lookahead leakage and replaced with strictly causal (`d < t`) Statcast pitch-quality proxies (`prior_whiff_pitch`, `prior_zone_rate` seeded from 2025 Statcast + 2026 `d < t` cumulative counts, updated live via Empirical-Bayes `whiff_post` and `zone_post` through end of inning `I`).
+- **Feature Ablation (`AC1 = TRUE`, H2 Locked Test `N = 46,464` quotes across `1,158` games):**
+  - **`whiff_post` (`z = +6.37, p < 2e-10`)** is the dominant incremental signal on top of `mlbr::fit_live_hook_survival()`.
+  - **`M2_Plus_CausalStuffCmd`** improves Locked Test LogLoss by **`-0.00125`** (`0.45096` → `0.44971`) and lifts `T5 +1c` production ROI from **`+6.99%` → `+7.70%`** (`+0.71 pp`, MaxDD `-20.28%` → `-18.52%`, Ending Bankroll `$31,778` → `$35,213`).
+  - **`M3_Full_ABS_StuffCmd`** edges slightly further on LogLoss (`-0.00131`) and ROI (`+7.74%`, `+0.75 pp`), passing `AC1`, though **`M1_Plus_ABS` alone does not improve over `M0`** (`+0.000017` LogLoss, `-0.34 pp` ROI; `ump_csoe_eb` `z = +1.42`, `catcher_csoe_eb` `z = -0.67`). Over 95% of the `M3` lift is driven by `whiff_post`.
+- **Full-H2 Production Paper-Trader Replay (`AC2 = TRUE`, `2026-07-01` to `2026-10-28`, `107` active days):**
+  - Under exact order-level `mlbr::kalshi_taker_fee(..., contracts = n_c, round_up = TRUE)`, `0.02x` Kelly, `0.50%` per-checkpoint cap, `25%` causal intraday max-daily-risk cap, and **`+1.0c` adverse slippage**, **all 4 pre-registered strategies** achieve statistically positive 2,000-rep game-cluster 95% CIs (`> 0%`) and MaxDD `< 20%`:
+    - **`T5_All (+1c)`:** `3,233` orders, **`+7.74% [+1.40%, +14.11%]`** ROI, Bankroll **`$10,000 → $34,953`** (`+249.5%`), MaxDD `-19.13%`, Calmar `13.04`.
+    - **`T5_NO_Only (+1c)`:** `2,328` orders, **`+9.57% [+2.98%, +15.66%]`** ROI, Bankroll **`$10,000 → $27,383`** (`+173.8%`), MaxDD `-16.42%`, Calmar `10.59`.
+    - **`T6_All (+1c)`:** `1,722` orders, **`+9.72% [+2.14%, +17.26%]`** ROI, Bankroll **`$10,000 → $24,983`** (`+149.8%`), MaxDD `-14.94%`, Calmar `10.03`.
+    - **`T6_NO_Only (+1c)`:** `1,252` orders, **`+10.28% [+1.99%, +18.67%]`** ROI, Bankroll **`$10,000 → $19,145`** (`+91.5%`), MaxDD **`-9.40%`**, Calmar `9.73`.
+  - Even under severe **`+2.0c` adverse slippage**, `T5_NO_Only` (`+8.21% [+1.68%, +14.58%]`), `T6_All` (`+8.66% [+0.70%, +17.08%]`), and `T6_NO_Only` (`+9.65% [+1.04%, +18.45%]`) remain statistically positive.
+
+## 2. Scientific Hypotheses & Literature Grounding
+
+- **Live Hook-Survival Baseline (`EXP-047` / `ADR-045`):** `mlbr::fit_live_hook_survival(..., cross_fit = TRUE)` decomposes remaining starter strikeouts into Stage-1a hook probability (`p_hook_next`), Stage-1b expected remaining batters faced (`e_rem_bf`), and Stage-2 Negative-Binomial remaining strikeouts (`k_rem`), priced via `mlbr::live_count_prop_prob()`.
+- **Causal Pitch-Quality Stuff/Command Proxy:** In-game CSW% blends called strikes (umpire/zone dependent) and swinging strikes (bat-missing stuff). Separating strictly causal (`d < t`, 2025-seeded) and live in-game swinging-strike rate (`whiff_post`, Empirical-Bayes `m = 40`) isolates pure bat-missing dominance that persists into innings 2–6.
+- **2026 ABS Boundary CSOE (`EXP-049` / `ADR-047`):** `mlbr::abs_zone_boundary_features()` computes strictly causal (`d < t`) umpire and catcher CSOE within the `0.25-ft` boundary band. We test whether umpire/catcher zone expansion adds residual signal to `k_rem` once live `csw_post` and `whiff_post` are controlled.
+
+## 3. Data Governance & Zero-Leakage Architecture
+
+- **Strict Temporal Split:** H1 Train = `2026-03-25..2026-06-30` (`11,263` starter-only checkpoints); H2 Locked Test = `2026-07-01..2026-10-28` (`10,166` checkpoints, `46,464` matched Kalshi `KXMLBKS` quotes across `1,158` games). Zero refitting on H2.
+- **Full-Season Table Exclusion:** `stuff_plus.parquet` and `command_plus.parquet` (`season == 2026`) are rejected prior to modeling.
+- **Production Engine Parity:** `EXP-050` directly `source()`s `R/live_kprop_paper_trader.R` (`score_and_select_orders()`, `size_and_settle_paper_orders()`) to guarantee 100% parity with live paper-trading execution (chronological `ts_chk` ordering, intraday `max-daily-risk = 0.25` with zero `y_out` lookahead, EOD settlement, exact order-level `kalshi_taker_fee()`, doubleheader exclusion).
+- **Privacy (`ADR-021`):** Zero raw Kalshi prices or `KXMLB*` tickers are published in `data/gold/` or `site/`.
+
+## 4. Quantitative Findings & Ablation Ladder
+
+| Model | Brier | LogLoss | Δ LogLoss vs M0 | T5 +1c Orders | T5 +1c ROI (95% Cluster CI) | Δ ROI vs M0 | End Bankroll | Max DD | AC1 Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `M0_Base_EXP047` | 0.14746 | 0.45096 | 0.00000 | 3,324 | +6.99% [+0.48%, +12.99%] | 0.00 pp | $31,778 | -20.28% | Baseline |
+| `M1_Plus_ABS` | 0.14747 | 0.45098 | +0.00002 | 3,307 | +6.65% [+0.61%, +12.90%] | -0.34 pp | $29,861 | -20.96% | FAIL |
+| `M2_Plus_CausalStuffCmd` | 0.14705 | 0.44971 | **-0.00125** | 3,270 | **+7.70% [+1.73%, +14.38%]** | **+0.71 pp** | **$35,213** | **-18.52%** | **PASS** |
+| `M3_Full_ABS_StuffCmd` | **0.14703** | **0.44966** | **-0.00131** | 3,233 | **+7.74% [+1.66%, +14.31%]** | **+0.75 pp** | $34,953 | -19.13% | **PASS** |
+
+![EXP-050 Model Ablation Audit](../figures/fig50_live_kprop_ablation.png)
+
+## 5. Full-H2 Production Paper-Trader Replay (`2026-07-01..2026-10-28`)
+
+| Strategy | Slippage | Orders | Games | Halted (Cap) | Stake ($) | Fees ($) | Net PnL ($) | ROI (95% Cluster CI) | End Bankroll | Max DD | H2 Sharpe | Calmar |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `T5_All` | +0c | 3,564 | 1,033 | 148 | 416,498 | 7,159 | +37,665 | +9.04% [+2.36%, +15.75%] | $47,665 | -19.21% | 3.46 | 19.61 |
+| `T5_NO_Only` | +0c | 2,573 | 830 | 37 | 239,388 | 3,857 | +26,877 | +11.23% [+4.68%, +17.25%] | $36,877 | -16.26% | 3.40 | 16.53 |
+| `T6_All` | +0c | 1,927 | 802 | 2 | 199,805 | 3,530 | +23,084 | +11.55% [+4.14%, +18.78%] | $33,084 | -13.58% | 3.40 | 16.99 |
+| `T6_NO_Only` | +0c | 1,377 | 595 | 0 | 107,282 | 1,786 | +12,617 | +11.76% [+3.85%, +20.05%] | $22,617 | -8.54% | 2.96 | 14.78 |
+| **`T5_All`** | **+1c** | **3,233** | **1,002** | **82** | **322,543** | **5,526** | **+24,953** | **+7.74% [+1.40%, +14.11%]** | **$34,953** | **-19.13%** | **2.99** | **13.04** |
+| **`T5_NO_Only`** | **+1c** | **2,328** | **790** | **23** | **181,622** | **2,944** | **+17,383** | **+9.57% [+2.98%, +15.66%]** | **$27,383** | **-16.42%** | **2.87** | **10.59** |
+| **`T6_All`** | **+1c** | **1,722** | **745** | **0** | **154,135** | **2,720** | **+14,983** | **+9.72% [+2.14%, +17.26%]** | **$24,983** | **-14.94%** | **2.93** | **10.03** |
+| **`T6_NO_Only`** | **+1c** | **1,252** | **552** | **0** | **88,995** | **1,483** | **+9,145** | **+10.28% [+1.99%, +18.67%]** | **$19,145** | **-9.40%** | **2.58** | **9.73** |
+| `T5_All` | +2c | 2,943 | 968 | 48 | 237,753 | 4,060 | +14,619 | +6.15% [-0.19%, +12.81%] | $24,619 | -18.85% | 2.39 | 7.75 |
+| `T5_NO_Only` | +2c | 2,143 | 741 | 11 | 149,266 | 2,421 | +12,248 | +8.21% [+1.68%, +14.58%] | $22,248 | -16.79% | 2.44 | 7.29 |
+| `T6_All` | +2c | 1,521 | 689 | 0 | 117,525 | 2,086 | +10,174 | +8.66% [+0.70%, +17.08%] | $20,174 | -14.56% | 2.48 | 6.99 |
+| `T6_NO_Only` | +2c | 1,115 | 514 | 0 | 72,660 | 1,216 | +7,009 | +9.65% [+1.04%, +18.45%] | $17,009 | -11.87% | 2.25 | 5.91 |
+
+![EXP-050 Full-H2 Paper-Trader Equity Curve](../figures/fig50_full_h2_paper_trader_equity.png)
+
+## 6. Operationalization: Live Paper-Only Polling Daemon
+
+`R/live_kprop_paper_trader.R` now supports both historical replay (`--mode replay`) and real-time read-only live paper polling (`--mode live --dry-run --once`):
+
+- Queries read-only MLB Stats API (`schedule` + `game/{pk}/feed/live` via `mlbr::parse_mlb_live_feed_pitches()`).
+- Detects completed starter half-innings (`outs_after >= 3`, `I = 1:5`) and deduplicates against `data/paper_trading/live_kprop_paper_ledger_<date>.parquet`.
+- Queries read-only Kalshi public orderbooks (`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXMLBKS&status=open`), supporting both fixed-point dollar fields (`yes_bid_dollars`) and legacy cents.
+- Enforces strict cross-cycle `max-daily-risk` caps and never submits live orders (verified by `49/49 PASS` unit & mocked-HTTP tests in `tests/test_live_kprop_paper_trader.R`).
+
+## 7. Governance, Limitations & Next Steps
+
+- **Capacity & Market Impact:** Simulated stakes scale up to `$322k` over H2 (`~$100` average per order). Real-world live execution requires monitoring top-of-book depth (`yes_bid_size_fp`, `yes_ask_size_fp`) and capping order size to available liquidity.
+- **Recommended Production Default:** Use `M2_Plus_CausalStuffCmd` (parsimonious `whiff_post` upgrade without noisy ABS terms) or `M3` under `T5_NO_Only` or `T6_All` (`+1c` slippage assumption, `0.02x` Kelly, `0.50%` per-checkpoint cap).
+- **Work-Along Lab:** [Lab 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Replay](../workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.qmd)
+- **Decision Record:** `DECISIONS.md (ADR-048)`

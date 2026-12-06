@@ -78,3 +78,279 @@ test_that("end-to-end historical replay is strictly causal and starter-only on L
   expect_gt(nrow(res$orders), 10L)
   expect_true(all(res$orders$stake_usd <= res$orders$sod_bankroll * 0.005 + 1e-6))
 })
+
+test_that("live daemon CLI flags validate --once, --poll-sec, --side, and --date", {
+  cfg <- parse_cli_args(c("--mode", "live", "--once", "--poll-sec", "45", "--side", "no_only", "--date", "2026-07-04"))
+  expect_true(cfg$once)
+  expect_equal(cfg$poll_sec, 45)
+  expect_equal(cfg$side, "no_only")
+  expect_equal(cfg$live_date, "2026-07-04")
+
+  expect_error(parse_cli_args(c("--poll-sec", "5")),  "poll-sec")
+  expect_error(parse_cli_args(c("--poll-sec", "600")), "poll-sec")
+  expect_error(parse_cli_args(c("--side", "yes_only")), "side")
+  expect_error(parse_cli_args(c("--date", "not-a-date")), "date")
+})
+
+test_that("fetch_mlb_live_schedule and fetch_kalshi_open_kprop_markets parse mocked JSON cleanly", {
+  mock_mlb <- function(url) {
+    list(dates = list(list(games = list(
+      list(gamePk = 999001L,
+           status = list(abstractGameState = "Live", detailedState = "In Progress"),
+           teams  = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L))))
+    ))))
+  }
+  sc <- fetch_mlb_live_schedule("2026-07-04", http_get = mock_mlb)
+  expect_equal(nrow(sc), 1L)
+  expect_equal(sc$game_pk, 999001L)
+  expect_equal(sc$abstract_state, "Live")
+
+  call_n <- 0L
+  mock_kalshi <- function(url) {
+    call_n <<- call_n + 1L
+    if (call_n == 1L) {
+      list(cursor = "NEXTPAGE", markets = list(
+        list(ticker = "KXMLBKS-26JUL04-TEST-6", event_ticker = "KXMLBKS-26JUL04-TEST",
+             status = "open", yes_sub_title = "Gerrit Cole: 6+", floor_strike = 5.5,
+             yes_bid_dollars = "0.5200", yes_ask_dollars = "0.5600", volume_fp = "120.5")
+      ))
+    } else {
+      list(cursor = "", markets = list(
+        list(ticker = "KXMLBKS-26JUL04-TEST-7", event_ticker = "KXMLBKS-26JUL04-TEST",
+             status = "open", yes_sub_title = "Gerrit Cole: 7+", floor_strike = 6.5,
+             yes_bid = 30, yes_ask = 35, volume = 80)
+      ))
+    }
+  }
+  mk <- fetch_kalshi_open_kprop_markets("KXMLBKS", http_get = mock_kalshi)
+  expect_equal(nrow(mk), 2L)
+  expect_equal(mk$yes_bid, c(0.52, 0.30), tolerance = 1e-8)
+  expect_equal(mk$yes_ask, c(0.56, 0.35), tolerance = 1e-8)
+  expect_equal(mk$vol_20m, c(120.5, 80.0), tolerance = 1e-8)
+})
+
+test_that("detect_completed_sp_checkpoints identifies completed starter innings only", {
+  df <- tibble(
+    game_pk      = rep(999001L, 4),
+    half_inning  = rep("top", 4),
+    inning       = c(1L, 1L, 2L, 2L),
+    at_bat_index = c(1L, 2L, 3L, 4L),
+    pitch_number = c(1L, 1L, 1L, 1L),
+    pitcher_id   = c(543037L, 543037L, 543037L, 543037L),
+    pitcher_name = rep("Gerrit Cole", 4),
+    outs_after   = c(1L, 3L, 1L, 2L),
+    pitch_end_ts = c("2026-07-04T23:10:00Z", "2026-07-04T23:15:00Z",
+                     "2026-07-04T23:25:00Z", "2026-07-04T23:28:00Z")
+  )
+  chks <- detect_completed_sp_checkpoints(df, max_inning = 5L)
+  # Only inning 1 reached outs_after == 3; inning 2 is still in progress (outs_after == 2)
+  expect_equal(nrow(chks), 1L)
+  expect_equal(chks$inning, 1L)
+  expect_equal(chks$sp_mlbam, 543037L)
+})
+
+test_that("run_live_paper_poll_cycle gracefully handles NO_LIVE_GAMES and deduplicates across cycles", {
+  cfg <- parse_cli_args(c("--mode", "live", "--once", "--tier", "T5", "--date", "2026-12-05"))
+  mock_empty <- function(url) list(dates = list())
+  tmp_ledger <- tempfile(fileext = ".parquet")
+  res0 <- run_live_paper_poll_cycle(cfg, fit_obj = NULL, sp_prior_df = tibble(),
+                                    bp_df = tibble(), ledger_path = tmp_ledger,
+                                    game_date = "2026-12-05", http_get = mock_empty)
+  expect_equal(res0$status, "NO_LIVE_GAMES")
+  expect_equal(res0$n_new_orders, 0L)
+})
+test_that("run_live_paper_poll_cycle executes mocked live cycle and deduplicates on Cycle 2", {
+  # Minimal synthetic trained fit_obj using fit_live_hook_survival
+  set.seed(50)
+  n_tr <- 120L
+  tr_syn <- tibble(
+    game_date = as.Date("2026-04-01") + (seq_len(n_tr) %% 30L),
+    mu_so = runif(n_tr, 4, 7), dyn_csw = runif(n_tr, 0.25, 0.33), dyn_k = runif(n_tr, 0.18, 0.28),
+    inning = sample(1:5, n_tr, replace = TRUE), pitches_so_far = sample(15:75, n_tr, replace = TRUE),
+    bf_so_far = sample(4:20, n_tr, replace = TRUE), is_tto2p = as.integer(runif(n_tr) > 0.5),
+    k_so_far = sample(0:6, n_tr, replace = TRUE), bb_so_far = sample(0:3, n_tr, replace = TRUE),
+    csw_so_far = sample(4:25, n_tr, replace = TRUE), runs_allowed_so_far = sample(0:4, n_tr, replace = TRUE),
+    pitches_in_cur_inn = sample(10:25, n_tr, replace = TRUE), runs_in_cur_inn = sample(0:2, n_tr, replace = TRUE),
+    bb_in_cur_inn = sample(0:2, n_tr, replace = TRUE), score_diff = sample(-3:3, n_tr, replace = TRUE),
+    abs_score_diff = abs(score_diff), dv_ff = rnorm(n_tr, 0, 0.5), dv_ff_in_game = rnorm(n_tr, 0, 0.4),
+    dspin_ff = rnorm(n_tr, 0, 40), dext_ff = rnorm(n_tr, 0, 0.1), drel_drift = runif(n_tr, 0, 0.2),
+    bp_pitches_3d = runif(n_tr, 40, 120), bp_pitches_7d = runif(n_tr, 100, 280),
+    hooked_before_next = rbinom(n_tr, 1, 0.3), rem_bf = rpois(n_tr, 8), k_rem = rnbinom(n_tr, size = 3, mu = 3)
+  )
+  fit_syn <- mlbr::fit_live_hook_survival(tr_syn, cross_fit = FALSE)
+
+  # Mock MLB schedule, live feed (1 completed inning with 3 Ks), and open Kalshi market (clearly mispriced)
+  mock_http <- function(url) {
+    if (grepl("statsapi\\.mlb\\.com/api/v1/schedule", url)) {
+      return(list(dates = list(list(games = list(
+        list(gamePk = 888001L,
+             status = list(abstractGameState = "Live", detailedState = "In Progress"),
+             teams = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L))))
+      )))))
+    }
+    if (grepl("statsapi\\.mlb\\.com/api/v1\\.1/game/888001/feed/live", url)) {
+      make_pa <- function(ab_idx, out_end, ts_s, ts_e) {
+        list(
+          about = list(atBatIndex = ab_idx, inning = 1L, halfInning = "top",
+                       startTime = ts_s, endTime = ts_e),
+          matchup = list(pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+                         pitchHand = list(code = "R"),
+                         batter = list(id = 600000L + ab_idx),
+                         batSide = list(code = "R")),
+          result = list(eventType = "strikeout", rbi = 0L, awayScore = 0L, homeScore = 0L),
+          count = list(balls = 0L, strikes = 2L, outs = out_end),
+          playEvents = list(
+            list(isPitch = TRUE, pitchNumber = 1L, startTime = ts_s, endTime = ts_e,
+                 details = list(type = list(code = "FF"), call = list(code = "S"),
+                                isStrike = TRUE, isInPlay = FALSE),
+                 count = list(balls = 0L, strikes = 2L, outs = out_end),
+                 pitchData = list(startSpeed = 97.5, extension = 6.5,
+                                  breaks = list(spinRate = 2450, spinDirection = 200),
+                                  coordinates = list(x0 = -1.5, z0 = 6.0, pfxX = -5, pfxZ = 16, pX = 0.1, pZ = 2.5)))
+          )
+        )
+      }
+      return(list(liveData = list(plays = list(allPlays = list(
+        make_pa(0L, 1L, "2026-07-04T23:05:00Z", "2026-07-04T23:06:00Z"),
+        make_pa(1L, 2L, "2026-07-04T23:07:00Z", "2026-07-04T23:08:00Z"),
+        make_pa(2L, 3L, "2026-07-04T23:09:00Z", "2026-07-04T23:10:00Z")
+      )))))
+    }
+    if (grepl("api\\.elections\\.kalshi\\.com", url)) {
+      return(list(cursor = "", markets = list(
+        list(ticker = "KXMLBKS-26JUL04-TEST-4", event_ticker = "KXMLBKS-26JUL04-TEST",
+             status = "open", yes_sub_title = "Gerrit Cole: 4+", floor_strike = 3.5,
+             yes_bid_dollars = "0.5000", yes_ask_dollars = "0.5400", volume_fp = "250.0")
+      )))
+    }
+    stop("Unexpected URL in mock_http: ", url)
+  }
+
+  cfg <- parse_cli_args(c("--mode", "live", "--once", "--tier", "T5", "--slippage-c", "1", "--date", "2026-07-04"))
+  tmp_ledger <- tempfile(fileext = ".parquet")
+  on.exit(unlink(tmp_ledger), add = TRUE)
+
+  sp_prior <- tibble(sp_mlbam = 543037L, dyn_k = 0.28, dyn_csw = 0.31, mu_so = 6.5)
+  bp_empty <- tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
+
+  # Cycle 1: detects completed inning 1, scores, writes 1 paper order to ledger
+  now_ref <- as.numeric(as.POSIXct("2026-07-04T23:11:00Z", format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC"))
+  on.exit(unlink(paste0(tmp_ledger, ".seen.rds")), add = TRUE)
+  c1 <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, tmp_ledger,
+                                  game_date = "2026-07-04", http_get = mock_http, now_utc = now_ref)
+  expect_equal(c1$status, "OK")
+  expect_equal(c1$n_new_orders, 1L)
+  expect_true(file.exists(tmp_ledger))
+  expect_true(all(c1$orders$paper_only))
+
+  # Cycle 2 on the exact same inning: strictly deduplicated -> NO_NEW_CHECKPOINTS
+  c2 <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, tmp_ledger,
+                                  game_date = "2026-07-04", http_get = mock_http, now_utc = now_ref + 30)
+  expect_equal(c2$status, "NO_NEW_CHECKPOINTS")
+  expect_equal(c2$n_new_orders, 0L)
+})
+
+test_that("audit regressions: mid-inning reliever hook excluded, stale checkpoints skipped, 0-order checkpoints deduplicated, wrong-date contracts blocked", {
+  # Finding #2: Mid-inning reliever finishing out 3 must NOT emit a starter checkpoint
+  df_rel <- tibble(
+    game_pk      = rep(999002L, 3),
+    half_inning  = rep("top", 3),
+    inning       = c(1L, 1L, 1L),
+    at_bat_index = c(1L, 2L, 3L),
+    pitch_number = c(1L, 1L, 1L),
+    pitcher_id   = c(543037L, 543037L, 999999L),
+    pitcher_name = c("Gerrit Cole", "Gerrit Cole", "Reliever Bob"),
+    outs_after   = c(1L, 2L, 3L),
+    pitch_end_ts = c("2026-07-04T23:05:00Z", "2026-07-04T23:07:00Z", "2026-07-04T23:10:00Z")
+  )
+  expect_equal(nrow(detect_completed_sp_checkpoints(df_rel, max_inning = 5L)), 0L)
+
+  # Minimal synthetic model
+  set.seed(51)
+  n_tr <- 120L
+  tr_syn <- tibble(
+    game_date = as.Date("2026-04-01") + (seq_len(n_tr) %% 30L),
+    mu_so = runif(n_tr, 4, 7), dyn_csw = runif(n_tr, 0.25, 0.33), dyn_k = runif(n_tr, 0.18, 0.28),
+    inning = sample(1:5, n_tr, replace = TRUE), pitches_so_far = sample(15:75, n_tr, replace = TRUE),
+    bf_so_far = sample(4:20, n_tr, replace = TRUE), is_tto2p = as.integer(runif(n_tr) > 0.5),
+    k_so_far = sample(0:6, n_tr, replace = TRUE), bb_so_far = sample(0:3, n_tr, replace = TRUE),
+    csw_so_far = sample(4:25, n_tr, replace = TRUE), runs_allowed_so_far = sample(0:4, n_tr, replace = TRUE),
+    pitches_in_cur_inn = sample(10:25, n_tr, replace = TRUE), runs_in_cur_inn = sample(0:2, n_tr, replace = TRUE),
+    bb_in_cur_inn = sample(0:2, n_tr, replace = TRUE), score_diff = sample(-3:3, n_tr, replace = TRUE),
+    abs_score_diff = abs(score_diff), dv_ff = rnorm(n_tr, 0, 0.5), dv_ff_in_game = rnorm(n_tr, 0, 0.4),
+    dspin_ff = rnorm(n_tr, 0, 40), dext_ff = rnorm(n_tr, 0, 0.1), drel_drift = runif(n_tr, 0, 0.2),
+    bp_pitches_3d = runif(n_tr, 40, 120), bp_pitches_7d = runif(n_tr, 100, 280),
+    hooked_before_next = rbinom(n_tr, 1, 0.3), rem_bf = rpois(n_tr, 8), k_rem = rnbinom(n_tr, size = 3, mu = 3)
+  )
+  fit_syn <- mlbr::fit_live_hook_survival(tr_syn, cross_fit = FALSE)
+  sp_prior <- tibble(sp_mlbam = 543037L, dyn_k = 0.28, dyn_csw = 0.31, mu_so = 6.5)
+  bp_empty <- tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
+  cfg <- parse_cli_args(c("--mode", "live", "--once", "--tier", "T5", "--slippage-c", "1", "--date", "2026-07-04"))
+
+  make_mock <- function(ev_ticker) {
+    function(url) {
+      if (grepl("schedule", url)) {
+        return(list(dates = list(list(games = list(
+          list(gamePk = 888002L, status = list(abstractGameState = "Live", detailedState = "In Progress"),
+               teams = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L))))
+        )))))
+      }
+      if (grepl("feed/live", url)) {
+        make_pa <- function(ab_idx, out_end, ts_s, ts_e) {
+          list(
+            about = list(atBatIndex = ab_idx, inning = 1L, halfInning = "top", startTime = ts_s, endTime = ts_e),
+            matchup = list(pitcher = list(id = 543037L, fullName = "Gerrit Cole"), pitchHand = list(code = "R"),
+                           batter = list(id = 600000L + ab_idx), batSide = list(code = "R")),
+            result = list(eventType = "strikeout", rbi = 0L, awayScore = 0L, homeScore = 0L),
+            count = list(balls = 0L, strikes = 2L, outs = out_end),
+            playEvents = list(
+              list(isPitch = TRUE, pitchNumber = 1L, startTime = ts_s, endTime = ts_e,
+                   details = list(type = list(code = "FF"), call = list(code = "S"), isStrike = TRUE, isInPlay = FALSE),
+                   count = list(balls = 0L, strikes = 2L, outs = out_end),
+                   pitchData = list(startSpeed = 97.5, extension = 6.5,
+                                    breaks = list(spinRate = 2450, spinDirection = 200),
+                                    coordinates = list(x0 = -1.5, z0 = 6.0, pfxX = -5, pfxZ = 16, pX = 0.1, pZ = 2.5)))
+            )
+          )
+        }
+        return(list(liveData = list(plays = list(allPlays = list(
+          make_pa(0L, 1L, "2026-07-04T23:05:00Z", "2026-07-04T23:06:00Z"),
+          make_pa(1L, 2L, "2026-07-04T23:07:00Z", "2026-07-04T23:08:00Z"),
+          make_pa(2L, 3L, "2026-07-04T23:09:00Z", "2026-07-04T23:10:00Z")
+        )))))
+      }
+      list(cursor = "", markets = list(
+        list(ticker = paste0(ev_ticker, "-4"), event_ticker = ev_ticker,
+             status = "open", yes_sub_title = "Gerrit Cole: 4+", floor_strike = 3.5,
+             yes_bid_dollars = "0.2000", yes_ask_dollars = "0.6000", volume_fp = "250.0")
+      ))
+    }
+  }
+
+  # Finding #1a: Stale checkpoint (>180s old) is skipped
+  l1 <- tempfile(fileext = ".parquet"); on.exit(unlink(c(l1, paste0(l1, ".seen.rds"))), add = TRUE)
+  now_stale <- as.numeric(as.POSIXct("2026-07-04T23:20:00Z", format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC"))
+  rs <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l1,
+                                  game_date = "2026-07-04", http_get = make_mock("KXMLBKS-26JUL04-TEST"),
+                                  now_utc = now_stale, max_age_sec = 180)
+  expect_equal(rs$status, "STALE_CHECKPOINTS_SKIPPED")
+
+  # Finding #1b: 0-order checkpoint (wide 40c spread) still persisted in seen_path -> Cycle 2 NO_NEW_CHECKPOINTS
+  l2 <- tempfile(fileext = ".parquet"); on.exit(unlink(c(l2, paste0(l2, ".seen.rds"))), add = TRUE)
+  now_ok <- as.numeric(as.POSIXct("2026-07-04T23:11:00Z", format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC"))
+  r0 <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l2,
+                                  game_date = "2026-07-04", http_get = make_mock("KXMLBKS-26JUL04-TEST"),
+                                  now_utc = now_ok, max_age_sec = 180)
+  expect_equal(r0$status, "NO_QUALIFYING_EDGES")
+  r0_dup <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l2,
+                                      game_date = "2026-07-04", http_get = make_mock("KXMLBKS-26JUL04-TEST"),
+                                      now_utc = now_ok + 30, max_age_sec = 180)
+  expect_equal(r0_dup$status, "NO_NEW_CHECKPOINTS")
+
+  # Finding #5: Wrong-date Kalshi event_ticker (26JUL05 vs 2026-07-04) rejected -> NO_MATCHED_QUOTES
+  l3 <- tempfile(fileext = ".parquet"); on.exit(unlink(c(l3, paste0(l3, ".seen.rds"))), add = TRUE)
+  rw <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l3,
+                                  game_date = "2026-07-04", http_get = make_mock("KXMLBKS-26JUL05-NEXT"),
+                                  now_utc = now_ok, max_age_sec = 180)
+  expect_equal(rw$status, "NO_MATCHED_QUOTES")
+})

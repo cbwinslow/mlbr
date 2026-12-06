@@ -2680,6 +2680,41 @@
       "air_density_kgm3",
       "wind_out_mph"
     ],
-    "artifacts": ["data/gold/mlb_2025_2026_abs_regime_audit.parquet", "data/gold/kalshi_2026_live_ha_era_f5_model_skill.parquet", "data/gold/kalshi_2026_live_ha_era_f5_execution_audit.parquet"]
+    "artifacts": [
+      "data/gold/mlb_2025_2026_abs_regime_audit.parquet",
+      "data/gold/kalshi_2026_live_ha_era_f5_model_skill.parquet",
+      "data/gold/kalshi_2026_live_ha_era_f5_execution_audit.parquet"
+    ]
+  },
+  {
+    "id": "EXP-050",
+    "title": "Live KXMLBKS ABS + Causal Stuff/Command Upgrade & Full-H2 Paper Replay",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-06 03:15:48 UTC",
+    "summary": "Causal Statcast whiff_post (z=+6.36) + ABS CSOE ablation (AC1=TRUE, M3 promoted) + full-H2 production paper-trader replay (AC2=TRUE).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "winner_model": "M3_Full_ABS_StuffCmd",
+      "ac1_feature_pass": true,
+      "ac2_replay_pass": true,
+      "best_1c_strategy": "T6_NO_Only",
+      "best_1c_roi_pct": 10.276,
+      "best_1c_end_bank": 19145.16,
+      "best_1c_max_dd_pct": -9.4
+    },
+    "features": [
+      "fit_live_hook_survival",
+      "abs_zone_boundary_features",
+      "ump_csoe_eb",
+      "catcher_csoe_eb",
+      "prior_whiff_pitch",
+      "prior_zone_rate",
+      "whiff_post",
+      "zone_post"
+    ],
+    "artifacts": ["data/gold/kalshi_2026_live_kprop_ablation_audit.parquet", "data/gold/kalshi_2026_live_kprop_full_h2_replay_summary.parquet", "data/gold/kalshi_2026_live_kprop_full_h2_daily_equity.parquet"]
   }
 ]

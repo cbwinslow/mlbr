@@ -39,6 +39,10 @@ parse_cli_args <- function(args) {
     min_vol_20m    = 0.0,
     bankroll_init  = 10000.0,
     dry_run        = TRUE,
+    once           = FALSE,
+    poll_sec       = 30.0,
+    live_date      = format(Sys.Date(), "%Y-%m-%d"),
+    side           = "all",
     out_dir        = "data/paper_trading"
   )
   i <- 1L
@@ -57,6 +61,10 @@ parse_cli_args <- function(args) {
     else if (a == "--bankroll")       { cfg$bankroll_init <- as.numeric(val); i <- i + 2L }
     else if (a == "--out-dir")        { cfg$out_dir <- val; i <- i + 2L }
     else if (a == "--dry-run")        { cfg$dry_run <- TRUE; i <- i + 1L }
+    else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
+    else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
+    else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
+    else if (a == "--side")           { cfg$side <- tolower(val); i <- i + 2L }
     else { stop(sprintf("Unknown CLI argument: %s", a), call. = FALSE) }
   }
   validate_trader_config(cfg)
@@ -92,6 +100,20 @@ validate_trader_config <- function(cfg) {
       grepl("(^|/)\\.\\.(/|$)", cfg$out_dir) ||
       grepl("^(data/gold|site)(/|$)", cfg$out_dir)) {
     stop("ADR-021 GUARDRAIL VIOLATION: --out-dir must be a relative path outside data/gold and site.", call. = FALSE)
+  }
+  if (is.null(cfg$poll_sec))  cfg$poll_sec  <- 30.0
+  if (is.null(cfg$side))      cfg$side      <- "all"
+  if (is.null(cfg$live_date)) cfg$live_date <- format(Sys.Date(), "%Y-%m-%d")
+  if (is.null(cfg$once))      cfg$once      <- FALSE
+  if (is.na(cfg$poll_sec) || cfg$poll_sec < 10 || cfg$poll_sec > 300) {
+    stop("Invalid --poll-sec: must be in [10, 300].", call. = FALSE)
+  }
+  if (!(cfg$side %in% c("all", "no_only"))) {
+    stop("Invalid --side: must be 'all' or 'no_only'.", call. = FALSE)
+  }
+  d_chk <- suppressWarnings(tryCatch(as.Date(cfg$live_date, format = "%Y-%m-%d"), error = function(e) as.Date(NA)))
+  if (is.na(d_chk) || format(d_chk, "%Y-%m-%d") != as.character(cfg$live_date)) {
+    stop("Invalid --date: must be YYYY-MM-DD.", call. = FALSE)
   }
   cfg$max_spread <- if (cfg$tier == "T5") 0.06 else 0.04
   cfg$min_edge   <- if (cfg$tier == "T5") 0.05 else 0.08
@@ -420,6 +442,7 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
     )
 
   selected <- score_and_select_orders(quotes, cfg)
+  if (identical(cfg$side, "no_only")) selected <- selected |> filter(side == "NO")
   settled  <- size_and_settle_paper_orders(selected, cfg)
 
   dir.create(file.path(lake, cfg$out_dir), recursive = TRUE, showWarnings = FALSE)
@@ -440,12 +463,447 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
   ))
 }
 
+
+# ==============================================================================
+# LIVE PAPER-ONLY POLLING DAEMON (Read-Only MLB Stats API + Kalshi Public API)
+# ==============================================================================
+# NEVER submits live orders. NEVER requires or uses Kalshi API auth keys.
+# All HTTP requests are injected via `http_get` for deterministic mocked testing.
+
+`%||%` <- function(a, b) if (!is.null(a)) a else b
+
+default_http_get <- function(url, timeout_sec = 10) {
+  if (!requireNamespace("jsonlite", quietly = TRUE)) {
+    stop("Package 'jsonlite' is required for live polling.", call. = FALSE)
+  }
+  cmd <- sprintf("curl -sS --fail --max-time %d %s", as.integer(timeout_sec), shQuote(url))
+  raw_txt <- suppressWarnings(system(cmd, intern = TRUE))
+  status <- attr(raw_txt, "status")
+  if (!is.null(status) && status != 0L) {
+    stop(sprintf("HTTP GET failed (exit %d) for URL: %s", status, url), call. = FALSE)
+  }
+  jsonlite::fromJSON(paste(raw_txt, collapse = "\n"), simplifyVector = FALSE)
+}
+
+fetch_mlb_live_schedule <- function(game_date = Sys.Date(), http_get = default_http_get) {
+  d_str <- format(as.Date(game_date), "%Y-%m-%d")
+  url <- sprintf("https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=%s", d_str)
+  js <- http_get(url)
+  dates <- js$dates
+  if (is.null(dates) || length(dates) == 0L) {
+    return(tibble(game_pk = integer(), game_date = as.Date(character()),
+                  abstract_state = character(), detailed_state = character(),
+                  home_team_id = integer(), away_team_id = integer()))
+  }
+  rows <- list()
+  for (dt in dates) {
+    games <- dt$games
+    if (is.null(games)) next
+    for (g in games) {
+      rows[[length(rows) + 1L]] <- tibble(
+        game_pk        = as.integer(g$gamePk %||% NA_integer_),
+        game_date      = as.Date(d_str),
+        abstract_state = as.character(g$status$abstractGameState %||% ""),
+        detailed_state = as.character(g$status$detailedState %||% ""),
+        home_team_id   = as.integer(g$teams$home$team$id %||% NA_integer_),
+        away_team_id   = as.integer(g$teams$away$team$id %||% NA_integer_)
+      )
+    }
+  }
+  if (length(rows) == 0L) {
+    return(tibble(game_pk = integer(), game_date = as.Date(character()),
+                  abstract_state = character(), detailed_state = character(),
+                  home_team_id = integer(), away_team_id = integer()))
+  }
+  bind_rows(rows) |> distinct(game_pk, .keep_all = TRUE)
+}
+
+fetch_mlb_live_game_pitches <- function(game_pk, game_date = Sys.Date(), http_get = default_http_get) {
+  d_arg <- as.Date(game_date)
+  url <- sprintf("https://statsapi.mlb.com/api/v1.1/game/%d/feed/live", as.integer(game_pk))
+  js <- http_get(url)
+  mlbr::parse_mlb_live_feed_pitches(js, game_pk = as.integer(game_pk)) |>
+    mutate(game_date = d_arg)
+}
+
+# Fix #2: Compute max_outs strictly on starter pitches (pitcher_id == sp_mlbam)
+# so mid-inning reliever hooks are NEVER emitted as completed starter checkpoints.
+detect_completed_sp_checkpoints <- function(live_pitches_df, max_inning = 5L) {
+  empty_out <- tibble(game_pk = integer(), half_inning = character(), inning = integer(),
+                      sp_mlbam = integer(), sp_name = character(), ts_chk = numeric())
+  if (is.null(live_pitches_df) || nrow(live_pitches_df) == 0L) return(empty_out)
+  p <- live_pitches_df |>
+    mutate(
+      game_pk     = as.integer(game_pk),
+      inning      = as.integer(inning),
+      half_inning = tolower(as.character(half_inning)),
+      pitcher_id  = as.integer(pitcher_id),
+      ts_epoch    = if (inherits(pitch_end_ts, "POSIXt")) as.numeric(pitch_end_ts)
+                    else suppressWarnings(as.numeric(as.POSIXct(pitch_end_ts, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")))
+    )
+  sp_keys <- p |>
+    filter(inning == 1L) |>
+    arrange(game_pk, half_inning, at_bat_index, pitch_number) |>
+    group_by(game_pk, half_inning) |>
+    summarise(sp_mlbam = first(pitcher_id),
+              sp_name  = as.character(first(pitcher_name)),
+              .groups  = "drop")
+  if (nrow(sp_keys) == 0L) return(empty_out)
+
+  p |>
+    inner_join(sp_keys, by = c("game_pk", "half_inning")) |>
+    filter(pitcher_id == sp_mlbam, inning >= 1L, inning <= as.integer(max_inning)) |>
+    group_by(game_pk, half_inning, inning, sp_mlbam, sp_name) |>
+    summarise(
+      max_outs = suppressWarnings(max(as.integer(outs_after), na.rm = TRUE)),
+      ts_chk   = suppressWarnings(max(ts_epoch, na.rm = TRUE)),
+      .groups  = "drop"
+    ) |>
+    filter(is.finite(max_outs), max_outs >= 3L, is.finite(ts_chk)) |>
+    select(game_pk, half_inning, inning, sp_mlbam, sp_name, ts_chk) |>
+    arrange(ts_chk, game_pk, inning)
+}
+
+fetch_kalshi_open_kprop_markets <- function(series_ticker = "KXMLBKS",
+                                            status = "open",
+                                            max_pages = 5L,
+                                            http_get = default_http_get) {
+  parse_px <- function(dol_val, cent_val) {
+    v <- suppressWarnings(as.numeric(dol_val %||% NA_real_))
+    if (is.na(v)) v <- suppressWarnings(as.numeric(cent_val %||% NA_real_))
+    if (!is.na(v) && v > 1.0) v <- v / 100.0
+    v
+  }
+  rows <- list()
+  cursor <- NULL
+  for (pg in seq_len(as.integer(max_pages))) {
+    url <- sprintf("https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=%s&status=%s&limit=200",
+                   series_ticker, status)
+    if (!is.null(cursor) && nzchar(cursor)) {
+      url <- paste0(url, "&cursor=", utils::URLencode(cursor, reserved = TRUE))
+    }
+    js <- http_get(url)
+    mkts <- js$markets
+    if (is.null(mkts) || length(mkts) == 0L) break
+    for (m in mkts) {
+      yb <- parse_px(m$yes_bid_dollars, m$yes_bid)
+      ya <- parse_px(m$yes_ask_dollars, m$yes_ask)
+      vol <- suppressWarnings(as.numeric(m$volume_fp %||% m$volume %||% 0.0))
+      if (is.na(vol)) vol <- 0.0
+      rows[[length(rows) + 1L]] <- tibble(
+        ticker        = as.character(m$ticker %||% ""),
+        event_ticker  = as.character(m$event_ticker %||% ""),
+        status        = as.character(m$status %||% ""),
+        yes_sub_title = as.character(m$yes_sub_title %||% ""),
+        strike        = suppressWarnings(as.numeric(m$floor_strike %||% NA_real_)),
+        yes_bid       = yb,
+        yes_ask       = ya,
+        vol_20m       = vol
+      )
+    }
+    cursor <- js$cursor
+    if (is.null(cursor) || !nzchar(cursor)) break
+  }
+  if (length(rows) == 0L) {
+    return(tibble(ticker = character(), event_ticker = character(), status = character(),
+                  yes_sub_title = character(), strike = numeric(),
+                  yes_bid = numeric(), yes_ask = numeric(), vol_20m = numeric()))
+  }
+  bind_rows(rows) |> filter(!is.na(strike), !is.na(yes_bid), !is.na(yes_ask))
+}
+
+# Execute one strictly read-only, deduplicated, freshness-guarded live poll cycle
+run_live_paper_poll_cycle <- function(cfg,
+                                      fit_obj,
+                                      sp_prior_df,
+                                      bp_df,
+                                      ledger_path,
+                                      game_date = Sys.Date(),
+                                      http_get = default_http_get,
+                                      hist_pitches_df = NULL,
+                                      seen_path = paste0(ledger_path, ".seen.rds"),
+                                      now_utc = as.numeric(Sys.time()),
+                                      max_age_sec = 180.0) {
+  d_today <- as.Date(game_date)
+  sched <- fetch_mlb_live_schedule(d_today, http_get = http_get)
+  live_games <- sched |> filter(abstract_state == "Live")
+  if (nrow(live_games) == 0L) {
+    return(list(status = "NO_LIVE_GAMES", n_live_games = 0L, n_new_orders = 0L, orders = tibble()))
+  }
+
+  # Fix #1: Persist ALL evaluated checkpoint keys (not just filled orders)
+  existing_ledger <- if (file.exists(ledger_path)) read_parquet(ledger_path) else tibble()
+  seen_file_keys  <- if (file.exists(seen_path)) as.character(readRDS(seen_path)) else character()
+  ledger_keys     <- if (nrow(existing_ledger) > 0L) {
+    paste(existing_ledger$game_pk, existing_ledger$sp_mlbam, existing_ledger$inning, sep = "_")
+  } else character()
+  seen_keys <- unique(c(seen_file_keys, ledger_keys))
+  cum_stake_today <- if (nrow(existing_ledger) > 0L && "stake_usd" %in% names(existing_ledger)) {
+    sum(existing_ledger$stake_usd[as.Date(existing_ledger$game_date) == d_today], na.rm = TRUE)
+  } else 0.0
+
+  # Fix #4: Log warning on per-game feed fetch failure (never silently swallow)
+  pitch_list <- lapply(live_games$game_pk, function(gpk) {
+    tryCatch(fetch_mlb_live_game_pitches(gpk, d_today, http_get = http_get),
+             error = function(e) {
+               warning(sprintf("Live feed fetch failed for game_pk=%d: %s", gpk, conditionMessage(e)), call. = FALSE)
+               NULL
+             })
+  })
+  pitch_list <- Filter(function(x) !is.null(x) && nrow(x) > 0L, pitch_list)
+  if (length(pitch_list) == 0L) {
+    return(list(status = "NO_LIVE_PITCHES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+  live_pitches <- bind_rows(pitch_list)
+  all_done <- detect_completed_sp_checkpoints(live_pitches, max_inning = 5L) |>
+    mutate(chk_key = paste(game_pk, sp_mlbam, inning, sep = "_"))
+
+  new_chks <- all_done |> filter(!(chk_key %in% seen_keys))
+  if (nrow(new_chks) == 0L) {
+    return(list(status = "NO_NEW_CHECKPOINTS", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  # Persist ALL newly observed completed checkpoints immediately so 0-order / stale
+  # checkpoints are NEVER re-evaluated against future market prices (Fix #1).
+  dir.create(dirname(seen_path), recursive = TRUE, showWarnings = FALSE)
+  saveRDS(unique(c(seen_keys, new_chks$chk_key)), seen_path)
+
+  # Fix #1b: Enforce freshness cutoff on ts_chk (prevent scoring stale innings after restart)
+  fresh_chks <- new_chks |>
+    filter(!is.finite(max_age_sec) | ((now_utc - ts_chk) <= max_age_sec & (now_utc - ts_chk) >= -60.0))
+  if (nrow(fresh_chks) == 0L) {
+    return(list(status = "STALE_CHECKPOINTS_SKIPPED", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  # Fix #3: Combine strictly causal prior-start history (d < d_today) for active starters
+  # so cross-start biomech deltas (dv_ff, dspin_ff, dext_ff, drel_drift) match training!
+  active_sps <- unique(fresh_chks$sp_mlbam)
+  sp_keys_live <- fresh_chks |> distinct(game_pk, half_inning, sp_mlbam)
+  if (!is.null(hist_pitches_df) && nrow(hist_pitches_df) > 0L) {
+    hist_sub <- hist_pitches_df |>
+      filter(as.integer(pitcher_id) %in% active_sps, as.Date(game_date) < d_today)
+    hist_keys <- hist_sub |>
+      filter(inning == 1L) |>
+      arrange(game_pk, half_inning, at_bat_index, pitch_number) |>
+      group_by(game_pk, half_inning) |>
+      summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
+    common_cols <- intersect(names(hist_sub), names(live_pitches))
+    comb_pitches <- bind_rows(hist_sub[, common_cols, drop = FALSE],
+                              live_pitches[, common_cols, drop = FALSE])
+    comb_keys <- bind_rows(hist_keys, sp_keys_live) |> distinct(game_pk, half_inning, .keep_all = TRUE)
+    bio_all <- mlbr::pitch_biomech_fatigue_features(comb_pitches, sp_keys_df = comb_keys, innings = 1:5)
+  } else {
+    bio_all <- mlbr::pitch_biomech_fatigue_features(live_pitches, sp_keys_df = sp_keys_live, innings = 1:5)
+  }
+
+  # Fix #2b: Guard against 0-row / 0-col return from pitch_biomech_fatigue_features()
+  if (is.null(bio_all) || nrow(bio_all) == 0L || !("sp_mlbam" %in% names(bio_all))) {
+    return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  bio_live <- bio_all |>
+    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
+    filter(game_date == d_today) |>
+    inner_join(fresh_chks |> select(game_pk, half_inning, inning, sp_mlbam, sp_name, ts_chk),
+               by = c("game_pk", "half_inning", "inning", "sp_mlbam")) |>
+    left_join(sp_prior_df |> select(sp_mlbam, dyn_k, dyn_csw, mu_so), by = "sp_mlbam") |>
+    left_join(bp_df |> select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d),
+              by = c("game_pk", "half_inning")) |>
+    mutate(
+      dyn_k         = coalesce(dyn_k, 0.225),
+      dyn_csw       = coalesce(dyn_csw, 0.285),
+      mu_so         = coalesce(mu_so, 4.8),
+      bp_pitches_3d = coalesce(bp_pitches_3d, 0.0),
+      bp_pitches_7d = coalesce(bp_pitches_7d, 0.0)
+    )
+  if (nrow(bio_live) == 0L) {
+    return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  train_inns <- as.integer(levels(fit_obj$fit_k_rem$model$inn_f))
+  sc <- bio_live |>
+    mutate(
+      prior_csw  = pmin(pmax(dyn_csw, 0.15), 0.45),
+      prior_k    = pmin(pmax(dyn_k,   0.08), 0.45),
+      csw_post   = (csw_so_far + 40.0 * prior_csw) / (pitches_so_far + 40.0),
+      k_post     = (k_so_far   + 20.0 * prior_k)   / (bf_so_far      + 20.0),
+      log_mu_pre = log(pmax(mu_so, 0.5)),
+      inn_f      = factor(inning, levels = train_inns)
+    )
+  sc$p_hook_next  <- pmin(pmax(as.numeric(predict(fit_obj$fit_hook, newdata = sc, type = "response")), 1e-4), 1 - 1e-4)
+  sc$e_rem_bf     <- pmax(as.numeric(predict(fit_obj$fit_rem_bf, newdata = sc, type = "response")), 0.25)
+  sc$log_e_rem_bf <- log(sc$e_rem_bf)
+  sc$mu_rem       <- pmax(as.numeric(predict(fit_obj$fit_k_rem, newdata = sc, type = "response")), 1e-4)
+  sc$alpha_nb     <- 1.0 / fit_obj$theta_rem
+
+  open_mkts <- fetch_kalshi_open_kprop_markets("KXMLBKS", status = "open", http_get = http_get)
+  if (nrow(open_mkts) == 0L) {
+    return(list(status = "NO_OPEN_MARKETS", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  norm_k <- function(x) gsub("[^a-z0-9]", "", tolower(iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")))
+  sc_u <- sc |>
+    mutate(name_key = norm_k(sp_name)) |>
+    group_by(name_key) |>
+    filter(n_distinct(sp_mlbam) == 1L, n_distinct(game_pk) == 1L) |>
+    ungroup()
+
+  # Fix #5: Parse event_date from event_ticker (KXMLBKS-YYMMMDD...) and filter == d_today
+  ev_suf <- sub("^KXMLBKS-", "", open_mkts$event_ticker)
+  mkts_u <- open_mkts |>
+    mutate(
+      event_date = suppressWarnings(as.Date(substr(ev_suf, 1, 7), format = "%y%b%d")),
+      name_key   = norm_k(trimws(sub(":.*$", "", yes_sub_title)))
+    ) |>
+    filter(!is.na(event_date), event_date == d_today) |>
+    group_by(name_key) |>
+    filter(n_distinct(event_ticker) == 1L) |>
+    ungroup()
+
+  quotes <- sc_u |>
+    inner_join(mkts_u, by = "name_key", relationship = "many-to-many") |>
+    mutate(p_model = mlbr::live_count_prop_prob(k_so_far, mu_rem, strike, overdispersion = alpha_nb))
+
+  if (nrow(quotes) == 0L) {
+    return(list(status = "NO_MATCHED_QUOTES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  sel <- score_and_select_orders(quotes, cfg)
+  if (identical(cfg$side, "no_only")) sel <- sel |> filter(side == "NO")
+  if (nrow(sel) == 0L) {
+    return(list(status = "NO_QUALIFYING_EDGES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+
+  rem_risk_frac <- max(cfg$max_daily_risk - cum_stake_today / cfg$bankroll_init, 0.0)
+  cfg_cycle <- cfg
+  cfg_cycle$max_daily_risk <- rem_risk_frac
+  sized <- size_and_settle_paper_orders(sel, cfg_cycle)
+  new_ord <- sized$orders |>
+    filter(contracts > 0L) |>
+    mutate(logged_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+           paper_only = TRUE)
+
+  if (nrow(new_ord) > 0L) {
+    dir.create(dirname(ledger_path), recursive = TRUE, showWarnings = FALSE)
+    out_ledger <- if (nrow(existing_ledger) > 0L) bind_rows(existing_ledger, new_ord) else new_ord
+    write_parquet(out_ledger, ledger_path)
+  }
+
+  list(status = "OK", n_live_games = nrow(live_games), n_new_orders = nrow(new_ord), orders = new_ord)
+}
+
+run_live_paper_daemon <- function(cfg,
+                                  lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"),
+                                  http_get = default_http_get) {
+  d_today <- as.Date(cfg$live_date)
+  cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
+              d_today, cfg$tier, cfg$side, cfg$once, as.integer(cfg$poll_sec)))
+
+  sched26 <- open_dataset(file.path(lake, "data/raw/mlbmeta/schedule-2026.parquet")) |>
+    select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
+    mutate(game_date = as.Date(game_date)) |>
+    distinct(game_pk, .keep_all = TRUE) |>
+    collect()
+
+  live_ts <- open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps/season=2026")) |>
+    collect() |>
+    mutate(game_date = as.Date(game_date)) |>
+    filter(game_date < d_today)
+
+  sp_keys <- live_ts |>
+    filter(inning == 1L) |>
+    arrange(game_pk, half_inning, at_bat_index, pitch_number) |>
+    group_by(game_pk, half_inning) |>
+    summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
+
+  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
+  chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
+    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
+    left_join(bp_feat |> select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d),
+              by = c("game_pk", "half_inning")) |>
+    mutate(bp_pitches_3d = coalesce(bp_pitches_3d, 0.0), bp_pitches_7d = coalesce(bp_pitches_7d, 0.0))
+
+  sp_prior_all <- chk_bio |>
+    group_by(sp_mlbam, game_date, game_pk) |>
+    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far), p = max(pitches_so_far), .groups = "drop") |>
+    group_by(sp_mlbam, game_date) |>
+    summarise(bf = sum(bf), k = sum(k), csw = sum(csw), p = sum(p), .groups = "drop") |>
+    arrange(sp_mlbam, game_date) |>
+    group_by(sp_mlbam) |>
+    mutate(
+      cum_bf = cumsum(bf) - bf, cum_k = cumsum(k) - k,
+      cum_p  = cumsum(p) - p,   cum_csw = cumsum(csw) - csw,
+      dyn_k   = (cum_k + 60 * 0.225) / (cum_bf + 60),
+      dyn_csw = (cum_csw + 150 * 0.285) / (cum_p + 150),
+      mu_so   = pmax(dyn_k * 22.0, 2.0)
+    ) |>
+    ungroup()
+
+  tr_df <- chk_bio |>
+    left_join(sp_prior_all |> select(sp_mlbam, game_date, dyn_k, dyn_csw, mu_so),
+              by = c("sp_mlbam", "game_date")) |>
+    mutate(dyn_k = coalesce(dyn_k, 0.225), dyn_csw = coalesce(dyn_csw, 0.285), mu_so = coalesce(mu_so, 4.8))
+
+  fit_obj <- mlbr::fit_live_hook_survival(tr_df, cross_fit = TRUE)
+
+  sp_prior_latest <- chk_bio |>
+    group_by(sp_mlbam, game_pk) |>
+    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far), p = max(pitches_so_far), .groups = "drop") |>
+    group_by(sp_mlbam) |>
+    summarise(
+      dyn_k   = (sum(k) + 60 * 0.225) / (sum(bf) + 60),
+      dyn_csw = (sum(csw) + 150 * 0.285) / (sum(p) + 150),
+      mu_so   = pmax(dyn_k * 22.0, 2.0),
+      .groups = "drop"
+    )
+
+  # Fix #3: Compute today's strictly causal (d < d_today) bullpen workload for scheduled games
+  today_sched <- sched26 |> filter(game_date == d_today)
+  bp_today <- if (nrow(today_sched) > 0L) {
+    stub_rows <- bind_rows(
+      today_sched |> transmute(game_pk, game_date = d_today, half_inning = "top",
+                               pitcher_id = -1L, at_bat_index = 0L, pitch_number = 1L),
+      today_sched |> transmute(game_pk, game_date = d_today, half_inning = "bottom",
+                               pitcher_id = -2L, at_bat_index = 0L, pitch_number = 1L)
+    )
+    bp_in <- bind_rows(
+      live_ts |> select(game_pk, game_date, half_inning, pitcher_id, at_bat_index, pitch_number),
+      stub_rows
+    )
+    mlbr::bullpen_workload_features(bp_in, sched26) |>
+      filter(game_date == d_today) |>
+      select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d)
+  } else {
+    tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
+  }
+
+  ledger_path <- file.path(lake, cfg$out_dir, sprintf("live_kprop_paper_ledger_%s.parquet", format(d_today, "%Y-%m-%d")))
+  seen_path   <- paste0(ledger_path, ".seen.rds")
+
+  # Fix #4: Wrap poll cycle in tryCatch so transient API blips log + retry instead of crashing daemon
+  repeat {
+    res <- tryCatch(
+      run_live_paper_poll_cycle(cfg, fit_obj, sp_prior_latest, bp_today, ledger_path,
+                                game_date = d_today, http_get = http_get,
+                                hist_pitches_df = live_ts, seen_path = seen_path),
+      error = function(e) {
+        warning(sprintf("[%s] Transient poll cycle error (will retry): %s",
+                        format(Sys.time(), "%H:%M:%S"), conditionMessage(e)), call. = FALSE)
+        list(status = "ERROR_RETRY", n_live_games = 0L, n_new_orders = 0L, orders = tibble())
+      }
+    )
+    cat(sprintf("[%s] Poll status=%s | live_games=%d | new_paper_orders=%d\n",
+                format(Sys.time(), "%H:%M:%S"), res$status, res$n_live_games, res$n_new_orders))
+    if (isTRUE(cfg$once)) return(invisible(res))
+    Sys.sleep(cfg$poll_sec)
+  }
+}
+
 if (sys.nframe() == 0L) {
   cfg <- parse_cli_args(commandArgs(trailingOnly = TRUE))
   if (cfg$mode == "replay") {
     run_historical_replay(cfg)
   } else {
-    cat("LIVE DRY-RUN MODE: Paper-only polling requires active MLB regular-season games.\n")
-    cat("Use --mode replay --start-date YYYY-MM-DD --end-date YYYY-MM-DD for historical paper validation.\n")
+    run_live_paper_daemon(cfg)
   }
 }

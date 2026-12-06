@@ -1,0 +1,54 @@
+---
+title: "Lab 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Paper-Trader Replay"
+subtitle: "Work-Along Companion to Study 50 (EXP-050 / SPEC-50 / ADR-048)"
+format:
+  html:
+    toc: true
+    code-fold: false
+---
+
+## Objective
+In this lab you will:
+
+1. Inspect why full-season aggregate tables (`stuff_plus.parquet`, `command_plus.parquet`) are **strictly rejected** under point-in-time (`d < t`) causality.
+2. Evaluate the 4-model Stage-2 NegBin ablation ladder (`M0` baseline vs. `+ABS CSOE` vs. `+Causal Stuff/Command` vs. `Full`) on the 2026 H2 Locked Test (`2026-07-01` to `2026-10-28`).
+3. Verify exact order-level `mlbr::kalshi_taker_fee(..., contracts = n_c, round_up = TRUE)` vs. naive per-contract fee rounding.
+4. Reproduce the full-H2 `R/live_kprop_paper_trader.R` daily equity and drawdown audit across `T5`, `T5_NO_Only`, `T6`, and `T6_NO_Only`.
+
+## Prerequisites
+- Study 50 ([read full analysis](../analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.qmd))
+- Companion R script: `workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.R`
+
+## Guided Walkthrough
+
+```r
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+ablation <- read_parquet(file.path(lake, "data/gold/kalshi_2026_live_kprop_ablation_audit.parquet"))
+replay   <- read_parquet(file.path(lake, "data/gold/kalshi_2026_live_kprop_full_h2_replay_summary.parquet"))
+equity   <- read_parquet(file.path(lake, "data/gold/kalshi_2026_live_kprop_full_h2_daily_equity.parquet"))
+
+ablation |>
+  select(model_id, brier, logloss, delta_logloss_vs_m0,
+         t5_1c_n_orders, t5_1c_roi_pct, delta_roi_vs_m0_pp, passes_ac1_gate)
+```
+
+### Exact Order-Level Fee Check
+```r
+p_eff <- 0.55
+n_c   <- 80L
+mlbr::kalshi_taker_fee(p_eff, multiplier = 0.5, contracts = n_c, round_up = TRUE)
+```
+
+### Run the Full Work-Along Script
+```bash
+Rscript workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.R
+```
+
+### Run the Live Paper-Only Daemon (Dry-Run Single Pass)
+```bash
+Rscript R/live_kprop_paper_trader.R --mode live --dry-run --once --tier T5 --side all --slippage-c 1
+```

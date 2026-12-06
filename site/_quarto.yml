@@ -155,6 +155,10 @@ website:
               href: workbooks/lab47_kalshi_live_inn1to5_slippage.qmd
             - text: "Lab 48: Batter Props Weather & Bat-Tracking Audit"
               href: workbooks/lab48_kalshi_batter_props_weather_battrack.qmd
+            - text: "Lab 49: ABS Regime & Live Pitcher Props (HA/ERA/F5)"
+              href: workbooks/lab49_abs_regime_and_live_ha_era_f5.qmd
+            - text: "Lab 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Replay"
+              href: workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -257,6 +261,8 @@ website:
               href: analyses/48_kalshi_2026_batter_props_weather_battrack.qmd
             - text: "Study 49: ABS Regime & Live Pitcher Props (HA/ERA/F5)"
               href: analyses/49_kalshi_2026_abs_and_live_ha_era_f5.qmd
+            - text: "Study 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Paper Replay"
+              href: analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
