@@ -167,6 +167,8 @@ website:
               href: workbooks/lab53_m4_full_h2_replay_and_stress.qmd
             - text: "Lab 54: Cross-Tier Interoperability & Concept-Drift Diagnostics"
               href: workbooks/lab54_cross_tier_interoperability_and_drift.qmd
+            - text: "Lab 55: PitchNet Neural Pitch Modeling & Feature Bus"
+              href: workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -279,6 +281,8 @@ website:
               href: analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.qmd
             - text: "Study 54: Cross-Tier Interoperability & Monthly Refit Audit"
               href: analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.qmd
+            - text: "Study 55: PitchNet Causal Neural Pitch Model & Feature Bus"
+              href: analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

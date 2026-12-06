@@ -1,0 +1,118 @@
+---
+title: "Study 55: `PitchNet` — Large-Scale Causal Pitch-Sequence Neural Network & Python -> R Feature Bus (`EXP-055`)"
+subtitle: "4.96M Hawk-Eye Pitches, Multi-Task Causal GRU Outperforming Matched XGBoost Across 4/5 Tasks (`AC1 PASS`), and Live `KXMLBKS` Interoperability Transfer (`ADR-053`)"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Decision Gate (`EXP-055` / `ADR-053`)
+
+In `EXP-054` (`ADR-052`), we proved that static prior-season (`2025`) Tier-1/2 pitcher traits (`Stuff+`, `Seq+`, `Stamina`) overfit H1 and degrade locked 2026 H2 `KXMLBKS` performance by `+15.7` to `+20.2 bps`. To unlock genuine cross-tier interoperability, we built **`PitchNet`** (`python/pitchnet/`), a multi-task **Causal Pitch-Sequence GRU** trained end-to-end in PyTorch on **`4,960,820` Hawk-Eye Statcast pitches (`2020–2026`)** and connected to our R `mlbr` survival engine via a versioned **Python -> R Parquet Feature Bus** (`data/silver/feature_bus/pitchnet_live_2026.parquet`, `99.97%` join coverage across 2026 live checkpoints).
+
+**Pre-Registered Verdict (`SPEC-55` — Split Decision):**
+
+- **`AC1 = DECISIVE PASS` (Tier-1 Pitch-Level Neural Lift):** On locked `2026` OOS Statcast (`N = 818,836` pitches, `7.3s` inference), **`PitchNet_CausalGRU`** (`132,211` parameters, strictly causal outing-level hidden state) beats a matched-feature 4-head **`XGB_PitchBaseline`** (`xgboost hist`) on **4 of 5 tasks**, including both pre-registered `AC1` gates:
+  - **Swing:** **`-63.7 bps`** LogLoss (`0.45054 -> 0.44417`, AUC `0.86767 -> 0.87118`)
+  - **Whiff | Swing (`AC1`):** **`-5.9 bps`** LogLoss (`0.46092 -> 0.46033`, AUC `0.77582 -> 0.77734`)
+  - **CSW Composite (`AC1`):** **`-17.9 bps`** LogLoss (`0.47329 -> 0.47150`, AUC `0.79358 -> 0.79638`)
+  - **Strikeout Pitch:** **`-10.3 bps`** LogLoss (`0.13218 -> 0.13115`, AUC `0.92565 -> 0.92886`)
+  - *(Only `Called Strike | Take` favors trees [`0.12415` vs `0.12836`], reflecting axis-aligned strike-zone box geometry.)*
+- **`AC2 = FAIL` on Strict Overall LogLoss, Strong Execution ROI Lift:** Wiring `PitchNet` live features into `M4` on locked H2 `KXMLBKS` (`N = 50,710` quotes, `1,158` games, exact 5-fold OOF Stage-1 parity) produces highly significant Stage-2 signal (`pn_whiff_post z = +6.64`, `pn_csw_post z = +3.28`) and lifts **`T5_NO_Only (+1c)` ROI from `+12.50%` (`$34,884`, Calmar `16.48`) to `+14.15%` (`$38,232`, Calmar `17.26`)** on `M4_PitchNet_Full` (and lifts `T6_NO_Only (+1c)` from `+18.55%` to **`+19.20%`**, `$29,028`, on `M4_PitchNet_Live`). However, unregularized collinearity with `whiff_post`/`csw_post` leaves overall LogLoss slightly elevated (`+3.55 bps` for `M4_PitchNet_Live`, `+18.54 bps` for `M4_PitchNet_Full`), failing the strict `-5 bps` `AC2` LogLoss gate. We **promote `PitchNet` as our canonical Tier-1 Neural Pitch Foundation Model & Feature Bus (`ADR-053`)** while keeping production `M4` live weights locked until regularized/ensemble blending is validated in `EXP-056`.
+
+---
+
+## 2. Architecture, Strict Causality & Hardware Reproducibility
+
+- **Corpus Split (Zero Leakage):** Train `2020–2024` (`3,350,739` pitches, `101,181` outings) -> Val `2025` (`791,245` pitches, `24,072` outings) -> Locked OOS Test `2026` (`818,836` pitches, `24,900` outings). Z-score scalers (`mu`, `sd`) are fit strictly on `2020–2024`.
+- **Causal Pitch-Sequence GRU (`python/pitchnet/model.py`):** 28 continuous physics + within-outing sequential delta features (`delta_velo`, `delta_pfx_x/z`, `delta_plate_x/z`, `delta_rel_x/z`, `same_pitch_type_prev`, `pitch_num_game_norm`) + 8 learned categorical embeddings -> 2-layer Residual Physics Encoder (`d_model = 96`) -> 2-layer **unidirectional (strictly causal) GRU** -> 4 multi-task heads (`swing`, `whiff|swing`, `cs|take`, `k_pitch`). Automated `pytest` causality tests (`tests/test_pitchnet.py`) verify `max |logit_diff(0..t)| < 1e-6` under arbitrary perturbations of future pitches `t+1..L`.
+- **Interoperable Feature Bus (`data/silver/feature_bus/pitchnet_live_2026.parquet`):** Exports `29,575` strictly causal `(game_pk, pitcher_id, half_inning, inning)` cumulative checkpoints consumed directly by R `mlbr` (`99.97%` join coverage on 2026 live checkpoints).
+
+---
+
+## 3. Part 1: Locked `2026` OOS Pitch-Level Benchmark (`PitchNet` vs. `XGBoost`, `AC1 = PASS`)
+
+```{r}
+#| label: tbl-pitchnet-oos
+#| echo: false
+library(arrow); library(dplyr); library(tidyr); library(knitr)
+b <- read_parquet("../../data/gold/pitchnet_2026_pitch_level_benchmark.parquet")
+b |>
+  pivot_wider(id_cols = c(task, n_eval), names_from = model_id, values_from = c(logloss, roc_auc)) |>
+  transmute(
+    Task = task,
+    `N (2026 OOS)` = format(n_eval, big.mark = ","),
+    `XGBoost LL` = sprintf("%.5f", logloss_XGB_PitchBaseline),
+    `PitchNet LL` = sprintf("%.5f", logloss_PitchNet_CausalGRU),
+    `Delta LL (bps)` = sprintf("%+.1f", (logloss_PitchNet_CausalGRU - logloss_XGB_PitchBaseline) * 1e4),
+    `XGBoost AUC` = sprintf("%.5f", roc_auc_XGB_PitchBaseline),
+    `PitchNet AUC` = sprintf("%.5f", roc_auc_PitchNet_CausalGRU),
+    Winner = ifelse(logloss_PitchNet_CausalGRU < logloss_XGB_PitchBaseline, "PitchNet GRU", "XGBoost")
+  ) |>
+  kable()
+```
+
+![EXP-055 PitchNet Causal GRU vs Matched XGBoost Hist on Locked 2026 OOS](../figures/fig55_pitchnet_vs_xgboost_2026_oos.png)
+
+[Open Interactive Plotly Figure (`fig55_pitchnet_vs_xgboost_2026_oos.html`)](../figures/fig55_pitchnet_vs_xgboost_2026_oos.html)
+
+---
+
+## 4. Part 2: Cross-Tier Feature Bus Transfer into `M4` (`KXMLBKS` Locked H2, `N = 50,710`)
+
+```{r}
+#| label: tbl-pitchnet-transfer
+#| echo: false
+xf <- read_parquet("../../data/gold/pitchnet_2026_live_kprop_transfer.parquet")
+xf |>
+  transmute(
+    Model = model_id,
+    LogLoss = sprintf("%.5f", logloss),
+    `Delta LL (bps)` = sprintf("%+.2f [%+.2f, %+.2f]", delta_ll_vs_m4*1e4, delta_ll_lo*1e4, delta_ll_hi*1e4),
+    `T5 NO +1c ROI` = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", 100*t5_roi, 100*t5_lo, 100*t5_hi),
+    `T5 Bankroll` = sprintf("$%s", format(round(t5_bankroll), big.mark = ",")),
+    `T5 Calmar` = sprintf("%.2f", t5_calmar),
+    `T6 NO +1c ROI` = sprintf("%+.2f%%", 100*t6_roi),
+    `AC2 Gate` = ifelse(ac2_pass, "PASS", "FAIL")
+  ) |>
+  kable()
+```
+
+![EXP-055 PitchNet Feature Bus Transfer into M4 on Locked H2 KXMLBKS](../figures/fig55_pitchnet_live_kprop_transfer.png)
+
+[Open Interactive Plotly Figure (`fig55_pitchnet_live_kprop_transfer.html`)](../figures/fig55_pitchnet_live_kprop_transfer.html)
+
+---
+
+## 5. Training Convergence (`2020–2024` Train -> `2025` Validation)
+
+```{r}
+#| label: tbl-pitchnet-curve
+#| echo: false
+cv <- read_parquet("../../data/gold/pitchnet_training_curve.parquet")
+cv |>
+  transmute(
+    Epoch = epoch,
+    `Train Loss` = sprintf("%.4f", train_multitask_loss),
+    `Val25 Whiff LL` = sprintf("%.5f", val25_whiff_ll),
+    `Val25 CS LL` = sprintf("%.5f", val25_cs_ll),
+    `Val25 CSW LL` = sprintf("%.5f", val25_csw_ll),
+    `Val25 K-Pitch LL` = sprintf("%.5f", val25_k_ll),
+    `Time (s)` = sprintf("%.1f", elapsed_sec)
+  ) |>
+  kable()
+```
+
+---
+
+## 6. Governance & `ADR-021` Compliance
+
+- All published Gold Parquets (`data/gold/pitchnet_{training_curve,2026_pitch_level_benchmark,2026_live_kprop_transfer}.parquet`) and figures (`site/figures/fig55_*`) contain strictly aggregate metrics; zero raw Kalshi prices or `KXMLB*` contract tickers are published.
+
+---
+
+## 7. Next Steps & Work-Along Lab
+
+- **Hands-On Lab:** Complete [Lab 55: PitchNet Neural Pitch Modeling & Feature Bus Diagnostics](../workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd) (`workbooks/lab55_pitchnet_causal_neural_pitch_model.R`).
+- **Next Experiment (`EXP-056`):** Combine **regularized `PitchNet` + `M4` probability blending** (capturing the `+1.65 pp` `T5` ROI lift without Stage-2 NB collinearity) with a **multi-season September roster-expansion hook-hazard model** to solve the `Sep–Oct` calibration flip discovered in `EXP-054`.

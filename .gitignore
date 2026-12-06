@@ -45,3 +45,6 @@ __pycache__/
 *_interactive_files/
 *_files/
 data/paper_trading/
+
+# Local PyTorch model checkpoints (SPEC-55)
+models/*.pt

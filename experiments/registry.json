@@ -2885,5 +2885,55 @@
       "site/analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.qmd",
       "site/workbooks/lab54_cross_tier_interoperability_and_drift.qmd"
     ]
+  },
+  {
+    "id": "EXP-055",
+    "title": "PitchNet: Large-Scale Causal Pitch-Sequence Neural Network (4.96M Hawk-Eye Pitches) & Python -> R Feature Bus",
+    "tier": "Tier 1 / Tier 5 Bridge",
+    "tier_name": "Neural Pitch Foundation & Live Execution Interoperability",
+    "status": "PARTIAL_PASS",
+    "updated_at": "2026-12-06",
+    "summary": "AC1 DECISIVE PASS: PitchNet Causal GRU (132k params, 3.35M 2020-2024 train, 791k 2025 val) beats matched XGBoost Hist on locked 2026 OOS (818,836 pitches) on Swing (-63.7 bps), Whiff|Swing (-5.9 bps), CSW (-17.9 bps), and Strikeout Pitch (-10.3 bps). Exported 29,575 causal 2026 checkpoints to Python->R Feature Bus (99.97% join coverage). AC2 FAIL on strict -5 bps LogLoss gate (+3.55 bps Live / +18.54 bps Full due to NB collinearity), despite strong T5_NO_Only +1c ROI lift (+12.50% $34,884 Calmar 16.48 -> +14.15% $38,232 Calmar 17.26) and T6_NO_Only +1c lift (+18.55% -> +19.20% $29,028).",
+    "hypotheses": [
+      "AC1: PitchNet Causal GRU beats matched-feature XGBoost Hist on locked 2026 OOS (818,836 pitches) on both Whiff|Swing and CSW LogLoss.",
+      "AC2: Real-time 2026 PitchNet Feature Bus features improve M4 locked H2 KXMLBKS LogLoss by >= 5 bps (95% CI < 0) without degrading T5_NO_Only +1c ROI."
+    ],
+    "formulas": [
+      "h_t = LayerNorm(GRU(x_t, h_{t-1}) + MLP(x_t)) strictly causal over pitcher-game outing 1..t",
+      "P(CSW) = P(swing)*P(whiff|swing) + (1 - P(swing))*P(called_strike|take)"
+    ],
+    "metrics": {
+      "train_pitches_2020_2024": 3350739,
+      "val_pitches_2025": 791245,
+      "test_pitches_2026": 818836,
+      "swing_delta_ll_bps": -63.7,
+      "whiff_delta_ll_bps": -5.9,
+      "csw_delta_ll_bps": -17.9,
+      "k_pitch_delta_ll_bps": -10.3,
+      "feature_bus_coverage_pct": 99.97,
+      "t5_no_1c_roi_pitchnet_full_pct": 14.15,
+      "t5_no_1c_bankroll_pitchnet_full_usd": 38232,
+      "t5_no_1c_calmar_pitchnet_full": 17.26
+    },
+    "features": [
+      "28_physics_and_seq_deltas",
+      "8_categorical_embeddings",
+      "pn_csw_p_cum",
+      "pn_whiff_p_cum",
+      "pn_k_p_cum",
+      "pn_csw_delta_inn"
+    ],
+    "artifacts": [
+      "specs/55_pitchnet_causal_pitch_sequence_neural_network_and_feature_bus.md",
+      "python/pitchnet/model.py",
+      "python/pitchnet/train_and_export.py",
+      "python/pitchnet/eval_and_export.py",
+      "models/55_pitchnet_live_kprop_interoperability_audit.R",
+      "data/gold/pitchnet_2026_pitch_level_benchmark.parquet",
+      "data/gold/pitchnet_training_curve.parquet",
+      "data/gold/pitchnet_2026_live_kprop_transfer.parquet",
+      "site/analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd",
+      "site/workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd"
+    ]
   }
 ]
