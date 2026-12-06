@@ -159,6 +159,8 @@ website:
               href: workbooks/lab49_abs_regime_and_live_ha_era_f5.qmd
             - text: "Lab 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Replay"
               href: workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.qmd
+            - text: "Lab 51: Live Inning & Team-Total Microstructure Audit"
+              href: workbooks/lab51_live_inning_and_team_totals_audit.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -263,6 +265,8 @@ website:
               href: analyses/49_kalshi_2026_abs_and_live_ha_era_f5.qmd
             - text: "Study 50: Live K-Prop ABS/Stuff Ablation & Full-H2 Paper Replay"
               href: analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.qmd
+            - text: "Study 51: Live Inning-Level & Team-Total Markets Audit"
+              href: analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

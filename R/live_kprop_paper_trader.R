@@ -149,7 +149,12 @@ score_and_select_orders <- function(quotes_df, cfg) {
       edge         = pmax(edge_yes, edge_no),
       p_side       = ifelse(side == "YES", p_model, 1.0 - p_model),
       p_eff_side   = ifelse(side == "YES", p_yes_eff, p_no_eff),
-      cost_unit_est = ifelse(side == "YES", p_yes_eff + fee_yes_unit, p_no_eff + fee_no_unit)
+      cost_unit_est = ifelse(side == "YES", p_yes_eff + fee_yes_unit, p_no_eff + fee_no_unit),
+      top_of_book_size = if (all(c("yes_bid_size_fp", "yes_ask_size_fp") %in% names(quotes_df))) {
+        ifelse(side == "YES", as.numeric(yes_ask_size_fp), as.numeric(yes_bid_size_fp))
+      } else {
+        NA_real_
+      }
     ) |>
     filter(edge >= cfg$min_edge, cost_unit_est > 0.01, cost_unit_est < 0.99) |>
     group_by(game_pk, sp_mlbam, inning) |>
@@ -194,6 +199,8 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
     sub$stake_usd    <- 0.0
     sub$pnl_usd      <- NA_real_
     sub$halted_cap   <- FALSE
+    sub$capped_depth <- FALSE
+    has_depth_col    <- "top_of_book_size" %in% names(sub)
 
     # Pass 1 (Strictly causal intraday): size orders using ONLY SOD bankroll & cumulative intraday stake
     for (j in seq_len(nrow(sub))) {
@@ -213,6 +220,18 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
 
       n_c <- as.integer(floor(target_stake / c_est))
       if (n_c <= 0L) next
+      # Orderbook top-of-book depth cap (when live book size is available)
+      if (has_depth_col && is.finite(sub$top_of_book_size[j])) {
+        depth_cap <- as.integer(floor(max(sub$top_of_book_size[j], 0.0)))
+        if (depth_cap <= 0L) {
+          sub$capped_depth[j] <- TRUE
+          next
+        }
+        if (n_c > depth_cap) {
+          n_c <- depth_cap
+          sub$capped_depth[j] <- TRUE
+        }
+      }
       # Exact order-level Kalshi taker fee rounded up to nearest cent
       fee_ord <- mlbr::kalshi_taker_fee(p_eff, multiplier = 0.5, contracts = n_c, round_up = TRUE)
       actual_stake <- n_c * p_eff + fee_ord
@@ -306,30 +325,34 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
       bp_pitches_7d = coalesce(bp_pitches_7d, 0.0)
     )
 
-  # Strictly causal (d < t) starter-only K rate & CSW prior
+  # Strictly causal (d < t) starter-only K rate, CSW & Whiff prior (EXP-050 / ADR-048)
   sp_prior <- chk_bio |>
     group_by(sp_mlbam, game_date, game_pk) |>
-    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far), p = max(pitches_so_far), .groups = "drop") |>
+    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far),
+              whiff = max(whiff_so_far), p = max(pitches_so_far), .groups = "drop") |>
     group_by(sp_mlbam, game_date) |>
-    summarise(bf = sum(bf), k = sum(k), csw = sum(csw), p = sum(p), .groups = "drop") |>
+    summarise(bf = sum(bf), k = sum(k), csw = sum(csw), whiff = sum(whiff), p = sum(p), .groups = "drop") |>
     arrange(sp_mlbam, game_date) |>
     group_by(sp_mlbam) |>
     mutate(
       cum_bf = cumsum(bf) - bf, cum_k = cumsum(k) - k,
       cum_p  = cumsum(p) - p,   cum_csw = cumsum(csw) - csw,
-      dyn_k   = (cum_k + 60 * 0.225) / (cum_bf + 60),
-      dyn_csw = (cum_csw + 150 * 0.285) / (cum_p + 150),
-      mu_so   = pmax(dyn_k * 22.0, 2.0)
+      cum_whiff = cumsum(whiff) - whiff,
+      dyn_k     = (cum_k + 60 * 0.225) / (cum_bf + 60),
+      dyn_csw   = (cum_csw + 150 * 0.285) / (cum_p + 150),
+      dyn_whiff = (cum_whiff + 150 * 0.115) / (cum_p + 150),
+      mu_so     = pmax(dyn_k * 22.0, 2.0)
     ) |>
     ungroup() |>
-    select(sp_mlbam, game_date, dyn_k, dyn_csw, mu_so)
+    select(sp_mlbam, game_date, dyn_k, dyn_csw, dyn_whiff, mu_so)
 
   chk_all <- chk_bio |>
     left_join(sp_prior, by = c("sp_mlbam", "game_date")) |>
     mutate(
-      dyn_k   = coalesce(dyn_k, 0.225),
-      dyn_csw = coalesce(dyn_csw, 0.285),
-      mu_so   = coalesce(mu_so, 4.8)
+      dyn_k     = coalesce(dyn_k, 0.225),
+      dyn_csw   = coalesce(dyn_csw, 0.285),
+      dyn_whiff = coalesce(dyn_whiff, 0.115),
+      mu_so     = coalesce(mu_so, 4.8)
     )
 
   tr_df <- chk_all |> filter(game_date < d_start)
@@ -590,15 +613,19 @@ fetch_kalshi_open_kprop_markets <- function(series_ticker = "KXMLBKS",
       ya <- parse_px(m$yes_ask_dollars, m$yes_ask)
       vol <- suppressWarnings(as.numeric(m$volume_fp %||% m$volume %||% 0.0))
       if (is.na(vol)) vol <- 0.0
+      yb_sz <- suppressWarnings(as.numeric(m$yes_bid_size_fp %||% m$yes_bid_size %||% NA_real_))
+      ya_sz <- suppressWarnings(as.numeric(m$yes_ask_size_fp %||% m$yes_ask_size %||% NA_real_))
       rows[[length(rows) + 1L]] <- tibble(
-        ticker        = as.character(m$ticker %||% ""),
-        event_ticker  = as.character(m$event_ticker %||% ""),
-        status        = as.character(m$status %||% ""),
-        yes_sub_title = as.character(m$yes_sub_title %||% ""),
-        strike        = suppressWarnings(as.numeric(m$floor_strike %||% NA_real_)),
-        yes_bid       = yb,
-        yes_ask       = ya,
-        vol_20m       = vol
+        ticker          = as.character(m$ticker %||% ""),
+        event_ticker    = as.character(m$event_ticker %||% ""),
+        status          = as.character(m$status %||% ""),
+        yes_sub_title   = as.character(m$yes_sub_title %||% ""),
+        strike          = suppressWarnings(as.numeric(m$floor_strike %||% NA_real_)),
+        yes_bid         = yb,
+        yes_ask         = ya,
+        yes_bid_size_fp = yb_sz,
+        yes_ask_size_fp = ya_sz,
+        vol_20m         = vol
       )
     }
     cursor <- js$cursor
@@ -607,7 +634,9 @@ fetch_kalshi_open_kprop_markets <- function(series_ticker = "KXMLBKS",
   if (length(rows) == 0L) {
     return(tibble(ticker = character(), event_ticker = character(), status = character(),
                   yes_sub_title = character(), strike = numeric(),
-                  yes_bid = numeric(), yes_ask = numeric(), vol_20m = numeric()))
+                  yes_bid = numeric(), yes_ask = numeric(),
+                  yes_bid_size_fp = numeric(), yes_ask_size_fp = numeric(),
+                  vol_20m = numeric()))
   }
   bind_rows(rows) |> filter(!is.na(strike), !is.na(yes_bid), !is.na(yes_ask))
 }
@@ -701,12 +730,13 @@ run_live_paper_poll_cycle <- function(cfg,
     return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
 
+  sp_join_cols <- intersect(c("sp_mlbam", "dyn_k", "dyn_csw", "dyn_whiff", "mu_so"), names(sp_prior_df))
   bio_live <- bio_all |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
     filter(game_date == d_today) |>
     inner_join(fresh_chks |> select(game_pk, half_inning, inning, sp_mlbam, sp_name, ts_chk),
                by = c("game_pk", "half_inning", "inning", "sp_mlbam")) |>
-    left_join(sp_prior_df |> select(sp_mlbam, dyn_k, dyn_csw, mu_so), by = "sp_mlbam") |>
+    left_join(sp_prior_df |> select(all_of(sp_join_cols)), by = "sp_mlbam") |>
     left_join(bp_df |> select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d),
               by = c("game_pk", "half_inning")) |>
     mutate(
@@ -716,25 +746,23 @@ run_live_paper_poll_cycle <- function(cfg,
       bp_pitches_3d = coalesce(bp_pitches_3d, 0.0),
       bp_pitches_7d = coalesce(bp_pitches_7d, 0.0)
     )
+  if (isTRUE(fit_obj$used_whiff) || ("dyn_whiff" %in% names(bio_live))) {
+    if (!("dyn_whiff" %in% names(bio_live))) bio_live$dyn_whiff <- NA_real_
+    bio_live$dyn_whiff <- coalesce(bio_live$dyn_whiff, 0.115)
+  }
   if (nrow(bio_live) == 0L) {
     return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
 
-  train_inns <- as.integer(levels(fit_obj$fit_k_rem$model$inn_f))
-  sc <- bio_live |>
-    mutate(
-      prior_csw  = pmin(pmax(dyn_csw, 0.15), 0.45),
-      prior_k    = pmin(pmax(dyn_k,   0.08), 0.45),
-      csw_post   = (csw_so_far + 40.0 * prior_csw) / (pitches_so_far + 40.0),
-      k_post     = (k_so_far   + 20.0 * prior_k)   / (bf_so_far      + 20.0),
-      log_mu_pre = log(pmax(mu_so, 0.5)),
-      inn_f      = factor(inning, levels = train_inns)
-    )
-  sc$p_hook_next  <- pmin(pmax(as.numeric(predict(fit_obj$fit_hook, newdata = sc, type = "response")), 1e-4), 1 - 1e-4)
-  sc$e_rem_bf     <- pmax(as.numeric(predict(fit_obj$fit_rem_bf, newdata = sc, type = "response")), 0.25)
-  sc$log_e_rem_bf <- log(sc$e_rem_bf)
-  sc$mu_rem       <- pmax(as.numeric(predict(fit_obj$fit_k_rem, newdata = sc, type = "response")), 1e-4)
-  sc$alpha_nb     <- 1.0 / fit_obj$theta_rem
+  preds <- mlbr::predict_live_hook_survival(fit_obj, bio_live)
+  sc <- bio_live
+  sc$p_hook_next <- preds$p_hook_next
+  sc$e_rem_bf    <- preds$e_rem_bf
+  sc$csw_post    <- preds$csw_post
+  sc$k_post      <- preds$k_post
+  sc$whiff_post  <- preds$whiff_post
+  sc$mu_rem      <- preds$mu_rem
+  sc$alpha_nb    <- 1.0 / fit_obj$theta_rem
 
   open_mkts <- fetch_kalshi_open_kprop_markets("KXMLBKS", status = "open", http_get = http_get)
   if (nrow(open_mkts) == 0L) {
@@ -825,35 +853,41 @@ run_live_paper_daemon <- function(cfg,
 
   sp_prior_all <- chk_bio |>
     group_by(sp_mlbam, game_date, game_pk) |>
-    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far), p = max(pitches_so_far), .groups = "drop") |>
+    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far),
+              whiff = max(whiff_so_far), p = max(pitches_so_far), .groups = "drop") |>
     group_by(sp_mlbam, game_date) |>
-    summarise(bf = sum(bf), k = sum(k), csw = sum(csw), p = sum(p), .groups = "drop") |>
+    summarise(bf = sum(bf), k = sum(k), csw = sum(csw), whiff = sum(whiff), p = sum(p), .groups = "drop") |>
     arrange(sp_mlbam, game_date) |>
     group_by(sp_mlbam) |>
     mutate(
       cum_bf = cumsum(bf) - bf, cum_k = cumsum(k) - k,
       cum_p  = cumsum(p) - p,   cum_csw = cumsum(csw) - csw,
-      dyn_k   = (cum_k + 60 * 0.225) / (cum_bf + 60),
-      dyn_csw = (cum_csw + 150 * 0.285) / (cum_p + 150),
-      mu_so   = pmax(dyn_k * 22.0, 2.0)
+      cum_whiff = cumsum(whiff) - whiff,
+      dyn_k     = (cum_k + 60 * 0.225) / (cum_bf + 60),
+      dyn_csw   = (cum_csw + 150 * 0.285) / (cum_p + 150),
+      dyn_whiff = (cum_whiff + 150 * 0.115) / (cum_p + 150),
+      mu_so     = pmax(dyn_k * 22.0, 2.0)
     ) |>
     ungroup()
 
   tr_df <- chk_bio |>
-    left_join(sp_prior_all |> select(sp_mlbam, game_date, dyn_k, dyn_csw, mu_so),
+    left_join(sp_prior_all |> select(sp_mlbam, game_date, dyn_k, dyn_csw, dyn_whiff, mu_so),
               by = c("sp_mlbam", "game_date")) |>
-    mutate(dyn_k = coalesce(dyn_k, 0.225), dyn_csw = coalesce(dyn_csw, 0.285), mu_so = coalesce(mu_so, 4.8))
+    mutate(dyn_k = coalesce(dyn_k, 0.225), dyn_csw = coalesce(dyn_csw, 0.285),
+           dyn_whiff = coalesce(dyn_whiff, 0.115), mu_so = coalesce(mu_so, 4.8))
 
   fit_obj <- mlbr::fit_live_hook_survival(tr_df, cross_fit = TRUE)
 
   sp_prior_latest <- chk_bio |>
     group_by(sp_mlbam, game_pk) |>
-    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far), p = max(pitches_so_far), .groups = "drop") |>
+    summarise(bf = max(final_bf), k = max(actual_so), csw = max(csw_so_far),
+              whiff = max(whiff_so_far), p = max(pitches_so_far), .groups = "drop") |>
     group_by(sp_mlbam) |>
     summarise(
-      dyn_k   = (sum(k) + 60 * 0.225) / (sum(bf) + 60),
-      dyn_csw = (sum(csw) + 150 * 0.285) / (sum(p) + 150),
-      mu_so   = pmax(dyn_k * 22.0, 2.0),
+      dyn_k     = (sum(k) + 60 * 0.225) / (sum(bf) + 60),
+      dyn_csw   = (sum(csw) + 150 * 0.285) / (sum(p) + 150),
+      dyn_whiff = (sum(whiff) + 150 * 0.115) / (sum(p) + 150),
+      mu_so     = pmax(dyn_k * 22.0, 2.0),
       .groups = "drop"
     )
 

@@ -1,0 +1,49 @@
+---
+title: "Lab 51: Live Inning & Team-Total Microstructure Audit"
+subtitle: "Work-Along Companion to Study 51 (`EXP-051` / `ADR-049`)"
+format:
+  html:
+    code-fold: false
+    toc: true
+---
+
+This work-along lab reproduces the aggregate liquidity-gate, inning-profile, and H2 transfer-audit findings from [Study 51](../analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd) using the published `ADR-021` Gold Parquets (and mirrors `workbooks/lab51_live_inning_and_team_totals_audit.R`).
+
+## 1. Liquidity Gate Classification (`AC1`)
+
+```{r}
+#| message: false
+library(arrow)
+library(dplyr)
+library(knitr)
+
+micro <- read_parquet("../../data/gold/kalshi_2026_live_inning_team_microstructure.parquet")
+micro |>
+  select(series, n_markets_total, med_spread_c, share_le_6c, med_mkt_vol, passes_ac1_liquidity) |>
+  kable(digits = 3)
+```
+
+## 2. Pre-Game vs. Live Inning YES-Bias Drift (`AC2`)
+
+```{r}
+#| message: false
+prof <- read_parquet("../../data/gold/kalshi_2026_live_teamtotal_inning_profile.parquet")
+prof |>
+  select(phase, n_quotes, med_spread_c, share_le_6c, kalshi_logloss, yes_bias) |>
+  kable(digits = 4)
+```
+
+## 3. H2 Locked Test Transfer Audit (`AC3`)
+
+```{r}
+#| message: false
+aud <- read_parquet("../../data/gold/kalshi_2026_live_teamtotal_transfer_audit.parquet")
+aud |>
+  select(tier, slippage_c, n_bets, roi, ci_lo, ci_hi, delta_logloss, ac3_pass) |>
+  kable(digits = 4)
+```
+
+## 4. Exercises
+
+1. Inspect `prof$yes_bias` from `Pre-Game` (`-0.62 pp`) through `End Inn 6` (`+5.04 pp`). Why does the NO-side outperform the YES-side by `+4.34 pp` on tight live `KXMLBTEAMTOTAL` quotes even though the overall taker strategy fails `AC3`?
+2. Compare `micro$med_spread_c` and `micro$med_mkt_vol` between `KXMLBINNINGTOTAL` (`17c`, `167`) and `KXMLBTEAMTOTAL` (`4c`, `1,888`). Under what market-making (maker-only) conditions could `KXMLBINNINGTOTAL` become viable?

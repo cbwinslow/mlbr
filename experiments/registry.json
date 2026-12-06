@@ -2715,6 +2715,42 @@
       "whiff_post",
       "zone_post"
     ],
-    "artifacts": ["data/gold/kalshi_2026_live_kprop_ablation_audit.parquet", "data/gold/kalshi_2026_live_kprop_full_h2_replay_summary.parquet", "data/gold/kalshi_2026_live_kprop_full_h2_daily_equity.parquet"]
+    "artifacts": [
+      "data/gold/kalshi_2026_live_kprop_ablation_audit.parquet",
+      "data/gold/kalshi_2026_live_kprop_full_h2_replay_summary.parquet",
+      "data/gold/kalshi_2026_live_kprop_full_h2_daily_equity.parquet"
+    ]
+  },
+  {
+    "id": "EXP-051",
+    "title": "Live Inning-Level & Team-Total Markets Microstructure & Transfer Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-06 03:48:35 UTC",
+    "summary": "Audited 58,330 untapped 2026 live run-scoring markets (KXMLBINNINGTOTAL 17c med spread FAIL; KXMLBINNINGWIN 11c FAIL; KXMLBTEAMTOTAL 4c PASS). On H2 Locked Test (80,249 live KXMLBTEAMTOTAL quotes, 1,142 games), NegBin remaining-runs model trails Kalshi midpoint (Delta LogLoss +0.00077) and fails AC3 across all taker tiers (T5 +1c ROI -0.17% [-5.75%, +5.10%]). Promoted whiff_post + predict_live_hook_survival() in pkg/mlbr Release #7 and depth capping in R/live_kprop_paper_trader.R (ADR-049).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "inning_total_med_spread_c": 17,
+      "inning_win_med_spread_c": 11,
+      "team_total_med_spread_c": 4,
+      "team_total_h2_n_quotes": 80249,
+      "team_total_h2_delta_logloss": 0.000773,
+      "team_total_t5_1c_roi": -0.00171,
+      "team_total_t5_no_1c_roi": 0.02044
+    },
+    "features": [
+      "inn_f",
+      "is_home",
+      "runs_so_far",
+      "score_diff",
+      "opp_sp_pitches",
+      "opp_sp_hooked",
+      "team_rpg_prior",
+      "opp_ra_prior",
+      "opp_bp_3d"
+    ],
+    "artifacts": ["specs/51_kalshi_2026_live_inning_and_team_totals_audit.md", "models/51_kalshi_2026_live_inning_and_team_totals_audit.R", "data/gold/kalshi_2026_live_inning_team_microstructure.parquet", "data/gold/kalshi_2026_live_teamtotal_inning_profile.parquet", "data/gold/kalshi_2026_live_teamtotal_transfer_audit.parquet", "site/analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd", "workbooks/lab51_live_inning_and_team_totals_audit.R", "site/workbooks/lab51_live_inning_and_team_totals_audit.qmd"]
   }
 ]

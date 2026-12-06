@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily MLB Live Window Trigger for MLBR KXMLBKS Paper-Trading Daemon
+
+[Timer]
+# Trigger daily at 16:30 UTC (12:30 PM EDT) ahead of MLB day/night slates; RuntimeMaxSec=13h stops cleanly at 05:30 UTC
+OnCalendar=*-*-* 16:30:00 UTC
+Persistent=false
+Unit=mlbr-live-kprop-paper.service
+
+[Install]
+WantedBy=timers.target

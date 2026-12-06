@@ -354,3 +354,156 @@ test_that("audit regressions: mid-inning reliever hook excluded, stale checkpoin
                                   now_utc = now_ok, max_age_sec = 180)
   expect_equal(rw$status, "NO_MATCHED_QUOTES")
 })
+
+test_that("fetch_kalshi_open_kprop_markets parses yes_bid_size_fp and yes_ask_size_fp", {
+  mock_http <- function(url) {
+    list(
+      markets = list(
+        list(ticker = "KXMLBKS-26JUL15NYYBOS-A-5", event_ticker = "KXMLBKS-26JUL15NYYBOS-A",
+             status = "open", yes_sub_title = "Gerrit Cole: 5+", floor_strike = 5,
+             yes_bid_dollars = "0.5200", yes_ask_dollars = "0.5600",
+             yes_bid_size_fp = "14.50", yes_ask_size_fp = "22.00", volume_fp = "120.00"),
+        list(ticker = "KXMLBKS-26JUL15NYYBOS-A-6", event_ticker = "KXMLBKS-26JUL15NYYBOS-A",
+             status = "open", yes_sub_title = "Gerrit Cole: 6+", floor_strike = 6,
+             yes_bid = 30, yes_ask = 34, volume = 50)
+      ),
+      cursor = NULL
+    )
+  }
+  df <- fetch_kalshi_open_kprop_markets("KXMLBKS", http_get = mock_http)
+  expect_equal(nrow(df), 2L)
+  expect_equal(df$yes_bid_size_fp[1], 14.5)
+  expect_equal(df$yes_ask_size_fp[1], 22.0)
+  expect_true(is.na(df$yes_bid_size_fp[2]))
+  expect_true(is.na(df$yes_ask_size_fp[2]))
+})
+
+test_that("size_and_settle_paper_orders enforces top_of_book_size depth cap and recomputes exact fees", {
+  cfg <- parse_cli_args(c("--tier", "T5", "--kelly", "0.02", "--cap", "0.005", "--slippage-c", "1", "--bankroll", "10000"))
+  q <- tibble(
+    game_pk = c(1L, 2L, 3L),
+    game_date = rep(as.Date("2026-07-15"), 3L),
+    sp_mlbam = c(101L, 102L, 103L),
+    inning = c(2L, 2L, 2L),
+    strike = c(5.5, 5.5, 5.5),
+    p_model = c(0.15, 0.15, 0.85),
+    yes_bid = c(0.50, 0.50, 0.50),
+    yes_ask = c(0.54, 0.54, 0.54),
+    yes_bid_size_fp = c(7.9, 0.5, 100.0),
+    yes_ask_size_fp = c(100.0, 100.0, 5.2),
+    vol_20m = c(50, 50, 50)
+  )
+  sel <- score_and_select_orders(q, cfg)
+  res <- size_and_settle_paper_orders(sel, cfg)
+  o1 <- res$orders |> filter(game_pk == 1L)
+  o2 <- res$orders |> filter(game_pk == 2L)
+  o3 <- res$orders |> filter(game_pk == 3L)
+  expect_equal(o1$side, "NO")
+  expect_equal(o1$contracts, 7L)
+  expect_true(o1$capped_depth)
+  expect_equal(o1$order_fee, mlbr::kalshi_taker_fee(o1$p_eff_side, multiplier = 0.5, contracts = 7L, round_up = TRUE))
+  expect_equal(o2$contracts, 0L)
+  expect_true(o2$capped_depth)
+  expect_equal(o3$side, "YES")
+  expect_equal(o3$contracts, 5L)
+  expect_true(o3$capped_depth)
+  expect_equal(o3$order_fee, mlbr::kalshi_taker_fee(o3$p_eff_side, multiplier = 0.5, contracts = 5L, round_up = TRUE))
+})
+
+test_that("run_live_paper_poll_cycle scores with whiff_post (used_whiff = TRUE) and caps to top-of-book depth", {
+  set.seed(501)
+  n <- 300L
+  tr <- tibble(
+    game_date = as.Date("2026-04-01") + rep(0:29, each = 10L),
+    mu_so = runif(n, 3.5, 7.5),
+    dyn_csw = runif(n, 0.24, 0.34),
+    dyn_whiff = runif(n, 0.08, 0.18),
+    dyn_k = runif(n, 0.16, 0.30),
+    inning = sample(1:5, n, replace = TRUE),
+    pitches_so_far = 15L * inning + sample(-4:12, n, replace = TRUE),
+    bf_so_far = 4L * inning + sample(-1:3, n, replace = TRUE),
+    is_tto2p = as.integer(inning >= 3L),
+    k_so_far = rbinom(n, 4L, 0.25) + pmax(inning - 2L, 0L),
+    bb_so_far = rbinom(n, 3L, 0.2),
+    whiff_so_far = round(pitches_so_far * dyn_whiff),
+    csw_so_far = round(pitches_so_far * dyn_csw),
+    runs_allowed_so_far = rpois(n, 1.0),
+    pitches_in_cur_inn = sample(8:28, n, replace = TRUE),
+    runs_in_cur_inn = rpois(n, 0.3),
+    bb_in_cur_inn = rbinom(n, 2L, 0.15),
+    score_diff = sample(-4:4, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = rnorm(n, 0, 0.8),
+    dv_ff_in_game = rnorm(n, 0, 0.5),
+    dspin_ff = rnorm(n, 0, 40),
+    dext_ff = rnorm(n, 0, 0.1),
+    drel_drift = abs(rnorm(n, 0.1, 0.05)),
+    bp_pitches_3d = runif(n, 40, 180),
+    bp_pitches_7d = runif(n, 150, 400),
+    hooked_before_next = rbinom(n, 1L, plogis(-5.5 + 0.055 * pitches_so_far + 0.4 * inning)),
+    rem_bf = pmax(0L, round((1 - hooked_before_next) * rpois(n, pmax(1, 14 - 2 * inning)))),
+    k_rem = rbinom(n, rem_bf, pmin(pmax(0.12 + 0.9 * dyn_whiff, 0.05), 0.55))
+  )
+  fit_w <- mlbr::fit_live_hook_survival(tr, cross_fit = TRUE)
+  expect_true(isTRUE(fit_w$used_whiff))
+
+  now_ts <- as.numeric(as.POSIXct("2026-07-15T23:30:00Z", format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
+  mock_http <- function(url) {
+    if (grepl("schedule", url)) {
+      return(list(dates = list(list(games = list(list(
+        gamePk = 990001L,
+        status = list(abstractGameState = "Live", detailedState = "In Progress"),
+        teams = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L)))
+      ))))))
+    }
+    if (grepl("feed/live", url)) {
+      mk_play <- function(idx, outs_after, end_t) {
+        list(
+          about = list(atBatIndex = idx, inning = 1L, halfInning = "top", endTime = end_t),
+          count = list(outs = outs_after),
+          result = list(event = "Groundout", rbi = 0L, homeScore = 0L, awayScore = 0L),
+          matchup = list(pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+                         batter = list(id = 600000L + idx, fullName = "Batter")),
+          playEvents = list(list(
+            isPitch = TRUE, pitchNumber = 1L, endTime = end_t,
+            details = list(type = list(code = "FF"), description = "Swinging Strike", call = list(code = "S")),
+            pitchData = list(startSpeed = 96.5, extension = 6.5,
+                             breaks = list(spinRate = 2400),
+                             coordinates = list(x0 = -2.0, z0 = 6.0))
+          ))
+        )
+      }
+      return(list(liveData = list(plays = list(allPlays = list(
+        mk_play(0L, 1L, "2026-07-15T23:28:00Z"),
+        mk_play(1L, 2L, "2026-07-15T23:28:30Z"),
+        mk_play(2L, 3L, "2026-07-15T23:29:00Z")
+      )))))
+    }
+    list(markets = list(list(
+      ticker = "KXMLBKS-26JUL15BOSNYY-COLE-9",
+      event_ticker = "KXMLBKS-26JUL15BOSNYY-COLE",
+      status = "open",
+      yes_sub_title = "Gerrit Cole: 9+",
+      floor_strike = 9,
+      yes_bid_dollars = "0.5000",
+      yes_ask_dollars = "0.5400",
+      yes_bid_size_fp = "6.00",
+      yes_ask_size_fp = "25.00",
+      volume_fp = "100.00"
+    )), cursor = NULL)
+  }
+
+  tmp_ledger <- tempfile(fileext = ".parquet")
+  cfg <- parse_cli_args(c("--mode", "live", "--tier", "T5", "--side", "no_only", "--bankroll", "10000"))
+  sp_pr <- tibble(sp_mlbam = 543037L, dyn_k = 0.25, dyn_csw = 0.30, dyn_whiff = 0.14, mu_so = 5.5)
+  bp_d  <- tibble(game_pk = 990001L, half_inning = "top", bp_pitches_3d = 80, bp_pitches_7d = 200)
+  out <- run_live_paper_poll_cycle(cfg, fit_w, sp_pr, bp_d, tmp_ledger,
+                                   game_date = as.Date("2026-07-15"),
+                                   http_get = mock_http, now_utc = now_ts)
+  expect_equal(out$status, "OK")
+  expect_equal(out$n_new_orders, 1L)
+  expect_equal(out$orders$side[1], "NO")
+  expect_equal(out$orders$contracts[1], 6L)
+  expect_true(out$orders$capped_depth[1])
+  expect_true(is.finite(out$orders$whiff_post[1]))
+})

@@ -9,6 +9,7 @@ fit_live_hook_survival(
   newdata = NULL,
   m_csw = 40,
   m_k = 20,
+  m_whiff = 40,
   cross_fit = FALSE,
   n_folds = 5L
 )
@@ -24,6 +25,10 @@ shrinkage (default \code{40.0}).}
 \item{m_k}{Prior pseudo-BF count for pitcher-specific K-rate Bayesian
 shrinkage (default \code{20.0}).}
 
+\item{m_whiff}{Prior pseudo-pitch count for pitcher-specific swinging-strike
+(whiff) Bayesian shrinkage when \code{dyn_whiff} and \code{whiff_so_far} are present
+(default \code{40.0}; EXP-050 / ADR-048).}
+
 \item{cross_fit}{Logical; if \code{TRUE}, use date-blocked K-fold
 cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 \code{game_date} in \code{train_df}.}
@@ -33,8 +38,9 @@ cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 }
 \value{
 A list with fitted models (\code{fit_hook}, \code{fit_rem_bf}, \code{fit_k_rem}),
-\code{theta_rem}, \code{cross_fitted}, \code{used_bullpen}, and scored \code{predictions}
-(tibble with \code{p_hook_next}, \code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{mu_rem},
+\code{theta_rem}, \code{cross_fitted}, \code{used_bullpen}, \code{used_whiff}, \code{train_inns},
+\code{m_csw}, \code{m_k}, \code{m_whiff}, and scored \code{predictions} (tibble with
+\code{p_hook_next}, \code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{whiff_post}, \code{mu_rem},
 \code{theta_rem}) for \code{newdata} (or \code{train_df} when \code{newdata} is \code{NULL}).
 }
 \description{

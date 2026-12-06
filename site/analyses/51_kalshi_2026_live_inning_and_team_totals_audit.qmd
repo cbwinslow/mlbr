@@ -1,0 +1,136 @@
+---
+title: "51. Live Inning-Level & Team-Total Markets Microstructure & Transfer Audit"
+subtitle: "EXP-051 / ADR-049 — Liquidity-Band Classification (`KXMLBINNINGTOTAL`, `KXMLBINNINGWIN`, `KXMLBTEAMTOTAL` vs. `KXMLBKS`) and H1→H2 Live `KXMLBTEAMTOTAL` Transfer Test"
+author: "MLBR Research Platform"
+date: "2026-12-06"
+categories: [Tier-5, Microstructure, Live-Markets, Team-Totals, Inning-Markets, ADR-049]
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+## 1. Executive Summary & Decision Verdict
+
+Following the validated live pitcher-strikeout (`KXMLBKS`) taker alpha (`EXP-046`–`EXP-050`, `ADR-045` / `ADR-048`), `EXP-051` audits **58,330 untapped 2026 live-eligible run-scoring markets** (`14.9M` candlesticks across `KXMLBINNINGTOTAL`, `KXMLBINNINGWIN`, and `KXMLBTEAMTOTAL`) against `KXMLBKS` (`34,679` markets) to test two pre-registered questions (`SPEC-51`):
+
+1. **Microstructure Liquidity Gate (`AC1`):** Which live run-scoring series sit in the taker-viable Goldilocks liquidity band (`median spread <= 6c`, `>= 50%` quotes `<= 6c`, `median volume >= 500`)?
+   - **`KXMLBINNINGTOTAL` (`9,452` markets):** **FAIL** — `17.0c` median spread (IQR `8c–36c`), only `17.4%` quotes `<= 6c`, `167` median volume → **Wide-Spread Illiquid (Taker-Dead)**.
+   - **`KXMLBINNINGWIN` (`15,012` markets):** **FAIL** — `11.0c` median spread (IQR `7c–24c`), only `16.1%` quotes `<= 6c`, `36` median volume → **Wide-Spread Illiquid (Taker-Dead)**.
+   - **`KXMLBTEAMTOTAL` (`33,866` markets):** **PASS** — `4.0c` median spread (IQR `2c–16c`), `63.8%` quotes `<= 6c`, `1,888` median volume (`69.5M` total volume) → **Goldilocks (Taker-Eligible)** alongside `KXMLBKS` (`3.0c` median spread, `73.6%` `<= 6c`, `71.5M` total volume).
+2. **H1→H2 Live `KXMLBTEAMTOTAL` Transfer Test (`AC3`):** **FAIL (Semi-Strong Live Efficiency).** Across `80,249` H2 Locked Test live end-of-inning quotes (`1,142` games, `2026-07-01..2026-10-28`), our strictly causal Negative Binomial remaining-runs model (`theta = 2.070`) trails the live Kalshi midpoint slightly (`Delta LogLoss = +0.00077`, `Delta Brier = +0.00031`), and no executable taker tier clears a positive 95% game-cluster bootstrap CI (`T5_All +1c`: `-0.17% [-5.75%, +5.10%]`; `T5_NO_Only +1c`: `+2.04% [-5.97%, +9.61%]`; `T6_All +1c`: `+2.12% [-5.23%, +10.20%]`).
+
+**Governance Verdict (`ADR-049`):** Reject live taker deployment across `KXMLBINNINGTOTAL`, `KXMLBINNINGWIN`, and `KXMLBTEAMTOTAL`. Concentrate live taker capital and `pkg/mlbr` Release #7 (`whiff_post` + `predict_live_hook_survival()` + orderbook depth cap) exclusively on **`KXMLBKS`**.
+
+---
+
+## 2. Pre-Registration & Data Governance (`SPEC-51` / `ADR-021`)
+
+- **Pre-Registered Spec:** `specs/51_kalshi_2026_live_inning_and_team_totals_audit.md`
+- **Privacy Guard (`ADR-021`):** All Bronze Kalshi market/candlestick files remain strictly local research inputs. Published Gold Parquets (`data/gold/kalshi_2026_live_{inning_team_microstructure,teamtotal_inning_profile,teamtotal_transfer_audit}.parquet`) and figures contain **only aggregate statistics** with zero raw prices or `KXMLB*` contract tickers.
+- **Temporal Split & Alignment:** `KXMLBTEAMTOTAL` markets were matched to unambiguous single-game MLB schedule matchups (`32,774` markets, **`99.9969%` exact settlement alignment** against `live_pitch_timestamps/season=2026`), aligned strictly causally (`ts_chk <= ts_candle <= ts_chk + 300` for completed Innings `1..6`, and `first_pitch_ts - 1800 <= ts_candle <= first_pitch_ts - 60` for `Pre-Game`), and split strictly on `H1 Dev <= 2026-06-30` (`15,078` checkpoints) vs. `H2 Locked Test >= 2026-07-01` (`13,740` checkpoints / `80,249` live quotes).
+
+---
+
+## 3. Part 1 — 4-Series Microstructure Liquidity Gate (`AC1`)
+
+```{r}
+#| label: tbl-micro
+#| message: false
+library(arrow)
+library(dplyr)
+library(knitr)
+
+micro <- read_parquet("../../data/gold/kalshi_2026_live_inning_team_microstructure.parquet")
+micro |>
+  transmute(
+    Series = series,
+    `Markets` = format(n_markets_total, big.mark = ","),
+    `Valid Quotes` = format(n_valid_quotes, big.mark = ","),
+    `Med Spread (c)` = sprintf("%.1f", med_spread_c),
+    `IQR (c)` = sprintf("%.0f–%.0f", p25_spread_c, p75_spread_c),
+    `<= 6c (%)` = sprintf("%.1f%%", share_le_6c * 100),
+    `<= 4c (%)` = sprintf("%.1f%%", share_le_4c * 100),
+    `Med Vol` = format(round(med_mkt_vol), big.mark = ","),
+    `AC1 Gate` = ifelse(passes_ac1_liquidity, "PASS", "FAIL")
+  ) |>
+  kable()
+```
+
+![EXP-051: 2026 Kalshi Live Run-Scoring Markets Microstructure Gate](../figures/fig51_live_run_markets_microstructure.png)
+
+<iframe src="../figures/fig51_live_run_markets_microstructure.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 4. Part 2 — `KXMLBTEAMTOTAL` Pre-Game vs. Live Inning Profile (`AC2`)
+
+```{r}
+#| label: tbl-inning
+#| message: false
+prof <- read_parquet("../../data/gold/kalshi_2026_live_teamtotal_inning_profile.parquet")
+prof |>
+  transmute(
+    Phase = phase,
+    `Quotes` = format(n_quotes, big.mark = ","),
+    `Games` = format(n_games, big.mark = ","),
+    `Med Spread (c)` = sprintf("%.1f", med_spread_c),
+    `<= 6c (%)` = sprintf("%.1f%%", share_le_6c * 100),
+    `Kalshi Brier` = sprintf("%.5f", kalshi_brier),
+    `Kalshi LogLoss` = sprintf("%.5f", kalshi_logloss),
+    `YES Bias (mid - y)` = sprintf("%+.2f pp", yes_bias * 100)
+  ) |>
+  kable()
+```
+
+Two key microstructure patterns emerge across `178,775` aligned `KXMLBTEAMTOTAL` quotes (`2,335` games):
+
+1. **Institutional Pre-Game Tightness:** Pre-game closing spreads sit at a razor-thin **`2.0c` median** (`86.0% <= 6c`, unbiased `-0.62 pp`), reflecting direct sportsbook/syndicate arbitrage on team totals.
+2. **Monotonic Late-Inning YES-Bias Drift:** As games progress from Inning 1 to Inning 6, active two-sided quotes increasingly represent out-of-the-money (OTM) Over strikes (already-won strikes drop off the two-sided book), causing average `mid - y` YES overpricing to drift monotonically from **`+1.08 pp`** (End Inn 1) to **`+5.04 pp`** (End Inn 6).
+
+---
+
+## 5. Part 3 — H1→H2 Live `KXMLBTEAMTOTAL` Transfer Audit (`AC3`)
+
+```{r}
+#| label: tbl-transfer
+#| message: false
+aud <- read_parquet("../../data/gold/kalshi_2026_live_teamtotal_transfer_audit.parquet")
+aud |>
+  transmute(
+    Tier = tier,
+    `Slip (c)` = sprintf("+%.0fc", slippage_c),
+    `Bets` = format(n_bets, big.mark = ","),
+    `Games` = format(n_games, big.mark = ","),
+    `Win %` = sprintf("%.1f%%", win_rate * 100),
+    `Net ROI` = sprintf("%+.2f%%", roi * 100),
+    `95% Cluster CI` = sprintf("[%+.2f%%, %+.2f%%]", ci_lo * 100, ci_hi * 100),
+    `AC3` = ifelse(ac3_pass, "PASS", "FAIL")
+  ) |>
+  kable()
+```
+
+![EXP-051: Live KXMLBTEAMTOTAL H2 Locked Test Transfer Audit](../figures/fig51_live_teamtotal_transfer_audit.png)
+
+<iframe src="../figures/fig51_live_teamtotal_transfer_audit.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 6. Structural Asymmetry: Why `KXMLBKS` Works While `KXMLBTEAMTOTAL` Fails
+
+| Dimension | Live `KXMLBKS` (`EXP-047` / `EXP-050`) | Live `KXMLBTEAMTOTAL` (`EXP-051`) |
+|---|---|---|
+| **Median Spread** | `3.0c` (`73.6% <= 6c`) | `4.0c` (`63.8% <= 6c`, `2.0c` pre-game) |
+| **Core Pricing Target** | Individual SP hook hazard + causal `whiff_post` | Team run-scoring (mirrored by live game totals & WP engines) |
+| **H2 Delta LogLoss vs. Kalshi** | **`-0.00125`** (`M2` over `M0`; beats Kalshi decisively) | **`+0.00077`** (trails Kalshi midpoint) |
+| **H2 `T5 +1c` Taker ROI (95% CI)** | **`+7.74% [+1.40%, +14.11%]`** (`PASS`) | **`-0.17% [-5.75%, +5.10%]`** (`FAIL`) |
+
+Even though `KXMLBTEAMTOTAL` exhibits a `+4.34 pp` NO-over-YES tilt on tight live books (`T5_NO_Only +2.04%` vs. `T5_YES_Only -2.30%`), game-level run distributions are continuously hedged by institutional sportsbook feeds, leaving zero statistically significant taker edge after Kalshi fees and `+1c` slippage.
+
+---
+
+## 7. Operational Impact & Reproducibility
+
+- **Work-Along Lab:** [Lab 51 — Live Inning & Team-Total Microstructure Audit](../workbooks/lab51_live_inning_and_team_totals_audit.qmd) (`workbooks/lab51_live_inning_and_team_totals_audit.R`)
+- **Model Pipeline:** `models/51_kalshi_2026_live_inning_and_team_totals_audit.R`
+- **Production Upgrade Shipped Alongside `EXP-051`:** `pkg/mlbr` Release #7 promotes `whiff_post` (`m_whiff = 40.0`) and `predict_live_hook_survival()` directly into the installed `mlbr` package, and upgrades `R/live_kprop_paper_trader.R` with top-of-book orderbook depth capping (`yes_bid_size_fp` / `yes_ask_size_fp`) plus a read-only `systemd` timer template (`ops/mlbr-live-kprop-paper.{service,timer}`).

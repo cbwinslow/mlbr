@@ -220,6 +220,33 @@ isTRUE_vec <- function(x) {
   !is.na(x) & as.logical(x)
 }
 
+
+# Single source of truth for live survival feature preparation (train & serve)
+prepare_live_survival_features <- function(d, train_inns, m_csw, m_k, m_whiff, use_bp, use_whiff) {
+  d <- as.data.frame(d)
+  unseen <- setdiff(unique(d$inning), train_inns)
+  if (length(unseen) > 0L) {
+    stop(sprintf("`newdata` contains unseen inning(s) not in `train_df`: %s", paste(unseen, collapse = ", ")), call. = FALSE)
+  }
+  prior_csw <- ifelse(is.finite(d$dyn_csw), pmin(pmax(d$dyn_csw, 0.15), 0.45), 0.290)
+  prior_k   <- ifelse(is.finite(d$dyn_k),   pmin(pmax(d$dyn_k,   0.08), 0.45), 0.224)
+  d$csw_post   <- (d$csw_so_far + m_csw * prior_csw) / (d$pitches_so_far + m_csw)
+  d$k_post     <- (d$k_so_far   + m_k   * prior_k)   / (d$bf_so_far      + m_k)
+  if (use_whiff) {
+    prior_whiff <- ifelse(is.finite(d$dyn_whiff), pmin(pmax(d$dyn_whiff, 0.03), 0.30), 0.115)
+    d$whiff_post <- (d$whiff_so_far + m_whiff * prior_whiff) / (d$pitches_so_far + m_whiff)
+  } else {
+    d$whiff_post <- NA_real_
+  }
+  d$log_mu_pre <- log(pmax(d$mu_so, 0.5))
+  d$inn_f      <- factor(d$inning, levels = train_inns)
+  if (use_bp) {
+    d$bp_pitches_3d <- ifelse(is.finite(d$bp_pitches_3d), as.numeric(d$bp_pitches_3d), 0.0)
+    d$bp_pitches_7d <- ifelse(is.finite(d$bp_pitches_7d), as.numeric(d$bp_pitches_7d), 0.0)
+  }
+  d
+}
+
 mean_finite <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else mean(x)
@@ -252,6 +279,9 @@ mean_finite <- function(x) {
 #'   shrinkage (default `40.0`).
 #' @param m_k Prior pseudo-BF count for pitcher-specific K-rate Bayesian
 #'   shrinkage (default `20.0`).
+#' @param m_whiff Prior pseudo-pitch count for pitcher-specific swinging-strike
+#'   (whiff) Bayesian shrinkage when `dyn_whiff` and `whiff_so_far` are present
+#'   (default `40.0`; EXP-050 / ADR-048).
 #' @param cross_fit Logical; if `TRUE`, use date-blocked K-fold
 #'   cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 #'   `game_date` in `train_df`.
@@ -259,14 +289,16 @@ mean_finite <- function(x) {
 #'   `cross_fit = TRUE` (default `5L`).
 #'
 #' @return A list with fitted models (`fit_hook`, `fit_rem_bf`, `fit_k_rem`),
-#'   `theta_rem`, `cross_fitted`, `used_bullpen`, and scored `predictions`
-#'   (tibble with `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `mu_rem`,
+#'   `theta_rem`, `cross_fitted`, `used_bullpen`, `used_whiff`, `train_inns`,
+#'   `m_csw`, `m_k`, `m_whiff`, and scored `predictions` (tibble with
+#'   `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `whiff_post`, `mu_rem`,
 #'   `theta_rem`) for `newdata` (or `train_df` when `newdata` is `NULL`).
 #' @export
 fit_live_hook_survival <- function(train_df,
                                    newdata = NULL,
                                    m_csw = 40.0,
                                    m_k = 20.0,
+                                   m_whiff = 40.0,
                                    cross_fit = FALSE,
                                    n_folds = 5L) {
   if (!requireNamespace("MASS", quietly = TRUE)) {
@@ -303,27 +335,24 @@ fit_live_hook_survival <- function(train_df,
     }
   }
 
-  train_inns <- sort(unique(train_df$inning))
-  add_bayes_rates <- function(d) {
-    d <- as.data.frame(d)
-    prior_csw <- ifelse(is.finite(d$dyn_csw), pmin(pmax(d$dyn_csw, 0.15), 0.45), 0.290)
-    prior_k   <- ifelse(is.finite(d$dyn_k),   pmin(pmax(d$dyn_k,   0.08), 0.45), 0.224)
-    d$csw_post <- (d$csw_so_far + m_csw * prior_csw) / (d$pitches_so_far + m_csw)
-    d$k_post   <- (d$k_so_far   + m_k   * prior_k)   / (d$bf_so_far      + m_k)
-    d$log_mu_pre <- log(pmax(d$mu_so, 0.5))
-    unseen <- setdiff(unique(d$inning), train_inns)
-    if (length(unseen) > 0L) {
-      stop(sprintf("`newdata` contains unseen inning(s) not in `train_df`: %s", paste(unseen, collapse = ", ")), call. = FALSE)
+  use_whiff <- all(c("dyn_whiff", "whiff_so_far") %in% names(train_df))
+  if (use_whiff && !is.null(newdata)) {
+    miss_w <- setdiff(c("dyn_whiff", "whiff_so_far"), names(newdata))
+    if (length(miss_w) > 0L) {
+      stop(sprintf("`newdata` missing whiff columns present in `train_df`: %s", paste(miss_w, collapse = ", ")), call. = FALSE)
     }
-    d$inn_f <- factor(d$inning, levels = train_inns)
-    if (use_bp) {
-      d$bp_pitches_3d <- ifelse(is.finite(d$bp_pitches_3d), as.numeric(d$bp_pitches_3d), 0.0)
-      d$bp_pitches_7d <- ifelse(is.finite(d$bp_pitches_7d), as.numeric(d$bp_pitches_7d), 0.0)
-    }
-    d
   }
 
-  tr <- add_bayes_rates(train_df)
+  train_inns <- sort(unique(train_df$inning))
+  tr <- prepare_live_survival_features(
+    train_df,
+    train_inns = train_inns,
+    m_csw = m_csw,
+    m_k = m_k,
+    m_whiff = m_whiff,
+    use_bp = use_bp,
+    use_whiff = use_whiff
+  )
 
   f_hook <- if (use_bp) {
     hooked_before_next ~ pitches_so_far + inn_f + pitches_so_far:inning +
@@ -395,39 +424,122 @@ fit_live_hook_survival <- function(train_df,
   tr$log_e_rem_bf <- log(tr$e_rem_bf)
 
   # Stage 2: Compound survival remaining-K NegBin model
-  fit_k_rem <- MASS::glm.nb(
+  f_k_rem <- if (use_whiff) {
     k_rem ~ log_e_rem_bf + p_hook_next + log_mu_pre + k_so_far +
-      csw_post + k_post + inn_f + dv_ff + dv_ff_in_game + dspin_ff + dext_ff + drel_drift,
-    data = tr
-  )
-
-  if (is.null(newdata)) {
-    score_df <- tr
+      csw_post + whiff_post + k_post + inn_f + dv_ff + dv_ff_in_game +
+      dspin_ff + dext_ff + drel_drift
   } else {
-    score_df <- add_bayes_rates(newdata)
-    score_df$p_hook_next <- pmin(pmax(as.numeric(stats::predict(fit_hook, newdata = score_df, type = "response")), 1e-4), 1 - 1e-4)
-    score_df$e_rem_bf <- pmax(as.numeric(stats::predict(fit_rem_bf, newdata = score_df, type = "response")), 0.25)
-    score_df$log_e_rem_bf <- log(score_df$e_rem_bf)
+    k_rem ~ log_e_rem_bf + p_hook_next + log_mu_pre + k_so_far +
+      csw_post + k_post + inn_f + dv_ff + dv_ff_in_game +
+      dspin_ff + dext_ff + drel_drift
   }
-  mu_rem <- pmax(as.numeric(stats::predict(fit_k_rem, newdata = score_df, type = "response")), 1e-4)
+  fit_k_rem <- MASS::glm.nb(f_k_rem, data = tr)
 
-  preds <- tibble::tibble(
-    p_hook_next = score_df$p_hook_next,
-    e_rem_bf    = score_df$e_rem_bf,
-    csw_post    = score_df$csw_post,
-    k_post      = score_df$k_post,
-    mu_rem      = mu_rem,
-    theta_rem   = rep(as.numeric(fit_k_rem$theta), nrow(score_df))
-  )
-
-  list(
+  fit_obj <- list(
     fit_hook = fit_hook,
     fit_rem_bf = fit_rem_bf,
     fit_k_rem = fit_k_rem,
     theta_rem = as.numeric(fit_k_rem$theta),
     cross_fitted = did_cross_fit,
     used_bullpen = use_bp,
-    predictions = preds
+    used_whiff = use_whiff,
+    train_inns = train_inns,
+    m_csw = m_csw,
+    m_k = m_k,
+    m_whiff = m_whiff
+  )
+
+  if (is.null(newdata)) {
+    mu_rem <- pmax(as.numeric(stats::predict(fit_k_rem, newdata = tr, type = "response")), 1e-4)
+    preds <- tibble::tibble(
+      p_hook_next = tr$p_hook_next,
+      e_rem_bf    = tr$e_rem_bf,
+      csw_post    = tr$csw_post,
+      k_post      = tr$k_post,
+      whiff_post  = tr$whiff_post,
+      mu_rem      = mu_rem,
+      theta_rem   = rep(as.numeric(fit_k_rem$theta), nrow(tr))
+    )
+  } else {
+    preds <- predict_live_hook_survival(fit_obj, newdata)
+  }
+
+  fit_obj$predictions <- preds
+  fit_obj
+}
+
+#' Predict Remaining Strikeouts from a Fitted Live Hook-Survival Model
+#'
+#' Scores out-of-sample end-of-inning checkpoints using a model object returned
+#' by [fit_live_hook_survival()], guaranteeing exact train-serve parity for
+#' conjugate Bayesian posteriors (`csw_post`, `k_post`, and optional
+#' `whiff_post`), bullpen workload covariates, and inning factor levels.
+#'
+#' @param fit_obj List returned by [fit_live_hook_survival()].
+#' @param newdata Data frame of live or out-of-sample end-of-inning checkpoints.
+#'
+#' @return A `tibble::tibble` with columns `p_hook_next`, `e_rem_bf`,
+#'   `csw_post`, `k_post`, `whiff_post`, `mu_rem`, and `theta_rem`.
+#' @export
+predict_live_hook_survival <- function(fit_obj, newdata) {
+  req_fit <- c("fit_hook", "fit_rem_bf", "fit_k_rem", "theta_rem")
+  if (!is.list(fit_obj) || !all(req_fit %in% names(fit_obj))) {
+    stop("`fit_obj` must be a fitted object returned by fit_live_hook_survival().", call. = FALSE)
+  }
+  req_cols <- c(
+    "mu_so", "dyn_csw", "dyn_k", "inning", "pitches_so_far", "bf_so_far",
+    "is_tto2p", "k_so_far", "bb_so_far", "csw_so_far", "runs_allowed_so_far",
+    "pitches_in_cur_inn", "runs_in_cur_inn", "bb_in_cur_inn",
+    "score_diff", "abs_score_diff", "dv_ff", "dv_ff_in_game",
+    "dspin_ff", "dext_ff", "drel_drift"
+  )
+  miss <- setdiff(req_cols, names(newdata))
+  if (length(miss) > 0L) {
+    stop(sprintf("`newdata` missing required columns: %s", paste(miss, collapse = ", ")), call. = FALSE)
+  }
+  use_bp <- isTRUE(fit_obj$used_bullpen)
+  if (use_bp) {
+    miss_bp <- setdiff(c("bp_pitches_3d", "bp_pitches_7d"), names(newdata))
+    if (length(miss_bp) > 0L) {
+      stop(sprintf("`newdata` missing bullpen columns required by `fit_obj`: %s", paste(miss_bp, collapse = ", ")), call. = FALSE)
+    }
+  }
+  use_whiff <- isTRUE(fit_obj$used_whiff)
+  if (use_whiff) {
+    miss_w <- setdiff(c("dyn_whiff", "whiff_so_far"), names(newdata))
+    if (length(miss_w) > 0L) {
+      stop(sprintf("`newdata` missing whiff columns required by `fit_obj`: %s", paste(miss_w, collapse = ", ")), call. = FALSE)
+    }
+  }
+
+  train_inns <- if (!is.null(fit_obj$train_inns)) fit_obj$train_inns else as.integer(levels(fit_obj$fit_k_rem$model$inn_f))
+  m_csw   <- if (!is.null(fit_obj$m_csw))   fit_obj$m_csw   else 40.0
+  m_k     <- if (!is.null(fit_obj$m_k))     fit_obj$m_k     else 20.0
+  m_whiff <- if (!is.null(fit_obj$m_whiff)) fit_obj$m_whiff else 40.0
+
+  d <- prepare_live_survival_features(
+    newdata,
+    train_inns = train_inns,
+    m_csw = m_csw,
+    m_k = m_k,
+    m_whiff = m_whiff,
+    use_bp = use_bp,
+    use_whiff = use_whiff
+  )
+
+  d$p_hook_next  <- pmin(pmax(as.numeric(stats::predict(fit_obj$fit_hook, newdata = d, type = "response")), 1e-4), 1 - 1e-4)
+  d$e_rem_bf     <- pmax(as.numeric(stats::predict(fit_obj$fit_rem_bf, newdata = d, type = "response")), 0.25)
+  d$log_e_rem_bf <- log(d$e_rem_bf)
+  mu_rem         <- pmax(as.numeric(stats::predict(fit_obj$fit_k_rem, newdata = d, type = "response")), 1e-4)
+
+  tibble::tibble(
+    p_hook_next = d$p_hook_next,
+    e_rem_bf    = d$e_rem_bf,
+    csw_post    = d$csw_post,
+    k_post      = d$k_post,
+    whiff_post  = d$whiff_post,
+    mu_rem      = mu_rem,
+    theta_rem   = rep(as.numeric(fit_obj$theta_rem), nrow(d))
   )
 }
 
