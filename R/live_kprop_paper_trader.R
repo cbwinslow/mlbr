@@ -42,8 +42,9 @@ parse_cli_args <- function(args) {
     once           = FALSE,
     poll_sec       = 30.0,
     live_date      = format(Sys.Date(), "%Y-%m-%d"),
-    side           = "all",
-    out_dir        = "data/paper_trading"
+    side                   = "all",
+    out_dir                = "data/paper_trading",
+    ignore_circuit_breaker = FALSE
   )
   i <- 1L
   while (i <= length(args)) {
@@ -61,6 +62,7 @@ parse_cli_args <- function(args) {
     else if (a == "--bankroll")       { cfg$bankroll_init <- as.numeric(val); i <- i + 2L }
     else if (a == "--out-dir")        { cfg$out_dir <- val; i <- i + 2L }
     else if (a == "--dry-run")        { cfg$dry_run <- TRUE; i <- i + 1L }
+    else if (a == "--ignore-circuit-breaker") { cfg$ignore_circuit_breaker <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
@@ -567,6 +569,58 @@ fetch_mlb_live_game_pitches <- function(game_pk, game_date = Sys.Date(), http_ge
     mutate(game_date = d_arg)
 }
 
+fetch_mlb_live_game_bundle <- function(game_pk, game_date = Sys.Date(), http_get = default_http_get) {
+  d_arg <- as.Date(game_date)
+  url <- sprintf("https://statsapi.mlb.com/api/v1.1/game/%d/feed/live", as.integer(game_pk))
+  js <- http_get(url)
+  list(
+    pitches       = mlbr::parse_mlb_live_feed_pitches(js, game_pk = as.integer(game_pk)) |>
+                      mutate(game_date = d_arg),
+    batting_order = mlbr::parse_mlb_live_feed_batting_order(js, game_pk = as.integer(game_pk))
+  )
+}
+
+resolve_paper_out_dir <- function(lake, out_dir) {
+  if (!nzchar(lake) || grepl("^(/|[A-Za-z]:)", out_dir)) out_dir else file.path(lake, out_dir)
+}
+
+# Read-only pre-flight check against EOD settled ledger health (R/report_paper_trading.R)
+check_paper_circuit_breaker <- function(out_dir,
+                                        bankroll_init = 10000.0,
+                                        dd_warn = -0.12,
+                                        dd_halt = -0.25,
+                                        dd5_warn = -0.08,
+                                        lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")) {
+  settle_path <- file.path(out_dir, "live_kprop_daily_settlement.parquet")
+  if (!file.exists(settle_path)) {
+    return(list(status = "OK", reason = "No prior settled ledger found (fresh start).", health = NULL))
+  }
+  daily <- arrow::read_parquet(settle_path)
+  if (is.null(daily) || nrow(daily) == 0L) {
+    return(list(status = "OK", reason = "Settled ledger empty.", health = NULL))
+  }
+  rpt_env <- new.env(parent = globalenv())
+  rpt_file <- if (nzchar(lake) && file.exists(file.path(lake, "R/report_paper_trading.R"))) {
+    file.path(lake, "R/report_paper_trading.R")
+  } else {
+    "R/report_paper_trading.R"
+  }
+  if (!file.exists(rpt_file)) {
+    stop(sprintf("Required circuit-breaker reporter missing: %s", rpt_file), call. = FALSE)
+  }
+  sys.source(rpt_file, envir = rpt_env)
+  h <- rpt_env$compute_paper_health(
+    daily,
+    bankroll_init = bankroll_init,
+    dd_warn       = dd_warn,
+    dd_halt       = dd_halt,
+    dd5_warn      = dd5_warn
+  )
+  reason <- sprintf("circuit_status=%s | cur_dd=%.2f%% | cur_5d_dd=%.2f%% | bankroll=$%.2f",
+                    h$circuit_status[1L], 100 * h$cur_dd[1L], 100 * h$cur_5d_dd[1L], h$end_bankroll[1L])
+  list(status = as.character(h$circuit_status[1L]), reason = reason, health = h)
+}
+
 # Fix #2: Compute max_outs strictly on starter pitches (pitcher_id == sp_mlbam)
 # so mid-inning reliever hooks are NEVER emitted as completed starter checkpoints.
 detect_completed_sp_checkpoints <- function(live_pitches_df, max_inning = 5L) {
@@ -691,18 +745,19 @@ run_live_paper_poll_cycle <- function(cfg,
   } else 0.0
 
   # Fix #4: Log warning on per-game feed fetch failure (never silently swallow)
-  pitch_list <- lapply(live_games$game_pk, function(gpk) {
-    tryCatch(fetch_mlb_live_game_pitches(gpk, d_today, http_get = http_get),
+  bundle_list <- lapply(live_games$game_pk, function(gpk) {
+    tryCatch(fetch_mlb_live_game_bundle(gpk, d_today, http_get = http_get),
              error = function(e) {
                warning(sprintf("Live feed fetch failed for game_pk=%d: %s", gpk, conditionMessage(e)), call. = FALSE)
                NULL
              })
   })
-  pitch_list <- Filter(function(x) !is.null(x) && nrow(x) > 0L, pitch_list)
-  if (length(pitch_list) == 0L) {
+  bundle_list <- Filter(function(x) !is.null(x) && !is.null(x$pitches) && nrow(x$pitches) > 0L, bundle_list)
+  if (length(bundle_list) == 0L) {
     return(list(status = "NO_LIVE_PITCHES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
-  live_pitches <- bind_rows(pitch_list)
+  live_pitches <- bind_rows(lapply(bundle_list, `[[`, "pitches"))
+  live_bo      <- bind_rows(lapply(bundle_list, `[[`, "batting_order"))
   all_done <- detect_completed_sp_checkpoints(live_pitches, max_inning = 5L) |>
     mutate(chk_key = paste(game_pk, sp_mlbam, inning, sep = "_"))
 
@@ -770,7 +825,9 @@ run_live_paper_poll_cycle <- function(cfg,
     bio_live$dyn_whiff <- coalesce(bio_live$dyn_whiff, 0.115)
   }
   if (isTRUE(fit_obj$used_next3)) {
-    pkt_live <- mlbr::lineup_pocket_k_features(live_pitches, batter_seed_df = batter_seed_df, innings = 1:5)
+    bo_arg <- if (nrow(live_bo) > 0L) live_bo else NULL
+    pkt_live <- mlbr::lineup_pocket_k_features(live_pitches, batter_seed_df = batter_seed_df,
+                                               batting_order_df = bo_arg, innings = 1:5)
     bio_live <- bio_live |>
       mutate(half_inning = tolower(as.character(half_inning))) |>
       left_join(pkt_live |> select(game_pk, half_inning, inning, next3_k_prior),
@@ -851,6 +908,18 @@ run_live_paper_daemon <- function(cfg,
                                   lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"),
                                   http_get = default_http_get) {
   d_today <- as.Date(cfg$live_date)
+  if (!isTRUE(cfg$ignore_circuit_breaker)) {
+    cb <- check_paper_circuit_breaker(resolve_paper_out_dir(lake, cfg$out_dir), bankroll_init = cfg$bankroll_init, lake = if (nzchar(lake)) lake else Sys.getenv('MLBR_LAKE_ROOT', '/mnt/storage/Rprojects/mlbr'))
+    if (identical(cb$status, "HALT")) {
+      cat(sprintf("[%s] CIRCUIT BREAKER HALT: %s — refusing to poll or log new paper orders.\n",
+                  format(Sys.time(), "%H:%M:%S"), cb$reason))
+      return(invisible(list(status = "CIRCUIT_BREAKER_HALT", reason = cb$reason,
+                            n_live_games = 0L, n_new_orders = 0L, orders = tibble())))
+    } else if (identical(cb$status, "WARN")) {
+      cat(sprintf("[%s] CIRCUIT BREAKER WARN: %s — continuing in dry-run paper mode.\n",
+                  format(Sys.time(), "%H:%M:%S"), cb$reason))
+    }
+  }
   cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
               d_today, cfg$tier, cfg$side, cfg$once, as.integer(cfg$poll_sec)))
 

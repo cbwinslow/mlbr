@@ -1,0 +1,120 @@
+---
+title: "Study 54: Cross-Tier Feature Interoperability (Stuff+/Seq+/Stamina) & Monthly Expanding-Window Refit Audit (`EXP-054`)"
+subtitle: "Why Stale Prior-Season Pitcher Traits Overfit H1, How September Roster Expansion Flips Live Calibration Bias, and Why Production M4 Remains Lean (ADR-052)"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Decision Gate (`EXP-054` / `ADR-052`)
+
+In `EXP-053` (`ADR-051`), production **`M4`** (`whiff_post` + `next3_k_prior`) passed all `16/16` locked H2 execution gates (`+12.50%` ROI on `T5_NO_Only +1c`, Calmar `16.48`; `+18.55%` on `T6_NO_Only +1c`, Calmar `23.10`). Two structural questions remained before deploying `M4` into continuous live operation:
+
+1. **Cross-Tier Feature Interoperability (`AC1`):** Do our validated Tier-1 pitch quality (`Stuff+`, `Location+` from Study 03), Tier-1 multi-pitch sequencing (`Seq+`, Count-Conditioned Entropy from Study 21), and Tier-2 starter stamina (`velo_retention_mph` from Study 13) add out-of-sample lift when joined causally (`2025` traits -> `2026` H2 `KXMLBKS`, `N = 50,710` live quotes, `1,158` games)?
+2. **Monthly Expanding-Window Refit & Concept-Drift Audit (`AC2`):** Does refitting `M4` at monthly boundaries (`H1 -> Jul`, `H1+Jul -> Aug`, `H1+Jul-Aug -> Sep-Oct`) reduce within-season calibration drift and improve locked `Aug–Oct` performance over a static H1 fit?
+
+**Pre-Registered Verdict (`SPEC-54`):** Both `AC1` and `AC2` **FAIL** formal promotion — keeping production **`M4`** lean, unbloated, and validated (`ADR-052`), while uncovering two major scientific insights:
+
+- **Static Prior-Season Traits Overfit H1:** `2025` `Stuff+` (`z = +9.59`), `Seq+` (`z = +4.06`), and `Stamina` (`z = +4.07`) are highly significant in-sample during H1 (when `2026` in-season `dyn_k`/`dyn_whiff` still have small sample sizes), yet **degrade locked H2 LogLoss by `+15.7` to `+20.2 bps`** (`0.43123 -> 0.43272..0.43316`) and cut `T5_NO_Only (+1c)` ROI from **`+12.50%`** to **`+10.76%–+11.24%`** (MaxDD widens from `-15.10%` to `-17.03%..-18.72%`). By July–October, static prior-season traits are 12–16 months stale and missing for ~24% of rookie/callup checkpoints. **True cross-tier lift requires live, pitch-by-pitch 2026 `Live Stuff+` / neural pitch embeddings (`PitchNet`, `EXP-055`)**, not static prior-year season aggregates.
+- **September Roster-Expansion Regime Shift:** Monthly expanding-window refit marginally improves August LogLoss (`-1.66 bps`), but **September–October exhibits a structural regime break**: LogLoss jumps from `0.415–0.420` (Jul–Aug) to **`0.464–0.465`** (Sep–Oct), and `M4`'s probability bias flips sign from **`-1.13 pp` / `-1.72 pp`** (Jul/Aug) to **`+1.34 pp`** (Sep–Oct) as expanded rosters and clinched/eliminated teams trigger earlier starter hooks. While `T6_NO_Only (+1c)` ticks up slightly under monthly refit (`+18.55% -> +19.28%`, Calmar `23.10 -> 24.57`), `T5_NO_Only` and overall `Aug–Oct` LogLoss (`+4.97 bps`) favor static H1 `M4` until a multi-season September hook-regime covariate is added.
+
+---
+
+## 2. Data Scope, Causal Join Integrity & `ADR-021` Compliance
+
+- **Locked Evaluation Tape:** `N = 50,710` live `KXMLBKS` quotes across `1,158` games (`107` active trading days, `2026-07-01..2026-10-31`) — identical quote universe to `EXP-053`.
+- **Strictly Causal Cross-Tier Join (`2025 -> 2026`):** `2025` `Stuff+`/`Location+` (`478` pitchers, `75.6%` H2 checkpoint coverage), `2025` `Seq+`/Count-Entropy (`527` pitchers, `78.1%` coverage), and `2025` Starter Stamina (`147` starters, `54.8%` coverage) are standardized using **H1 training mean/SD only**; rookies/callups without 2025 MLB Statcast history receive exact neutral `0.0` z-scores.
+- **Privacy Guard (`ADR-021`):** All published Gold tables (`data/gold/kalshi_2026_live_kprop_{cross_tier_ablation,monthly_drift_profile,monthly_refit_audit}.parquet`) contain strictly aggregate metrics; zero raw Kalshi prices or `KXMLB*` tickers are published.
+
+---
+
+## 3. Part 1: Cross-Tier Feature Interoperability Ablation (`AC1`)
+
+```{r}
+#| label: tbl-cross-tier
+#| echo: false
+library(arrow); library(dplyr); library(knitr)
+p1 <- read_parquet("../../data/gold/kalshi_2026_live_kprop_cross_tier_ablation.parquet")
+p1 |>
+  transmute(
+    Model = model_id,
+    Features = traits,
+    LogLoss = sprintf("%.5f", logloss),
+    `Delta LL (bps)` = sprintf("%+.2f [%+.2f, %+.2f]", delta_ll_vs_m4*1e4, delta_ll_lo*1e4, delta_ll_hi*1e4),
+    `T5 NO +1c ROI` = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", 100*t5_no_1c_roi, 100*t5_no_1c_lo, 100*t5_no_1c_hi),
+    `End Bankroll` = sprintf("$%s", format(round(t5_no_1c_bankroll), big.mark = ",")),
+    `MaxDD` = sprintf("%.2f%%", 100*t5_no_1c_maxdd),
+    `Calmar` = sprintf("%.2f", t5_no_1c_calmar),
+    `AC1 Gate` = ifelse(ac1_pass, "PASS", "FAIL")
+  ) |>
+  kable()
+```
+
+![EXP-054 Cross-Tier Feature Interoperability Ablation](../figures/fig54_cross_tier_interoperability_ablation.png)
+
+[Open Interactive Plotly Figure (`fig54_cross_tier_interoperability_ablation.html`)](../figures/fig54_cross_tier_interoperability_ablation.html)
+
+---
+
+## 4. Part 2: Monthly Expanding-Window Refit & Concept-Drift Audit (`AC2`)
+
+```{r}
+#| label: tbl-monthly-drift
+#| echo: false
+dr <- read_parquet("../../data/gold/kalshi_2026_live_kprop_monthly_drift_profile.parquet") |>
+  arrange(month_bin)
+dr |>
+  transmute(
+    Month = month_bin,
+    Quotes = format(n_quotes, big.mark = ","),
+    Games = n_games,
+    `Static H1 LL` = sprintf("%.5f", ll_static),
+    `Expanding LL` = sprintf("%.5f", ll_expand),
+    `Delta LL (bps)` = sprintf("%+.2f [%+.2f, %+.2f]", delta_ll_exp_vs_stat*1e4, delta_ll_lo*1e4, delta_ll_hi*1e4),
+    `Static Bias` = sprintf("%+.2f pp", 100*bias_static),
+    `Static T5 ROI` = sprintf("%+.2f%%", 100*t5_roi_static),
+    `Expand T5 ROI` = sprintf("%+.2f%%", 100*t5_roi_expand)
+  ) |>
+  kable()
+```
+
+![EXP-054 Monthly Expanding-Window Refit vs Static H1](../figures/fig54_monthly_expanding_refit_drift.png)
+
+[Open Interactive Plotly Figure (`fig54_monthly_expanding_refit_drift.html`)](../figures/fig54_monthly_expanding_refit_drift.html)
+
+---
+
+## 5. Production Replay Comparison (`Aug–Oct` & Full H2 Across `T5` / `T6`, `+1c` & `+2c`)
+
+```{r}
+#| label: tbl-refit-replay
+#| echo: false
+rf <- read_parquet("../../data/gold/kalshi_2026_live_kprop_monthly_refit_audit.parquet")
+rf |>
+  transmute(
+    Window = window,
+    Model = model_id,
+    Tier = sprintf("%s (+%dc)", tier, as.integer(slip_c)),
+    Orders = n_orders,
+    ROI = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", 100*roi, 100*roi_lo, 100*roi_hi),
+    `End Bankroll` = sprintf("$%s", format(round(end_bankroll), big.mark = ",")),
+    MaxDD = sprintf("%.2f%%", 100*max_dd),
+    Calmar = sprintf("%.2f", calmar)
+  ) |>
+  kable()
+```
+
+---
+
+## 6. Operational Hardening Shipped Alongside `EXP-054` (`pkg/mlbr` Release #9)
+
+1. **Inning 1–2 Exact Lineup Pocket (`pkg/mlbr` Release #9):** Exported `mlbr::parse_mlb_live_feed_batting_order()` and added optional `batting_order_df` to `mlbr::lineup_pocket_k_features()`, wired into `R/live_kprop_paper_trader.R` so exact `next3_k_prior` activates at **End of Inning 1** rather than waiting for all 9 lineup slots to complete a plate appearance in Inning 3.
+2. **Closed-Loop Auto-Circuit-Breaker:** Wired `check_paper_circuit_breaker()` (backed by `R/report_paper_trading.R::compute_paper_health()`) into `run_live_paper_daemon()` startup so any drawdown breach (`<= -25%`) automatically halts new dry-run paper orders (`CIRCUIT_BREAKER_HALT`).
+
+---
+
+## 7. Next Steps & Work-Along Lab
+
+- **Hands-On Lab:** Complete [Lab 54: Cross-Tier Feature Interoperability & Concept-Drift Diagnostics](../workbooks/lab54_cross_tier_interoperability_and_drift.qmd) (`workbooks/lab54_cross_tier_interoperability_and_drift.R`).
+- **Next Major Research Frontier (`EXP-055`):** Replace stale prior-season `Stuff+` with a **Large-Scale Pitch-Sequence Neural Network (`PitchNet`)** trained on our **9.17M Statcast pitches (2015–2026)** in PyTorch, exporting causal real-time pitch-quality & fatigue embeddings to our `mlbr` feature bus.

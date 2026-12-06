@@ -711,6 +711,12 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 #'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`.
 #' @param batter_seed_df Optional prior-season seed data frame with `batter_id`,
 #'   `pa_seed`, and `k_seed` (e.g., 2025 Statcast totals).
+#' @param batting_order_df Optional data.frame with columns `game_pk`,
+#'   `half_inning` (`"top"`/`"bottom"`), `slot` (`1..9`), and `batter_id`
+#'   (e.g., from [parse_mlb_live_feed_batting_order()]). When supplied, slots
+#'   `1..9` are pre-populated with strictly causal batter K priors before
+#'   Inning 1, unlocking exact `next3_k_prior` (`known_next3 = 1L`) starting at
+#'   End of Inning 1; mid-game substitutions still overwrite their slot.
 #' @param innings Integer vector of checkpoint innings (default `1:5`).
 #' @param prior_pa Empirical-Bayes shrinkage pseudo-PA weight (default `100.0`).
 #' @param league_k League-average strikeout rate prior (default `0.224`).
@@ -721,6 +727,7 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 #' @export
 lineup_pocket_k_features <- function(pitches_df,
                                      batter_seed_df = NULL,
+                                     batting_order_df = NULL,
                                      innings = 1:5,
                                      prior_pa = 100.0,
                                      league_k = 0.224) {
@@ -803,15 +810,91 @@ lineup_pocket_k_features <- function(pitches_df,
   p_sub$batter_k_prior <- ifelse(is.finite(p_sub$batter_k_prior), p_sub$batter_k_prior, league_k)
   p_sub <- p_sub[order(p_sub$game_pk, p_sub$half_inning, p_sub$at_bat_index, p_sub$pitch_number), , drop = FALSE]
 
+  # Build optional pre-game batting-order slot map with strictly causal d < game_date priors
+  bo_map <- NULL
+  if (!is.null(batting_order_df)) {
+    req_bo <- c("game_pk", "half_inning", "slot", "batter_id")
+    miss_bo <- setdiff(req_bo, names(batting_order_df))
+    if (length(miss_bo) > 0L) {
+      stop(sprintf("`batting_order_df` missing required columns: %s", paste(miss_bo, collapse = ", ")), call. = FALSE)
+    }
+    if (nrow(batting_order_df) > 0L) {
+      bo <- data.frame(
+        game_pk     = as.integer(batting_order_df$game_pk),
+        half_inning = tolower(as.character(batting_order_df$half_inning)),
+        slot        = as.integer(batting_order_df$slot),
+        batter_id   = as.integer(batting_order_df$batter_id),
+        stringsAsFactors = FALSE
+      )
+      bo <- bo[!is.na(bo$game_pk) & !is.na(bo$slot) & bo$slot >= 1L & bo$slot <= 9L & !is.na(bo$batter_id), , drop = FALSE]
+      bo <- bo[!duplicated(paste(bo$game_pk, bo$half_inning, bo$slot, sep = "_")), , drop = FALSE]
+      if (nrow(bo) > 0L) {
+        g_dates <- unique(p_sub[, c("game_pk", "half_inning", "game_date"), drop = FALSE])
+        g_dates <- g_dates[!duplicated(paste(g_dates$game_pk, g_dates$half_inning, sep = "_")), , drop = FALSE]
+        bo <- dplyr::inner_join(bo, g_dates, by = c("game_pk", "half_inning"))
+        if (nrow(bo) > 0L) {
+          seed_lookup <- if (!is.null(batter_seed_df)) {
+            sc <- data.frame(
+              batter_id = as.integer(batter_seed_df$batter_id),
+              pa_seed   = as.numeric(batter_seed_df$pa_seed),
+              k_seed    = as.numeric(batter_seed_df$k_seed)
+            )
+            sc[!duplicated(sc$batter_id), , drop = FALSE]
+          } else {
+            data.frame(batter_id = integer(), pa_seed = numeric(), k_seed = numeric())
+          }
+          bo_u <- unique(bo[, c("batter_id", "game_date"), drop = FALSE])
+          bo_u <- dplyr::left_join(bo_u, seed_lookup, by = "batter_id")
+          bo_u$pa_seed <- ifelse(is.finite(bo_u$pa_seed), bo_u$pa_seed, 0.0)
+          bo_u$k_seed  <- ifelse(is.finite(bo_u$k_seed),  bo_u$k_seed,  0.0)
+          bd_by_id <- split(bat_day[, c("game_date", "pa", "k", "cum_pa", "cum_k"), drop = FALSE], bat_day$batter_id)
+          bo_u$prior_k <- vapply(seq_len(nrow(bo_u)), function(idx) {
+            bid <- as.character(bo_u$batter_id[idx])
+            gd  <- bo_u$game_date[idx]
+            bd  <- bd_by_id[[bid]]
+            c_pa <- 0.0
+            c_k  <- 0.0
+            if (!is.null(bd)) {
+              eq <- which(bd$game_date == gd)
+              if (length(eq) > 0L) {
+                c_pa <- bd$cum_pa[eq[1L]]
+                c_k  <- bd$cum_k[eq[1L]]
+              } else {
+                prev <- which(bd$game_date < gd)
+                if (length(prev) > 0L) {
+                  last_i <- prev[length(prev)]
+                  c_pa <- bd$cum_pa[last_i] + bd$pa[last_i]
+                  c_k  <- bd$cum_k[last_i]  + bd$k[last_i]
+                }
+              }
+            }
+            (bo_u$k_seed[idx] + c_k + prior_pa * league_k) /
+              (bo_u$pa_seed[idx] + c_pa + prior_pa)
+          }, numeric(1L))
+          bo <- dplyr::left_join(bo, bo_u[, c("batter_id", "game_date", "prior_k"), drop = FALSE],
+                                 by = c("batter_id", "game_date"))
+          bo$prior_k <- ifelse(is.finite(bo$prior_k), bo$prior_k, league_k)
+          bo_map <- split(bo[, c("slot", "prior_k"), drop = FALSE],
+                          paste(bo$game_pk, bo$half_inning, sep = "_"))
+        }
+      }
+    }
+  }
+
   key_vec <- paste(p_sub$game_pk, p_sub$half_inning, sep = "_")
   sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior"), drop = FALSE], key_vec)
 
-  out_list <- lapply(sp_list, function(sub) {
+  out_list <- lapply(names(sp_list), function(k_nm) {
+    sub <- sp_list[[k_nm]]
     n_rows <- nrow(sub)
     slots <- ((seq_len(n_rows) - 1L) %% 9L) + 1L
     inns <- sort(unique(sub$inning))
     res_i <- vector("list", length(inns))
     slot_k <- rep(NA_real_, 9L)
+    if (!is.null(bo_map) && !is.null(bo_map[[k_nm]])) {
+      bm <- bo_map[[k_nm]]
+      slot_k[bm$slot] <- bm$prior_k
+    }
     ptr <- 1L
     for (j in seq_along(inns)) {
       inn_cur <- inns[j]

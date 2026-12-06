@@ -461,3 +461,76 @@ mlb_live_timestamps_ingest <- function(lake,
     failed_game_pks = failed_gpks
   ))
 }
+
+
+#' Parse Starting Batting Order from an MLB Stats API v1.1 Live Feed
+#'
+#' Extracts the 9-slot batting orders for both teams from
+#' `liveData$boxscore$teams$away$battingOrder` (`half_inning = "top"`) and
+#' `liveData$boxscore$teams$home$battingOrder` (`half_inning = "bottom"`).
+#' Enables exact `next3_k_prior` calculation in
+#' [lineup_pocket_k_features()] starting at End of Inning 1 (before all 9
+#' lineup slots have completed a plate appearance).
+#'
+#' @param feed_json Either a parsed R `list` or a single JSON character string
+#'   from `https://statsapi.mlb.com/api/v1.1/game/{gamePk}/feed/live`.
+#' @param game_pk Optional scalar integer MLB `gamePk`. If `NULL`, extracted
+#'   from `feed_json$gamePk`.
+#'
+#' @return A `tibble::tibble` with columns `game_pk` (integer), `half_inning`
+#'   (`"top"` or `"bottom"`), `slot` (integer `1..9`), and `batter_id`
+#'   (integer). Returns a 0-row typed tibble if boxscore batting orders are not
+#'   yet populated.
+#' @export
+parse_mlb_live_feed_batting_order <- function(feed_json, game_pk = NULL) {
+  if (is.character(feed_json)) {
+    if (length(feed_json) != 1L || is.na(feed_json) || !nzchar(feed_json)) {
+      stop("`feed_json` character input must be a single non-empty JSON string.", call. = FALSE)
+    }
+    if (!requireNamespace("jsonlite", quietly = TRUE)) {
+      stop("Package 'jsonlite' is required to parse JSON strings.", call. = FALSE)
+    }
+    feed_json <- jsonlite::fromJSON(feed_json, simplifyVector = FALSE)
+  }
+  if (!is.list(feed_json)) {
+    stop("`feed_json` must be a parsed list or JSON string.", call. = FALSE)
+  }
+  if (is.null(game_pk)) game_pk <- feed_json$gamePk
+  if (is.null(game_pk) || length(game_pk) != 1L || is.na(suppressWarnings(as.integer(game_pk)))) {
+    stop("`game_pk` must be a valid scalar integer (or present in `feed_json$gamePk`).", call. = FALSE)
+  }
+  game_pk_int <- as.integer(game_pk)
+
+  empty_out <- tibble::tibble(
+    game_pk     = integer(),
+    half_inning = character(),
+    slot        = integer(),
+    batter_id   = integer()
+  )
+
+  teams <- feed_json$liveData$boxscore$teams
+  if (!is.list(teams)) return(empty_out)
+
+  extract_side <- function(side_obj, half_label) {
+    if (!is.list(side_obj)) return(NULL)
+    bo <- side_obj$battingOrder
+    if (is.null(bo) || length(bo) == 0L) return(NULL)
+    ids <- suppressWarnings(as.integer(unlist(bo, use.names = FALSE)))
+    ids <- ids[!is.na(ids)]
+    if (length(ids) == 0L) return(NULL)
+    ids <- utils::head(ids, 9L)
+    tibble::tibble(
+      game_pk     = rep(game_pk_int, length(ids)),
+      half_inning = rep(half_label, length(ids)),
+      slot        = seq_along(ids),
+      batter_id   = ids
+    )
+  }
+
+  parts <- Filter(Negate(is.null), list(
+    extract_side(teams$away, "top"),
+    extract_side(teams$home, "bottom")
+  ))
+  if (length(parts) == 0L) return(empty_out)
+  dplyr::bind_rows(parts)
+}

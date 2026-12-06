@@ -211,3 +211,29 @@ test_that("parse_mlb_live_feed_pitches fails fast on NA pitcher_id and tracks 0-
   expect_equal(out_po$outs_before, 1L)
   expect_equal(out_po$outs_after, 2L)
 })
+
+
+test_that("parse_mlb_live_feed_batting_order extracts 9-slot top/bottom orders cleanly", {
+  feed <- list(
+    gamePk = 777123L,
+    liveData = list(
+      boxscore = list(
+        teams = list(
+          away = list(battingOrder = as.list(101:109)),
+          home = list(battingOrder = as.list(201:209))
+        )
+      )
+    )
+  )
+  bo <- parse_mlb_live_feed_batting_order(feed)
+  expect_equal(nrow(bo), 18L)
+  expect_equal(bo$half_inning[1:9], rep("top", 9L))
+  expect_equal(bo$slot[1:9], 1:9)
+  expect_equal(bo$batter_id[1:9], 101:109)
+  expect_equal(bo$half_inning[10:18], rep("bottom", 9L))
+  expect_equal(bo$batter_id[10:18], 201:209)
+
+  empty_bo <- parse_mlb_live_feed_batting_order(list(gamePk = 777123L, liveData = list()))
+  expect_equal(nrow(empty_bo), 0L)
+  expect_named(empty_bo, c("game_pk", "half_inning", "slot", "batter_id"))
+})

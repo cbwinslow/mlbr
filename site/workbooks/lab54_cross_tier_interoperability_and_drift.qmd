@@ -1,0 +1,48 @@
+---
+title: "Lab 54: Cross-Tier Interoperability & Concept-Drift Diagnostics"
+subtitle: "Work-Along Companion to Study 54 (EXP-054 / ADR-052)"
+format:
+  html:
+    toc: true
+---
+
+This work-along lab accompanies [Study 54](../analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.qmd) (`EXP-054`, `ADR-052`). Run the companion script `workbooks/lab54_cross_tier_interoperability_and_drift.R` to reproduce the cross-tier ablation and monthly drift diagnostics from aggregate-only Gold Parquets.
+
+## Exercise 1 — Why In-Sample Significance (`z = +9.59`) Can Still Fail Out-of-Sample
+
+```{r}
+library(arrow); library(dplyr); library(knitr)
+p1 <- read_parquet("../../data/gold/kalshi_2026_live_kprop_cross_tier_ablation.parquet")
+p1 |>
+  transmute(
+    model_id,
+    logloss = round(logloss, 5),
+    delta_bps = round(delta_ll_vs_m4 * 1e4, 2),
+    roi_pct = round(100 * t5_no_1c_roi, 2),
+    maxdd_pct = round(100 * t5_no_1c_maxdd, 2),
+    ac1_pass
+  ) |>
+  kable()
+```
+
+## Exercise 2 — Diagnosing the September Roster-Expansion Calibration Flip
+
+```{r}
+dr <- read_parquet("../../data/gold/kalshi_2026_live_kprop_monthly_drift_profile.parquet") |>
+  arrange(month_bin)
+dr |>
+  transmute(
+    month_bin, n_quotes,
+    ll_static = round(ll_static, 5),
+    ll_expand = round(ll_expand, 5),
+    bias_pp = round(100 * bias_static, 2),
+    roi_static_pct = round(100 * t5_roi_static, 2),
+    roi_expand_pct = round(100 * t5_roi_expand, 2)
+  ) |>
+  kable()
+```
+
+## Checkpoint Questions
+
+1. Why did `2025` `Stuff+` (`z = +9.59` in H1) worsen locked H2 LogLoss by `+17.9 bps`?
+2. Why did `M4`'s probability bias flip from `-1.72 pp` in August to `+1.34 pp` in September–October, and why couldn't an `H1 + Jul + Aug` expanding refit anticipate it?

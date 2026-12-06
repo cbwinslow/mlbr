@@ -507,3 +507,36 @@ test_that("run_live_paper_poll_cycle scores with whiff_post (used_whiff = TRUE) 
   expect_true(out$orders$capped_depth[1])
   expect_true(is.finite(out$orders$whiff_post[1]))
 })
+
+test_that("check_paper_circuit_breaker halts daemon on breached drawdown and passes when healthy", {
+  td <- tempfile("cb_test_")
+  sub_dir <- file.path(td, "paper_sub")
+  dir.create(sub_dir, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+
+  cb0 <- check_paper_circuit_breaker(sub_dir)
+  expect_equal(cb0$status, "OK")
+
+  halt_daily <- tibble(
+    game_date       = as.Date(c("2026-07-01", "2026-07-02")),
+    n_orders        = c(10L, 12L),
+    n_settled       = c(10L, 12L),
+    settled_stake   = c(2000.0, 2000.0),
+    settled_pnl_usd = c(-1500.0, -1300.0)
+  )
+  arrow::write_parquet(halt_daily, file.path(sub_dir, "live_kprop_daily_settlement.parquet"))
+
+  cb_halt <- check_paper_circuit_breaker(sub_dir)
+  expect_equal(cb_halt$status, "HALT")
+
+  cfg_halt <- parse_cli_args(c("--mode", "live", "--once", "--date", "2026-07-03", "--out-dir", "paper_sub"))
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
+  setwd(tempdir())
+  cb_outside <- check_paper_circuit_breaker(sub_dir, lake = old_wd)
+  expect_equal(cb_outside$status, "HALT")
+  setwd(old_wd)
+  res_halt <- run_live_paper_daemon(cfg_halt, lake = td)
+  expect_equal(res_halt$status, "CIRCUIT_BREAKER_HALT")
+  expect_equal(res_halt$n_new_orders, 0L)
+})

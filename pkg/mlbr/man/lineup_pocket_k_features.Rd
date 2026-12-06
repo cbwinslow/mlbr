@@ -7,6 +7,7 @@
 lineup_pocket_k_features(
   pitches_df,
   batter_seed_df = NULL,
+  batting_order_df = NULL,
   innings = 1:5,
   prior_pa = 100,
   league_k = 0.224
@@ -19,6 +20,13 @@ lineup_pocket_k_features(
 
 \item{batter_seed_df}{Optional prior-season seed data frame with \code{batter_id},
 \code{pa_seed}, and \code{k_seed} (e.g., 2025 Statcast totals).}
+
+\item{batting_order_df}{Optional data.frame with columns \code{game_pk},
+\code{half_inning} (\code{"top"}/\code{"bottom"}), \code{slot} (\verb{1..9}), and \code{batter_id}
+(e.g., from \code{\link[=parse_mlb_live_feed_batting_order]{parse_mlb_live_feed_batting_order()}}). When supplied, slots
+\verb{1..9} are pre-populated with strictly causal batter K priors before
+Inning 1, unlocking exact \code{next3_k_prior} (\code{known_next3 = 1L}) starting at
+End of Inning 1; mid-game substitutions still overwrite their slot.}
 
 \item{innings}{Integer vector of checkpoint innings (default \code{1:5}).}
 

@@ -165,6 +165,8 @@ website:
               href: workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
             - text: "Lab 53: M4 Full-H2 Replay & Drawdown Stress Audit"
               href: workbooks/lab53_m4_full_h2_replay_and_stress.qmd
+            - text: "Lab 54: Cross-Tier Interoperability & Concept-Drift Diagnostics"
+              href: workbooks/lab54_cross_tier_interoperability_and_drift.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -275,6 +277,8 @@ website:
               href: analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
             - text: "Study 53: M4 Full-H2 Replay & Drawdown Stress Audit"
               href: analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.qmd
+            - text: "Study 54: Cross-Tier Interoperability & Monthly Refit Audit"
+              href: analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

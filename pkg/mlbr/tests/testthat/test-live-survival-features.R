@@ -349,3 +349,40 @@ test_that("fit_live_hook_survival and predict_live_hook_survival support next3_k
   expect_equal(predict_live_hook_survival(fit_m4, te), fit_m4$predictions, tolerance = 1e-12)
   expect_error(predict_live_hook_survival(fit_m4, te[, setdiff(names(te), "next3_k_prior")]), "next3_k_prior")
 })
+
+
+test_that("lineup_pocket_k_features with batting_order_df unlocks exact next3_k_prior at End of Inning 1", {
+  p <- tibble::tibble(
+    game_pk = 9001L,
+    game_date = as.Date("2026-07-10"),
+    half_inning = "top",
+    inning = 1L,
+    at_bat_index = 1:3,
+    pitch_number = 1L,
+    batter_id = 101:103,
+    is_last_pitch_of_pa = TRUE,
+    is_strikeout_pa = c(FALSE, FALSE, FALSE)
+  )
+  seed <- tibble::tibble(
+    batter_id = 101:109,
+    pa_seed = rep(100, 9L),
+    k_seed  = c(10, 10, 10, 40, 40, 40, 20, 20, 20)
+  )
+  bo <- tibble::tibble(
+    game_pk = 9001L,
+    half_inning = "top",
+    slot = 1:9,
+    batter_id = 101:109
+  )
+  out_no_bo <- lineup_pocket_k_features(p, batter_seed_df = seed, innings = 1:5)
+  out_bo    <- lineup_pocket_k_features(p, batter_seed_df = seed, batting_order_df = bo, innings = 1:5)
+
+  expect_equal(out_no_bo$known_next3, 0L)
+  expect_equal(out_bo$known_next3, 1L)
+  expect_equal(out_bo$next3_k_prior, (40 + 100 * 0.224) / 200, tolerance = 1e-6)
+
+  expect_error(
+    lineup_pocket_k_features(p, batting_order_df = tibble::tibble(game_pk = 9001L)),
+    "missing required columns"
+  )
+})

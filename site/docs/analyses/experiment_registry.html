@@ -782,6 +782,12 @@ window.Quarto = {
  <span class="menu-text">Lab 53: M4 Full-H2 Replay &amp; Drawdown Stress Audit</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab54_cross_tier_interoperability_and_drift.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 54: Cross-Tier Interoperability &amp; Concept-Drift Diagnostics</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1117,6 +1123,12 @@ window.Quarto = {
  <span class="menu-text">Study 53: M4 Full-H2 Replay &amp; Drawdown Stress Audit</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 54: Cross-Tier Interoperability &amp; Monthly Refit Audit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1227,6 +1239,7 @@ window.Quarto = {
   <li><a href="#exp-051-live-inning-level-team-total-markets-microstructure-transfer-audit" id="toc-exp-051-live-inning-level-team-total-markets-microstructure-transfer-audit" class="nav-link" data-scroll-target="#exp-051-live-inning-level-team-total-markets-microstructure-transfer-audit">EXP-051: Live Inning-Level &amp; Team-Total Markets Microstructure &amp; Transfer Audit</a></li>
   <li><a href="#exp-052-live-kxmlbks-lineup-pocket-next3_k_prior-passive-maker-adverse-selection-audit" id="toc-exp-052-live-kxmlbks-lineup-pocket-next3_k_prior-passive-maker-adverse-selection-audit" class="nav-link" data-scroll-target="#exp-052-live-kxmlbks-lineup-pocket-next3_k_prior-passive-maker-adverse-selection-audit">EXP-052: Live KXMLBKS Lineup Pocket (next3_k_prior) &amp; Passive Maker Adverse-Selection Audit</a></li>
   <li><a href="#exp-053-full-h2-m4-whiff_post-next3_k_prior-production-replay-platoon-ablation-10k-path-drawdown-stress-audit" id="toc-exp-053-full-h2-m4-whiff_post-next3_k_prior-production-replay-platoon-ablation-10k-path-drawdown-stress-audit" class="nav-link" data-scroll-target="#exp-053-full-h2-m4-whiff_post-next3_k_prior-production-replay-platoon-ablation-10k-path-drawdown-stress-audit">EXP-053: Full-H2 M4 (whiff_post + next3_k_prior) Production Replay, Platoon Ablation &amp; 10k-Path Drawdown Stress Audit</a></li>
+  <li><a href="#exp-054-cross-tier-feature-interoperability-stuffseqstamina-monthly-expanding-window-refit-audit-on-kxmlbks" id="toc-exp-054-cross-tier-feature-interoperability-stuffseqstamina-monthly-expanding-window-refit-audit-on-kxmlbks" class="nav-link" data-scroll-target="#exp-054-cross-tier-feature-interoperability-stuffseqstamina-monthly-expanding-window-refit-audit-on-kxmlbks">EXP-054: Cross-Tier Feature Interoperability (Stuff+/Seq+/Stamina) &amp; Monthly Expanding-Window Refit Audit on KXMLBKS</a></li>
   </ul></li>
   <li><a href="#how-to-register-an-experiment" id="toc-how-to-register-an-experiment" class="nav-link" data-scroll-target="#how-to-register-an-experiment">4. How to Register an Experiment</a></li>
   </ul>
@@ -6047,6 +6060,70 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <section id="artifacts-research-links-52" class="level4">
 <h4 class="anchored" data-anchor-id="artifacts-research-links-52">Artifacts &amp; Research Links</h4>
 <hr>
+</section>
+</section>
+<section id="exp-054-cross-tier-feature-interoperability-stuffseqstamina-monthly-expanding-window-refit-audit-on-kxmlbks" class="level3">
+<h3 class="anchored" data-anchor-id="exp-054-cross-tier-feature-interoperability-stuffseqstamina-monthly-expanding-window-refit-audit-on-kxmlbks">EXP-054: Cross-Tier Feature Interoperability (Stuff+/Seq+/Stamina) &amp; Monthly Expanding-Window Refit Audit on KXMLBKS</h3>
+<p><strong>Tier:</strong> Prediction Markets &amp; Live Execution | <strong>Status:</strong> <span class="badge bg-danger" style="padding:3px 6px; border-radius:3px;">REJECTED</span> | <strong>Updated:</strong> <code>2026-12-06</code></p>
+<blockquote class="blockquote">
+<p>N=50,710 H2 KXMLBKS quotes (1,158 games): 2025 Stuff+/Seq+/Stamina overfit H1 (z=+9.59/+4.06/+4.07) and degrade H2 LL by +15.7..+20.2 bps (T5_NO +1c ROI +12.50% -&gt; +10.76%..+11.24%, AC1 FAIL). Monthly expanding refit fails AC2 (Aug-Oct Delta LL +4.97 bps; T5 +12.50% -&gt; +12.34%, though T6 lifts +18.55% -&gt; +19.28%) and exposes Sep-Oct roster-expansion regime shift (LL 0.415 -&gt; 0.464, bias flips -1.72 pp -&gt; +1.34 pp). Shipped pkg/mlbr Release #9 (battingOrder pocket) &amp; daemon auto-circuit-breaker.</p>
+</blockquote>
+<section id="verified-formulas-42" class="level4">
+<h4 class="anchored" data-anchor-id="verified-formulas-42">Verified Formulas</h4>
+<pre><code></code></pre>
+</section>
+<section id="empirical-validation-metrics-53" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-53">Empirical Validation Metrics</h4>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>n_quotes</code></td>
+<td style="text-align: left;"><strong>50,710</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>n_games</code></td>
+<td style="text-align: left;"><strong>1,158</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>m4_base_ll</code></td>
+<td style="text-align: left;"><strong>0.43123</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>m4_all_tiers_delta_ll_bps</code></td>
+<td style="text-align: left;"><strong>15.66</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>m4_expanding_augoct_delta_ll_bps</code></td>
+<td style="text-align: left;"><strong>4.97</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>sep_oct_ll</code></td>
+<td style="text-align: left;"><strong>0.46385</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sep_oct_bias_pp</code></td>
+<td style="text-align: left;"><strong>1.34</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>t5_no_1c_roi_static_pct</code></td>
+<td style="text-align: left;"><strong>12.5</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>t6_no_1c_roi_expand_pct</code></td>
+<td style="text-align: left;"><strong>19.28</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="artifacts-research-links-53" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-53">Artifacts &amp; Research Links</h4>
+<hr>
 <hr>
 </section>
 </section>
@@ -6054,17 +6131,17 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <section id="how-to-register-an-experiment" class="level2">
 <h2 class="anchored" data-anchor-id="how-to-register-an-experiment">4. How to Register an Experiment</h2>
 <p>To log an experiment from an R script or console:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mlbr)</span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>mlbr<span class="sc">::</span><span class="fu">lake_log_experiment</span>(</span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">id         =</span> <span class="st">"EXP-002-FASTBALL-DELTAS"</span>,</span>
-<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">title      =</span> <span class="st">"Fastball-Relative Velocity Delta (ΔV) and Offspeed Deception"</span>,</span>
-<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">tier       =</span> <span class="dv">1</span>,</span>
-<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">status     =</span> <span class="st">"IN_PROGRESS"</span>,</span>
-<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">summary    =</span> <span class="st">"Evaluates offspeed swing-and-miss lift conditioned on velocity separation from primary fastball."</span>,</span>
-<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">hypotheses =</span> <span class="fu">c</span>(<span class="st">"Changeups with ΔV &gt; 10 mph generate +25% higher whiff rates than changeups with ΔV &lt; 6 mph."</span>),</span>
-<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">features   =</span> <span class="fu">c</span>(<span class="st">"delta_v"</span>, <span class="st">"delta_ivb"</span>, <span class="st">"delta_hb"</span>)</span>
-<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mlbr)</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>mlbr<span class="sc">::</span><span class="fu">lake_log_experiment</span>(</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">id         =</span> <span class="st">"EXP-002-FASTBALL-DELTAS"</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">title      =</span> <span class="st">"Fastball-Relative Velocity Delta (ΔV) and Offspeed Deception"</span>,</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">tier       =</span> <span class="dv">1</span>,</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">status     =</span> <span class="st">"IN_PROGRESS"</span>,</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">summary    =</span> <span class="st">"Evaluates offspeed swing-and-miss lift conditioned on velocity separation from primary fastball."</span>,</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">hypotheses =</span> <span class="fu">c</span>(<span class="st">"Changeups with ΔV &gt; 10 mph generate +25% higher whiff rates than changeups with ΔV &lt; 6 mph."</span>),</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">features   =</span> <span class="fu">c</span>(<span class="st">"delta_v"</span>, <span class="st">"delta_ivb"</span>, <span class="st">"delta_hb"</span>)</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The function automatically updates: 1. <code>experiments/registry.json</code> (Machine-readable database) 2. <code>experiments/README.md</code> (Human-readable table) 3. <code>data/manifest/agent_context.json</code> (AI agent context)</p>
 
 
@@ -6537,161 +6614,161 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
     }
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "The mlbr Experiment Registry &amp; Quantitative Knowledge Base"</span></span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Curated Repository of Verified Models, Mathematical Formulas, Invariants &amp; Negative Results"</span></span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "mlbr Quantitative Research Group"</span></span>
-<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> "2026-11-16"</span></span>
-<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
-<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
-<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
-<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
-<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: show</span></span>
-<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true</span></span>
-<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
-<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a><span class="fu">### Research Philosophy: Curated Signal, Zero Clutter</span></span>
-<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>This registry is machine-readable and human-navigable. It records verified mathematical invariants, empirical effect sizes, and crucially, **rejected hypotheses**. Recording what *failed* prevents future research cycles and autonomous AI agents from repeating dead ends.</span>
-<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Predictive Architecture Tiers</span></span>
-<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>Every experiment maps directly to one of the five tiers in the <span class="in">`mlbr`</span> hierarchical forecasting stack:</span>
-<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tier <span class="pp">|</span> Name <span class="pp">|</span> Target Outcome <span class="pp">|</span> Primary Models <span class="pp">|</span></span>
-<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a><span class="pp">|:---:|:---|:---|:---|</span></span>
-<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 1** | **Pitch Physics &amp; Quality** <span class="pp">|</span> $\Pr(\text{Whiff} \mid \text{Swing})$, Run Value / 100 <span class="pp">|</span> XGBoost, Random Forest, GAM <span class="pp">|</span></span>
-<span id="cb44-26"><a href="#cb44-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 2** | **Player Projections** <span class="pp">|</span> True Talent Rates (wOBA, K%, BB%) <span class="pp">|</span> PECOTA Comps, ZiPS Aging Curves, Marcel <span class="pp">|</span></span>
-<span id="cb44-27"><a href="#cb44-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 3** | **Team BaseRuns** <span class="pp">|</span> Expected Runs Scored &amp; Allowed <span class="pp">|</span> BaseRuns Equation, Pythagenpat Exponents <span class="pp">|</span></span>
-<span id="cb44-28"><a href="#cb44-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 4** | **Game Simulation** <span class="pp">|</span> Win Probability $\Pr(\text{Home Win})$ <span class="pp">|</span> Monte Carlo Markov Chain (10k rollouts) <span class="pp">|</span></span>
-<span id="cb44-29"><a href="#cb44-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 5** | **Betting Markets** <span class="pp">|</span> Market Edge &amp; Expected Value <span class="pp">|</span> Fractional Kelly Staking (Polymarket / Kalshi) <span class="pp">|</span></span>
-<span id="cb44-30"><a href="#cb44-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-31"><a href="#cb44-31" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb44-32"><a href="#cb44-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-33"><a href="#cb44-33" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Status Definitions</span></span>
-<span id="cb44-34"><a href="#cb44-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-35"><a href="#cb44-35" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-success"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>VALIDATED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Tested on historical data ($\le 2023$) and confirmed out-of-time ($2024–2026$). Active in production feature views.</span>
-<span id="cb44-36"><a href="#cb44-36" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-warning text-dark"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>IN_PROGRESS<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: In active exploratory data analysis or hyperparameter tuning.</span>
-<span id="cb44-37"><a href="#cb44-37" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-danger"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>REJECTED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Hypothesis tested and proven non-predictive or redundant (signals dead ends).</span>
-<span id="cb44-38"><a href="#cb44-38" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-secondary"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>DEPRECATED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Previously validated model superseded by a superior architecture.</span>
-<span id="cb44-39"><a href="#cb44-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-40"><a href="#cb44-40" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb44-41"><a href="#cb44-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-42"><a href="#cb44-42" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Active Experiment Ledger</span></span>
-<span id="cb44-43"><a href="#cb44-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-46"><a href="#cb44-46" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb44-47"><a href="#cb44-47" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: load-registry</span></span>
-<span id="cb44-48"><a href="#cb44-48" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb44-49"><a href="#cb44-49" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
-<span id="cb44-50"><a href="#cb44-50" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
-<span id="cb44-51"><a href="#cb44-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-52"><a href="#cb44-52" aria-hidden="true" tabindex="-1"></a><span class="fu">suppressPackageStartupMessages</span>({</span>
-<span id="cb44-53"><a href="#cb44-53" aria-hidden="true" tabindex="-1"></a>  <span class="fu">.libPaths</span>(<span class="fu">c</span>(<span class="st">"/mnt/storage/R/library"</span>, <span class="fu">.libPaths</span>()))</span>
-<span id="cb44-54"><a href="#cb44-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(jsonlite)</span>
-<span id="cb44-55"><a href="#cb44-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(dplyr)</span>
-<span id="cb44-56"><a href="#cb44-56" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(knitr)</span>
-<span id="cb44-57"><a href="#cb44-57" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb44-58"><a href="#cb44-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-59"><a href="#cb44-59" aria-hidden="true" tabindex="-1"></a>reg_path <span class="ot">&lt;-</span> <span class="st">"/mnt/storage/Rprojects/mlbr/experiments/registry.json"</span></span>
-<span id="cb44-60"><a href="#cb44-60" aria-hidden="true" tabindex="-1"></a>experiments <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">file.exists</span>(reg_path)) {</span>
-<span id="cb44-61"><a href="#cb44-61" aria-hidden="true" tabindex="-1"></a>  jsonlite<span class="sc">::</span><span class="fu">fromJSON</span>(reg_path, <span class="at">simplifyVector =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb44-62"><a href="#cb44-62" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb44-63"><a href="#cb44-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>()</span>
-<span id="cb44-64"><a href="#cb44-64" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb44-65"><a href="#cb44-65" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb44-66"><a href="#cb44-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-69"><a href="#cb44-69" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb44-70"><a href="#cb44-70" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: render-experiments</span></span>
-<span id="cb44-71"><a href="#cb44-71" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
-<span id="cb44-72"><a href="#cb44-72" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
-<span id="cb44-73"><a href="#cb44-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-74"><a href="#cb44-74" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(experiments) <span class="sc">==</span> <span class="dv">0</span>) {</span>
-<span id="cb44-75"><a href="#cb44-75" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"*No experiments registered yet.*"</span>)</span>
-<span id="cb44-76"><a href="#cb44-76" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb44-77"><a href="#cb44-77" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (exp <span class="cf">in</span> experiments) {</span>
-<span id="cb44-78"><a href="#cb44-78" aria-hidden="true" tabindex="-1"></a>    status_color <span class="ot">&lt;-</span> <span class="cf">switch</span>(</span>
-<span id="cb44-79"><a href="#cb44-79" aria-hidden="true" tabindex="-1"></a>      exp<span class="sc">$</span>status,</span>
-<span id="cb44-80"><a href="#cb44-80" aria-hidden="true" tabindex="-1"></a>      <span class="st">"VALIDATED"</span> <span class="ot">=</span> <span class="st">"success"</span>,</span>
-<span id="cb44-81"><a href="#cb44-81" aria-hidden="true" tabindex="-1"></a>      <span class="st">"IN_PROGRESS"</span> <span class="ot">=</span> <span class="st">"warning text-dark"</span>,</span>
-<span id="cb44-82"><a href="#cb44-82" aria-hidden="true" tabindex="-1"></a>      <span class="st">"REJECTED"</span> <span class="ot">=</span> <span class="st">"danger"</span>,</span>
-<span id="cb44-83"><a href="#cb44-83" aria-hidden="true" tabindex="-1"></a>      <span class="st">"secondary"</span></span>
-<span id="cb44-84"><a href="#cb44-84" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb44-85"><a href="#cb44-85" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb44-86"><a href="#cb44-86" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"### %s: %s</span><span class="sc">\n\n</span><span class="st">"</span>, exp<span class="sc">$</span>id, exp<span class="sc">$</span>title))</span>
-<span id="cb44-87"><a href="#cb44-87" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"**Tier:** %s | **Status:** &lt;span class='badge bg-%s' style='padding:3px 6px; border-radius:3px;'&gt;%s&lt;/span&gt; | **Updated:** `%s`</span><span class="sc">\n\n</span><span class="st">"</span>,</span>
-<span id="cb44-88"><a href="#cb44-88" aria-hidden="true" tabindex="-1"></a>                exp<span class="sc">$</span>tier_name, status_color, exp<span class="sc">$</span>status, <span class="fu">substr</span>(exp<span class="sc">$</span>updated_at, <span class="dv">1</span>, <span class="dv">10</span>)))</span>
-<span id="cb44-89"><a href="#cb44-89" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb44-90"><a href="#cb44-90" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"&gt; %s</span><span class="sc">\n\n</span><span class="st">"</span>, exp<span class="sc">$</span>summary))</span>
-<span id="cb44-91"><a href="#cb44-91" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb44-92"><a href="#cb44-92" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Formulas table</span></span>
-<span id="cb44-93"><a href="#cb44-93" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>formulas) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb44-94"><a href="#cb44-94" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Verified Formulas</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-95"><a href="#cb44-95" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"```</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-96"><a href="#cb44-96" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (fname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>formulas)) {</span>
-<span id="cb44-97"><a href="#cb44-97" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"%s: %s</span><span class="sc">\n</span><span class="st">"</span>, fname, exp<span class="sc">$</span>formulas[[fname]]))</span>
-<span id="cb44-98"><a href="#cb44-98" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb44-99"><a href="#cb44-99" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"```</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
-<span id="cb44-100"><a href="#cb44-100" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb44-101"><a href="#cb44-101" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb44-102"><a href="#cb44-102" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Key Metrics</span></span>
-<span id="cb44-103"><a href="#cb44-103" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>metrics) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb44-104"><a href="#cb44-104" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Empirical Validation Metrics</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-105"><a href="#cb44-105" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"| Metric | Value |</span><span class="sc">\n</span><span class="st">|:---|:---|</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-106"><a href="#cb44-106" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (mname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>metrics)) {</span>
-<span id="cb44-107"><a href="#cb44-107" aria-hidden="true" tabindex="-1"></a>        val <span class="ot">&lt;-</span> exp<span class="sc">$</span>metrics[[mname]]</span>
-<span id="cb44-108"><a href="#cb44-108" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">is.numeric</span>(val)) {</span>
-<span id="cb44-109"><a href="#cb44-109" aria-hidden="true" tabindex="-1"></a>          val_str <span class="ot">&lt;-</span> <span class="cf">if</span> (val <span class="sc">&gt;=</span> <span class="dv">1000</span>) <span class="fu">format</span>(val, <span class="at">big.mark =</span> <span class="st">","</span>) <span class="cf">else</span> <span class="fu">as.character</span>(val)</span>
-<span id="cb44-110"><a href="#cb44-110" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
-<span id="cb44-111"><a href="#cb44-111" aria-hidden="true" tabindex="-1"></a>          val_str <span class="ot">&lt;-</span> <span class="fu">as.character</span>(val)</span>
-<span id="cb44-112"><a href="#cb44-112" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb44-113"><a href="#cb44-113" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"| `%s` | **%s** |</span><span class="sc">\n</span><span class="st">"</span>, mname, val_str))</span>
-<span id="cb44-114"><a href="#cb44-114" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb44-115"><a href="#cb44-115" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-116"><a href="#cb44-116" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb44-117"><a href="#cb44-117" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb44-118"><a href="#cb44-118" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Artifacts &amp; Links</span></span>
-<span id="cb44-119"><a href="#cb44-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>artifacts) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb44-120"><a href="#cb44-120" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Artifacts &amp; Research Links</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-121"><a href="#cb44-121" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (aname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>artifacts)) {</span>
-<span id="cb44-122"><a href="#cb44-122" aria-hidden="true" tabindex="-1"></a>        target <span class="ot">&lt;-</span> exp<span class="sc">$</span>artifacts[[aname]]</span>
-<span id="cb44-123"><a href="#cb44-123" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"^http"</span>, target)) {</span>
-<span id="cb44-124"><a href="#cb44-124" aria-hidden="true" tabindex="-1"></a>          <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"- **%s**: [%s](%s)</span><span class="sc">\n</span><span class="st">"</span>, aname, target, target))</span>
-<span id="cb44-125"><a href="#cb44-125" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
-<span id="cb44-126"><a href="#cb44-126" aria-hidden="true" tabindex="-1"></a>          <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"- **%s**: `%s`</span><span class="sc">\n</span><span class="st">"</span>, aname, target))</span>
-<span id="cb44-127"><a href="#cb44-127" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb44-128"><a href="#cb44-128" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb44-129"><a href="#cb44-129" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb44-130"><a href="#cb44-130" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb44-131"><a href="#cb44-131" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">"---</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
-<span id="cb44-132"><a href="#cb44-132" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb44-133"><a href="#cb44-133" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb44-134"><a href="#cb44-134" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb44-135"><a href="#cb44-135" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-136"><a href="#cb44-136" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb44-137"><a href="#cb44-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-138"><a href="#cb44-138" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. How to Register an Experiment</span></span>
-<span id="cb44-139"><a href="#cb44-139" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-140"><a href="#cb44-140" aria-hidden="true" tabindex="-1"></a>To log an experiment from an R script or console:</span>
-<span id="cb44-141"><a href="#cb44-141" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-142"><a href="#cb44-142" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb44-143"><a href="#cb44-143" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mlbr)</span>
-<span id="cb44-144"><a href="#cb44-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-145"><a href="#cb44-145" aria-hidden="true" tabindex="-1"></a>mlbr<span class="sc">::</span><span class="fu">lake_log_experiment</span>(</span>
-<span id="cb44-146"><a href="#cb44-146" aria-hidden="true" tabindex="-1"></a>  <span class="at">id         =</span> <span class="st">"EXP-002-FASTBALL-DELTAS"</span>,</span>
-<span id="cb44-147"><a href="#cb44-147" aria-hidden="true" tabindex="-1"></a>  <span class="at">title      =</span> <span class="st">"Fastball-Relative Velocity Delta (ΔV) and Offspeed Deception"</span>,</span>
-<span id="cb44-148"><a href="#cb44-148" aria-hidden="true" tabindex="-1"></a>  <span class="at">tier       =</span> <span class="dv">1</span>,</span>
-<span id="cb44-149"><a href="#cb44-149" aria-hidden="true" tabindex="-1"></a>  <span class="at">status     =</span> <span class="st">"IN_PROGRESS"</span>,</span>
-<span id="cb44-150"><a href="#cb44-150" aria-hidden="true" tabindex="-1"></a>  <span class="at">summary    =</span> <span class="st">"Evaluates offspeed swing-and-miss lift conditioned on velocity separation from primary fastball."</span>,</span>
-<span id="cb44-151"><a href="#cb44-151" aria-hidden="true" tabindex="-1"></a>  <span class="at">hypotheses =</span> <span class="fu">c</span>(<span class="st">"Changeups with ΔV &gt; 10 mph generate +25% higher whiff rates than changeups with ΔV &lt; 6 mph."</span>),</span>
-<span id="cb44-152"><a href="#cb44-152" aria-hidden="true" tabindex="-1"></a>  <span class="at">features   =</span> <span class="fu">c</span>(<span class="st">"delta_v"</span>, <span class="st">"delta_ivb"</span>, <span class="st">"delta_hb"</span>)</span>
-<span id="cb44-153"><a href="#cb44-153" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb44-154"><a href="#cb44-154" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb44-155"><a href="#cb44-155" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-156"><a href="#cb44-156" aria-hidden="true" tabindex="-1"></a>The function automatically updates:</span>
-<span id="cb44-157"><a href="#cb44-157" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="in">`experiments/registry.json`</span> (Machine-readable database)</span>
-<span id="cb44-158"><a href="#cb44-158" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="in">`experiments/README.md`</span> (Human-readable table)</span>
-<span id="cb44-159"><a href="#cb44-159" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="in">`data/manifest/agent_context.json`</span> (AI agent context)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "The mlbr Experiment Registry &amp; Quantitative Knowledge Base"</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Curated Repository of Verified Models, Mathematical Formulas, Invariants &amp; Negative Results"</span></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "mlbr Quantitative Research Group"</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> "2026-11-16"</span></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: show</span></span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true</span></span>
+<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-14"><a href="#cb45-14" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb45-15"><a href="#cb45-15" aria-hidden="true" tabindex="-1"></a><span class="fu">### Research Philosophy: Curated Signal, Zero Clutter</span></span>
+<span id="cb45-16"><a href="#cb45-16" aria-hidden="true" tabindex="-1"></a>This registry is machine-readable and human-navigable. It records verified mathematical invariants, empirical effect sizes, and crucially, **rejected hypotheses**. Recording what *failed* prevents future research cycles and autonomous AI agents from repeating dead ends.</span>
+<span id="cb45-17"><a href="#cb45-17" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb45-18"><a href="#cb45-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-19"><a href="#cb45-19" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Predictive Architecture Tiers</span></span>
+<span id="cb45-20"><a href="#cb45-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-21"><a href="#cb45-21" aria-hidden="true" tabindex="-1"></a>Every experiment maps directly to one of the five tiers in the <span class="in">`mlbr`</span> hierarchical forecasting stack:</span>
+<span id="cb45-22"><a href="#cb45-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-23"><a href="#cb45-23" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tier <span class="pp">|</span> Name <span class="pp">|</span> Target Outcome <span class="pp">|</span> Primary Models <span class="pp">|</span></span>
+<span id="cb45-24"><a href="#cb45-24" aria-hidden="true" tabindex="-1"></a><span class="pp">|:---:|:---|:---|:---|</span></span>
+<span id="cb45-25"><a href="#cb45-25" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 1** | **Pitch Physics &amp; Quality** <span class="pp">|</span> $\Pr(\text{Whiff} \mid \text{Swing})$, Run Value / 100 <span class="pp">|</span> XGBoost, Random Forest, GAM <span class="pp">|</span></span>
+<span id="cb45-26"><a href="#cb45-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 2** | **Player Projections** <span class="pp">|</span> True Talent Rates (wOBA, K%, BB%) <span class="pp">|</span> PECOTA Comps, ZiPS Aging Curves, Marcel <span class="pp">|</span></span>
+<span id="cb45-27"><a href="#cb45-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 3** | **Team BaseRuns** <span class="pp">|</span> Expected Runs Scored &amp; Allowed <span class="pp">|</span> BaseRuns Equation, Pythagenpat Exponents <span class="pp">|</span></span>
+<span id="cb45-28"><a href="#cb45-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 4** | **Game Simulation** <span class="pp">|</span> Win Probability $\Pr(\text{Home Win})$ <span class="pp">|</span> Monte Carlo Markov Chain (10k rollouts) <span class="pp">|</span></span>
+<span id="cb45-29"><a href="#cb45-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Level 5** | **Betting Markets** <span class="pp">|</span> Market Edge &amp; Expected Value <span class="pp">|</span> Fractional Kelly Staking (Polymarket / Kalshi) <span class="pp">|</span></span>
+<span id="cb45-30"><a href="#cb45-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-31"><a href="#cb45-31" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb45-32"><a href="#cb45-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-33"><a href="#cb45-33" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Status Definitions</span></span>
+<span id="cb45-34"><a href="#cb45-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-35"><a href="#cb45-35" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-success"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>VALIDATED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Tested on historical data ($\le 2023$) and confirmed out-of-time ($2024–2026$). Active in production feature views.</span>
+<span id="cb45-36"><a href="#cb45-36" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-warning text-dark"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>IN_PROGRESS<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: In active exploratory data analysis or hyperparameter tuning.</span>
+<span id="cb45-37"><a href="#cb45-37" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-danger"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>REJECTED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Hypothesis tested and proven non-predictive or redundant (signals dead ends).</span>
+<span id="cb45-38"><a href="#cb45-38" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span><span class="dt">&lt;</span><span class="kw">span</span><span class="ot"> class</span><span class="op">=</span><span class="st">"badge bg-secondary"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"color:white; padding:4px 8px; border-radius:4px;"</span><span class="dt">&gt;</span>DEPRECATED<span class="dt">&lt;/</span><span class="kw">span</span><span class="dt">&gt;</span>: Previously validated model superseded by a superior architecture.</span>
+<span id="cb45-39"><a href="#cb45-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-40"><a href="#cb45-40" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb45-41"><a href="#cb45-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-42"><a href="#cb45-42" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Active Experiment Ledger</span></span>
+<span id="cb45-43"><a href="#cb45-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-46"><a href="#cb45-46" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb45-47"><a href="#cb45-47" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: load-registry</span></span>
+<span id="cb45-48"><a href="#cb45-48" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb45-49"><a href="#cb45-49" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb45-50"><a href="#cb45-50" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb45-51"><a href="#cb45-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-52"><a href="#cb45-52" aria-hidden="true" tabindex="-1"></a><span class="fu">suppressPackageStartupMessages</span>({</span>
+<span id="cb45-53"><a href="#cb45-53" aria-hidden="true" tabindex="-1"></a>  <span class="fu">.libPaths</span>(<span class="fu">c</span>(<span class="st">"/mnt/storage/R/library"</span>, <span class="fu">.libPaths</span>()))</span>
+<span id="cb45-54"><a href="#cb45-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(jsonlite)</span>
+<span id="cb45-55"><a href="#cb45-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(dplyr)</span>
+<span id="cb45-56"><a href="#cb45-56" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(knitr)</span>
+<span id="cb45-57"><a href="#cb45-57" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb45-58"><a href="#cb45-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-59"><a href="#cb45-59" aria-hidden="true" tabindex="-1"></a>reg_path <span class="ot">&lt;-</span> <span class="st">"/mnt/storage/Rprojects/mlbr/experiments/registry.json"</span></span>
+<span id="cb45-60"><a href="#cb45-60" aria-hidden="true" tabindex="-1"></a>experiments <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">file.exists</span>(reg_path)) {</span>
+<span id="cb45-61"><a href="#cb45-61" aria-hidden="true" tabindex="-1"></a>  jsonlite<span class="sc">::</span><span class="fu">fromJSON</span>(reg_path, <span class="at">simplifyVector =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb45-62"><a href="#cb45-62" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb45-63"><a href="#cb45-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>()</span>
+<span id="cb45-64"><a href="#cb45-64" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb45-65"><a href="#cb45-65" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb45-66"><a href="#cb45-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-69"><a href="#cb45-69" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb45-70"><a href="#cb45-70" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: render-experiments</span></span>
+<span id="cb45-71"><a href="#cb45-71" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb45-72"><a href="#cb45-72" aria-hidden="true" tabindex="-1"></a><span class="co">#| results: asis</span></span>
+<span id="cb45-73"><a href="#cb45-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-74"><a href="#cb45-74" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(experiments) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb45-75"><a href="#cb45-75" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"*No experiments registered yet.*"</span>)</span>
+<span id="cb45-76"><a href="#cb45-76" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb45-77"><a href="#cb45-77" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (exp <span class="cf">in</span> experiments) {</span>
+<span id="cb45-78"><a href="#cb45-78" aria-hidden="true" tabindex="-1"></a>    status_color <span class="ot">&lt;-</span> <span class="cf">switch</span>(</span>
+<span id="cb45-79"><a href="#cb45-79" aria-hidden="true" tabindex="-1"></a>      exp<span class="sc">$</span>status,</span>
+<span id="cb45-80"><a href="#cb45-80" aria-hidden="true" tabindex="-1"></a>      <span class="st">"VALIDATED"</span> <span class="ot">=</span> <span class="st">"success"</span>,</span>
+<span id="cb45-81"><a href="#cb45-81" aria-hidden="true" tabindex="-1"></a>      <span class="st">"IN_PROGRESS"</span> <span class="ot">=</span> <span class="st">"warning text-dark"</span>,</span>
+<span id="cb45-82"><a href="#cb45-82" aria-hidden="true" tabindex="-1"></a>      <span class="st">"REJECTED"</span> <span class="ot">=</span> <span class="st">"danger"</span>,</span>
+<span id="cb45-83"><a href="#cb45-83" aria-hidden="true" tabindex="-1"></a>      <span class="st">"secondary"</span></span>
+<span id="cb45-84"><a href="#cb45-84" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb45-85"><a href="#cb45-85" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb45-86"><a href="#cb45-86" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"### %s: %s</span><span class="sc">\n\n</span><span class="st">"</span>, exp<span class="sc">$</span>id, exp<span class="sc">$</span>title))</span>
+<span id="cb45-87"><a href="#cb45-87" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"**Tier:** %s | **Status:** &lt;span class='badge bg-%s' style='padding:3px 6px; border-radius:3px;'&gt;%s&lt;/span&gt; | **Updated:** `%s`</span><span class="sc">\n\n</span><span class="st">"</span>,</span>
+<span id="cb45-88"><a href="#cb45-88" aria-hidden="true" tabindex="-1"></a>                exp<span class="sc">$</span>tier_name, status_color, exp<span class="sc">$</span>status, <span class="fu">substr</span>(exp<span class="sc">$</span>updated_at, <span class="dv">1</span>, <span class="dv">10</span>)))</span>
+<span id="cb45-89"><a href="#cb45-89" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb45-90"><a href="#cb45-90" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"&gt; %s</span><span class="sc">\n\n</span><span class="st">"</span>, exp<span class="sc">$</span>summary))</span>
+<span id="cb45-91"><a href="#cb45-91" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb45-92"><a href="#cb45-92" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Formulas table</span></span>
+<span id="cb45-93"><a href="#cb45-93" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>formulas) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb45-94"><a href="#cb45-94" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Verified Formulas</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-95"><a href="#cb45-95" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"```</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-96"><a href="#cb45-96" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (fname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>formulas)) {</span>
+<span id="cb45-97"><a href="#cb45-97" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"%s: %s</span><span class="sc">\n</span><span class="st">"</span>, fname, exp<span class="sc">$</span>formulas[[fname]]))</span>
+<span id="cb45-98"><a href="#cb45-98" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb45-99"><a href="#cb45-99" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"```</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
+<span id="cb45-100"><a href="#cb45-100" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb45-101"><a href="#cb45-101" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb45-102"><a href="#cb45-102" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Key Metrics</span></span>
+<span id="cb45-103"><a href="#cb45-103" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>metrics) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb45-104"><a href="#cb45-104" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Empirical Validation Metrics</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-105"><a href="#cb45-105" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"| Metric | Value |</span><span class="sc">\n</span><span class="st">|:---|:---|</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-106"><a href="#cb45-106" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (mname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>metrics)) {</span>
+<span id="cb45-107"><a href="#cb45-107" aria-hidden="true" tabindex="-1"></a>        val <span class="ot">&lt;-</span> exp<span class="sc">$</span>metrics[[mname]]</span>
+<span id="cb45-108"><a href="#cb45-108" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">is.numeric</span>(val)) {</span>
+<span id="cb45-109"><a href="#cb45-109" aria-hidden="true" tabindex="-1"></a>          val_str <span class="ot">&lt;-</span> <span class="cf">if</span> (val <span class="sc">&gt;=</span> <span class="dv">1000</span>) <span class="fu">format</span>(val, <span class="at">big.mark =</span> <span class="st">","</span>) <span class="cf">else</span> <span class="fu">as.character</span>(val)</span>
+<span id="cb45-110"><a href="#cb45-110" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
+<span id="cb45-111"><a href="#cb45-111" aria-hidden="true" tabindex="-1"></a>          val_str <span class="ot">&lt;-</span> <span class="fu">as.character</span>(val)</span>
+<span id="cb45-112"><a href="#cb45-112" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb45-113"><a href="#cb45-113" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"| `%s` | **%s** |</span><span class="sc">\n</span><span class="st">"</span>, mname, val_str))</span>
+<span id="cb45-114"><a href="#cb45-114" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb45-115"><a href="#cb45-115" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-116"><a href="#cb45-116" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb45-117"><a href="#cb45-117" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb45-118"><a href="#cb45-118" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Artifacts &amp; Links</span></span>
+<span id="cb45-119"><a href="#cb45-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(exp<span class="sc">$</span>artifacts) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb45-120"><a href="#cb45-120" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"#### Artifacts &amp; Research Links</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-121"><a href="#cb45-121" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (aname <span class="cf">in</span> <span class="fu">names</span>(exp<span class="sc">$</span>artifacts)) {</span>
+<span id="cb45-122"><a href="#cb45-122" aria-hidden="true" tabindex="-1"></a>        target <span class="ot">&lt;-</span> exp<span class="sc">$</span>artifacts[[aname]]</span>
+<span id="cb45-123"><a href="#cb45-123" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">grepl</span>(<span class="st">"^http"</span>, target)) {</span>
+<span id="cb45-124"><a href="#cb45-124" aria-hidden="true" tabindex="-1"></a>          <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"- **%s**: [%s](%s)</span><span class="sc">\n</span><span class="st">"</span>, aname, target, target))</span>
+<span id="cb45-125"><a href="#cb45-125" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
+<span id="cb45-126"><a href="#cb45-126" aria-hidden="true" tabindex="-1"></a>          <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"- **%s**: `%s`</span><span class="sc">\n</span><span class="st">"</span>, aname, target))</span>
+<span id="cb45-127"><a href="#cb45-127" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb45-128"><a href="#cb45-128" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb45-129"><a href="#cb45-129" aria-hidden="true" tabindex="-1"></a>      <span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb45-130"><a href="#cb45-130" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb45-131"><a href="#cb45-131" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">"---</span><span class="sc">\n\n</span><span class="st">"</span>)</span>
+<span id="cb45-132"><a href="#cb45-132" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb45-133"><a href="#cb45-133" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb45-134"><a href="#cb45-134" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb45-135"><a href="#cb45-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-136"><a href="#cb45-136" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb45-137"><a href="#cb45-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-138"><a href="#cb45-138" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. How to Register an Experiment</span></span>
+<span id="cb45-139"><a href="#cb45-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-140"><a href="#cb45-140" aria-hidden="true" tabindex="-1"></a>To log an experiment from an R script or console:</span>
+<span id="cb45-141"><a href="#cb45-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-142"><a href="#cb45-142" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb45-143"><a href="#cb45-143" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mlbr)</span>
+<span id="cb45-144"><a href="#cb45-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-145"><a href="#cb45-145" aria-hidden="true" tabindex="-1"></a>mlbr<span class="sc">::</span><span class="fu">lake_log_experiment</span>(</span>
+<span id="cb45-146"><a href="#cb45-146" aria-hidden="true" tabindex="-1"></a>  <span class="at">id         =</span> <span class="st">"EXP-002-FASTBALL-DELTAS"</span>,</span>
+<span id="cb45-147"><a href="#cb45-147" aria-hidden="true" tabindex="-1"></a>  <span class="at">title      =</span> <span class="st">"Fastball-Relative Velocity Delta (ΔV) and Offspeed Deception"</span>,</span>
+<span id="cb45-148"><a href="#cb45-148" aria-hidden="true" tabindex="-1"></a>  <span class="at">tier       =</span> <span class="dv">1</span>,</span>
+<span id="cb45-149"><a href="#cb45-149" aria-hidden="true" tabindex="-1"></a>  <span class="at">status     =</span> <span class="st">"IN_PROGRESS"</span>,</span>
+<span id="cb45-150"><a href="#cb45-150" aria-hidden="true" tabindex="-1"></a>  <span class="at">summary    =</span> <span class="st">"Evaluates offspeed swing-and-miss lift conditioned on velocity separation from primary fastball."</span>,</span>
+<span id="cb45-151"><a href="#cb45-151" aria-hidden="true" tabindex="-1"></a>  <span class="at">hypotheses =</span> <span class="fu">c</span>(<span class="st">"Changeups with ΔV &gt; 10 mph generate +25% higher whiff rates than changeups with ΔV &lt; 6 mph."</span>),</span>
+<span id="cb45-152"><a href="#cb45-152" aria-hidden="true" tabindex="-1"></a>  <span class="at">features   =</span> <span class="fu">c</span>(<span class="st">"delta_v"</span>, <span class="st">"delta_ivb"</span>, <span class="st">"delta_hb"</span>)</span>
+<span id="cb45-153"><a href="#cb45-153" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-154"><a href="#cb45-154" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb45-155"><a href="#cb45-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-156"><a href="#cb45-156" aria-hidden="true" tabindex="-1"></a>The function automatically updates:</span>
+<span id="cb45-157"><a href="#cb45-157" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="in">`experiments/registry.json`</span> (Machine-readable database)</span>
+<span id="cb45-158"><a href="#cb45-158" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="in">`experiments/README.md`</span> (Human-readable table)</span>
+<span id="cb45-159"><a href="#cb45-159" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="in">`data/manifest/agent_context.json`</span> (AI agent context)</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
