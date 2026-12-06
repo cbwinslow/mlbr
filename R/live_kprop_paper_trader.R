@@ -285,6 +285,18 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
   )
 }
 
+
+load_prior_season_batter_seed <- function(lake) {
+  pat <- file.path(lake, "data/raw/statcast/statcast-2025-*.parquet")
+  if (length(Sys.glob(pat)) == 0L) return(NULL)
+  con <- DBI::dbConnect(duckdb::duckdb())
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+  DBI::dbGetQuery(con, sprintf(
+    "SELECT CAST(batter AS INTEGER) AS batter_id, COUNT(*) AS pa_seed, SUM(CASE WHEN events LIKE 'strikeout%%' THEN 1 ELSE 0 END) AS k_seed FROM read_parquet('%s', union_by_name=true) WHERE events IS NOT NULL AND batter IS NOT NULL GROUP BY 1",
+    pat
+  )) |> as_tibble()
+}
+
 run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")) {
   d_start <- as.Date(cfg$start_date)
   d_end   <- as.Date(cfg$end_date)
@@ -316,13 +328,19 @@ run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
   bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
+  bat_seed <- load_prior_season_batter_seed(lake)
+  pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
-    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
+    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
+           half_inning = tolower(as.character(half_inning))) |>
     left_join(bp_feat |> select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d),
               by = c("game_pk", "half_inning")) |>
+    left_join(pkt_feat |> select(game_pk, half_inning, inning, next3_k_prior),
+              by = c("game_pk", "half_inning", "inning")) |>
     mutate(
       bp_pitches_3d = coalesce(bp_pitches_3d, 0.0),
-      bp_pitches_7d = coalesce(bp_pitches_7d, 0.0)
+      bp_pitches_7d = coalesce(bp_pitches_7d, 0.0),
+      next3_k_prior = coalesce(next3_k_prior, 0.224)
     )
 
   # Strictly causal (d < t) starter-only K rate, CSW & Whiff prior (EXP-050 / ADR-048)
@@ -650,6 +668,7 @@ run_live_paper_poll_cycle <- function(cfg,
                                       game_date = Sys.Date(),
                                       http_get = default_http_get,
                                       hist_pitches_df = NULL,
+                                      batter_seed_df = NULL,
                                       seen_path = paste0(ledger_path, ".seen.rds"),
                                       now_utc = as.numeric(Sys.time()),
                                       max_age_sec = 180.0) {
@@ -750,6 +769,14 @@ run_live_paper_poll_cycle <- function(cfg,
     if (!("dyn_whiff" %in% names(bio_live))) bio_live$dyn_whiff <- NA_real_
     bio_live$dyn_whiff <- coalesce(bio_live$dyn_whiff, 0.115)
   }
+  if (isTRUE(fit_obj$used_next3)) {
+    pkt_live <- mlbr::lineup_pocket_k_features(live_pitches, batter_seed_df = batter_seed_df, innings = 1:5)
+    bio_live <- bio_live |>
+      mutate(half_inning = tolower(as.character(half_inning))) |>
+      left_join(pkt_live |> select(game_pk, half_inning, inning, next3_k_prior),
+                by = c("game_pk", "half_inning", "inning")) |>
+      mutate(next3_k_prior = coalesce(next3_k_prior, 0.224))
+  }
   if (nrow(bio_live) == 0L) {
     return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
@@ -845,11 +872,17 @@ run_live_paper_daemon <- function(cfg,
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
   bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
+  bat_seed <- load_prior_season_batter_seed(lake)
+  pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
-    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
+    mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
+           half_inning = tolower(as.character(half_inning))) |>
     left_join(bp_feat |> select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d),
               by = c("game_pk", "half_inning")) |>
-    mutate(bp_pitches_3d = coalesce(bp_pitches_3d, 0.0), bp_pitches_7d = coalesce(bp_pitches_7d, 0.0))
+    left_join(pkt_feat |> select(game_pk, half_inning, inning, next3_k_prior),
+              by = c("game_pk", "half_inning", "inning")) |>
+    mutate(bp_pitches_3d = coalesce(bp_pitches_3d, 0.0), bp_pitches_7d = coalesce(bp_pitches_7d, 0.0),
+           next3_k_prior = coalesce(next3_k_prior, 0.224))
 
   sp_prior_all <- chk_bio |>
     group_by(sp_mlbam, game_date, game_pk) |>
@@ -911,6 +944,20 @@ run_live_paper_daemon <- function(cfg,
     tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
   }
 
+  # Combine 2025 Statcast seed with strictly causal (d < d_today) 2026 batter PA/K totals for live serving parity
+  bat_26_hist <- live_ts |>
+    filter(is_last_pitch_of_pa == TRUE, !is.na(batter_id)) |>
+    group_by(batter_id = as.integer(batter_id)) |>
+    summarise(pa_26 = as.numeric(n()), k_26 = as.numeric(sum(as.integer(is_strikeout_pa), na.rm = TRUE)), .groups = "drop")
+  bat_seed_live <- if (!is.null(bat_seed) && nrow(bat_seed) > 0L) {
+    full_join(bat_seed |> mutate(batter_id = as.integer(batter_id)), bat_26_hist, by = "batter_id") |>
+      transmute(batter_id,
+                pa_seed = coalesce(as.numeric(pa_seed), 0.0) + coalesce(pa_26, 0.0),
+                k_seed  = coalesce(as.numeric(k_seed),  0.0) + coalesce(k_26,  0.0))
+  } else {
+    bat_26_hist |> transmute(batter_id, pa_seed = pa_26, k_seed = k_26)
+  }
+
   ledger_path <- file.path(lake, cfg$out_dir, sprintf("live_kprop_paper_ledger_%s.parquet", format(d_today, "%Y-%m-%d")))
   seen_path   <- paste0(ledger_path, ".seen.rds")
 
@@ -919,7 +966,7 @@ run_live_paper_daemon <- function(cfg,
     res <- tryCatch(
       run_live_paper_poll_cycle(cfg, fit_obj, sp_prior_latest, bp_today, ledger_path,
                                 game_date = d_today, http_get = http_get,
-                                hist_pitches_df = live_ts, seen_path = seen_path),
+                                hist_pitches_df = live_ts, batter_seed_df = bat_seed_live, seen_path = seen_path),
       error = function(e) {
         warning(sprintf("[%s] Transient poll cycle error (will retry): %s",
                         format(Sys.time(), "%H:%M:%S"), conditionMessage(e)), call. = FALSE)

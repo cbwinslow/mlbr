@@ -1,0 +1,38 @@
+---
+title: "Lab 53: M4 Full-H2 Replay & Drawdown Stress Audit"
+subtitle: "Work-Along Companion to Study 53 (`EXP-053` / `ADR-051`)"
+format:
+  html:
+    code-fold: false
+    toc: true
+---
+
+This work-along lab reproduces [Study 53](../analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.qmd) using the published `ADR-021` Gold Parquets (`workbooks/lab53_m4_full_h2_replay_and_stress.R`).
+
+## 1. Platoon Ablation (`M2` vs. `M4` vs. `M5`)
+
+```{r}
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_platoon_ablation.parquet") |>
+  select(model_id, brier, logloss, stage2_next3_z, delta_ll_vs_m2, ac1_platoon_wins) |>
+  kable(digits = 5)
+```
+
+## 2. Full-H2 Replay (`+1c` & `+2c` Slippage)
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_full_h2_replay.parquet") |>
+  select(model_id, strategy, slippage_c, n_orders, roi, ci_lo, ci_hi, end_bankroll, max_dd, calmar, ac2_pass) |>
+  kable(digits = 4)
+```
+
+## 3. 10,000-Path Drawdown Stress Test
+
+```{r}
+#| message: false
+read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_drawdown_stress.parquet") |>
+  select(strategy, obs_max_dd, p50_max_dd, p95_max_dd, p99_max_dd, prob_dd_le_25, prob_profit) |>
+  kable(digits = 4)
+```

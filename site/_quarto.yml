@@ -163,6 +163,8 @@ website:
               href: workbooks/lab51_live_inning_and_team_totals_audit.qmd
             - text: "Lab 52: Live Lineup Pocket & Maker Adverse Selection"
               href: workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
+            - text: "Lab 53: M4 Full-H2 Replay & Drawdown Stress Audit"
+              href: workbooks/lab53_m4_full_h2_replay_and_stress.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -271,6 +273,8 @@ website:
               href: analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd
             - text: "Study 52: Live Lineup Pocket & Maker Adverse Selection"
               href: analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
+            - text: "Study 53: M4 Full-H2 Replay & Drawdown Stress Audit"
+              href: analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

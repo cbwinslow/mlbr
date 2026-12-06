@@ -1,0 +1,119 @@
+---
+title: "53. Full-H2 Production Replay of `M4` (`whiff_post + next3_k_prior`), Platoon Ablation & 10,000-Path Stress Audit"
+subtitle: "EXP-053 / ADR-051 — `pkg/mlbr` Release #8 Validation, `M4` Drawdown Reduction (`-19.9% → -15.1%`), and Monte Carlo Circuit-Breaker Calibration"
+author: "MLBR Research Platform"
+date: "2026-12-06"
+categories: [Tier-5, Live-Markets, Strikeout-Props, Paper-Trading, Stress-Testing, Circuit-Breakers, ADR-051]
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+## 1. Executive Summary & Decision Verdict
+
+`EXP-053` validates `pkg/mlbr` Release #8 (`mlbr::lineup_pocket_k_features()` + optional `next3_k_prior` inside `fit_live_hook_survival()` / `predict_live_hook_survival()`) across **50,710 H2 Locked Test live `KXMLBKS` quotes (`1,158` games, `107` active days)** and calibrates production drawdown circuit breakers via a 10,000-path 3-day contiguous block-bootstrap stress test:
+
+1. **Platoon-Split Ablation (`AC1 = FALSE` — Unsplit `M4` Wins):** Unsplit `M4_Plus_Next3` (`next3_k_prior z = +8.06`, `Delta LogLoss = -0.00116` vs. `M2`) outperforms L/R platoon-split `M5_Plus_PlatoonNext3` (`z = +7.79`, `Delta LogLoss = -0.00097`), confirming that splitting batter sample sizes by handedness adds estimation variance that outweighs platoon K-rate signal.
+2. **Full-H2 107-Day Production Paper-Trader Replay (`AC2 = PASS` across all 16/16 tiers at `+1c` and `+2c` slippage):**
+   - `M4` consistently cuts maximum drawdown and raises Calmar ratio across every single tier compared to `M2`:
+     - **`T5_NO_Only (+1c)`:** MaxDD drops **`-4.8 pp` (`-19.9% → -15.1%`)**, Calmar jumps **`12.5 → 16.5` (+32%)**, End Bankroll **`$34,884`** (`+12.5% [+5.88%, +19.5%]` ROI on `2,072` orders).
+     - **`T6_NO_Only (+1c)`:** MaxDD drops **`-9.17% → -7.79%`**, Calmar jumps **`20.5 → 23.1`**, End Bankroll **`$28,006`** (`+18.5% [+9.50%, +27.0%]` ROI on `1,086` orders).
+     - Even at **`+2c` adverse slippage**, `M4 T5_NO_Only` returns **`+11.33% [+4.76%, +17.89%]`** (`$27,368`) and `M4 T6_NO_Only` returns **`+16.84% [+7.00%, +26.02%]`** (`$22,564`, MaxDD `-7.75%`).
+3. **10,000-Path 3-Day Contiguous Block-Bootstrap Stress Test (`AC3`):**
+   - `M4 T5_NO_Only (+1c)`: `P(Profit) = 99.94%`, P50 MaxDD `-11.3%`, P95 MaxDD `-20.6%`, P99 MaxDD `-26.0%`, `P(MaxDD <= -25%) = 1.43%`, P95 Worst-5d DD `-12.3%`.
+   - `M4 T6_NO_Only (+1c)`: `P(Profit) = 99.99%`, P50 MaxDD `-6.72%`, P95 MaxDD `-12.1%`, P99 MaxDD `-15.4%`, `P(MaxDD <= -25%) = 0.01%`.
+
+**Governance Verdict (`ADR-051`):** Promote unsplit **`M4` (`whiff_post + next3_k_prior`)** as the canonical production model in `pkg/mlbr` Release #8 and `R/live_kprop_paper_trader.R`, reject platoon-split `M5`, and lock `R/report_paper_trading.R` circuit breakers to `-12% WARN` / `-25% HALT`.
+
+---
+
+## 2. Pre-Registration & Data Governance (`SPEC-53` / `ADR-021`)
+
+- **Pre-Registered Spec:** `specs/53_live_kprop_m4_full_h2_replay_platoon_and_stress.md`
+- **Privacy Guard (`ADR-021`):** All published Gold Parquets (`kalshi_2026_live_kprop_m4_{platoon_ablation,full_h2_replay,drawdown_stress}.parquet`) and figures contain strictly aggregate metrics or anonymized daily equity curves with zero raw Kalshi prices or `KXMLB*` contract tickers.
+
+---
+
+## 3. Part 1 — `M2` vs. `M4` vs. `M5` (Platoon-Split) Ablation (`AC1`)
+
+```{r}
+#| label: tbl-platoon
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+pl <- read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_platoon_ablation.parquet")
+pl |>
+  transmute(
+    Model = model_id,
+    Brier = sprintf("%.5f", brier),
+    LogLoss = sprintf("%.5f", logloss),
+    `Stage-2 z` = ifelse(is.na(stage2_next3_z), "—", sprintf("%+.2f", stage2_next3_z)),
+    `Delta LL vs M2` = sprintf("%+.5f", delta_ll_vs_m2),
+    `Delta LL vs M4` = sprintf("%+.5f", delta_ll_vs_m4)
+  ) |> kable()
+```
+
+---
+
+## 4. Part 2 — Full-H2 107-Day Production Paper-Trader Replay (`AC2`)
+
+```{r}
+#| label: tbl-replay
+#| message: false
+rp <- read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_full_h2_replay.parquet")
+rp |>
+  filter(slippage_c == 1.0) |>
+  transmute(
+    Model = model_id,
+    Tier = strategy,
+    Orders = format(n_orders, big.mark = ","),
+    `Net ROI (+1c)` = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", roi*100, ci_lo*100, ci_hi*100),
+    `End Bankroll` = sprintf("$%s", format(round(end_bankroll), big.mark = ",")),
+    `Max DD` = sprintf("%.2f%%", max_dd*100),
+    Calmar = sprintf("%.1f", calmar),
+    `AC2` = ifelse(ac2_pass, "PASS", "FAIL")
+  ) |> kable()
+```
+
+![EXP-053: Full-H2 Paper-Trader Equity Curve — M4 vs. M2 (+1c Slippage)](../figures/fig53_m4_full_h2_equity_vs_m2.png)
+
+<iframe src="../figures/fig53_m4_full_h2_equity_vs_m2.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 5. Part 3 — 10,000-Path 3-Day Block-Bootstrap Drawdown Stress Test (`AC3`)
+
+```{r}
+#| label: tbl-stress
+#| message: false
+st <- read_parquet("../../data/gold/kalshi_2026_live_kprop_m4_drawdown_stress.parquet")
+st |>
+  transmute(
+    Tier = strategy,
+    `Obs MaxDD` = sprintf("%.2f%%", obs_max_dd*100),
+    `MC P50 DD` = sprintf("%.2f%%", p50_max_dd*100),
+    `MC P95 DD` = sprintf("%.2f%%", p95_max_dd*100),
+    `MC P99 DD` = sprintf("%.2f%%", p99_max_dd*100),
+    `P95 5d DD` = sprintf("%.2f%%", p95_worst_5d*100),
+    `P(DD<=-25%)` = sprintf("%.2f%%", prob_dd_le_25*100),
+    `P(Profit)` = sprintf("%.2f%%", prob_profit*100)
+  ) |> kable()
+```
+
+![EXP-053: 10,000-Path Block-Bootstrap Drawdown Stress Test](../figures/fig53_m4_montecarlo_drawdown_stress.png)
+
+<iframe src="../figures/fig53_m4_montecarlo_drawdown_stress.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 6. Production Circuit-Breaker & Local Health Reporter
+
+- **`R/report_paper_trading.R` (`tests/test_report_paper_trading.R`: `8/8 PASS`):** Reads local-only `data/paper_trading/live_kprop_daily_settlement.parquet` and enforces `-12% WARN` / `-25% HALT` (`~P50/P99` stress quantiles for `M4 T5_NO_Only`) plus `-8%` worst-5-day drawdown warning.
+- **`pkg/mlbr` Release #8 (`R CMD check` `0/0/0`):** Exports `lineup_pocket_k_features()` and `next3_k_prior` support inside `fit_live_hook_survival()` / `predict_live_hook_survival()`.
+
+---
+
+## 7. Reproducibility & Work-Along Lab
+
+- **Work-Along Lab:** [Lab 53 — M4 Full-H2 Replay & Drawdown Stress Audit](../workbooks/lab53_m4_full_h2_replay_and_stress.qmd) (`workbooks/lab53_m4_full_h2_replay_and_stress.R`)
+- **Model Script:** `models/53_live_kprop_m4_full_h2_replay_platoon_and_stress.R`

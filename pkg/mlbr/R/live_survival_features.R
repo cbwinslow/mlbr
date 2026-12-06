@@ -222,7 +222,7 @@ isTRUE_vec <- function(x) {
 
 
 # Single source of truth for live survival feature preparation (train & serve)
-prepare_live_survival_features <- function(d, train_inns, m_csw, m_k, m_whiff, use_bp, use_whiff) {
+prepare_live_survival_features <- function(d, train_inns, m_csw, m_k, m_whiff, use_bp, use_whiff, use_next3 = FALSE) {
   d <- as.data.frame(d)
   unseen <- setdiff(unique(d$inning), train_inns)
   if (length(unseen) > 0L) {
@@ -237,6 +237,9 @@ prepare_live_survival_features <- function(d, train_inns, m_csw, m_k, m_whiff, u
     d$whiff_post <- (d$whiff_so_far + m_whiff * prior_whiff) / (d$pitches_so_far + m_whiff)
   } else {
     d$whiff_post <- NA_real_
+  }
+  if (use_next3) {
+    d$next3_k_prior <- ifelse(is.finite(d$next3_k_prior), pmin(pmax(as.numeric(d$next3_k_prior), 0.08), 0.45), 0.224)
   }
   d$log_mu_pre <- log(pmax(d$mu_so, 0.5))
   d$inn_f      <- factor(d$inning, levels = train_inns)
@@ -343,6 +346,11 @@ fit_live_hook_survival <- function(train_df,
     }
   }
 
+  use_next3 <- "next3_k_prior" %in% names(train_df)
+  if (use_next3 && !is.null(newdata) && !("next3_k_prior" %in% names(newdata))) {
+    stop("`newdata` missing `next3_k_prior` column present in `train_df`.", call. = FALSE)
+  }
+
   train_inns <- sort(unique(train_df$inning))
   tr <- prepare_live_survival_features(
     train_df,
@@ -351,7 +359,8 @@ fit_live_hook_survival <- function(train_df,
     m_k = m_k,
     m_whiff = m_whiff,
     use_bp = use_bp,
-    use_whiff = use_whiff
+    use_whiff = use_whiff,
+    use_next3 = use_next3
   )
 
   f_hook <- if (use_bp) {
@@ -424,15 +433,13 @@ fit_live_hook_survival <- function(train_df,
   tr$log_e_rem_bf <- log(tr$e_rem_bf)
 
   # Stage 2: Compound survival remaining-K NegBin model
-  f_k_rem <- if (use_whiff) {
-    k_rem ~ log_e_rem_bf + p_hook_next + log_mu_pre + k_so_far +
-      csw_post + whiff_post + k_post + inn_f + dv_ff + dv_ff_in_game +
-      dspin_ff + dext_ff + drel_drift
-  } else {
-    k_rem ~ log_e_rem_bf + p_hook_next + log_mu_pre + k_so_far +
-      csw_post + k_post + inn_f + dv_ff + dv_ff_in_game +
-      dspin_ff + dext_ff + drel_drift
-  }
+  s2_terms <- c(
+    "log_e_rem_bf", "p_hook_next", "log_mu_pre", "k_so_far", "csw_post",
+    if (use_whiff) "whiff_post",
+    if (use_next3) "next3_k_prior",
+    "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift"
+  )
+  f_k_rem <- stats::as.formula(paste("k_rem ~", paste(s2_terms, collapse = " + ")))
   fit_k_rem <- MASS::glm.nb(f_k_rem, data = tr)
 
   fit_obj <- list(
@@ -443,6 +450,7 @@ fit_live_hook_survival <- function(train_df,
     cross_fitted = did_cross_fit,
     used_bullpen = use_bp,
     used_whiff = use_whiff,
+    used_next3 = use_next3,
     train_inns = train_inns,
     m_csw = m_csw,
     m_k = m_k,
@@ -511,6 +519,10 @@ predict_live_hook_survival <- function(fit_obj, newdata) {
       stop(sprintf("`newdata` missing whiff columns required by `fit_obj`: %s", paste(miss_w, collapse = ", ")), call. = FALSE)
     }
   }
+  use_next3 <- isTRUE(fit_obj$used_next3)
+  if (use_next3 && !("next3_k_prior" %in% names(newdata))) {
+    stop("`newdata` missing `next3_k_prior` column required by `fit_obj`.", call. = FALSE)
+  }
 
   train_inns <- if (!is.null(fit_obj$train_inns)) fit_obj$train_inns else as.integer(levels(fit_obj$fit_k_rem$model$inn_f))
   m_csw   <- if (!is.null(fit_obj$m_csw))   fit_obj$m_csw   else 40.0
@@ -524,7 +536,8 @@ predict_live_hook_survival <- function(fit_obj, newdata) {
     m_k = m_k,
     m_whiff = m_whiff,
     use_bp = use_bp,
-    use_whiff = use_whiff
+    use_whiff = use_whiff,
+    use_next3 = use_next3
   )
 
   d$p_hook_next  <- pmin(pmax(as.numeric(stats::predict(fit_obj$fit_hook, newdata = d, type = "response")), 1e-4), 1 - 1e-4)
@@ -681,4 +694,155 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 
   out <- dplyr::left_join(keys, target_td, by = c("team_id", "game_date"))
   tibble::as_tibble(out)
+}
+
+
+#' Compute Strictly Causal Upcoming-3-Batters Lineup Pocket K-Rate Features
+#'
+#' Computes strictly causal (`d < t`) Empirical-Bayes batter strikeout-rate
+#' priors (optionally seeded from prior-season Statcast PA/K totals) and
+#' derives the opposing lineup's exact upcoming 3-batter strikeout propensity
+#' (`next3_k_prior`) and observed lineup average (`lineup_k_prior`) at each
+#' completed half-inning checkpoint using ONLY plate appearances with
+#' `inning <= checkpoint` (zero future-inning lookahead; EXP-052 / ADR-050).
+#'
+#' @param pitches_df Data frame of pitch-level live telemetry with `game_pk`,
+#'   `game_date`, `half_inning`, `inning`, `at_bat_index`, `pitch_number`,
+#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`.
+#' @param batter_seed_df Optional prior-season seed data frame with `batter_id`,
+#'   `pa_seed`, and `k_seed` (e.g., 2025 Statcast totals).
+#' @param innings Integer vector of checkpoint innings (default `1:5`).
+#' @param prior_pa Empirical-Bayes shrinkage pseudo-PA weight (default `100.0`).
+#' @param league_k League-average strikeout rate prior (default `0.224`).
+#'
+#' @return A `tibble::tibble` keyed by `(game_pk, half_inning, inning)` with
+#'   `lineup_k_prior`, `next3_k_prior`, and `known_next3` (`1L` when all 9
+#'   batting-order slots have been observed causally, `0L` otherwise).
+#' @export
+lineup_pocket_k_features <- function(pitches_df,
+                                     batter_seed_df = NULL,
+                                     innings = 1:5,
+                                     prior_pa = 100.0,
+                                     league_k = 0.224) {
+  req_cols <- c(
+    "game_pk", "game_date", "half_inning", "inning", "at_bat_index",
+    "pitch_number", "batter_id", "is_last_pitch_of_pa", "is_strikeout_pa"
+  )
+  miss <- setdiff(req_cols, names(pitches_df))
+  if (length(miss) > 0L) {
+    stop(sprintf("`pitches_df` missing required columns: %s", paste(miss, collapse = ", ")), call. = FALSE)
+  }
+  if (!is.numeric(prior_pa) || length(prior_pa) != 1L || !is.finite(prior_pa) || prior_pa <= 0) {
+    stop("`prior_pa` must be a single positive finite number.", call. = FALSE)
+  }
+  innings_int <- unique(as.integer(innings))
+  if (length(innings_int) == 0L || anyNA(innings_int)) {
+    stop("`innings` must be a non-empty integer vector with no NAs.", call. = FALSE)
+  }
+
+  empty_out <- tibble::tibble(
+    game_pk = integer(), half_inning = character(), inning = integer(),
+    lineup_k_prior = numeric(), next3_k_prior = numeric(), known_next3 = integer()
+  )
+  if (nrow(pitches_df) == 0L) return(empty_out)
+
+  p <- as.data.frame(pitches_df[, req_cols, drop = FALSE])
+  p$game_pk <- as.integer(p$game_pk)
+  p$game_date <- as.Date(p$game_date)
+  p$half_inning <- tolower(as.character(p$half_inning))
+  p$inning <- as.integer(p$inning)
+  p$batter_id <- as.integer(p$batter_id)
+  p <- p[isTRUE_vec(p$is_last_pitch_of_pa) & !is.na(p$batter_id) & !is.na(p$game_date), , drop = FALSE]
+  if (nrow(p) == 0L) return(empty_out)
+
+  # Strictly causal d < t batter K-rate prior
+  p$is_k_int <- as.integer(isTRUE_vec(p$is_strikeout_pa))
+  bat_day <- dplyr::summarise(
+    dplyr::group_by(p, .data$batter_id, .data$game_date),
+    pa = dplyr::n(),
+    k = sum(.data$is_k_int, na.rm = TRUE),
+    .groups = "drop"
+  )
+  bat_day <- bat_day[order(bat_day$batter_id, bat_day$game_date), , drop = FALSE]
+  bat_day <- dplyr::mutate(
+    dplyr::group_by(bat_day, .data$batter_id),
+    cum_pa = cumsum(.data$pa) - .data$pa,
+    cum_k  = cumsum(.data$k) - .data$k
+  )
+  bat_day <- dplyr::ungroup(bat_day)
+
+  if (!is.null(batter_seed_df)) {
+    req_seed <- c("batter_id", "pa_seed", "k_seed")
+    miss_s <- setdiff(req_seed, names(batter_seed_df))
+    if (length(miss_s) > 0L) {
+      stop(sprintf("`batter_seed_df` missing required columns: %s", paste(miss_s, collapse = ", ")), call. = FALSE)
+    }
+    seed_clean <- unique(data.frame(
+      batter_id = as.integer(batter_seed_df$batter_id),
+      pa_seed   = as.numeric(batter_seed_df$pa_seed),
+      k_seed    = as.numeric(batter_seed_df$k_seed)
+    ))
+    seed_clean <- seed_clean[!duplicated(seed_clean$batter_id), , drop = FALSE]
+    bat_day <- dplyr::left_join(bat_day, seed_clean, by = "batter_id")
+    bat_day$pa_seed <- ifelse(is.finite(bat_day$pa_seed), bat_day$pa_seed, 0.0)
+    bat_day$k_seed  <- ifelse(is.finite(bat_day$k_seed),  bat_day$k_seed,  0.0)
+  } else {
+    bat_day$pa_seed <- 0.0
+    bat_day$k_seed  <- 0.0
+  }
+  bat_day$batter_k_prior <- (bat_day$k_seed + bat_day$cum_k + prior_pa * league_k) /
+                            (bat_day$pa_seed + bat_day$cum_pa + prior_pa)
+
+  p_sub <- p[p$inning <= max(innings_int), , drop = FALSE]
+  if (nrow(p_sub) == 0L) return(empty_out)
+  p_sub <- dplyr::left_join(
+    p_sub,
+    bat_day[, c("batter_id", "game_date", "batter_k_prior"), drop = FALSE],
+    by = c("batter_id", "game_date")
+  )
+  p_sub$batter_k_prior <- ifelse(is.finite(p_sub$batter_k_prior), p_sub$batter_k_prior, league_k)
+  p_sub <- p_sub[order(p_sub$game_pk, p_sub$half_inning, p_sub$at_bat_index, p_sub$pitch_number), , drop = FALSE]
+
+  key_vec <- paste(p_sub$game_pk, p_sub$half_inning, sep = "_")
+  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior"), drop = FALSE], key_vec)
+
+  out_list <- lapply(sp_list, function(sub) {
+    n_rows <- nrow(sub)
+    slots <- ((seq_len(n_rows) - 1L) %% 9L) + 1L
+    inns <- sort(unique(sub$inning))
+    res_i <- vector("list", length(inns))
+    slot_k <- rep(NA_real_, 9L)
+    ptr <- 1L
+    for (j in seq_along(inns)) {
+      inn_cur <- inns[j]
+      while (ptr <= n_rows && sub$inning[ptr] <= inn_cur) {
+        slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
+        ptr <- ptr + 1L
+      }
+      n_obs <- ptr - 1L
+      vk <- slot_k[is.finite(slot_k)]
+      lu_k <- if (length(vk) > 0L) mean(vk) else league_k
+      if (all(is.finite(slot_k))) {
+        n3_k <- mean(slot_k[((n_obs + 0:2) %% 9L) + 1L])
+        kn <- 1L
+      } else {
+        n3_k <- lu_k
+        kn <- 0L
+      }
+      if (inn_cur %in% innings_int) {
+        res_i[[j]] <- data.frame(
+          game_pk        = sub$game_pk[1L],
+          half_inning    = sub$half_inning[1L],
+          inning         = inn_cur,
+          lineup_k_prior = lu_k,
+          next3_k_prior  = n3_k,
+          known_next3    = kn,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+    res_i <- Filter(Negate(is.null), res_i)
+    if (length(res_i) == 0L) NULL else do.call(rbind, res_i)
+  })
+  tibble::as_tibble(dplyr::bind_rows(out_list))
 }

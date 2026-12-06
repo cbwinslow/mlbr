@@ -2788,6 +2788,46 @@
       "csw_post",
       "k_post"
     ],
-    "artifacts": ["specs/52_live_kprop_lineup_pocket_and_maker_adverse_selection.md", "models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R", "data/gold/kalshi_2026_live_kprop_lineup_pocket_audit.parquet", "data/gold/kalshi_2026_live_maker_adverse_selection_audit.parquet", "site/analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd", "workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.R", "site/workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd", "R/settle_live_paper_ledger.R"]
+    "artifacts": [
+      "specs/52_live_kprop_lineup_pocket_and_maker_adverse_selection.md",
+      "models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R",
+      "data/gold/kalshi_2026_live_kprop_lineup_pocket_audit.parquet",
+      "data/gold/kalshi_2026_live_maker_adverse_selection_audit.parquet",
+      "site/analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd",
+      "workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.R",
+      "site/workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd",
+      "R/settle_live_paper_ledger.R"
+    ]
+  },
+  {
+    "id": "EXP-053",
+    "title": "Full-H2 M4 (whiff_post + next3_k_prior) Production Replay, Platoon Ablation & 10k-Path Drawdown Stress Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-06 04:43:06 UTC",
+    "summary": "Validated pkg/mlbr Release #8 (lineup_pocket_k_features + next3_k_prior). Unsplit M4 (z=+8.06, Delta LL=-0.00116 vs M2) beats platoon-split M5 (Delta LL=-0.00097). Across 107 active H2 days (50,710 quotes), all 16/16 replay configs pass AC2 at +1c and +2c slippage; M4 cuts T5_NO_Only MaxDD from -19.9% to -15.1% (Calmar 12.5->16.5, $34,884, +12.5% ROI) and T6_NO_Only MaxDD to -7.79% (Calmar 23.1, +18.5% ROI). 10,000-path 3-day block-bootstrap shows P(Profit)=99.94% and P(MaxDD<=-25%)=1.43% for T5_NO_Only, calibrating -12% WARN / -25% HALT circuit breakers in R/report_paper_trading.R (ADR-051).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "m4_next3_z": 8.06,
+      "m4_delta_ll_vs_m2": -0.00116,
+      "m4_t5_no_1c_roi": 0.125,
+      "m4_t5_no_1c_maxdd": -0.151,
+      "m4_t5_no_1c_calmar": 16.5,
+      "m4_t6_no_1c_roi": 0.185,
+      "m4_t6_no_1c_maxdd": -0.0779,
+      "mc_t5_no_prob_profit": 0.9994,
+      "mc_t5_no_prob_dd25": 0.0143
+    },
+    "features": [
+      "whiff_post",
+      "next3_k_prior",
+      "csw_post",
+      "k_post",
+      "bp_pitches_3d",
+      "bp_pitches_7d"
+    ],
+    "artifacts": ["specs/53_live_kprop_m4_full_h2_replay_platoon_and_stress.md", "models/53_live_kprop_m4_full_h2_replay_platoon_and_stress.R", "data/gold/kalshi_2026_live_kprop_m4_platoon_ablation.parquet", "data/gold/kalshi_2026_live_kprop_m4_full_h2_replay.parquet", "data/gold/kalshi_2026_live_kprop_m4_drawdown_stress.parquet", "site/analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.qmd", "workbooks/lab53_m4_full_h2_replay_and_stress.R", "site/workbooks/lab53_m4_full_h2_replay_and_stress.qmd", "R/report_paper_trading.R"]
   }
 ]

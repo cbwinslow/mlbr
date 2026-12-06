@@ -269,3 +269,83 @@ test_that("fit_live_hook_survival supports whiff_post and predict_live_hook_surv
   expect_true(all(is.na(fit_now$predictions$whiff_post)))
   expect_equal(predict_live_hook_survival(fit_now, te_now), fit_now$predictions, tolerance = 1e-12)
 })
+test_that("lineup_pocket_k_features enforces d < t causality and exact modular next-3 slots", {
+  # 9 batters with distinct 2025 seeds: slots 1-3 = 0.40, slots 4-6 = 0.20, slots 7-9 = 0.10
+  seed_df <- tibble::tibble(
+    batter_id = 1:9,
+    pa_seed   = rep(1000.0, 9L),
+    k_seed    = c(rep(400.0, 3L), rep(200.0, 3L), rep(100.0, 3L))
+  )
+  # Game 1 (Apr 1): 12 PAs across innings 1..3 (4 PAs/inn):
+  # End Inn 1 (4 PAs): slots 1..4 observed -> known_next3 == 0 (fallback to obs mean)
+  # End Inn 2 (8 PAs): slots 1..8 observed -> known_next3 == 0
+  # End Inn 3 (12 PAs): all 9 slots observed; 12 PAs completed -> next 3 are slots 4,5,6!
+  pitches <- tibble::tibble(
+    game_pk = rep(1001L, 12L),
+    game_date = rep(as.Date("2026-04-01"), 12L),
+    half_inning = rep("top", 12L),
+    inning = c(rep(1L, 4L), rep(2L, 4L), rep(3L, 4L)),
+    at_bat_index = seq_len(12L),
+    pitch_number = rep(1L, 12L),
+    batter_id = c(1:9, 1:3),
+    is_last_pitch_of_pa = rep(TRUE, 12L),
+    is_strikeout_pa = rep(FALSE, 12L)
+  )
+  pk <- lineup_pocket_k_features(pitches, batter_seed_df = seed_df, innings = 1:3, prior_pa = 100.0, league_k = 0.224)
+  expect_equal(nrow(pk), 3L)
+  expect_equal(pk$known_next3, c(0L, 0L, 1L))
+  # Expected slot 4-6 shrunk K-rate = (200 + 100*0.224)/(1000 + 100)
+  exp_456 <- (200.0 + 100.0 * 0.224) / 1100.0
+  expect_equal(pk$next3_k_prior[3], exp_456, tolerance = 1e-9)
+  # Non-1-based innings subset must still accumulate slots from Inning 1
+  pk3 <- lineup_pocket_k_features(pitches, batter_seed_df = seed_df, innings = 3L, prior_pa = 100.0, league_k = 0.224)
+  expect_equal(nrow(pk3), 1L)
+  expect_equal(pk3$known_next3, 1L)
+  expect_equal(pk3$next3_k_prior, exp_456, tolerance = 1e-9)
+  # Fail-fast on missing columns
+  expect_error(lineup_pocket_k_features(pitches[, -1]), "missing required columns")
+})
+
+test_that("fit_live_hook_survival and predict_live_hook_survival support next3_k_prior", {
+  set.seed(52)
+  n <- 300L
+  df <- tibble::tibble(
+    game_date = as.Date("2026-04-01") + rep(0:29, each = 10L),
+    mu_so = stats::runif(n, 3.5, 7.5),
+    dyn_csw = stats::runif(n, 0.24, 0.34),
+    dyn_whiff = stats::runif(n, 0.08, 0.18),
+    dyn_k = stats::runif(n, 0.16, 0.30),
+    next3_k_prior = stats::runif(n, 0.14, 0.34),
+    inning = sample(1:5, n, replace = TRUE),
+    pitches_so_far = 15L * inning + sample(-4:12, n, replace = TRUE),
+    bf_so_far = 4L * inning + sample(-1:3, n, replace = TRUE),
+    is_tto2p = as.integer(inning >= 3L),
+    k_so_far = stats::rbinom(n, 4L, 0.25) + pmax(inning - 2L, 0L),
+    bb_so_far = stats::rbinom(n, 3L, 0.2),
+    whiff_so_far = round(pitches_so_far * dyn_whiff),
+    csw_so_far = round(pitches_so_far * dyn_csw),
+    runs_allowed_so_far = stats::rpois(n, 1.0),
+    pitches_in_cur_inn = sample(8:28, n, replace = TRUE),
+    runs_in_cur_inn = stats::rpois(n, 0.3),
+    bb_in_cur_inn = stats::rbinom(n, 2L, 0.15),
+    score_diff = sample(-4:4, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = stats::rnorm(n, 0, 0.8),
+    dv_ff_in_game = stats::rnorm(n, 0, 0.5),
+    dspin_ff = stats::rnorm(n, 0, 40),
+    dext_ff = stats::rnorm(n, 0, 0.1),
+    drel_drift = abs(stats::rnorm(n, 0.1, 0.05)),
+    bp_pitches_3d = stats::runif(n, 40, 180),
+    bp_pitches_7d = stats::runif(n, 150, 400),
+    hooked_before_next = stats::rbinom(n, 1L, stats::plogis(-5.5 + 0.055 * pitches_so_far + 0.4 * inning)),
+    rem_bf = pmax(0L, round((1 - hooked_before_next) * stats::rpois(n, pmax(1, 14 - 2 * inning)))),
+    k_rem = stats::rbinom(n, rem_bf, pmin(pmax(0.08 + 0.7 * dyn_whiff + 0.4 * next3_k_prior, 0.05), 0.60))
+  )
+  tr <- df[1:220, ]; te <- df[221:300, ]
+  fit_m4 <- fit_live_hook_survival(tr, newdata = te, cross_fit = TRUE)
+  expect_true(isTRUE(fit_m4$used_whiff))
+  expect_true(isTRUE(fit_m4$used_next3))
+  expect_true("next3_k_prior" %in% names(stats::coef(fit_m4$fit_k_rem)))
+  expect_equal(predict_live_hook_survival(fit_m4, te), fit_m4$predictions, tolerance = 1e-12)
+  expect_error(predict_live_hook_survival(fit_m4, te[, setdiff(names(te), "next3_k_prior")]), "next3_k_prior")
+})
