@@ -16,3 +16,15 @@ systemctl --user daemon-reload
 systemctl --user enable --now mlbr-live-kprop-paper.timer
 systemctl --user list-timers mlbr-live-kprop-paper.timer
 ```
+
+
+## Daily EOD Settlement Timer (Read-Only)
+
+`ops/mlbr-live-kprop-settle.service` & `.timer` run `R/settle_live_paper_ledger.R` daily at `09:00 UTC` (`5:00 AM EDT`) to settle completed `Final` games in `data/paper_trading/live_kprop_paper_ledger_*.parquet` and update `data/paper_trading/live_kprop_daily_settlement.parquet`.
+
+```bash
+cp ops/mlbr-live-kprop-settle.service ~/.config/systemd/user/
+cp ops/mlbr-live-kprop-settle.timer   ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now mlbr-live-kprop-settle.timer
+```

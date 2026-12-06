@@ -1,0 +1,27 @@
+---
+title: "Lab 52: Live Lineup Pocket & Maker Adverse Selection"
+subtitle: "Work-Along Companion to Study 52 (`EXP-052` / `ADR-050`)"
+format:
+  html:
+    code-fold: false
+    toc: true
+---
+
+This work-along lab reproduces [Study 52](../analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd) from the published `ADR-021` Gold Parquets (`workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.R`).
+
+## 1. Lineup Pocket Ablation (`next3_k_prior`)
+
+```{r}
+#| message: false
+library(arrow); library(dplyr); library(knitr)
+abl <- read_parquet("../../data/gold/kalshi_2026_live_kprop_lineup_pocket_audit.parquet")
+abl |> select(model_id, brier, logloss, delta_logloss_vs_m2, t5_1c_roi, t5_no_1c_roi, next3_z) |> kable(digits = 5)
+```
+
+## 2. Passive Maker Adverse-Selection Table
+
+```{r}
+#| message: false
+mk <- read_parquet("../../data/gold/kalshi_2026_live_maker_adverse_selection_audit.parquet")
+mk |> select(series, tier, fill_rule, fill_rate, adv_sel_pp, maker_roi, ci_lo, ci_hi, ac2_pass) |> kable(digits = 4)
+```

@@ -1,0 +1,112 @@
+---
+title: "52. Live KXMLBKS Upcoming-Lineup Pocket & Passive Maker Adverse-Selection Audit"
+subtitle: "EXP-052 / ADR-050 — Strictly Causal `next3_k_prior` (`z = +3.87`) and 3-Minute Passive Maker Fill-Rate & Adverse-Selection Reality Check"
+author: "MLBR Research Platform"
+date: "2026-12-06"
+categories: [Tier-5, Live-Markets, Strikeout-Props, Lineup-Pocket, Maker-Taker, Adverse-Selection, ADR-050]
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+## 1. Executive Summary & Decision Verdict
+
+`EXP-052` tests two high-leverage questions on the 2026 H2 Locked Test (`2026-07-01..2026-10-28`, `N = 50,710` live `KXMLBKS` quotes across `1,158` games):
+
+1. **Upcoming 3-Batter Lineup Pocket (`next3_k_prior`, `AC1`):** Using strictly causal (`d < t`, 2025 Statcast seeded + 2026 cumulative `m = 100` PA EB) batter K-rate priors and observing the 9-man batting order purely from PAs `<= checkpoint` (`100.0%` exact next-3 coverage in Innings 3–5):
+   - **`next3_k_prior` is highly significant (`z = +3.87, p = 0.00011`)** while the 9-man average `lineup_k_prior` is weaker (`z = +1.57, p = 0.117`).
+   - Adding `next3_k_prior` cuts H2 Locked Test LogLoss by **`-0.00131`** (`0.43239 → 0.43108`, matching `whiff_post`'s `-0.00125` lift in `EXP-050`) and boosts our production **`T5_NO_Only (+1c)` ROI by `+0.50 pp`** (`+11.06% [+5.50%, +16.55%]` → **`+11.56% [+6.13%, +16.74%]`**). On `T5_All (+1c)`, ROI is statistically unchanged (`+10.52%` vs. `+10.44%`, `-0.08 pp`), so the strict pre-registered `T5_All >= M2` boolean registers `FALSE` by 8 bps despite clear calibration and `NO_Only` improvement.
+2. **Passive Maker Execution & Adverse Selection (`AC2`):** Simulating 0%-fee passive maker limit orders resting at the touch over a 3-minute post-checkpoint window `(ts_q, ts_q + 180]`:
+   - **Severe Adverse Selection Everywhere (`-4.5 pp` to `-16.6 pp`):** Filled orders win dramatically less often than unfilled orders across every series and tier.
+   - **`KXMLBTEAMTOTAL` Inn 4–6 OTM NO (`0.08 <= mid <= 0.45`, closest to `mid = 0.25`):** Even at 0% maker fee, `-4.52 pp` adverse selection turns `+3.67%` unfilled ROI into **`-1.47% [-4.93%, +2.04%]`** realized maker ROI (`FAIL`; wide `7–15c` books lose `-0.96% [-18.33%, +15.40%]` with `-11.72 pp` adverse selection).
+   - **`KXMLBKS` `T5_NO_Only`:** Optimistic `TouchOrCross` yields `+15.78% [+6.02%, +24.81%]` (`19.6%` fill rate), but conservative `StrictCross` (no queue-priority assumption) drops to **`9.36%` fill rate (`305` fills), `-13.74 pp` adverse selection, and `+6.44% [-6.83%, +18.71%]` (`FAIL`)** — dominated by **active taker execution** (`+11.56%` on `1,987` fills, >6.5x volume and >11x total dollar PnL).
+
+**Governance Verdict (`ADR-050`):** Retain **active taker execution (`T5_NO_Only`)** as the canonical `KXMLBKS` production execution mode, permanently close `KXMLBTEAMTOTAL` (both taker and passive maker fail), queue `next3_k_prior` for `pkg/mlbr` Release #8, and operationalize `R/settle_live_paper_ledger.R` (`23/23` tests PASS) for automated daily EOD settlement.
+
+---
+
+## 2. Pre-Registration & Data Governance (`SPEC-52` / `ADR-021`)
+
+- **Pre-Registered Spec:** `specs/52_live_kprop_lineup_pocket_and_maker_adverse_selection.md`
+- **Privacy Guard (`ADR-021`):** All published Gold Parquets (`kalshi_2026_live_kprop_lineup_pocket_audit.parquet`, `kalshi_2026_live_maker_adverse_selection_audit.parquet`) and figures contain strictly aggregate metrics with zero raw Kalshi prices or `KXMLB*` contract tickers.
+- **Strict Causality:** 2025 Statcast batter PA/K totals (`1,647` batters) seed `2026` strictly `d < t` cumulative batter K-rate priors (`m = 100` PA). At checkpoint `I`, only PAs with `inning <= I` are visible; before all 9 slots bat, `next3_k_prior` falls back to the observed lineup average.
+
+---
+
+## 3. Part 1 — Upcoming 3-Batter Lineup Pocket Ablation (`AC1`)
+
+```{r}
+#| label: tbl-ablation
+#| message: false
+library(arrow)
+library(dplyr)
+library(knitr)
+
+abl <- read_parquet("../../data/gold/kalshi_2026_live_kprop_lineup_pocket_audit.parquet")
+abl |>
+  transmute(
+    Model = model_id,
+    Brier = sprintf("%.5f", brier),
+    LogLoss = sprintf("%.5f", logloss),
+    `Delta LL vs M2` = sprintf("%+.5f", delta_logloss_vs_m2),
+    `T5_All +1c ROI` = ifelse(is.nan(t5_1c_roi), "—", sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", t5_1c_roi*100, t5_1c_ci_lo*100, t5_1c_ci_hi*100)),
+    `T5_NO +1c ROI`  = ifelse(is.nan(t5_no_1c_roi), "—", sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", t5_no_1c_roi*100, t5_no_1c_ci_lo*100, t5_no_1c_ci_hi*100))
+  ) |>
+  kable()
+```
+
+![EXP-052: Live KXMLBKS Upcoming-Lineup Pocket Ablation](../figures/fig52_live_kprop_lineup_pocket_ablation.png)
+
+<iframe src="../figures/fig52_live_kprop_lineup_pocket_ablation.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 4. Part 2 — Passive Maker Fill-Rate & Adverse-Selection Audit (`AC2`)
+
+```{r}
+#| label: tbl-maker
+#| message: false
+mk <- read_parquet("../../data/gold/kalshi_2026_live_maker_adverse_selection_audit.parquet")
+mk |>
+  transmute(
+    Series = series,
+    Tier = tier,
+    `Fill Rule` = fill_rule,
+    `Fill %` = sprintf("%.1f%% (%d/%d)", fill_rate*100, n_filled, n_posted),
+    `Adv Sel (pp)` = sprintf("%+.1f pp", adv_sel_pp),
+    `Maker ROI (0% fee)` = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", maker_roi*100, ci_lo*100, ci_hi*100),
+    `Unfilled ROI` = sprintf("%+.2f%%", unfilled_roi*100),
+    `AC2` = ifelse(ac2_pass, "PASS", "FAIL")
+  ) |>
+  kable()
+```
+
+![EXP-052: Passive Maker Execution & Adverse-Selection Audit](../figures/fig52_live_maker_vs_taker_adverse_selection.png)
+
+<iframe src="../figures/fig52_live_maker_vs_taker_adverse_selection.html" width="100%" height="500" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 5. Why Taker Dominates Maker for Alpha-Driven Live Props
+
+When a live model possesses genuine directional alpha (e.g. `M2`/`M4` outperforming Kalshi's `KXMLBKS` midpoint by `-20.5 bps` LogLoss), resting passively at the touch suffers **dual attrition**:
+
+1. **Missing the Best Signals (`Unfilled ROI = +18.0% to +19.5%`):** When the market moves *toward* our fair value, passive limit orders never fill (`80%–91%` of orders go unfilled).
+2. **Getting Picked Off on Bad Signals (`Adv Sel = -10.5 pp to -16.6 pp`):** Passive orders disproportionately fill when live pitch/injury news moves *against* our quote.
+
+Consequently, crossing a tight `<= 6c` spread as an active taker captures **6.5x more filled trades** at higher conservative ROI (`+11.56%` vs. `+6.44%` `StrictCross`).
+
+---
+
+## 6. Operational EOD Settlement Engine Shipped Alongside `EXP-052`
+
+- **`R/settle_live_paper_ledger.R` (`tests/test_settle_live_paper_ledger.R`: `23/23 PASS`):** Strictly read-only MLB StatsAPI boxscore settler for gitignored `data/paper_trading/live_kprop_paper_ledger_*.parquet` files (skips non-Final games, enforces `ADR-021` `out_dir` guard, updates daily settled PnL/ROI/depth-cap metrics idempotently).
+- **`ops/mlbr-live-kprop-settle.{service,timer}`:** Daily `09:00 UTC` (`5:00 AM EDT`) `systemd` oneshot timer template to auto-settle the prior day's dry-run paper ledger.
+
+---
+
+## 7. Reproducibility & Work-Along Lab
+
+- **Work-Along Lab:** [Lab 52 — Live Lineup Pocket & Maker Adverse Selection](../workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd) (`workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.R`)
+- **Model Script:** `models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R`

@@ -1,0 +1,88 @@
+library(testthat)
+library(arrow)
+library(dplyr)
+library(tibble)
+
+source("/mnt/storage/Rprojects/mlbr/R/settle_live_paper_ledger.R")
+
+test_that("assert_safe_paper_dir blocks data/gold and site paths (ADR-021)", {
+  expect_error(assert_safe_paper_dir("data/gold"), "ADR-021 VIOLATION")
+  expect_error(assert_safe_paper_dir("/mnt/storage/Rprojects/mlbr/site/figures"), "ADR-021 VIOLATION")
+  expect_true(assert_safe_paper_dir("data/paper_trading"))
+})
+
+test_that("settle_paper_ledger settles Final games, skips Live games, and is idempotent", {
+  tmp_dir <- tempfile("paper_settle_")
+  dir.create(tmp_dir, recursive = TRUE)
+  ledger_path  <- file.path(tmp_dir, "live_kprop_paper_ledger_2026-07-15.parquet")
+  summary_path <- file.path(tmp_dir, "live_kprop_daily_settlement.parquet")
+
+  # 3 orders:
+  # 1) game 1001 Final: SP 501 has 4 SO, strike=4.5 ("5+") NO side -> y_out=0 -> WON (pnl = 10 - 4.60 = +5.40)
+  # 2) game 1001 Final: SP 502 has 7 SO, strike=5.5 ("6+") NO side -> y_out=1 -> LOST (pnl = -5.20)
+  # 3) game 1002 Live : must stay NA (pending)
+  init_df <- tibble(
+    game_pk      = c(1001L, 1001L, 1002L),
+    game_date    = rep(as.Date("2026-07-15"), 3L),
+    sp_mlbam     = c(501L, 502L, 503L),
+    inning       = c(3L, 4L, 2L),
+    strike       = c(4.5, 5.5, 6.5),
+    side         = c("NO", "NO", "YES"),
+    contracts    = c(10L, 10L, 8L),
+    stake_usd    = c(4.60, 5.20, 4.00),
+    capped_depth = c(TRUE, FALSE, FALSE)
+  )
+  write_parquet(init_df, ledger_path)
+
+  mock_http <- function(url) {
+    if (grepl("/1001/", url)) {
+      return(list(
+        gameData = list(status = list(abstractGameState = "Final")),
+        liveData = list(boxscore = list(teams = list(
+          home = list(players = list(
+            ID501 = list(person = list(id = 501L), stats = list(pitching = list(strikeOuts = 4L)))
+          )),
+          away = list(players = list(
+            ID502 = list(person = list(id = 502L), stats = list(pitching = list(strikeOuts = 7L)))
+          ))
+        )))
+      ))
+    }
+    list(
+      gameData = list(status = list(abstractGameState = "Live")),
+      liveData = list(boxscore = list(teams = list()))
+    )
+  }
+
+  res1 <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock_http)
+  expect_equal(res1$status, "OK")
+  expect_equal(res1$n_orders, 3L)
+  expect_equal(res1$n_settled, 2L)
+  expect_equal(res1$n_pending, 1L)
+
+  o <- res1$orders
+  expect_equal(o$actual_so[1], 4L)
+  expect_equal(o$y_out[1], 0L)
+  expect_true(o$won[1])
+  expect_equal(o$pnl_usd[1], 5.40, tolerance = 1e-9)
+
+  expect_equal(o$actual_so[2], 7L)
+  expect_equal(o$y_out[2], 1L)
+  expect_false(o$won[2])
+  expect_equal(o$pnl_usd[2], -5.20, tolerance = 1e-9)
+
+  expect_true(is.na(o$y_out[3]))
+  expect_true(is.na(o$pnl_usd[3]))
+
+  # Daily summary check
+  d <- read_parquet(summary_path)
+  expect_equal(nrow(d), 1L)
+  expect_equal(d$settled_pnl_usd[1], 0.20, tolerance = 1e-9)
+  expect_equal(d$settled_roi[1], 0.20 / 9.80, tolerance = 1e-9)
+  expect_equal(d$depth_cap_rate[1], 1/3, tolerance = 1e-9)
+
+  # Idempotent re-run must not alter settled rows or duplicate daily summary rows
+  res2 <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock_http)
+  expect_equal(res2$orders$pnl_usd[1:2], o$pnl_usd[1:2], tolerance = 1e-12)
+  expect_equal(nrow(read_parquet(summary_path)), 1L)
+})

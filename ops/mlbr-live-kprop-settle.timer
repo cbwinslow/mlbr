@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily EOD Settlement Timer for MLBR KXMLBKS Paper Ledgers
+
+[Timer]
+# Run daily at 09:00 UTC (5:00 AM EDT) after all West Coast games are Final
+OnCalendar=*-*-* 09:00:00 UTC
+Persistent=true
+Unit=mlbr-live-kprop-settle.service
+
+[Install]
+WantedBy=timers.target

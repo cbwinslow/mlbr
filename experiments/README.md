@@ -55,6 +55,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-049](registry.json)** | 5 | 2026 ABS Challenge Regime & Live Hook-Survival Transfer (KXMLBHA, KXMLBERA, KXMLBF5TOTAL) | `REJECTED` | ac1_pass: TRUE | 2026-12-04 |
 | **[EXP-050](registry.json)** | 5 | Live KXMLBKS ABS + Causal Stuff/Command Upgrade & Full-H2 Paper Replay | `VALIDATED` | winner_model: M3_Full_ABS_StuffCmd | 2026-12-06 |
 | **[EXP-051](registry.json)** | 5 | Live Inning-Level & Team-Total Markets Microstructure & Transfer Audit | `REJECTED` | inning_total_med_spread_c: 17 | 2026-12-06 |
+| **[EXP-052](registry.json)** | 5 | Live KXMLBKS Lineup Pocket (next3_k_prior) & Passive Maker Adverse-Selection Audit | `VALIDATED` | next3_k_prior_z: 3.87 | 2026-12-06 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

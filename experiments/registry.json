@@ -2751,6 +2751,43 @@
       "opp_ra_prior",
       "opp_bp_3d"
     ],
-    "artifacts": ["specs/51_kalshi_2026_live_inning_and_team_totals_audit.md", "models/51_kalshi_2026_live_inning_and_team_totals_audit.R", "data/gold/kalshi_2026_live_inning_team_microstructure.parquet", "data/gold/kalshi_2026_live_teamtotal_inning_profile.parquet", "data/gold/kalshi_2026_live_teamtotal_transfer_audit.parquet", "site/analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd", "workbooks/lab51_live_inning_and_team_totals_audit.R", "site/workbooks/lab51_live_inning_and_team_totals_audit.qmd"]
+    "artifacts": [
+      "specs/51_kalshi_2026_live_inning_and_team_totals_audit.md",
+      "models/51_kalshi_2026_live_inning_and_team_totals_audit.R",
+      "data/gold/kalshi_2026_live_inning_team_microstructure.parquet",
+      "data/gold/kalshi_2026_live_teamtotal_inning_profile.parquet",
+      "data/gold/kalshi_2026_live_teamtotal_transfer_audit.parquet",
+      "site/analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd",
+      "workbooks/lab51_live_inning_and_team_totals_audit.R",
+      "site/workbooks/lab51_live_inning_and_team_totals_audit.qmd"
+    ]
+  },
+  {
+    "id": "EXP-052",
+    "title": "Live KXMLBKS Lineup Pocket (next3_k_prior) & Passive Maker Adverse-Selection Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-06 04:13:30 UTC",
+    "summary": "Strictly causal 2025-seeded next3_k_prior achieves z=+3.87 (p=0.00011), cuts H2 KXMLBKS LogLoss by -0.00131 (N=50,710 quotes, 1,158 games), and lifts T5_NO_Only +1c ROI by +0.50 pp (+11.06% -> +11.56%). Passive maker 3-min resting orders suffer -4.5 to -16.6 pp adverse selection across every tier (KXMLBTEAMTOTAL Inn4-6 NO loses -1.47%; KXMLBKS StrictCross drops to 9.36% fill & +6.44% ROI FAIL). Active taker execution dominates. Shipped R/settle_live_paper_ledger.R (23/23 PASS) + ops settlement timer (ADR-050).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "next3_k_prior_z": 3.87,
+      "m4_delta_logloss_vs_m2": -0.001315,
+      "m4_t5_no_1c_roi": 0.11556,
+      "m2_t5_no_1c_roi": 0.11057,
+      "kxmlbks_maker_strict_fill_rate": 0.09356,
+      "kxmlbks_maker_strict_adv_sel_pp": -13.74,
+      "teamtotal_maker_roi": -0.01467
+    },
+    "features": [
+      "next3_k_prior",
+      "lineup_k_prior",
+      "whiff_post",
+      "csw_post",
+      "k_post"
+    ],
+    "artifacts": ["specs/52_live_kprop_lineup_pocket_and_maker_adverse_selection.md", "models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R", "data/gold/kalshi_2026_live_kprop_lineup_pocket_audit.parquet", "data/gold/kalshi_2026_live_maker_adverse_selection_audit.parquet", "site/analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd", "workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.R", "site/workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd", "R/settle_live_paper_ledger.R"]
   }
 ]

@@ -161,6 +161,8 @@ website:
               href: workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.qmd
             - text: "Lab 51: Live Inning & Team-Total Microstructure Audit"
               href: workbooks/lab51_live_inning_and_team_totals_audit.qmd
+            - text: "Lab 52: Live Lineup Pocket & Maker Adverse Selection"
+              href: workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -267,6 +269,8 @@ website:
               href: analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.qmd
             - text: "Study 51: Live Inning-Level & Team-Total Markets Audit"
               href: analyses/51_kalshi_2026_live_inning_and_team_totals_audit.qmd
+            - text: "Study 52: Live Lineup Pocket & Maker Adverse Selection"
+              href: analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

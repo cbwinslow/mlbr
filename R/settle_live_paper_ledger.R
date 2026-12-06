@@ -1,0 +1,198 @@
+#!/usr/bin/env Rscript
+# ==============================================================================
+# EOD Settlement & Health Tracker for Live KXMLBKS Paper-Trading Ledgers
+# ==============================================================================
+# Strictly read-only: fetches MLB StatsAPI boxscores (or uses injected http_get)
+# to settle completed games in gitignored `data/paper_trading/` ledgers.
+# NEVER submits live orders. NEVER writes to `data/gold/` or `site/` (ADR-021).
+# ==============================================================================
+
+suppressPackageStartupMessages({
+  library(arrow)
+  library(dplyr)
+  library(tibble)
+})
+
+`%||%` <- function(a, b) if (!is.null(a)) a else b
+
+assert_safe_paper_dir <- function(out_dir) {
+  norm_dir <- tolower(gsub("\\\\", "/", out_dir))
+  if (grepl("(^|/)data/gold(/|$)", norm_dir) || grepl("(^|/)site(/|$)", norm_dir)) {
+    stop("ADR-021 VIOLATION: settlement output must NOT write to data/gold/ or site/.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+default_http_get_settle <- function(url, timeout_sec = 10) {
+  if (!requireNamespace("jsonlite", quietly = TRUE)) {
+    stop("Package 'jsonlite' is required for EOD settlement.", call. = FALSE)
+  }
+  cmd <- sprintf("curl -sS --fail --max-time %d %s", as.integer(timeout_sec), shQuote(url))
+  raw_txt <- suppressWarnings(system(cmd, intern = TRUE))
+  status <- attr(raw_txt, "status")
+  if (!is.null(status) && status != 0L) {
+    stop(sprintf("HTTP GET failed (exit %d) for URL: %s", status, url), call. = FALSE)
+  }
+  jsonlite::fromJSON(paste(raw_txt, collapse = "\n"), simplifyVector = FALSE)
+}
+
+#' Fetch MLB Final Boxscore Strikeouts for a Single Game
+#'
+#' Returns a list with `is_final` (logical) and `pitchers` tibble
+#' (`game_pk`, `sp_mlbam`, `actual_so`). Never settles non-Final games.
+fetch_mlb_game_final_so <- function(game_pk, http_get = default_http_get_settle) {
+  gpk <- as.integer(game_pk)
+  url <- sprintf("https://statsapi.mlb.com/api/v1.1/game/%d/feed/live", gpk)
+  js <- http_get(url)
+  abstract_state <- as.character(js$gameData$status$abstractGameState %||% "")
+  is_final <- identical(abstract_state, "Final")
+  if (!is_final) {
+    return(list(is_final = FALSE, abstract_state = abstract_state,
+                pitchers = tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer())))
+  }
+
+  rows <- list()
+  for (side in c("home", "away")) {
+    players <- js$liveData$boxscore$teams[[side]]$players
+    if (is.null(players)) next
+    for (pl in players) {
+      pid <- suppressWarnings(as.integer(pl$person$id %||% NA_integer_))
+      pstats <- pl$stats$pitching
+      if (is.na(pid) || is.null(pstats) || length(pstats) == 0L) next
+      so <- suppressWarnings(as.integer(pstats$strikeOuts %||% NA_integer_))
+      if (!is.na(so)) {
+        rows[[length(rows) + 1L]] <- tibble(game_pk = gpk, sp_mlbam = pid, actual_so = so)
+      }
+    }
+  }
+  p_tbl <- if (length(rows) > 0L) bind_rows(rows) |> distinct(game_pk, sp_mlbam, .keep_all = TRUE)
+           else tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer())
+  list(is_final = TRUE, abstract_state = abstract_state, pitchers = p_tbl)
+}
+
+#' Settle a Live KXMLBKS Paper-Trading Ledger Parquet File Idempotently
+#'
+#' Computes `actual_so`, `y_out`, `won`, and `pnl_usd` for all Final games in
+#' `ledger_path`, leaves non-Final games untouched (`NA`), writes updated ledger
+#' back to `ledger_path`, and returns daily health metrics.
+settle_paper_ledger <- function(ledger_path,
+                                summary_path = NULL,
+                                http_get = default_http_get_settle) {
+  assert_safe_paper_dir(dirname(ledger_path))
+  if (!is.null(summary_path)) assert_safe_paper_dir(dirname(summary_path))
+  if (!file.exists(ledger_path)) {
+    stop(sprintf("Ledger file not found: %s", ledger_path), call. = FALSE)
+  }
+
+  df <- read_parquet(ledger_path) |> as_tibble()
+  req_cols <- c("game_pk", "game_date", "sp_mlbam", "strike", "side", "contracts", "stake_usd")
+  miss <- setdiff(req_cols, names(df))
+  if (length(miss) > 0L) {
+    stop(sprintf("Ledger missing required columns: %s", paste(miss, collapse = ", ")), call. = FALSE)
+  }
+  if (nrow(df) == 0L) {
+    return(list(status = "EMPTY", n_orders = 0L, n_settled = 0L, n_pending = 0L,
+                orders = df, daily = tibble()))
+  }
+
+  if (!("actual_so" %in% names(df)))   df$actual_so   <- NA_integer_
+  if (!("y_out" %in% names(df)))       df$y_out       <- NA_integer_
+  if (!("won" %in% names(df)))         df$won         <- NA
+  if (!("pnl_usd" %in% names(df)))     df$pnl_usd     <- NA_real_
+  if (!("settled_utc" %in% names(df))) df$settled_utc <- NA_character_
+
+  pending_gpks <- unique(as.integer(df$game_pk[is.na(df$y_out) & df$contracts > 0L]))
+  so_list <- list()
+  for (gpk in pending_gpks) {
+    res <- tryCatch(
+      fetch_mlb_game_final_so(gpk, http_get = http_get),
+      error = function(e) {
+        warning(sprintf("Failed to fetch boxscore for game_pk=%d: %s", gpk, conditionMessage(e)), call. = FALSE)
+        list(is_final = FALSE, pitchers = tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer()))
+      }
+    )
+    if (isTRUE(res$is_final) && nrow(res$pitchers) > 0L) {
+      so_list[[length(so_list) + 1L]] <- res$pitchers
+    }
+  }
+
+  if (length(so_list) > 0L) {
+    so_tbl <- bind_rows(so_list) |> distinct(game_pk, sp_mlbam, .keep_all = TRUE)
+    now_str <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+    df <- df |>
+      mutate(game_pk = as.integer(game_pk), sp_mlbam = as.integer(sp_mlbam)) |>
+      left_join(so_tbl |> rename(fetched_so = actual_so), by = c("game_pk", "sp_mlbam")) |>
+      mutate(
+        newly_settled = is.na(y_out) & !is.na(fetched_so) & contracts > 0L,
+        actual_so     = ifelse(newly_settled, as.integer(fetched_so), as.integer(actual_so)),
+        # Kalshi KXMLBKS floor_strike (e.g. "5+" -> floor_strike=5, or 4.5 -> >=5):
+        # For integer strike K ("K+"), YES wins iff actual_so >= K; for half-integer K.5, >= floor(K.5)+1 == ceiling(strike).
+        strike_req    = as.integer(ceiling(as.numeric(strike))),
+        y_out         = ifelse(newly_settled, as.integer(actual_so >= strike_req), as.integer(y_out)),
+        won           = ifelse(newly_settled, ifelse(side == "YES", y_out == 1L, y_out == 0L), won),
+        pnl_usd       = ifelse(newly_settled, ifelse(won, contracts * 1.0 - stake_usd, -stake_usd), pnl_usd),
+        settled_utc   = ifelse(newly_settled, now_str, settled_utc)
+      ) |>
+      select(-fetched_so, -newly_settled, -strike_req)
+  }
+
+  write_parquet(df, ledger_path)
+
+  # Build daily health summary across settled orders
+  has_depth <- "capped_depth" %in% names(df)
+  daily <- df |>
+    filter(contracts > 0L) |>
+    mutate(game_date = as.Date(game_date)) |>
+    group_by(game_date) |>
+    summarise(
+      n_orders        = n(),
+      n_settled       = sum(!is.na(y_out)),
+      n_pending       = sum(is.na(y_out)),
+      total_contracts = sum(contracts, na.rm = TRUE),
+      total_stake_usd = sum(stake_usd, na.rm = TRUE),
+      settled_stake   = sum(stake_usd[!is.na(y_out)], na.rm = TRUE),
+      settled_pnl_usd = sum(pnl_usd[!is.na(y_out)], na.rm = TRUE),
+      settled_roi     = ifelse(settled_stake > 0, settled_pnl_usd / settled_stake, NA_real_),
+      win_rate        = ifelse(n_settled > 0L, mean(won[!is.na(y_out)]), NA_real_),
+      depth_cap_rate  = if (has_depth) mean(as.logical(capped_depth), na.rm = TRUE) else NA_real_,
+      .groups = "drop"
+    )
+
+  if (!is.null(summary_path) && nrow(daily) > 0L) {
+    dir.create(dirname(summary_path), recursive = TRUE, showWarnings = FALSE)
+    if (file.exists(summary_path)) {
+      prev <- read_parquet(summary_path) |> as_tibble() |> mutate(game_date = as.Date(game_date))
+      comb <- bind_rows(prev |> filter(!(game_date %in% daily$game_date)), daily) |> arrange(game_date)
+      write_parquet(comb, summary_path)
+    } else {
+      write_parquet(daily, summary_path)
+    }
+  }
+
+  list(
+    status    = "OK",
+    n_orders  = sum(df$contracts > 0L),
+    n_settled = sum(!is.na(df$y_out) & df$contracts > 0L),
+    n_pending = sum(is.na(df$y_out) & df$contracts > 0L),
+    orders    = df,
+    daily     = daily
+  )
+}
+
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  lake <- Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+  paper_dir <- if (length(args) >= 1L) args[1] else file.path(lake, "data/paper_trading")
+  assert_safe_paper_dir(paper_dir)
+  ledgers <- sort(list.files(paper_dir, pattern = "^live_kprop_paper_ledger_.*\\.parquet$", full.names = TRUE))
+  if (length(ledgers) == 0L) {
+    cat(sprintf("No live paper-trading ledgers found in %s.\n", paper_dir))
+    quit(save = "no", status = 0L)
+  }
+  sum_path <- file.path(paper_dir, "live_kprop_daily_settlement.parquet")
+  for (lp in ledgers) {
+    res <- settle_paper_ledger(lp, summary_path = sum_path)
+    cat(sprintf("Settled %s: orders=%d | settled=%d | pending=%d\n",
+                basename(lp), res$n_orders, res$n_settled, res$n_pending))
+  }
+}
