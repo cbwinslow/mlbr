@@ -44,4 +44,28 @@ test_that("compute_paper_health recovers from WARN back to OK after bankroll reb
   expect_equal(h$circuit_status, "OK")
   expect_lt(h$worst_5d_dd, -0.08)
   expect_equal(h$cur_5d_dd, 0.0)
+  expect_true(is.na(h$avg_logloss))
+  expect_true(is.na(h$avg_pn_shadow_coverage))
+})
+
+test_that("compute_paper_health aggregates n_settled-weighted calibration and PitchNet shadow coverage", {
+  cal_d <- tibble(
+    game_date          = as.Date(c("2026-07-01", "2026-07-02")),
+    n_orders           = c(10L, 30L),
+    n_settled          = c(10L, 30L),
+    settled_stake      = c(500, 1500),
+    settled_pnl_usd    = c(50, 150),
+    settled_logloss    = c(0.40, 0.44),
+    settled_brier      = c(0.12, 0.16),
+    pn_shadow_coverage = c(1.00, 0.80)
+  )
+  h <- compute_paper_health(cal_d)
+  expect_equal(h$avg_logloss, (10 * 0.40 + 30 * 0.44) / 40, tolerance = 1e-9)
+  expect_equal(h$avg_brier, (10 * 0.12 + 30 * 0.16) / 40, tolerance = 1e-9)
+  expect_equal(h$avg_pn_shadow_coverage, (10 * 1.00 + 30 * 0.80) / 40, tolerance = 1e-9)
+
+  # Mixed-NA day must be excluded from both numerator and denominator
+  cal_na <- cal_d
+  cal_na$pn_shadow_coverage[1] <- NA_real_
+  expect_equal(compute_paper_health(cal_na)$avg_pn_shadow_coverage, 0.80, tolerance = 1e-9)
 })

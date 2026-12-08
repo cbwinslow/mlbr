@@ -353,6 +353,33 @@ test_that("audit regressions: mid-inning reliever hook excluded, stale checkpoin
                                   game_date = "2026-07-04", http_get = make_mock("KXMLBKS-26JUL05-NEXT"),
                                   now_utc = now_ok, max_age_sec = 180)
   expect_equal(rw$status, "NO_MATCHED_QUOTES")
+
+  # A failed Kalshi request must not consume the checkpoint: the next poll retries it
+  # while it is still inside the freshness window.
+  l4 <- tempfile(fileext = ".parquet"); on.exit(unlink(c(l4, paste0(l4, ".seen.rds"))), add = TRUE)
+  ok_mock <- make_mock("KXMLBKS-26JUL04-TEST")
+  kalshi_down <- function(url) {
+    if (grepl("kalshi", url)) stop("HTTP 429")
+    ok_mock(url)
+  }
+  expect_error(run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l4,
+                                         game_date = "2026-07-04", http_get = kalshi_down,
+                                         now_utc = now_ok, max_age_sec = 180), "HTTP 429")
+  retry <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l4,
+                                     game_date = "2026-07-04", http_get = ok_mock,
+                                     now_utc = now_ok + 30, max_age_sec = 180)
+  expect_equal(retry$status, "NO_QUALIFYING_EDGES")
+
+  # Entry window matches the audited replay: nothing is evaluated (or consumed) before +60s.
+  l5 <- tempfile(fileext = ".parquet"); on.exit(unlink(c(l5, paste0(l5, ".seen.rds"))), add = TRUE)
+  early <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l5,
+                                     game_date = "2026-07-04", http_get = ok_mock,
+                                     now_utc = now_ok - 40, max_age_sec = 180)
+  expect_equal(early$status, "AWAITING_ENTRY_WINDOW")
+  later <- run_live_paper_poll_cycle(cfg, fit_syn, sp_prior, bp_empty, l5,
+                                     game_date = "2026-07-04", http_get = ok_mock,
+                                     now_utc = now_ok, max_age_sec = 180)
+  expect_equal(later$status, "NO_QUALIFYING_EDGES")
 })
 
 test_that("fetch_kalshi_open_kprop_markets parses yes_bid_size_fp and yes_ask_size_fp", {
@@ -544,9 +571,182 @@ test_that("check_paper_circuit_breaker halts daemon on breached drawdown and pas
 })
 
 
-test_that("CLI parses --september-cal flag with FALSE default (ADR-054)", {
+test_that("CLI parses --september-cal and --pitchnet-shadow flags with FALSE default (ADR-054)", {
   cfg_def <- parse_cli_args(character(0))
   expect_false(isTRUE(cfg_def$september_cal))
-  cfg_on <- parse_cli_args(c("--september-cal"))
+  expect_false(isTRUE(cfg_def$pitchnet_shadow))
+  cfg_on <- parse_cli_args(c("--september-cal", "--pitchnet-shadow"))
   expect_true(isTRUE(cfg_on$september_cal))
+  expect_true(isTRUE(cfg_on$pitchnet_shadow))
+})
+
+test_that("PitchNet shadow mode attaches pn_* columns without altering M4_Base sizing and degrades gracefully on error (ADR-054)", {
+  set.seed(2026)
+  n <- 180L
+  tr <- tibble(
+    game_date = as.Date("2026-04-01") + rep(0:29, each = 6L),
+    game_pk = rep(1:60, each = 3L),
+    sp_mlbam = rep(1001:1020, length.out = n),
+    dyn_csw = runif(n, 0.24, 0.34),
+    dyn_whiff = runif(n, 0.08, 0.18),
+    dyn_k = runif(n, 0.16, 0.30),
+    mu_so = runif(n, 3.5, 7.5),
+    inning = sample(1:5, n, replace = TRUE),
+    pitches_so_far = 15L * inning + sample(-4:12, n, replace = TRUE),
+    bf_so_far = 4L * inning + sample(-1:3, n, replace = TRUE),
+    is_tto2p = as.integer(inning >= 3L),
+    k_so_far = rbinom(n, 4L, 0.25) + pmax(inning - 2L, 0L),
+    bb_so_far = rbinom(n, 3L, 0.2),
+    whiff_so_far = round(pitches_so_far * dyn_whiff),
+    csw_so_far = round(pitches_so_far * dyn_csw),
+    runs_allowed_so_far = rpois(n, 1.0),
+    pitches_in_cur_inn = sample(8:28, n, replace = TRUE),
+    runs_in_cur_inn = rpois(n, 0.3),
+    bb_in_cur_inn = rbinom(n, 2L, 0.15),
+    score_diff = sample(-4:4, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = rnorm(n, 0, 0.8),
+    dv_ff_in_game = rnorm(n, 0, 0.5),
+    dspin_ff = rnorm(n, 0, 40),
+    dext_ff = rnorm(n, 0, 0.1),
+    drel_drift = abs(rnorm(n, 0.1, 0.05)),
+    bp_pitches_3d = runif(n, 40, 180),
+    bp_pitches_7d = runif(n, 150, 400),
+    hooked_before_next = rbinom(n, 1L, plogis(-5.5 + 0.055 * pitches_so_far + 0.4 * inning)),
+    rem_bf = pmax(0L, round((1 - hooked_before_next) * rpois(n, pmax(1, 14 - 2 * inning)))),
+    k_rem = rbinom(n, rem_bf, pmin(pmax(0.12 + 0.9 * dyn_whiff, 0.05), 0.55))
+  )
+  fit_w <- mlbr::fit_live_hook_survival(tr, cross_fit = TRUE)
+
+  now_ts <- as.numeric(as.POSIXct("2026-07-15T23:30:00Z", format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
+  mock_http <- function(url) {
+    if (grepl("schedule", url)) {
+      return(list(dates = list(list(games = list(list(
+        gamePk = 990002L,
+        status = list(abstractGameState = "Live", detailedState = "In Progress"),
+        teams = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L)))
+      ))))))
+    }
+    if (grepl("feed/live", url)) {
+      mk_play <- function(idx, outs_after, end_t) {
+        list(
+          about = list(atBatIndex = idx, inning = 1L, halfInning = "top", endTime = end_t),
+          count = list(outs = outs_after),
+          result = list(event = "Groundout", rbi = 0L, homeScore = 0L, awayScore = 0L),
+          matchup = list(pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+                         batter = list(id = 600000L + idx, fullName = "Batter")),
+          playEvents = list(list(
+            isPitch = TRUE, pitchNumber = 1L, endTime = end_t,
+            details = list(type = list(code = "FF"), description = "Swinging Strike", call = list(code = "S")),
+            pitchData = list(startSpeed = 96.5, extension = 6.5,
+                             breaks = list(spinRate = 2400),
+                             coordinates = list(x0 = -2.0, z0 = 6.0))
+          ))
+        )
+      }
+      return(list(liveData = list(plays = list(allPlays = list(
+        mk_play(0L, 1L, "2026-07-15T23:28:00Z"),
+        mk_play(1L, 2L, "2026-07-15T23:28:30Z"),
+        mk_play(2L, 3L, "2026-07-15T23:29:00Z")
+      )))))
+    }
+    list(markets = list(list(
+      ticker = "KXMLBKS-26JUL15BOSNYY-COLE-9",
+      event_ticker = "KXMLBKS-26JUL15BOSNYY-COLE",
+      status = "open",
+      yes_sub_title = "Gerrit Cole: 9+",
+      floor_strike = 9,
+      yes_bid_dollars = "0.5000",
+      yes_ask_dollars = "0.5400",
+      yes_bid_size_fp = "6.00",
+      yes_ask_size_fp = "25.00",
+      volume_fp = "100.00"
+    )), cursor = NULL)
+  }
+
+  sp_pr <- tibble(sp_mlbam = 543037L, dyn_k = 0.25, dyn_csw = 0.30, dyn_whiff = 0.14, mu_so = 5.5)
+  bp_d  <- tibble(game_pk = 990002L, half_inning = "top", bp_pitches_3d = 80, bp_pitches_7d = 200)
+
+  # 1) Baseline without PitchNet shadow
+  l_base <- tempfile(fileext = ".parquet")
+  cfg_base <- parse_cli_args(c("--mode", "live", "--tier", "T5", "--side", "no_only", "--bankroll", "10000"))
+  out_base <- run_live_paper_poll_cycle(cfg_base, fit_w, sp_pr, bp_d, l_base,
+                                        game_date = as.Date("2026-07-15"),
+                                        http_get = mock_http, now_utc = now_ts)
+
+  # 2) With PitchNet shadow enabled (mocked scorer)
+  l_pn <- tempfile(fileext = ".parquet")
+  cfg_pn <- parse_cli_args(c("--mode", "live", "--tier", "T5", "--side", "no_only", "--bankroll", "10000", "--pitchnet-shadow"))
+  mock_pn <- function(live_pitches_df, max_inning = 5L) {
+    tibble(
+      game_pk = 990002L, pitcher_id = 543037L, half_inning = "top", inning = 1L,
+      pn_n_pitches_cum = 3L, pn_csw_p_cum = 0.33, pn_whiff_p_cum = 0.16,
+      pn_k_p_cum = 0.08, pn_csw_delta_inn = 0.02
+    )
+  }
+  out_pn <- run_live_paper_poll_cycle(cfg_pn, fit_w, sp_pr, bp_d, l_pn,
+                                      game_date = as.Date("2026-07-15"),
+                                      http_get = mock_http, now_utc = now_ts,
+                                      pitchnet_scorer = mock_pn)
+  expect_equal(out_pn$status, "OK")
+  expect_true("ts_chk" %in% names(out_base$orders))
+
+  # Live sizing follows the settled start-of-day bankroll, not the initial one.
+  l_dd <- tempfile(fileext = ".parquet")
+  cfg_dd <- cfg_base
+  cfg_dd$sod_bankroll <- 600
+  out_dd <- run_live_paper_poll_cycle(cfg_dd, fit_w, sp_pr, bp_d, l_dd,
+                                      game_date = as.Date("2026-07-15"),
+                                      http_get = mock_http, now_utc = now_ts)
+  expect_equal(out_dd$orders$sod_bankroll, 600)
+  expect_lte(out_dd$orders$stake_usd, 600 * cfg_dd$cap_per_trade + 1e-6)
+  expect_equal(out_pn$orders$p_model, out_base$orders$p_model, tolerance = 1e-15)
+  expect_equal(out_pn$orders$mu_rem, out_base$orders$mu_rem, tolerance = 1e-15)
+  expect_equal(out_pn$orders$edge, out_base$orders$edge, tolerance = 1e-15)
+  expect_equal(out_pn$orders$side, out_base$orders$side)
+  expect_equal(out_pn$orders$contracts, out_base$orders$contracts)
+  expect_equal(out_pn$orders$stake_usd, out_base$orders$stake_usd, tolerance = 1e-15)
+  expect_equal(out_pn$orders$pn_whiff_p_cum[1], 0.16, tolerance = 1e-12)
+  expect_equal(out_pn$orders$pn_csw_p_cum[1], 0.33, tolerance = 1e-12)
+  expect_equal(out_pn$orders$pn_k_p_cum[1], 0.08, tolerance = 1e-12)
+  expect_equal(out_pn$orders$pn_csw_delta_inn[1], 0.02, tolerance = 1e-12)
+  expect_equal(out_pn$orders$pn_n_pitches_cum[1], 3L)
+
+  # 3) Scorer failure must warn and fall back to NA shadow columns without disrupting M4_Base orders
+  l_err <- tempfile(fileext = ".parquet")
+  fail_pn <- function(live_pitches_df, max_inning = 5L) stop("simulated python failure")
+  expect_warning(
+    out_err <- run_live_paper_poll_cycle(cfg_pn, fit_w, sp_pr, bp_d, l_err,
+                                         game_date = as.Date("2026-07-15"),
+                                         http_get = mock_http, now_utc = now_ts,
+                                         pitchnet_scorer = fail_pn),
+    "PitchNet shadow scoring failed"
+  )
+  expect_equal(out_err$status, "OK")
+  expect_equal(out_err$orders$contracts, out_base$orders$contracts)
+  expect_true(is.na(out_err$orders$pn_whiff_p_cum[1]))
+
+  # 4) Unexpected schema must warn and fall back cleanly to NA shadow columns
+  l_bad <- tempfile(fileext = ".parquet")
+  bad_pn <- function(live_pitches_df, max_inning = 5L) tibble(game_pk = 990002L)
+  expect_warning(
+    out_bad <- run_live_paper_poll_cycle(cfg_pn, fit_w, sp_pr, bp_d, l_bad,
+                                         game_date = as.Date("2026-07-15"),
+                                         http_get = mock_http, now_utc = now_ts,
+                                         pitchnet_scorer = bad_pn),
+    "unexpected schema"
+  )
+  expect_equal(out_bad$status, "OK")
+  expect_equal(out_bad$orders$contracts, out_base$orders$contracts)
+  expect_true(is.na(out_bad$orders$pn_whiff_p_cum[1]))
+})
+
+test_that("resolve_sod_bankroll adds settled PnL to the initial bankroll", {
+  d <- tempfile("sod_"); dir.create(d)
+  expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-03"), 10000)
+  arrow::write_parquet(tibble(game_date = as.Date("2026-07-01") + 0:1, settled_pnl_usd = c(-1500, -500)),
+                       file.path(d, "live_kprop_daily_settlement.parquet"))
+  expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-03"), 8000)
+  # Same-day and later rows are not part of that day's starting bankroll.
+  expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-02"), 8500)
 })

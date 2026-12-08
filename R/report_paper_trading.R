@@ -35,6 +35,7 @@ compute_paper_health <- function(daily_df,
       cum_pnl_usd = 0.0, cum_roi = NA_real_, end_bankroll = bankroll_init,
       max_dd = 0.0, cur_dd = 0.0, cur_5d_dd = 0.0, worst_5d_dd = 0.0,
       ann_sharpe = NA_real_, avg_depth_cap_rate = NA_real_,
+      avg_logloss = NA_real_, avg_brier = NA_real_, avg_pn_shadow_coverage = NA_real_,
       circuit_status = "NO_DATA"
     ))
   }
@@ -73,27 +74,40 @@ compute_paper_health <- function(daily_df,
   }
 
   avg_dc <- if ("depth_cap_rate" %in% names(d)) mean(d$depth_cap_rate, na.rm = TRUE) else NA_real_
+  w_mean <- function(col_name) {
+    if (!(col_name %in% names(d))) return(NA_real_)
+    vals <- as.numeric(d[[col_name]])
+    w    <- as.numeric(d$n_settled)
+    ok   <- is.finite(vals) & is.finite(w) & w > 0
+    if (!any(ok)) NA_real_ else sum(vals[ok] * w[ok]) / sum(w[ok])
+  }
+  avg_ll <- w_mean("settled_logloss")
+  avg_br <- w_mean("settled_brier")
+  avg_pn <- w_mean("pn_shadow_coverage")
 
   tibble(
-    n_days             = n_d,
-    n_settled_orders   = sum(d$n_settled),
-    total_stake_usd    = sum(d$settled_stake),
-    cum_pnl_usd        = sum(d$settled_pnl_usd),
-    cum_roi            = sum(d$settled_pnl_usd) / sum(d$settled_stake),
-    end_bankroll       = tail(d$eod_bankroll, 1L),
-    max_dd             = max_dd,
-    cur_dd             = cur_dd,
-    cur_5d_dd          = cur_5d,
-    worst_5d_dd        = worst_5d,
-    ann_sharpe         = ann_sharpe,
-    avg_depth_cap_rate = avg_dc,
-    circuit_status     = status
+    n_days                 = n_d,
+    n_settled_orders       = sum(d$n_settled),
+    total_stake_usd        = sum(d$settled_stake),
+    cum_pnl_usd            = sum(d$settled_pnl_usd),
+    cum_roi                = sum(d$settled_pnl_usd) / sum(d$settled_stake),
+    end_bankroll           = tail(d$eod_bankroll, 1L),
+    max_dd                 = max_dd,
+    cur_dd                 = cur_dd,
+    cur_5d_dd              = cur_5d,
+    worst_5d_dd            = worst_5d,
+    ann_sharpe             = ann_sharpe,
+    avg_depth_cap_rate     = avg_dc,
+    avg_logloss            = avg_ll,
+    avg_brier              = avg_br,
+    avg_pn_shadow_coverage = avg_pn,
+    circuit_status         = status
   )
 }
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  lake <- Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+  lake <- if (nzchar(Sys.getenv("MLBR_LAKE_ROOT", ""))) Sys.getenv("MLBR_LAKE_ROOT") else mlbr::default_lake()
   sum_path <- if (length(args) >= 1L) args[1] else file.path(lake, "data/paper_trading/live_kprop_daily_settlement.parquet")
   if (!file.exists(sum_path)) {
     cat(sprintf("No settlement summary found at %s yet.\n", sum_path))
@@ -109,4 +123,8 @@ if (sys.nframe() == 0L) {
               h$cur_dd * 100, h$max_dd * 100, h$worst_5d_dd * 100,
               ifelse(is.na(h$ann_sharpe), "NA", sprintf("%.2f", h$ann_sharpe)),
               ifelse(is.na(h$avg_depth_cap_rate), "NA", sprintf("%.1f%%", h$avg_depth_cap_rate * 100))))
+  cat(sprintf("Calibration: LogLoss=%s | Brier=%s | PitchNet Shadow Coverage=%s\n",
+              ifelse(is.na(h$avg_logloss), "NA", sprintf("%.4f", h$avg_logloss)),
+              ifelse(is.na(h$avg_brier), "NA", sprintf("%.4f", h$avg_brier)),
+              ifelse(is.na(h$avg_pn_shadow_coverage), "NA", sprintf("%.1f%%", h$avg_pn_shadow_coverage * 100))))
 }

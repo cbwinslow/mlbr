@@ -6,9 +6,8 @@
 \usage{
 score_live_pitchnet_checkpoints(
   live_pitches_df,
-  checkpoint_path = file.path(Sys.getenv("MLBR_LAKE_ROOT",
-    "/mnt/storage/Rprojects/mlbr"), "models", "pitchnet_v1.pt"),
-  repo_root = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"),
+  checkpoint_path = file.path(repo_root, "models", "pitchnet_v1.pt"),
+  repo_root = default_lake(),
   python_bin = "python3",
   max_inning = 5L
 )

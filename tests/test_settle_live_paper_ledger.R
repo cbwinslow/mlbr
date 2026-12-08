@@ -85,4 +85,61 @@ test_that("settle_paper_ledger settles Final games, skips Live games, and is ide
   res2 <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock_http)
   expect_equal(res2$orders$pnl_usd[1:2], o$pnl_usd[1:2], tolerance = 1e-12)
   expect_equal(nrow(read_parquet(summary_path)), 1L)
+  expect_true(is.na(d$settled_logloss[1]))
+  expect_true(is.na(d$settled_brier[1]))
+  expect_true(is.na(d$pn_shadow_coverage[1]))
+})
+
+test_that("settle_paper_ledger computes calibration (LogLoss/Brier) and PitchNet shadow coverage", {
+  tmp_dir <- tempfile("paper_settle_cal_")
+  dir.create(tmp_dir, recursive = TRUE)
+  ledger_path  <- file.path(tmp_dir, "live_kprop_paper_ledger_2026-07-16.parquet")
+  summary_path <- file.path(tmp_dir, "live_kprop_daily_settlement.parquet")
+
+  init_df <- tibble(
+    game_pk        = c(2001L, 2001L),
+    game_date      = rep(as.Date("2026-07-16"), 2L),
+    sp_mlbam       = c(601L, 602L),
+    inning         = c(3L, 4L),
+    strike         = c(4.5, 5.5),
+    side           = c("NO", "NO"),
+    contracts      = c(10L, 10L),
+    stake_usd      = c(4.60, 5.20),
+    p_model        = c(0.20, 0.80),
+    pn_whiff_p_cum = c(0.14, NA_real_)
+  )
+  write_parquet(init_df, ledger_path)
+
+  mock_http <- function(url) {
+    list(
+      gameData = list(status = list(abstractGameState = "Final")),
+      liveData = list(boxscore = list(teams = list(
+        home = list(players = list(
+          ID601 = list(person = list(id = 601L), stats = list(pitching = list(strikeOuts = 4L)))
+        )),
+        away = list(players = list(
+          ID602 = list(person = list(id = 602L), stats = list(pitching = list(strikeOuts = 7L)))
+        ))
+      )))
+    )
+  }
+
+  res <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock_http)
+  d <- read_parquet(summary_path)
+  # y_out = (0, 1), p_model = (0.20, 0.80) -> LogLoss = -log(0.80), Brier = 0.04
+  expect_equal(d$settled_logloss[1], -log(0.80), tolerance = 1e-9)
+  expect_equal(d$settled_brier[1], 0.04, tolerance = 1e-9)
+  expect_equal(d$pn_shadow_coverage[1], 0.50, tolerance = 1e-9)
+})
+
+test_that("postponed, cancelled and suspended games are never settled even though MLB marks them Final", {
+  for (detail in c("Postponed", "Cancelled", "Suspended: Rain")) {
+    mock <- function(url) list(
+      gameData = list(status = list(abstractGameState = "Final", detailedState = detail)),
+      liveData = list(boxscore = list(teams = list(home = list(players = list(
+        ID601 = list(person = list(id = 601L), stats = list(pitching = list(strikeOuts = 2L)))
+      )))))
+    )
+    expect_false(fetch_mlb_game_final_so(3001L, http_get = mock)$is_final, info = detail)
+  }
 })

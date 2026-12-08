@@ -45,7 +45,8 @@ parse_cli_args <- function(args) {
     side                   = "all",
     out_dir                = "data/paper_trading",
     ignore_circuit_breaker = FALSE,
-    september_cal          = FALSE
+    september_cal          = FALSE,
+    pitchnet_shadow        = FALSE
   )
   i <- 1L
   while (i <= length(args)) {
@@ -65,6 +66,7 @@ parse_cli_args <- function(args) {
     else if (a == "--dry-run")        { cfg$dry_run <- TRUE; i <- i + 1L }
     else if (a == "--ignore-circuit-breaker") { cfg$ignore_circuit_breaker <- TRUE; i <- i + 1L }
     else if (a == "--september-cal")          { cfg$september_cal <- TRUE; i <- i + 1L }
+    else if (a == "--pitchnet-shadow")        { cfg$pitchnet_shadow <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
@@ -301,7 +303,7 @@ load_prior_season_batter_seed <- function(lake) {
   )) |> as_tibble()
 }
 
-run_historical_replay <- function(cfg, lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")) {
+run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   d_start <- as.Date(cfg$start_date)
   d_end   <- as.Date(cfg$end_date)
   if (is.na(d_start) || is.na(d_end) || d_end < d_start) {
@@ -585,13 +587,23 @@ resolve_paper_out_dir <- function(lake, out_dir) {
   if (!nzchar(lake) || grepl("^(/|[A-Za-z]:)", out_dir)) out_dir else file.path(lake, out_dir)
 }
 
+# Start-of-day bankroll for sizing: initial bankroll plus paper PnL settled before as_of_date (ADR-045
+# caps are defined against SOD bankroll, and the replay compounds it the same way).
+resolve_sod_bankroll <- function(out_dir, bankroll_init, as_of_date) {
+  settle_path <- file.path(out_dir, "live_kprop_daily_settlement.parquet")
+  if (!file.exists(settle_path)) return(bankroll_init)
+  daily <- arrow::read_parquet(settle_path)
+  pnl <- sum(daily$settled_pnl_usd[as.Date(daily$game_date) < as.Date(as_of_date)], na.rm = TRUE)
+  max(bankroll_init + pnl, 1.0)
+}
+
 # Read-only pre-flight check against EOD settled ledger health (R/report_paper_trading.R)
 check_paper_circuit_breaker <- function(out_dir,
                                         bankroll_init = 10000.0,
                                         dd_warn = -0.12,
                                         dd_halt = -0.25,
                                         dd5_warn = -0.08,
-                                        lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")) {
+                                        lake = mlbr::default_lake()) {
   settle_path <- file.path(out_dir, "live_kprop_daily_settlement.parquet")
   if (!file.exists(settle_path)) {
     return(list(status = "OK", reason = "No prior settled ledger found (fresh start).", health = NULL))
@@ -726,7 +738,9 @@ run_live_paper_poll_cycle <- function(cfg,
                                       batter_seed_df = NULL,
                                       seen_path = paste0(ledger_path, ".seen.rds"),
                                       now_utc = as.numeric(Sys.time()),
-                                      max_age_sec = 180.0) {
+                                      max_age_sec = 180.0,
+                                      min_age_sec = 60.0,
+                                      pitchnet_scorer = mlbr::score_live_pitchnet_checkpoints) {
   d_today <- as.Date(game_date)
   sched <- fetch_mlb_live_schedule(d_today, http_get = http_get)
   live_games <- sched |> filter(abstract_state == "Live")
@@ -767,16 +781,30 @@ run_live_paper_poll_cycle <- function(cfg,
     return(list(status = "NO_NEW_CHECKPOINTS", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
   }
 
-  # Persist ALL newly observed completed checkpoints immediately so 0-order / stale
-  # checkpoints are NEVER re-evaluated against future market prices (Fix #1).
-  dir.create(dirname(seen_path), recursive = TRUE, showWarnings = FALSE)
-  saveRDS(unique(c(seen_keys, new_chks$chk_key)), seen_path)
+  # Fix #1: every checkpoint that finishes evaluation (including stale and 0-order ones)
+  # is persisted so it is NEVER re-evaluated against future market prices. It is recorded
+  # only on completion: if a request errors, the next poll retries it, still bounded by
+  # the freshness cutoff below.
+  # Checkpoints younger than min_age_sec are left unrecorded for a later poll: the audited
+  # replay only enters in [ts_chk + 60s, ts_chk + 180s].
+  too_young <- is.finite(max_age_sec) & (now_utc - new_chks$ts_chk) < min_age_sec &
+    (now_utc - new_chks$ts_chk) >= -60.0
+  young_keys <- new_chks$chk_key[too_young]
+  new_chks <- new_chks[!too_young, , drop = FALSE]
+  if (nrow(new_chks) == 0L && length(young_keys) > 0L) {
+    return(list(status = "AWAITING_ENTRY_WINDOW", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+  }
+  finish <- function(status, orders = tibble()) {
+    dir.create(dirname(seen_path), recursive = TRUE, showWarnings = FALSE)
+    saveRDS(unique(c(seen_keys, new_chks$chk_key)), seen_path)
+    list(status = status, n_live_games = nrow(live_games), n_new_orders = nrow(orders), orders = orders)
+  }
 
   # Fix #1b: Enforce freshness cutoff on ts_chk (prevent scoring stale innings after restart)
   fresh_chks <- new_chks |>
-    filter(!is.finite(max_age_sec) | ((now_utc - ts_chk) <= max_age_sec & (now_utc - ts_chk) >= -60.0))
+    filter(!is.finite(max_age_sec) | ((now_utc - ts_chk) <= max_age_sec & (now_utc - ts_chk) >= min_age_sec))
   if (nrow(fresh_chks) == 0L) {
-    return(list(status = "STALE_CHECKPOINTS_SKIPPED", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("STALE_CHECKPOINTS_SKIPPED"))
   }
 
   # Fix #3: Combine strictly causal prior-start history (d < d_today) for active starters
@@ -802,11 +830,13 @@ run_live_paper_poll_cycle <- function(cfg,
 
   # Fix #2b: Guard against 0-row / 0-col return from pitch_biomech_fatigue_features()
   if (is.null(bio_all) || nrow(bio_all) == 0L || !("sp_mlbam" %in% names(bio_all))) {
-    return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("NO_ELIGIBLE_BIOMECH"))
   }
 
   sp_join_cols <- intersect(c("sp_mlbam", "dyn_k", "dyn_csw", "dyn_whiff", "mu_so"), names(sp_prior_df))
+  # ts_chk comes from fresh_chks; a second copy here would be renamed ts_chk.x/.y by the join.
   bio_live <- bio_all |>
+    select(-any_of("ts_chk")) |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam)) |>
     filter(game_date == d_today) |>
     inner_join(fresh_chks |> select(game_pk, half_inning, inning, sp_mlbam, sp_name, ts_chk),
@@ -836,7 +866,7 @@ run_live_paper_poll_cycle <- function(cfg,
       mutate(next3_k_prior = coalesce(next3_k_prior, 0.224))
   }
   if (nrow(bio_live) == 0L) {
-    return(list(status = "NO_ELIGIBLE_BIOMECH", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("NO_ELIGIBLE_BIOMECH"))
   }
 
   preds <- mlbr::predict_live_hook_survival(fit_obj, bio_live)
@@ -849,9 +879,58 @@ run_live_paper_poll_cycle <- function(cfg,
   sc$mu_rem      <- mlbr::apply_september_k_calibration(preds$mu_rem, sc$inning, rep(d_today, nrow(sc)), enabled = isTRUE(cfg$september_cal))
   sc$alpha_nb    <- 1.0 / fit_obj$theta_rem
 
+  # ADR-054: Opt-in real-time PitchNet shadow tracking (strictly read-only diagnostic;
+  # NEVER modifies M4_Base mu_rem, p_model, edge, or order sizing).
+  if (isTRUE(cfg$pitchnet_shadow)) {
+    pn_req <- c("game_pk", "pitcher_id", "half_inning", "inning",
+                "pn_n_pitches_cum", "pn_csw_p_cum", "pn_whiff_p_cum",
+                "pn_k_p_cum", "pn_csw_delta_inn")
+    sc_joined <- tryCatch({
+      pn_df <- pitchnet_scorer(live_pitches, max_inning = 5L)
+      if (is.null(pn_df) || !is.data.frame(pn_df) || nrow(pn_df) == 0L) {
+        warning("PitchNet shadow scorer returned 0 rows (continuing with NA shadow columns).", call. = FALSE)
+        NULL
+      } else if (!all(pn_req %in% names(pn_df))) {
+        warning(sprintf("PitchNet shadow scorer returned unexpected schema (missing: %s); continuing with NA shadow columns.",
+                        paste(setdiff(pn_req, names(pn_df)), collapse = ", ")), call. = FALSE)
+        NULL
+      } else {
+        pn_clean <- pn_df |>
+          transmute(
+            game_pk          = as.integer(game_pk),
+            sp_mlbam         = as.integer(pitcher_id),
+            half_inning      = tolower(as.character(half_inning)),
+            inning           = as.integer(inning),
+            pn_n_pitches_cum = as.integer(pn_n_pitches_cum),
+            pn_csw_p_cum     = as.numeric(pn_csw_p_cum),
+            pn_whiff_p_cum   = as.numeric(pn_whiff_p_cum),
+            pn_k_p_cum       = as.numeric(pn_k_p_cum),
+            pn_csw_delta_inn = as.numeric(pn_csw_delta_inn)
+          ) |>
+          distinct(game_pk, sp_mlbam, half_inning, inning, .keep_all = TRUE)
+        sc |>
+          mutate(half_inning = tolower(as.character(half_inning))) |>
+          left_join(pn_clean, by = c("game_pk", "sp_mlbam", "half_inning", "inning"))
+      }
+    }, error = function(e) {
+      warning(sprintf("PitchNet shadow scoring failed (continuing with M4_Base only): %s",
+                      conditionMessage(e)), call. = FALSE)
+      NULL
+    })
+    if (!is.null(sc_joined)) {
+      sc <- sc_joined
+    } else {
+      sc$pn_n_pitches_cum <- NA_integer_
+      sc$pn_csw_p_cum     <- NA_real_
+      sc$pn_whiff_p_cum   <- NA_real_
+      sc$pn_k_p_cum       <- NA_real_
+      sc$pn_csw_delta_inn <- NA_real_
+    }
+  }
+
   open_mkts <- fetch_kalshi_open_kprop_markets("KXMLBKS", status = "open", http_get = http_get)
   if (nrow(open_mkts) == 0L) {
-    return(list(status = "NO_OPEN_MARKETS", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("NO_OPEN_MARKETS"))
   }
 
   sc_u <- sc |>
@@ -877,17 +956,19 @@ run_live_paper_poll_cycle <- function(cfg,
     mutate(p_model = mlbr::live_count_prop_prob(k_so_far, mu_rem, strike, overdispersion = alpha_nb))
 
   if (nrow(quotes) == 0L) {
-    return(list(status = "NO_MATCHED_QUOTES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("NO_MATCHED_QUOTES"))
   }
 
   sel <- score_and_select_orders(quotes, cfg)
   if (identical(cfg$side, "no_only")) sel <- sel |> filter(side == "NO")
   if (nrow(sel) == 0L) {
-    return(list(status = "NO_QUALIFYING_EDGES", n_live_games = nrow(live_games), n_new_orders = 0L, orders = tibble()))
+    return(finish("NO_QUALIFYING_EDGES"))
   }
 
-  rem_risk_frac <- max(cfg$max_daily_risk - cum_stake_today / cfg$bankroll_init, 0.0)
+  sod_bankroll <- if (is.null(cfg$sod_bankroll)) cfg$bankroll_init else cfg$sod_bankroll
+  rem_risk_frac <- max(cfg$max_daily_risk - cum_stake_today / sod_bankroll, 0.0)
   cfg_cycle <- cfg
+  cfg_cycle$bankroll_init <- sod_bankroll
   cfg_cycle$max_daily_risk <- rem_risk_frac
   sized <- size_and_settle_paper_orders(sel, cfg_cycle)
   new_ord <- sized$orders |>
@@ -901,15 +982,16 @@ run_live_paper_poll_cycle <- function(cfg,
     write_parquet(out_ledger, ledger_path)
   }
 
-  list(status = "OK", n_live_games = nrow(live_games), n_new_orders = nrow(new_ord), orders = new_ord)
+  finish("OK", new_ord)
 }
 
 run_live_paper_daemon <- function(cfg,
-                                  lake = Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"),
-                                  http_get = default_http_get) {
+                                  lake = mlbr::default_lake(),
+                                  http_get = default_http_get,
+                                  pitchnet_scorer = mlbr::score_live_pitchnet_checkpoints) {
   d_today <- as.Date(cfg$live_date)
   if (!isTRUE(cfg$ignore_circuit_breaker)) {
-    cb <- check_paper_circuit_breaker(resolve_paper_out_dir(lake, cfg$out_dir), bankroll_init = cfg$bankroll_init, lake = if (nzchar(lake)) lake else Sys.getenv('MLBR_LAKE_ROOT', '/mnt/storage/Rprojects/mlbr'))
+    cb <- check_paper_circuit_breaker(resolve_paper_out_dir(lake, cfg$out_dir), bankroll_init = cfg$bankroll_init, lake = if (nzchar(lake)) lake else mlbr::default_lake())
     if (identical(cb$status, "HALT")) {
       cat(sprintf("[%s] CIRCUIT BREAKER HALT: %s — refusing to poll or log new paper orders.\n",
                   format(Sys.time(), "%H:%M:%S"), cb$reason))
@@ -920,6 +1002,8 @@ run_live_paper_daemon <- function(cfg,
                   format(Sys.time(), "%H:%M:%S"), cb$reason))
     }
   }
+  cfg$sod_bankroll <- resolve_sod_bankroll(resolve_paper_out_dir(lake, cfg$out_dir), cfg$bankroll_init, d_today)
+  cat(sprintf("Start-of-day paper bankroll: $%.2f\n", cfg$sod_bankroll))
   cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
               d_today, cfg$tier, cfg$side, cfg$once, as.integer(cfg$poll_sec)))
 
@@ -1035,7 +1119,8 @@ run_live_paper_daemon <- function(cfg,
     res <- tryCatch(
       run_live_paper_poll_cycle(cfg, fit_obj, sp_prior_latest, bp_today, ledger_path,
                                 game_date = d_today, http_get = http_get,
-                                hist_pitches_df = live_ts, batter_seed_df = bat_seed_live, seen_path = seen_path),
+                                hist_pitches_df = live_ts, batter_seed_df = bat_seed_live,
+                                seen_path = seen_path, pitchnet_scorer = pitchnet_scorer),
       error = function(e) {
         warning(sprintf("[%s] Transient poll cycle error (will retry): %s",
                         format(Sys.time(), "%H:%M:%S"), conditionMessage(e)), call. = FALSE)

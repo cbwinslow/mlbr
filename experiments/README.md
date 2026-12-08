@@ -57,6 +57,9 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-051](registry.json)** | 5 | Live Inning-Level & Team-Total Markets Microstructure & Transfer Audit | `REJECTED` | inning_total_med_spread_c: 17 | 2026-12-06 |
 | **[EXP-052](registry.json)** | 5 | Live KXMLBKS Lineup Pocket (next3_k_prior) & Passive Maker Adverse-Selection Audit | `VALIDATED` | next3_k_prior_z: 3.87 | 2026-12-06 |
 | **[EXP-053](registry.json)** | 5 | Full-H2 M4 (whiff_post + next3_k_prior) Production Replay, Platoon Ablation & 10k-Path Drawdown Stress Audit | `VALIDATED` | m4_next3_z: 8.06 | 2026-12-06 |
+| **[EXP-054](registry.json)** | 5 | Cross-Tier Feature Interoperability (Stuff+/Seq+/Stamina) & Monthly Expanding-Window Refit Audit on KXMLBKS | `REJECTED` | `z_trait`: (trait_2025 - mu_H1) / sd_H1 (0.0 for rookies/... | 2026-12-06 |
+| **[EXP-055](registry.json)** | 5 | PitchNet: Large-Scale Causal Pitch-Sequence Neural Network (4.96M Hawk-Eye Pitches) & Python -> R Feature Bus | `VALIDATED` | `pitchnet_gru`: h_t = LayerNorm(GRU(x_t, h_{t-1}) + MLP(x... | 2026-12-08 |
+| **[EXP-056](registry.json)** | 5 | Regularized PitchNet + M4 Blending & Multi-Season (2024-2025) Causal September Hook-Hazard Calibration | `REJECTED` | `sep_cal_inning`: mu_rem_cal = max(mu_rem * exp(shift_inn... | 2026-12-08 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

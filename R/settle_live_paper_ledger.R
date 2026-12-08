@@ -45,7 +45,10 @@ fetch_mlb_game_final_so <- function(game_pk, http_get = default_http_get_settle)
   url <- sprintf("https://statsapi.mlb.com/api/v1.1/game/%d/feed/live", gpk)
   js <- http_get(url)
   abstract_state <- as.character(js$gameData$status$abstractGameState %||% "")
-  is_final <- identical(abstract_state, "Final")
+  # MLB reports postponed and cancelled games as abstractGameState "Final" too.
+  detailed_state <- as.character(js$gameData$status$detailedState %||% "")
+  is_final <- identical(abstract_state, "Final") &&
+    !grepl("^(Postponed|Cancelled|Suspended)", detailed_state)
   if (!is_final) {
     return(list(is_final = FALSE, abstract_state = abstract_state,
                 pitchers = tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer())))
@@ -138,8 +141,10 @@ settle_paper_ledger <- function(ledger_path,
 
   write_parquet(df, ledger_path)
 
-  # Build daily health summary across settled orders
-  has_depth <- "capped_depth" %in% names(df)
+  # Build daily health summary across settled orders (including calibration & PitchNet shadow coverage)
+  has_depth  <- "capped_depth" %in% names(df)
+  has_pmodel <- "p_model" %in% names(df)
+  has_pn     <- "pn_whiff_p_cum" %in% names(df)
   daily <- df |>
     filter(contracts > 0L) |>
     mutate(game_date = as.Date(game_date)) |>
@@ -155,6 +160,24 @@ settle_paper_ledger <- function(ledger_path,
       settled_roi     = ifelse(settled_stake > 0, settled_pnl_usd / settled_stake, NA_real_),
       win_rate        = ifelse(n_settled > 0L, mean(won[!is.na(y_out)]), NA_real_),
       depth_cap_rate  = if (has_depth) mean(as.logical(capped_depth), na.rm = TRUE) else NA_real_,
+      settled_logloss = if (has_pmodel) {
+        pm  <- as.numeric(p_model)
+        idx <- !is.na(y_out) & is.finite(pm)
+        if (any(idx)) {
+          pc <- pmin(pmax(pm[idx], 1e-6), 1.0 - 1e-6)
+          yy <- as.numeric(y_out[idx])
+          mean(-(yy * log(pc) + (1.0 - yy) * log(1.0 - pc)))
+        } else NA_real_
+      } else NA_real_,
+      settled_brier   = if (has_pmodel) {
+        pm  <- as.numeric(p_model)
+        idx <- !is.na(y_out) & is.finite(pm)
+        if (any(idx)) mean((pm[idx] - as.numeric(y_out[idx]))^2) else NA_real_
+      } else NA_real_,
+      pn_shadow_coverage = if (has_pn) {
+        idx <- !is.na(y_out)
+        if (any(idx)) mean(is.finite(as.numeric(pn_whiff_p_cum[idx]))) else NA_real_
+      } else NA_real_,
       .groups = "drop"
     )
 
@@ -181,7 +204,7 @@ settle_paper_ledger <- function(ledger_path,
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  lake <- Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+  lake <- if (nzchar(Sys.getenv("MLBR_LAKE_ROOT", ""))) Sys.getenv("MLBR_LAKE_ROOT") else mlbr::default_lake()
   paper_dir <- if (length(args) >= 1L) args[1] else file.path(lake, "data/paper_trading")
   assert_safe_paper_dir(paper_dir)
   ledgers <- sort(list.files(paper_dir, pattern = "^live_kprop_paper_ledger_.*\\.parquet$", full.names = TRUE))
