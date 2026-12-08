@@ -42,10 +42,13 @@ build_lake_manifest <- function(lake = NULL) {
   }
 
   # 2. Key views column catalogs & null profiles
-  key_views <- c("v_statcast", "v_statcast_features", "v_statcast_tunneling", "v_statcast_biomechanics",
+  key_views <- c("v_statcast", "v_statcast_features", "v_statcast_tunneling",
+                 "v_statcast_biomechanics", "v_statcast_pitchnet",
                  "v_retrosheet_plays", "v_retrosheet_games",
                  "v_fangraphs_bat", "v_fangraphs_pitch", "v_chadwick_register",
                  "v_lahman_people", "v_mlbmeta_schedule")
+  mounted_v <- DBI::dbGetQuery(con, "SELECT table_name FROM information_schema.views WHERE table_name LIKE 'v_%'")$table_name
+  key_views <- key_views[key_views %in% mounted_v]
 
   schema_catalog <- list()
   for (v in key_views) {
@@ -319,6 +322,7 @@ con <- mlbr::lake_duckdb()
 # - v_statcast_features     (14.64M Silver physics/platoon/outcome rows, ZSTD Parquet)
 # - v_statcast_tunneling    (10.2M Silver commit-point y=23.8ft tunneling pairs, ZSTD Parquet)
 # - v_statcast_biomechanics (4.55M Silver arm_angle ride, Alan Nathan MaxEV/Blast & zero-sum CSAA, ZSTD Parquet)
+# - v_statcast_pitchnet     (4.96M Silver PitchNet Causal GRU per-pitch probs & CSW/Whiff residuals, 2020-2026 ZSTD Parquet)
 # - v_mlbmeta_schedule      (Official MLB schedule 2008-2026)
 ```
 

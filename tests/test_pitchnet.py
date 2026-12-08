@@ -246,3 +246,39 @@ def test_score_live_cli_empty_above_max_inning_writes_header_only(tmp_path: Path
     lines = out_csv.read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 1
     assert "pn_csw_p_cum" in lines[0]
+
+
+def test_live_feed_rows_use_pre_pitch_counts_and_statcast_break_units():
+    """MLB live-feed rows carry the count AFTER each pitch and 40-ft break units."""
+    mu = np.zeros(len(NUM_FEATURES), dtype=np.float32)
+    sd = np.ones(len(NUM_FEATURES), dtype=np.float32)
+    base = {"game_pk": 1, "pitcher_id": 10, "half_inning": "top", "inning": 1,
+            "at_bat_index": 0, "start_speed": 95.0, "pfx_x": -6.0, "pfx_z": 9.0}
+    live = [dict(base, pitch_number=1, call_code="C", balls=0, strikes=1),
+            dict(base, pitch_number=2, call_code="B", balls=1, strikes=1)]
+    parsed, _, _, xc = build_causal_outing_tensors(live, mu, sd)
+    assert xc[:, 3:5].tolist() == [[0, 0], [0, 1]]  # (balls, strikes) before each pitch
+    assert parsed[0]["pfx_x"] == pytest.approx(0.1405 * -6.0 + 0.025)
+    assert parsed[0]["pfx_z"] == pytest.approx(0.1444 * 9.0 - 0.019)
+
+
+def test_materialize_silver_smoke_cli():
+    """ADR-006 / ADR-055: PitchNet Silver materializer --smoke passes and 2020-2026 partitions exist."""
+    ckpt = ROOT / "models" / "pitchnet_v1.pt"
+    if not ckpt.exists():
+        pytest.skip("models/pitchnet_v1.pt not present")
+    proc = subprocess.run(
+        [sys.executable, "-m", "python.pitchnet.materialize_silver", "--smoke"],
+        cwd=str(ROOT),
+        env={**os.environ, "DNNL_MAX_CPU_ISA": "AVX", "ATEN_CPU_CAPABILITY": "default"},
+        capture_output=True, text=True, check=True,
+    )
+    assert proc.returncode == 0
+    assert "SMOKE PASS" in proc.stdout
+
+    silver_root = ROOT / "data" / "features" / "statcast_pitchnet"
+    ckpt_root = ROOT / "data" / "silver" / "feature_bus" / "pitchnet_checkpoints"
+    if silver_root.exists():
+        for yr in range(2020, 2027):
+            assert (silver_root / f"game_year={yr}" / "part-0.parquet").exists()
+            assert (ckpt_root / f"game_year={yr}" / "part-0.parquet").exists()

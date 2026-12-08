@@ -346,3 +346,37 @@ lake_register_biomechanics <- function(con, lake = NULL) {
   DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_biomechanics AS SELECT * FROM v_statcast_biomechanics;")
   invisible(TRUE)
 }
+
+#' Register Pitch-Level Silver PitchNet Causal Sequence View
+#'
+#' Mounts the materialized Silver Parquet lake (`data/features/statcast_pitchnet`)
+#' as `v_statcast_pitchnet` (and alias `statcast_pitchnet`) in an active DuckDB
+#' connection, exposing causal PitchNet GRU per-pitch probabilities (`pn_p_swing`,
+#' `pn_p_whiff_given_swing`, `pn_p_cs_given_take`, `pn_p_k`, `pn_p_csw`,
+#' `pn_p_whiff_all`) and execution residuals (`pn_csw_surprise`, `pn_whiff_surprise`)
+#' across all Hawk-Eye Statcast seasons (`2020-2026`), keyed by immutable Bronze
+#' composite keys `(game_pk, at_bat_number, pitch_number)`.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if Silver directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_pitchnet(con)
+#' }
+lake_register_pitchnet <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  pn_dir <- file.path(lake, "data", "features", "statcast_pitchnet")
+  if (!dir.exists(pn_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(pn_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_statcast_pitchnet AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    pn_dir
+  )
+  DBI::dbExecute(con, sql)
+  DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet AS SELECT * FROM v_statcast_pitchnet;")
+  invisible(TRUE)
+}
