@@ -455,3 +455,45 @@ test_that("Release #10: score_live_pitchnet_checkpoints R->Python bridge enforce
   expect_equal(nrow(res_empty), 0L)
   expect_true("pn_csw_p_cum" %in% names(res_empty))
 })
+
+lineup_slot_fixture <- function(at_bat_index, batter_id, inning, event) {
+  tibble::tibble(
+    game_pk = 7001L, game_date = as.Date("2026-06-01"), half_inning = "top",
+    inning = as.integer(inning), at_bat_index = as.integer(at_bat_index),
+    pitch_number = 1L, batter_id = as.integer(batter_id),
+    is_last_pitch_of_pa = TRUE, is_strikeout_pa = FALSE, pa_event_type = event
+  )
+}
+lineup_slot_order <- tibble::tibble(game_pk = 7001L, half_inning = "top", slot = 1:9, batter_id = 1:9)
+lineup_slot_seed <- tibble::tibble(batter_id = 1:9, pa_seed = 1000, k_seed = seq(50, 450, by = 50))
+lineup_next3 <- function(ids) mean((lineup_slot_seed$k_seed[ids] + 100 * 0.224) / 1100)
+
+test_that("an inning-ending baserunning out does not use up a lineup slot", {
+  # Batter 3 is at the plate when a runner is caught stealing, then leads off inning 2.
+  p <- lineup_slot_fixture(
+    at_bat_index = 0:2, batter_id = 1:3, inning = 1,
+    event = c("single", "field_out", "caught_stealing_2b")
+  )
+  out <- lineup_pocket_k_features(p, lineup_slot_seed, lineup_slot_order, innings = 1L)
+  expect_equal(out$next3_k_prior, lineup_next3(3:5))
+})
+
+test_that("a mid-inning zero-pitch intentional walk uses up a lineup slot", {
+  # at_bat_index 1 (batter 2, automatic walk) has no pitch rows.
+  p <- lineup_slot_fixture(
+    at_bat_index = c(0, 2, 3, 4), batter_id = c(1, 3, 4, 5), inning = 1,
+    event = c("field_out", "field_out", "field_out", "single")
+  )
+  out <- lineup_pocket_k_features(p, lineup_slot_seed, lineup_slot_order, innings = 1L)
+  expect_equal(out$next3_k_prior, lineup_next3(6:8))
+})
+
+test_that("at_bat_index gaps between half-innings do not move the lineup", {
+  # Indices 3-6 belong to the other team's half.
+  p <- lineup_slot_fixture(
+    at_bat_index = c(0:2, 7:9), batter_id = 1:6, inning = c(1, 1, 1, 2, 2, 2),
+    event = "field_out"
+  )
+  out <- lineup_pocket_k_features(p, lineup_slot_seed, lineup_slot_order, innings = 1:2)
+  expect_equal(out$next3_k_prior, c(lineup_next3(4:6), lineup_next3(7:9)))
+})

@@ -708,7 +708,12 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 #'
 #' @param pitches_df Data frame of pitch-level live telemetry with `game_pk`,
 #'   `game_date`, `half_inning`, `inning`, `at_bat_index`, `pitch_number`,
-#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`.
+#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`. Pass every
+#'   play of a half-inning: a missing `at_bat_index` between two plays of the
+#'   same half-inning is read as a zero-pitch intentional walk and uses up one
+#'   lineup slot. When the optional `pa_event_type` column is present, plays
+#'   ended by a baserunning event (e.g. an inning-ending caught stealing) are
+#'   not counted as plate appearances.
 #' @param batter_seed_df Optional prior-season seed data frame with `batter_id`,
 #'   `pa_seed`, and `k_seed` (e.g., 2025 Statcast totals).
 #' @param batting_order_df Optional data.frame with columns `game_pk`,
@@ -753,13 +758,33 @@ lineup_pocket_k_features <- function(pitches_df,
   )
   if (nrow(pitches_df) == 0L) return(empty_out)
 
-  p <- as.data.frame(pitches_df[, req_cols, drop = FALSE])
+  p <- as.data.frame(pitches_df[, intersect(c(req_cols, "pa_event_type"), names(pitches_df)), drop = FALSE])
   p$game_pk <- as.integer(p$game_pk)
   p$game_date <- as.Date(p$game_date)
   p$half_inning <- tolower(as.character(p$half_inning))
   p$inning <- as.integer(p$inning)
   p$batter_id <- as.integer(p$batter_id)
   p <- p[isTRUE_vec(p$is_last_pitch_of_pa) & !is.na(p$batter_id) & !is.na(p$game_date), , drop = FALSE]
+  if (nrow(p) == 0L) return(empty_out)
+
+  # Batting-order position of each play within its team's game. Automatic
+  # intentional walks have no pitches, so they appear only as a skipped
+  # at_bat_index mid-inning. Gaps between half-innings are the other team's
+  # plays. A play ended on the bases does not use up the batter's turn.
+  p <- p[order(p$game_pk, p$half_inning, p$at_bat_index), , drop = FALSE]
+  n_p <- nrow(p)
+  team <- paste(p$game_pk, p$half_inning, sep = "_")
+  half <- paste(team, p$inning, sep = "_")
+  skipped <- c(0, diff(p$at_bat_index) - 1)
+  skipped[c(TRUE, half[-1L] != half[-n_p])] <- 0
+  is_pa <- if ("pa_event_type" %in% names(p)) {
+    !grepl("^(caught_stealing|pickoff|stolen_base|other_out|wild_pitch|passed_ball|balk)",
+           p$pa_event_type)
+  } else {
+    rep(TRUE, n_p)
+  }
+  p$lineup_pos <- stats::ave(pmax(skipped, 0) + is_pa, team, FUN = cumsum)
+  p <- p[is_pa, , drop = FALSE]
   if (nrow(p) == 0L) return(empty_out)
 
   # Strictly causal d < t batter K-rate prior
@@ -882,12 +907,12 @@ lineup_pocket_k_features <- function(pitches_df,
   }
 
   key_vec <- paste(p_sub$game_pk, p_sub$half_inning, sep = "_")
-  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior"), drop = FALSE], key_vec)
+  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior", "lineup_pos"), drop = FALSE], key_vec)
 
   out_list <- lapply(names(sp_list), function(k_nm) {
     sub <- sp_list[[k_nm]]
     n_rows <- nrow(sub)
-    slots <- ((seq_len(n_rows) - 1L) %% 9L) + 1L
+    slots <- ((sub$lineup_pos - 1) %% 9) + 1
     inns <- sort(unique(sub$inning))
     res_i <- vector("list", length(inns))
     slot_k <- rep(NA_real_, 9L)
@@ -902,7 +927,7 @@ lineup_pocket_k_features <- function(pitches_df,
         slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
         ptr <- ptr + 1L
       }
-      n_obs <- ptr - 1L
+      n_obs <- if (ptr > 1L) sub$lineup_pos[ptr - 1L] else 0
       vk <- slot_k[is.finite(slot_k)]
       lu_k <- if (length(vk) > 0L) mean(vk) else league_k
       if (all(is.finite(slot_k))) {

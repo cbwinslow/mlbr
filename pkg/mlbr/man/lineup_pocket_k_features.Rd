@@ -16,7 +16,12 @@ lineup_pocket_k_features(
 \arguments{
 \item{pitches_df}{Data frame of pitch-level live telemetry with \code{game_pk},
 \code{game_date}, \code{half_inning}, \code{inning}, \code{at_bat_index}, \code{pitch_number},
-\code{batter_id}, \code{is_last_pitch_of_pa}, and \code{is_strikeout_pa}.}
+\code{batter_id}, \code{is_last_pitch_of_pa}, and \code{is_strikeout_pa}. Pass every
+play of a half-inning: a missing \code{at_bat_index} between two plays of the
+same half-inning is read as a zero-pitch intentional walk and uses up one
+lineup slot. When the optional \code{pa_event_type} column is present, plays
+ended by a baserunning event (e.g. an inning-ending caught stealing) are
+not counted as plate appearances.}
 
 \item{batter_seed_df}{Optional prior-season seed data frame with \code{batter_id},
 \code{pa_seed}, and \code{k_seed} (e.g., 2025 Statcast totals).}
