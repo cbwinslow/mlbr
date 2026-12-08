@@ -5,19 +5,26 @@ test_that("team_crosswalk returns 30+ franchises with expected columns", {
   expect_true(all(c("team_retro", "team_statcast", "team_bbref", "franchise_name") %in% names(tc)))
 })
 
-test_that("default_lake honors explicit argument and MLBR_DATA_PATH", {
+test_that("default_lake honors explicit argument, then MLBR_LAKE_ROOT, then MLBR_DATA_PATH", {
   tmp <- tempfile("mlbr_lake_")
+  other <- tempfile("mlbr_lake_other_")
   dir.create(tmp)
-  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  dir.create(other)
+  on.exit(unlink(c(tmp, other), recursive = TRUE), add = TRUE)
+
+  old <- Sys.getenv(c("MLBR_DATA_PATH", "MLBR_LAKE_ROOT"), unset = NA)
+  on.exit(for (v in names(old)) {
+    if (is.na(old[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, stats::setNames(list(old[[v]]), v))
+  }, add = TRUE)
 
   expect_equal(default_lake(tmp), normalizePath(tmp, mustWork = FALSE))
 
-  old_env <- Sys.getenv("MLBR_DATA_PATH", unset = NA)
-  on.exit({
-    if (is.na(old_env)) Sys.unsetenv("MLBR_DATA_PATH") else Sys.setenv(MLBR_DATA_PATH = old_env)
-  }, add = TRUE)
+  Sys.unsetenv("MLBR_LAKE_ROOT")
   Sys.setenv(MLBR_DATA_PATH = tmp)
   expect_equal(default_lake(), normalizePath(tmp, mustWork = FALSE))
+
+  Sys.setenv(MLBR_LAKE_ROOT = other)
+  expect_equal(default_lake(), normalizePath(other, mustWork = FALSE))
 })
 
 test_that("Dark Cyber visual helpers and ZSTD asset preservation work", {

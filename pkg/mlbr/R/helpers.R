@@ -77,8 +77,12 @@ has_lake_dirs <- function(lake_path = default_lake()) {
 #' @export
 default_lake <- function(lake = NULL) {
   if (!missing(lake) && !is.null(lake) && nzchar(lake)) return(normalizePath(lake, mustWork = FALSE))
-  env_p <- Sys.getenv("MLBR_DATA_PATH", unset = "")
-  if (nzchar(env_p)) return(normalizePath(env_p, mustWork = FALSE))
+  # MLBR_LAKE_ROOT (per-run override, set by the ops/ units and preferred by the settler and
+  # reporter) wins over MLBR_DATA_PATH, which is typically pinned in ~/.Renviron.
+  for (var in c("MLBR_LAKE_ROOT", "MLBR_DATA_PATH")) {
+    env_p <- Sys.getenv(var, unset = "")
+    if (nzchar(env_p)) return(normalizePath(env_p, mustWork = FALSE))
+  }
   opt_p <- getOption("mlbr.path", NULL)
   if (!is.null(opt_p) && nzchar(opt_p)) return(normalizePath(opt_p, mustWork = FALSE))
   if (dir.exists("/mnt/storage/Rprojects/mlbr")) return("/mnt/storage/Rprojects/mlbr")

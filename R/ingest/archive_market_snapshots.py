@@ -32,6 +32,7 @@ MLB_SCHEDULE_URL = "https://statsapi.mlb.com/api/v1/schedule"
 POLYMARKET_EVENTS_URL = "https://gamma-api.polymarket.com/events"
 KALSHI_MARKETS_URL = "https://api.elections.kalshi.com/trade-api/v2/markets"
 KALSHI_EVENTS_URL = "https://api.elections.kalshi.com/trade-api/v2/events"
+KALSHI_SERIES_URL = "https://api.elections.kalshi.com/trade-api/v2/series"
 
 
 class MarketIngestError(Exception):
@@ -86,6 +87,76 @@ async def fetch_json(
         except ValueError as exc:
             raise UpstreamFetchError(f"Invalid JSON from {url}: {exc}") from exc
     raise UpstreamFetchError(f"Exhausted retries fetching {url}")
+
+
+def select_baseball_series(series: Sequence[dict[str, Any]]) -> list[str]:
+    """Pick Kalshi series tagged Baseball, plus MLB-named series that carry no tag.
+
+    Tagged non-baseball series are excluded even when named MLB (``KXMLBBGAME``
+    is the esport Mobile Legends: Bang Bang).
+    """
+    picked = set()
+    for item in series:
+        ticker = str(item.get("ticker") or "")
+        tags = item.get("tags") or []
+        if ticker and ("Baseball" in tags or (not tags and "MLB" in ticker)):
+            picked.add(ticker)
+    return sorted(picked)
+
+
+async def fetch_kalshi_markets(
+    client: httpx.AsyncClient,
+    all_markets: bool = False,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Fetch open Kalshi markets, one baseball series at a time.
+
+    Returns the markets and a list of failures, so one bad series cannot discard
+    the rest of the snapshot. Paging all open events and filtering afterwards is
+    not viable: there are far more pages than any sensible cap.
+    """
+    if all_markets:
+        queries: list[str | None] = [None]
+        page_cap = 500
+    else:
+        try:
+            payload = await fetch_json(client, KALSHI_SERIES_URL, params={"category": "Sports"}, max_retries=6)
+        except UpstreamFetchError as exc:
+            return [], [f"series list: {exc}"]
+        queries = list(select_baseball_series(payload.get("series") or []))
+        if not queries:
+            return [], ["no baseball series returned by Kalshi"]
+        page_cap = 25
+
+    markets: list[dict[str, Any]] = []
+    failures: list[str] = []
+    for series_ticker in queries:
+        label = series_ticker or "all"
+        cursor: str | None = None
+        for _ in range(page_cap):
+            params: dict[str, Any] = {"status": "open", "with_nested_markets": "true", "limit": 200}
+            if series_ticker:
+                params["series_ticker"] = series_ticker
+            if cursor:
+                params["cursor"] = cursor
+            try:
+                page = await fetch_json(client, KALSHI_EVENTS_URL, params=params, max_retries=6)
+            except UpstreamFetchError as exc:
+                failures.append(f"{label}: {exc}")
+                cursor = None
+                break
+            for ev in page.get("events") or []:
+                for m in ev.get("markets") or []:
+                    m_copy = dict(m)
+                    m_copy.setdefault("title", str(ev.get("title") or ""))
+                    m_copy.setdefault("event_ticker", ev.get("event_ticker") or series_ticker)
+                    markets.append(m_copy)
+            cursor = page.get("cursor")
+            await asyncio.sleep(0.25)
+            if not cursor:
+                break
+        if cursor:
+            failures.append(f"{label}: truncated after {page_cap} pages")
+    return markets, failures
 
 
 def parse_mlb_lineups(payload: dict[str, Any], snapshot_ts: str) -> list[dict[str, Any]]:
@@ -165,9 +236,9 @@ def parse_polymarket_events(
                 "market_id": str(m.get("id") or ""),
                 "ticker_or_slug": str(m.get("slug") or ""),
                 "question": str(m.get("question") or ""),
-                "outcomes_json": json.dumps(m.get("outcomes")),
-                "outcome_prices_json": json.dumps(m.get("outcomePrices")),
-                "yes_bid": None,
+                "outcomes_json": _as_json_text(m.get("outcomes")),
+                "outcome_prices_json": _as_json_text(m.get("outcomePrices")),
+                "yes_bid": _to_float(m.get("bestBid")),
                 "yes_ask": _to_float(m.get("bestAsk")),
                 "last_price": _to_float(m.get("lastTradePrice")),
                 "spread": _to_float(m.get("spread")),
@@ -216,6 +287,11 @@ def parse_kalshi_markets(
             "status": str(m.get("status") or ""),
         })
     return rows
+
+
+def _as_json_text(value: Any) -> str:
+    """Return JSON text; Gamma already sends some list fields JSON-encoded."""
+    return value if isinstance(value, str) else json.dumps(value)
 
 
 def _to_float(value: Any) -> float | None:
@@ -269,26 +345,7 @@ async def run_snapshot(config: SnapshotConfig, include_all_markets: bool = False
             mlb_task, poly_mlb_task, poly_base_task
         )
 
-        # Polite cursor pagination over Kalshi open events with nested markets
-        kalshi_markets: list[dict[str, Any]] = []
-        cursor: str | None = None
-        for _ in range(5):
-            k_params: dict[str, Any] = {"status": "open", "with_nested_markets": "true", "limit": 200}
-            if cursor:
-                k_params["cursor"] = cursor
-            k_page = await fetch_json(client, KALSHI_EVENTS_URL, params=k_params)
-            for ev in k_page.get("events") or []:
-                ev_title = str(ev.get("title") or "")
-                ev_series = str(ev.get("series_ticker") or "")
-                for m in ev.get("markets") or []:
-                    m_copy = dict(m)
-                    m_copy.setdefault("title", ev_title)
-                    m_copy.setdefault("event_ticker", ev.get("event_ticker") or ev_series)
-                    kalshi_markets.append(m_copy)
-            cursor = k_page.get("cursor")
-            if not cursor:
-                break
-            await asyncio.sleep(0.3)
+        kalshi_markets, kalshi_failures = await fetch_kalshi_markets(client, include_all_markets)
 
     # Deduplicate Polymarket events across mlb + baseball tags
     seen_ev: set[str] = set()
@@ -301,17 +358,24 @@ async def run_snapshot(config: SnapshotConfig, include_all_markets: bool = False
 
     lineup_rows = parse_mlb_lineups(mlb_raw, snapshot_ts)
     poly_rows = parse_polymarket_events(poly_combined, snapshot_ts, baseball_only=False)
-    kalshi_rows = parse_kalshi_markets({"markets": kalshi_markets}, snapshot_ts, baseball_only=not include_all_markets)
+    kalshi_rows = parse_kalshi_markets({"markets": kalshi_markets}, snapshot_ts, baseball_only=False)
 
     lineup_path = config.lake_root / "data" / "raw" / "mlb_lineups" / f"lineups-{config.target_date}.parquet"
     poly_path = config.lake_root / "data" / "raw" / "markets" / f"polymarket-{month_tag}.parquet"
     kalshi_path = config.lake_root / "data" / "raw" / "markets" / f"kalshi-{month_tag}.parquet"
 
-    return {
+    counts = {
         "mlb_lineup_rows": write_zstd_parquet(lineup_rows, lineup_path, append=True),
         "polymarket_rows": write_zstd_parquet(poly_rows, poly_path, append=True),
         "kalshi_rows": write_zstd_parquet(kalshi_rows, kalshi_path, append=True),
     }
+    if kalshi_failures:
+        # Raised after writing: keep what arrived, but make systemd report the gap.
+        raise UpstreamFetchError(
+            f"Incomplete Kalshi snapshot, saved {counts}; "
+            f"{len(kalshi_failures)} failure(s): {'; '.join(kalshi_failures[:10])}"
+        )
+    return counts
 
 
 def main() -> None:

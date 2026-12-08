@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 import pyarrow.parquet as pq
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "R" / "ingest"))
 import archive_market_snapshots as ams
@@ -117,3 +118,81 @@ def test_parse_polymarket_and_kalshi_filter_and_zstd_roundtrip(tmp_path: Path) -
     meta = pq.read_metadata(out_file)
     assert meta.num_rows == 3
     assert meta.row_group(0).column(0).compression == "ZSTD"
+
+
+def test_select_baseball_series_uses_tags_and_excludes_esports() -> None:
+    series = [
+        {"ticker": "KXMLBKS", "tags": ["Baseball"]},
+        {"ticker": "KXNPB", "tags": ["Baseball"]},
+        {"ticker": "KXMLBDIVWINNER", "tags": None},
+        {"ticker": "KXMLBBGAME", "tags": ["Esports"]},
+        {"ticker": "KXNBAMVP", "tags": ["Basketball"]},
+    ]
+    assert ams.select_baseball_series(series) == ["KXMLBDIVWINNER", "KXMLBKS", "KXNPB"]
+
+
+def _run_with_fake_kalshi(tmp_path: Path, monkeypatch, failing: set[str]) -> dict[str, int]:
+    async def fake_fetch(client, url, params=None, max_retries=3):
+        params = params or {}
+        if url == ams.KALSHI_SERIES_URL:
+            return {"series": [{"ticker": t, "tags": ["Baseball"]} for t in ("KXMLBGAME", "KXMLBKS")]}
+        if url == ams.KALSHI_EVENTS_URL:
+            ticker = params["series_ticker"]
+            if ticker in failing:
+                raise ams.UpstreamFetchError(f"boom {ticker}")
+            page = 2 if params.get("cursor") else 1
+            # Title deliberately has no baseball keyword: series membership is what selects it.
+            market = {"ticker": f"{ticker}-{page}", "yes_bid_dollars": "0.40", "yes_ask_dollars": "0.42"}
+            return {
+                "events": [{"event_ticker": f"{ticker}-EV", "title": "A vs B", "markets": [market]}],
+                "cursor": "next" if page == 1 else "",
+            }
+        if url == ams.POLYMARKET_EVENTS_URL:
+            return []
+        return {"dates": []}
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(ams, "fetch_json", fake_fetch)
+    monkeypatch.setattr(ams.asyncio, "sleep", no_sleep)
+    cfg = ams.SnapshotConfig(lake_root=tmp_path, target_date="2026-07-04")
+    return ams.asyncio.run(ams.run_snapshot(cfg))
+
+
+def test_run_snapshot_pages_every_baseball_series(tmp_path: Path, monkeypatch) -> None:
+    counts = _run_with_fake_kalshi(tmp_path, monkeypatch, failing=set())
+    assert counts["kalshi_rows"] == 4
+
+
+def test_run_snapshot_saves_partial_data_then_fails_loudly(tmp_path: Path, monkeypatch) -> None:
+    with pytest.raises(ams.UpstreamFetchError, match="KXMLBKS"):
+        _run_with_fake_kalshi(tmp_path, monkeypatch, failing={"KXMLBKS"})
+    saved = pq.read_table(tmp_path / "data" / "raw" / "markets" / "kalshi-2026-07.parquet")
+    assert saved.num_rows == 2
+
+
+def test_polymarket_keeps_best_bid_and_does_not_double_encode() -> None:
+    events = [{"id": "e", "title": "MLB", "markets": [{
+        "id": "m", "outcomes": '["Yes", "No"]', "outcomePrices": '["0.4", "0.6"]',
+        "bestBid": 0.39, "bestAsk": 0.41,
+    }]}]
+    row = ams.parse_polymarket_events(events, "2026-07-04T00:00:00Z")[0]
+    assert row["outcomes_json"] == '["Yes", "No"]'
+    assert row["outcome_prices_json"] == '["0.4", "0.6"]'
+    assert row["yes_bid"] == 0.39
+
+
+def test_series_list_outage_still_saves_other_sources(tmp_path: Path, monkeypatch) -> None:
+    async def fake_fetch(client, url, params=None, max_retries=3):
+        if url == ams.KALSHI_SERIES_URL:
+            raise ams.UpstreamFetchError("503 from series")
+        if url == ams.POLYMARKET_EVENTS_URL:
+            return [{"id": "e", "title": "MLB", "markets": [{"id": "m"}]}]
+        return {"dates": []}
+
+    monkeypatch.setattr(ams, "fetch_json", fake_fetch)
+    cfg = ams.SnapshotConfig(lake_root=tmp_path, target_date="2026-07-04")
+    with pytest.raises(ams.UpstreamFetchError, match="503 from series"):
+        ams.asyncio.run(ams.run_snapshot(cfg))
+    assert pq.read_table(tmp_path / "data" / "raw" / "markets" / "polymarket-2026-07.parquet").num_rows == 1
