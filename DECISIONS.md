@@ -519,3 +519,14 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
      - `data/silver/feature_bus/pitchnet_checkpoints/game_year=YYYY/part-0.parquet`: **`178,867` strictly causal Innings 1–5 checkpoints** across all 7 seasons (expanding `6.0x` from `2026`-only `29,575`).
   3. **Promote 18th Native DuckDB View (`v_statcast_pitchnet`):** Export `mlbr::lake_register_pitchnet()` in `pkg/mlbr/R/features.R` and auto-mount `v_statcast_pitchnet` (alias `statcast_pitchnet`) inside `mlbr::lake_duckdb()`.
 - **Consequences:** Every R/Python study, workbook, and live shadow-tracking pipeline now has zero-copy, sub-50ms access to full-population `PitchNet` neural pitch-sequence features across `2020–2026` without re-running PyTorch inference.
+
+## ADR-056: Promote 19th DuckDB View (`v_pitchnet_checkpoints`), Gold `PitchNet+` Leaderboards (`2020–2026`), & Causal Online CSW/Whiff Drift Recalibration (`EXP-057`)
+
+- **Date:** 2026-12-08
+- **Status:** Accepted (`EXP-057`: `AC1 = PASS` on YoY stability & OOS incremental lift; `AC2` `PASS` on LogLoss 95% CI `< 0` for both CSW & Whiff and `57.4%` Whiff bias reduction; CSW bias reduction `46.0%` vs `50%` pre-registered threshold)
+- **Pre-Registration:** `specs/SPEC-57-pitchnet-plus-leaderboards-and-causal-csw-drift-recalibration.md`
+- **Evidence (`4,960,820` Hawk-Eye pitches via `v_statcast_pitchnet`):**
+  1. **Gold `PitchNet+` Leaderboards (`5,149` pitcher-seasons, `2020–2026`):** On strictly OOS `2025 -> 2026` qualified pitchers (`n = 345`, `>= 500` pitches), `pn_csw_plus` achieves YoY $r = 0.7816$ (vs raw `CSW%` `0.6184`) and `pn_whiff_plus` achieves YoY $r = 0.8750$ (vs raw `Whiff%` `0.7587`), adding highly significant incremental OOS predictive power over raw rates (`p = 1.20e-5` CSW, `p = 1.43e-6` Whiff). Residual `pn_exec_plus` retains `r = 0.5614` YoY stability.
+  2. **Strictly Causal Online Logit-Intercept Recalibration ($N_0^* = 5{,}000$ pitches selected on `2025` Val):** On locked `2026` OOS (`818,836` pitches, `231` game dates, strictly `game_date < t`), cuts CSW LogLoss by **`-1.29 bps [-1.56, -1.02]`** (bias `-0.699 -> -0.378 pp`, `-46.0%`) and Whiff LogLoss by **`-4.00 bps [-4.59, -3.41]`** (bias `-0.920 -> -0.392 pp`, `-57.4%`).
+  3. **19th Native DuckDB View & Ops Shadow Staging:** Exported `mlbr::lake_register_pitchnet_checkpoints()` mounting `v_pitchnet_checkpoints` (`178,867` causal checkpoints `2020–2026`) inside `mlbr::lake_duckdb()`, and enabled `--pitchnet-shadow` in `ops/mlbr-live-kprop-paper.service`.
+- **Consequences:** `mlbr` now exposes 19 zero-copy DuckDB views, full `2020–2026` Gold neural pitcher leaderboards, and a validated 1-parameter causal online drift recalibrator for future `PitchNet` production upgrades.

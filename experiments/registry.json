@@ -567,6 +567,45 @@
     ]
   },
   {
+    "id": "EXP-057",
+    "title": "Full-Population PitchNet+ Neural Leaderboards (2020-2026) & Strictly Causal Online CSW/Whiff Drift Recalibration",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-08 04:13:20 UTC",
+    "summary": "AC1 PASS (4.96M pitches, 5,149 pitcher-seasons, 345 OOS 2025->2026 qualified pairs): PitchNet CSW+ YoY r=0.7816 (vs raw 0.6184) and Whiff+ YoY r=0.8750 (vs raw 0.7587), with significant incremental OOS predictive lift (p=1.20e-5 CSW, p=1.43e-6 Whiff). AC2 LogLoss PASS (N0*=5,000 selected on 2025 Val): on locked 2026 OOS (818,836 pitches), causal daily online logit-intercept recalibration cuts CSW LogLoss -1.29 bps [-1.56, -1.02] (bias -0.699->-0.378 pp, -46.0%) and Whiff LogLoss -4.00 bps [-4.59, -3.41] (bias -0.920->-0.392 pp, -57.4%). Mounted 19th DuckDB view v_pitchnet_checkpoints & enabled --pitchnet-shadow in ops template (ADR-056).",
+    "hypotheses": [
+      "AC1: PitchNet CSW+ and Whiff+ achieve YoY r >= 0.70 on OOS 2025->2026 qualified pitchers and add significant incremental OOS predictive power (p < 0.01) over raw rates.",
+      "AC2: Strictly causal daily online logit-intercept recalibration (game_date < t, N0* selected on 2025 Val) improves locked 2026 OOS CSW & Whiff LogLoss (95% date-boot CI < 0) and reduces calibration bias."
+    ],
+    "formulas": {
+      "pitchnet_plus": "PitchNet_CSW+ = 100 + 10 * (mean(pn_p_csw) - mu_qual) / sd_qual",
+      "causal_online_logit": "delta_t(N0) = logit((sum_{d<t} Y_d + N0*p0)/(sum_{d<t} n_d + N0)) - logit((sum_{d<t} P_d + N0*p0)/(sum_{d<t} n_d + N0))"
+    },
+    "metrics": {
+      "n_pitches_2020_2026": 4960820,
+      "n_pitcher_seasons": 5149,
+      "oos_2526_yoy_r_pn_csw_plus": 0.7816,
+      "oos_2526_yoy_r_pn_whiff_plus": 0.875,
+      "oos_2526_inc_p_csw": 0.000012,
+      "oos_2026_csw_delta_ll_bps": -1.29,
+      "oos_2026_whiff_delta_ll_bps": -4,
+      "oos_2026_csw_bias_reduction_pct": 46,
+      "oos_2026_whiff_bias_reduction_pct": 57.4
+    },
+    "features": [
+      "pn_p_csw",
+      "pn_p_whiff_all",
+      "pn_p_k",
+      "pn_csw_surprise",
+      "pn_whiff_surprise",
+      "pn_csw_plus",
+      "pn_whiff_plus",
+      "pn_exec_plus"
+    ],
+    "artifacts": ["specs/SPEC-57-pitchnet-plus-leaderboards-and-causal-csw-drift-recalibration.md", "models/57_pitchnet_plus_leaderboards_and_drift_recalibration.R", "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet", "data/gold/pitchnet_plus_yoy_stability_2020_2026.parquet", "data/gold/exp057_pitchnet_causal_drift_recalibration_2025_2026.parquet", "site/analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd", "workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.R", "site/workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd"]
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,
@@ -2923,7 +2962,18 @@
       "pn_k_p_cum",
       "pn_csw_delta_inn"
     ],
-    "artifacts": ["specs/55_pitchnet_causal_pitch_sequence_neural_network_and_feature_bus.md", "python/pitchnet/model.py", "python/pitchnet/train_and_export.py", "python/pitchnet/eval_and_export.py", "models/55_pitchnet_live_kprop_interoperability_audit.R", "data/gold/pitchnet_2026_pitch_level_benchmark.parquet", "data/gold/pitchnet_training_curve.parquet", "data/gold/pitchnet_2026_live_kprop_transfer.parquet", "site/analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd", "site/workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd"]
+    "artifacts": [
+      "specs/55_pitchnet_causal_pitch_sequence_neural_network_and_feature_bus.md",
+      "python/pitchnet/model.py",
+      "python/pitchnet/train_and_export.py",
+      "python/pitchnet/eval_and_export.py",
+      "models/55_pitchnet_live_kprop_interoperability_audit.R",
+      "data/gold/pitchnet_2026_pitch_level_benchmark.parquet",
+      "data/gold/pitchnet_training_curve.parquet",
+      "data/gold/pitchnet_2026_live_kprop_transfer.parquet",
+      "site/analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd",
+      "site/workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd"
+    ]
   },
   {
     "id": "EXP-056",

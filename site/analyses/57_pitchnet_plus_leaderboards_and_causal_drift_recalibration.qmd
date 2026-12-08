@@ -1,0 +1,137 @@
+---
+title: "Study 57: Full-Population PitchNet+ Neural Leaderboards (2020–2026) & Strictly Causal Online CSW/Whiff Drift Recalibration (EXP-057)"
+subtitle: "4.96M Hawk-Eye Pitches via v_statcast_pitchnet, YoY Talent Reliability & Secular Umpire Zone-Tightening Calibration"
+date: "2026-12-08"
+categories: [Tier 1, Tier 2, Neural Networks, Calibration, PitchNet, DuckDB]
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+Building directly on `ADR-055` (full-population Silver materialization of `PitchNet` across `4,960,820` Hawk-Eye pitches from `2020–2026` mounted as the 18th native DuckDB view `v_statcast_pitchnet` and 19th view `v_pitchnet_checkpoints`), `EXP-057` (`SPEC-57`) evaluates two core questions:
+
+1. **Multi-Season Neural Pitch Quality (`PitchNet+`, `AC1 = PASS`):** Across `5,149` pitcher-seasons (`2020–2026`, `1,835` consecutive qualified pairs; `345` strictly out-of-sample `2025 -> 2026` pairs with $\ge 500$ pitches in both seasons), **`PitchNet_CSW+` achieves YoY reliability $r = 0.7816$** (vs. raw `CSW%` $r = 0.6184$, $+0.163$ lift) and **`PitchNet_Whiff+` achieves $r = 0.8750$** (vs. raw `Whiff%` $r = 0.7587$, $+0.116$ lift). Adding `2025 PitchNet+` on top of raw `2025` rates adds highly significant incremental predictive power for locked `2026` actual `CSW%` ($p = 1.20 \times 10^{-5}$) and `Whiff%` ($p = 1.43 \times 10^{-6}$).
+2. **Secular Strike-Zone Drift & Causal Online Recalibration (`AC2`: LogLoss `PASS`, CSW Bias `46.0%` vs `50%` target; Whiff Bias `57.4%` `PASS`):** `PitchNet`'s mean CSW residual (`actual - predicted`) drifted monotonically from **`+1.25 pp`** (`2020`) to **`-0.98 pp`** (`2025`) and **`-0.70 pp`** (`2026`), tracking secular umpire zone tightening (`EXP-012`) and 2026 ABS boundary compression (`EXP-049`). Strictly causal daily online Empirical-Bayes logit-intercept recalibration ($N_0^* = 5{,}000$ pitches selected on `2025` Validation, zero same-day leakage) cuts locked `2026` OOS (`818,836` pitches, `231` game dates) **CSW LogLoss by `-1.29 bps` (`95% CI [-1.56, -1.02]`)** (bias `-0.699 -> -0.378 pp`, `-46.0%`) and **Whiff LogLoss by `-4.00 bps` (`95% CI [-4.59, -3.41]`)** (bias `-0.920 -> -0.392 pp`, `-57.4%`).
+
+![EXP-057 Secular PitchNet CSW Drift (2020–2026) & Strictly Causal Online Recalibration](../assets/fig57_1_pitchnet_secular_drift_recalibration.png)
+
+[Open Interactive Drift & Recalibration Chart ->](../assets/fig57_1_pitchnet_secular_drift_recalibration.html)
+
+---
+
+## 2. Domain Problem & Theoretical Physics
+
+A pitch-level neural foundation model (`PitchNet`, `models/pitchnet_v1.pt`, trained on `2020–2024` Hawk-Eye aerodynamics and within-outing sequences) learns conditional swing, whiff, called-strike, and strikeout probabilities from physical flight trajectories (`release_speed`, `pfx_x`, `pfx_z`, `plate_x`, `plate_z_rel`, `spin_sin/cos`, and lag-1 sequence deltas). However, two structural realities govern its multi-season deployment:
+
+- **Signal-to-Noise Separation:** Raw pitcher `CSW%` and `Whiff%` conflate pitch physics with batter quality, umpire variance, and small-sample outcome noise. Aggregating `PitchNet`'s sequence-aware expectations isolates repeatable physical & sequencing talent (`PitchNet+`), while the Empirical-Bayes residual (`PitchNet_Exec+`) measures persistent pitcher-specific deception (e.g., seam-shifted wake or release-point disguise) not yet captured by the input tensor.
+- **Non-Stationary Officiating Regimes:** As shown in `EXP-012` (catcher framing CSAA) and `EXP-049` (2026 ABS Challenge boundary compression), the MLB strike zone tightened progressively from `2020` to `2026`. Any static model frozen on `2020–2024` therefore inherits a negative calibration intercept bias (`actual < predicted`) in `2025–2026`. Correcting this drift without lookahead requires a strictly causal online intercept tracker updated daily from prior-date pitches (`game_date < t`).
+
+---
+
+## 3. Mathematical Formulation & Lake-Wide Pipeline
+
+### Season-Standardized `PitchNet+` Indices
+For pitcher $i$ in season $s \in \{2020, \dots, 2026\}$ with $n_{i,s}$ pitches in `v_statcast_pitchnet`:
+
+$$\text{PitchNet\_CSW+}_{i,s} = 100 + 10 \cdot \frac{\overline{\hat{p}}^{\text{CSW}}_{i,s} - \mu^{\text{CSW}}_{\text{qual}, s}}{\sigma^{\text{CSW}}_{\text{qual}, s}}, \qquad \text{CSW\_Exec}_{i,s} = \frac{\sum_{j=1}^{n_{i,s}} (y^{\text{CSW}}_{i,s,j} - \hat{p}^{\text{CSW}}_{i,s,j})}{n_{i,s} + 500}$$
+
+where $(\mu_{\text{qual}, s}, \sigma_{\text{qual}, s})$ are computed over qualified pitchers ($n_{i,s} \ge 500$).
+
+### Strictly Causal Online Logit-Intercept Recalibration
+On game date $t$ of season $s \in \{2025, 2026\}$, given frozen `2020–2024` base rate $\bar{p}_0$ and prior pseudo-count $N_0 \in \{5000, 20000, 50000\}$:
+
+$$\hat{\delta}_{s,t}(N_0) = \operatorname{logit}\!\left(\frac{\sum_{d < t} Y_{s,d} + N_0 \bar{p}_0}{\sum_{d < t} n_{s,d} + N_0}\right) - \operatorname{logit}\!\left(\frac{\sum_{d < t} \hat{P}_{s,d} + N_0 \bar{p}_0}{\sum_{d < t} n_{s,d} + N_0}\right)$$
+
+$$\tilde{p}_i = \operatorname{expit}\!\left(\operatorname{logit}(\operatorname{clip}(\hat{p}_i, 10^{-6}, 1-10^{-6})) + \hat{\delta}_{s,t(i)}(N_0)\right)$$
+
+### Full-Population DuckDB SQL Query (`v_statcast_pitchnet`)
+```sql
+SELECT
+  CAST(pn.game_year AS INTEGER) AS game_year,
+  CAST(pn.pitcher AS BIGINT) AS pitcher_id,
+  COALESCE(MAX(cw.name_first || ' ' || cw.name_last), CAST(ANY_VALUE(pn.pitcher) AS VARCHAR)) AS pitcher_name,
+  COUNT(*) AS n_pitches,
+  AVG(pn.pn_p_csw) AS pn_csw_pred,
+  AVG(pn.pn_p_whiff_all) AS pn_whiff_pred,
+  AVG(pn.pn_p_k) AS pn_k_pred,
+  SUM(pn.pn_csw_surprise) / (COUNT(*) + 500.0) AS csw_exec_eb
+FROM v_statcast_pitchnet pn
+LEFT JOIN v_chadwick_register cw ON pn.pitcher = cw.key_mlbam
+WHERE pn.game_year BETWEEN 2020 AND 2026
+GROUP BY 1, 2
+HAVING COUNT(*) >= 100;
+```
+
+---
+
+## 4. Exploratory Data Analysis (EDA) & Secular Drift Profile
+
+Scanning all `4,960,820` Hawk-Eye pitches in `v_statcast_pitchnet` (`26.0 ms` in DuckDB) reveals monotonic downward drift in `actual_csw - pn_p_csw`:
+
+| Season | Regime | Pitches | Pred CSW% | Actual CSW% | CSW Bias (pp) | Pred Whiff% | Actual Whiff% |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `2020` | Train | `294,200` | `27.94%` | `29.19%` | `+1.25` | `12.38%` | `12.37%` |
+| `2021` | Train | `762,690` | `28.12%` | `28.81%` | `+0.69` | `12.41%` | `12.37%` |
+| `2022` | Train | `748,753` | `28.61%` | `28.65%` | `+0.04` | `12.79%` | `12.28%` |
+| `2023` | Train | `779,271` | `28.78%` | `28.77%` | `-0.01` | `12.93%` | `12.34%` |
+| `2024` | Train | `765,825` | `28.99%` | `28.61%` | `-0.37` | `13.07%` | `12.21%` |
+| `2025` | **Val (OOS)** | `791,245` | `29.38%` | `28.40%` | **`-0.98`** | `13.23%` | `12.16%` |
+| `2026` | **Locked OOS** | `818,836` | `28.91%` | `28.21%` | **`-0.70`** | `12.96%` | `12.04%` |
+
+---
+
+## 5. Model Architecture & Strict Chronological Validation
+
+### Track A: Year-over-Year Reliability & Forward Predictive Power
+| Window | Qualified Pairs ($n \ge 500$) | `PitchNet CSW+` YoY $r$ | Raw `CSW%` YoY $r$ | `PitchNet Whiff+` YoY $r$ | Raw `Whiff%` YoY $r$ | `PitchNet Exec+` YoY $r$ | Incremental $p$ (CSW) | Incremental $p$ (Whiff) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ALL_2020_2026` | `1,835` | `0.7682` | `0.6109` | `0.8558` | `0.7169` | `0.5547` | `4.52e-12` | `1.13e-23` |
+| **`OOS_2025_to_2026`** | **`345`** | **`0.7816`** | `0.6184` | **`0.8750`** | `0.7587` | `0.5614` | **`1.20e-05`** | **`1.43e-06`** |
+
+### Track B: Strictly Causal Online Logit-Intercept Recalibration ($N_0^* = 5{,}000$ selected on `2025` Val)
+| Season | Task | Model | Pitches | LogLoss | Brier | Cal Bias (pp) | $\Delta$ LogLoss (bps) | 95% Date-Boot CI (bps) |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `2025` (Val) | CSW | `PitchNet_Raw` | `791,245` | `0.474070` | `0.157643` | `-0.977` | `0.00` | — |
+| `2025` (Val) | CSW | **`Causal_Online_N5000`** | `791,245` | **`0.473810`** | **`0.157567`** | **`-0.479`** (`-51.0%`) | **`-2.60`** | **`[-3.04, -2.16]`** |
+| `2026` (OOS) | CSW | `PitchNet_Raw` | `818,836` | `0.471497` | `0.156694` | `-0.699` | `0.00` | — |
+| `2026` (OOS) | CSW | **`Causal_Online_N5000`** | `818,836` | **`0.471368`** | **`0.156649`** | **`-0.378`** (`-46.0%`) | **`-1.29`** | **`[-1.56, -1.02]`** |
+| `2025` (Val) | Whiff | `PitchNet_Raw` | `791,245` | `0.320897` | `0.096289` | `-1.072` | `0.00` | — |
+| `2025` (Val) | Whiff | **`Causal_Online_N5000`** | `791,245` | **`0.320356`** | **`0.096142`** | **`-0.365`** (`-65.9%`) | **`-5.41`** | **`[-6.18, -4.70]`** |
+| `2026` (OOS) | Whiff | `PitchNet_Raw` | `818,836` | `0.318120` | `0.095384` | `-0.920` | `0.00` | — |
+| `2026` (OOS) | Whiff | **`Causal_Online_N5000`** | `818,836` | **`0.317720`** | **`0.095262`** | **`-0.392`** (`-57.4%`) | **`-4.00`** | **`[-4.59, -3.41]`** |
+
+---
+
+## 6. Leaderboards & 2026 OOS Starter Case Studies
+
+![EXP-057 Top 20 Qualified 2026 OOS Pitchers by PitchNet CSW+](../assets/fig57_2_pitchnet_plus_yoy_and_2026_leaderboard.png)
+
+[Open Interactive 2026 PitchNet CSW+ Leaderboard ->](../assets/fig57_2_pitchnet_plus_yoy_and_2026_leaderboard.html)
+
+**Top 10 High-Volume 2026 OOS Starters ($\ge 2{,}000$ pitches):**
+
+| Rank | Pitcher | Pitches | `PitchNet CSW+` | `PitchNet Whiff+` | `PitchNet K+` | `PitchNet Exec+` | Actual `CSW%` |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | **Jacob deGrom** | `2,778` | `126.6` | `129.4` | `124.7` | `84.1` | `30.5%` |
+| 2 | **Jacob Misiorowski** | `3,208` | `122.8` | `126.5` | `124.1` | `112.4` | `34.4%` |
+| 3 | **Gerrit Cole** | `2,041` | `115.3` | `104.9` | `104.9` | `89.6` | `29.3%` |
+| 4 | **Janson Junk** | `2,123` | `114.1` | `102.2` | `103.8` | `66.5` | `25.2%` |
+| 5 | **Will Warren** | `2,955` | `113.6` | `96.8` | `102.5` | `90.5` | `29.3%` |
+| 6 | **Braxton Ashcraft** | `2,547` | `113.5` | `110.3` | `108.8` | `103.0` | `31.3%` |
+| 7 | **Gavin Williams** | `3,489` | `111.0` | `106.1` | `116.5` | `120.5` | `33.6%` |
+| 8 | **Reid Detmers** | `3,148` | `110.8` | `104.9` | `110.3` | `103.4` | `30.9%` |
+| 9 | **George Kirby** | `2,958` | `110.5` | `101.8` | `105.3` | `76.5` | `26.6%` |
+| 10 | **Cristopher Sánchez** | `3,324` | `109.9` | `99.5` | `104.1` | `110.6` | `31.9%` |
+
+Notice how `PitchNet Exec+` (`r = 0.561` YoY) cleanly distinguishes pitchers outperforming their physical/sequencing baseline (**Gavin Williams** `120.5 Exec+`, **Jacob Misiorowski** `112.4 Exec+`, **Cristopher Sánchez** `110.6 Exec+`) from those whose results trail their raw physics (**Janson Junk** `66.5 Exec+`).
+
+---
+
+## 7. Downstream Integration & Market Applications
+
+1. **Level 2 Player Projections:** `data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet` (`5,149` pitcher-seasons) provides a highly repeatable (`r = 0.78–0.88` YoY) neural feature set orthogonal to raw outcomes (`p < 1.5e-5` incremental OOS lift).
+2. **Level 5 Live `KXMLBKS` Shadow Tracking (`ADR-054` / `ADR-056`):** `ops/mlbr-live-kprop-paper.service` now runs `--pitchnet-shadow` in strictly read-only mode alongside `M4_Base`, and `EXP-057` proves that a simple 1-parameter causal online logit-intercept tracker ($N_0 = 5{,}000$ pitches, `game_date < t`) significantly improves both CSW (`-1.29 bps`) and Whiff (`-4.00 bps`) OOS probability calibration with zero future leakage.
+3. **Interactive Lab:** Run the companion hands-on lab in [Lab 57: PitchNet+ Leaderboards & Causal Drift Recalibration](../workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd).

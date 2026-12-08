@@ -380,3 +380,36 @@ lake_register_pitchnet <- function(con, lake = NULL) {
   DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet AS SELECT * FROM v_statcast_pitchnet;")
   invisible(TRUE)
 }
+
+#' Register Multi-Season Silver PitchNet Feature Bus Checkpoints View
+#'
+#' Mounts the materialized multi-season Silver Feature Bus
+#' (`data/silver/feature_bus/pitchnet_checkpoints`) as `v_pitchnet_checkpoints`
+#' (and alias `pitchnet_checkpoints`) in an active DuckDB connection, exposing
+#' strictly causal end-of-inning cumulative PitchNet probabilities (`pn_csw_p_cum`,
+#' `pn_whiff_p_cum`, `pn_k_p_cum`, `pn_whiff_resid_cum`, `pn_csw_delta_inn`)
+#' across Innings 1-5 for all Hawk-Eye seasons (`2020-2026`).
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_pitchnet_checkpoints(con)
+#' }
+lake_register_pitchnet_checkpoints <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  ckpt_dir <- file.path(lake, "data", "silver", "feature_bus", "pitchnet_checkpoints")
+  if (!dir.exists(ckpt_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(ckpt_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_pitchnet_checkpoints AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    ckpt_dir
+  )
+  DBI::dbExecute(con, sql)
+  DBI::dbExecute(con, "CREATE OR REPLACE VIEW pitchnet_checkpoints AS SELECT * FROM v_pitchnet_checkpoints;")
+  invisible(TRUE)
+}

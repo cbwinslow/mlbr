@@ -43,7 +43,7 @@ build_lake_manifest <- function(lake = NULL) {
 
   # 2. Key views column catalogs & null profiles
   key_views <- c("v_statcast", "v_statcast_features", "v_statcast_tunneling",
-                 "v_statcast_biomechanics", "v_statcast_pitchnet",
+                 "v_statcast_biomechanics", "v_statcast_pitchnet", "v_pitchnet_checkpoints",
                  "v_retrosheet_plays", "v_retrosheet_games",
                  "v_fangraphs_bat", "v_fangraphs_pitch", "v_chadwick_register",
                  "v_lahman_people", "v_mlbmeta_schedule")
@@ -323,6 +323,7 @@ con <- mlbr::lake_duckdb()
 # - v_statcast_tunneling    (10.2M Silver commit-point y=23.8ft tunneling pairs, ZSTD Parquet)
 # - v_statcast_biomechanics (4.55M Silver arm_angle ride, Alan Nathan MaxEV/Blast & zero-sum CSAA, ZSTD Parquet)
 # - v_statcast_pitchnet     (4.96M Silver PitchNet Causal GRU per-pitch probs & CSW/Whiff residuals, 2020-2026 ZSTD Parquet)
+# - v_pitchnet_checkpoints  (178.9k Silver PitchNet Feature Bus causal Innings 1-5 checkpoints, 2020-2026 ZSTD Parquet)
 # - v_mlbmeta_schedule      (Official MLB schedule 2008-2026)
 ```
 

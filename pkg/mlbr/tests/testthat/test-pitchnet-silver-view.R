@@ -45,11 +45,38 @@ test_that("v_statcast_pitchnet mounts as 18th DuckDB view and satisfies full-pop
   expect_equal(join_chk$n_matched, join_chk$n_pn)
 })
 
-test_that("lake_register_pitchnet returns FALSE cleanly when Silver directory is absent", {
+test_that("lake_register_pitchnet and lake_register_pitchnet_checkpoints return FALSE cleanly when absent", {
   con <- DBI::dbConnect(duckdb::duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   empty_lake <- tempfile("empty_lake_")
   dir.create(empty_lake, recursive = TRUE)
   on.exit(unlink(empty_lake, recursive = TRUE), add = TRUE)
   expect_false(mlbr::lake_register_pitchnet(con, lake = empty_lake))
+  expect_false(mlbr::lake_register_pitchnet_checkpoints(con, lake = empty_lake))
+})
+
+test_that("v_pitchnet_checkpoints mounts as 19th DuckDB view across 2020-2026", {
+  lake <- mlbr::default_lake()
+  ckpt_dir <- file.path(lake, "data", "silver", "feature_bus", "pitchnet_checkpoints")
+  skip_if_not(dir.exists(ckpt_dir), "Silver pitchnet_checkpoints not yet materialized")
+
+  con <- mlbr::lake_duckdb(lake = lake)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  views <- DBI::dbGetQuery(con, "SELECT table_name FROM information_schema.views")$table_name
+  expect_true("v_pitchnet_checkpoints" %in% views)
+  expect_true("pitchnet_checkpoints" %in% views)
+
+  st <- DBI::dbGetQuery(con, "
+    SELECT
+      CAST(game_year AS INTEGER) AS game_year,
+      COUNT(*) AS n_rows,
+      SUM(CASE WHEN pn_csw_p_cum IS NULL OR pn_csw_p_cum < 0 OR pn_csw_p_cum > 1 THEN 1 ELSE 0 END) AS bad_csw
+    FROM v_pitchnet_checkpoints
+    GROUP BY 1
+    ORDER BY 1
+  ")
+  expect_equal(sort(st$game_year), 2020L:2026L)
+  expect_gt(sum(st$n_rows), 170000)
+  expect_equal(sum(st$bad_csw), 0)
 })

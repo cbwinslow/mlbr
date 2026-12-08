@@ -1,0 +1,33 @@
+---
+title: "Lab 57: PitchNet+ Neural Leaderboards & Causal CSW Drift Recalibration"
+subtitle: "Interactive RStudio Server Code-Along Workbook for Study 57 (EXP-057)"
+date: "2026-12-08"
+categories: [Lab, Tier 1, Tier 2, PitchNet, Calibration]
+format:
+  html:
+    toc: true
+    code-fold: show
+---
+
+## Overview
+
+In this hands-on lab, you will query the **18th native DuckDB view (`v_statcast_pitchnet`, `4.96M` pitches `2020–2026`)** directly from R to:
+
+1. Measure `PitchNet`'s secular CSW and Whiff calibration drift from `2020` to `2026`.
+2. Compute season-standardized `PitchNet CSW+`, `Whiff+`, and Empirical-Bayes `Exec+` leaderboards for locked `2026` OOS pitchers.
+3. Implement a strictly causal (`game_date < t`) daily online logit-intercept tracker ($N_0 = 5{,}000$ pitches) with zero lookahead bias.
+
+**Runnable Script:** `workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.R`
+
+```r
+# Run directly in RStudio Server or terminal:
+source("workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.R")
+```
+
+## Key Mentor Checkpoints
+
+1. **Secular Zone-Tightening Drift:** Connect the monotonic drop in `csw_bias_pp` (`+1.25 pp` in 2020 to `-0.98 pp` in 2025 and `-0.70 pp` in 2026) to `EXP-012` umpire zone tightening and `EXP-049` 2026 ABS Challenge boundary compression.
+2. **Physics vs. Residual Execution (`Exec+`):** Why does `PitchNet Exec+` retain `r = 0.56` YoY stability even after controlling for `PitchNet`'s 28 trajectory/sequence inputs?
+3. **Bias–Variance Trade-Off in $N_0$:** Verify `delta_logit[1] == 0` on Opening Day and compare $N_0 = 5{,}000$ vs. $N_0 = 50{,}000$ pitches for adapting to new-season officiating shifts.
+
+[Read Full Study 57 ->](../analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd)

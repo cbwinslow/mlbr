@@ -171,6 +171,8 @@ website:
               href: workbooks/lab55_pitchnet_causal_neural_pitch_model.qmd
             - text: "Lab 56: PitchNet Blending & Sep Hook-Hazard"
               href: workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd
+            - text: "Lab 57: PitchNet+ Leaderboards & Causal Drift Recalibration"
+              href: workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -285,6 +287,10 @@ website:
               href: analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.qmd
             - text: "Study 55: PitchNet Causal Neural Pitch Model & Feature Bus"
               href: analyses/55_pitchnet_causal_pitch_sequence_neural_network.qmd
+            - text: "Study 56: PitchNet Blending & September Hook-Hazard Calibration"
+              href: analyses/56_pitchnet_blending_and_september_hook_hazard.qmd
+            - text: "Study 57: PitchNet+ Leaderboards & Causal CSW Drift Recalibration"
+              href: analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
