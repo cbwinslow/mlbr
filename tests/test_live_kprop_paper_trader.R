@@ -819,3 +819,15 @@ test_that("spring training and exhibition games are never polled", {
                                    http_get = mock)
   expect_equal(res$status, "NO_LIVE_GAMES")
 })
+
+test_that("fee multiplier defaults to the series value and can be stressed", {
+  q <- tibble(game_pk = 1L, game_date = as.Date("2026-07-01"), sp_mlbam = 10L, inning = 2L,
+              strike = 5, p_model = 0.20, yes_bid = 0.50, yes_ask = 0.52, vol_20m = 0, y_out = 0L)
+  cfg <- parse_cli_args(c("--tier", "T5"))
+  base <- size_and_settle_paper_orders(score_and_select_orders(q, cfg), cfg)$orders
+  cfg$fee_multiplier <- 1.0
+  hi <- size_and_settle_paper_orders(score_and_select_orders(q, cfg), cfg)$orders
+  expect_equal(base$order_fee, mlbr::kalshi_taker_fee(base$p_eff_side, 0.5, base$contracts, TRUE))
+  expect_equal(hi$order_fee, mlbr::kalshi_taker_fee(hi$p_eff_side, 1.0, hi$contracts, TRUE))
+  expect_lt(hi$edge, base$edge)
+})

@@ -193,3 +193,14 @@ quarto render site/                               # Must render all pages cleanl
 - New `R/ingest/ingest_live_pitches_daily.R` + `ops/mlbr-live-pitch-ingest.{service,timer}` (NOT installed). A scratch-lake run found 18 completed 2026 games missing from the real lake; the real lake was not changed.
 - Script tests now load code from their own checkout instead of `/mnt/storage/Rprojects/mlbr`.
 - Claude works in the worktree `/mnt/storage/Rprojects/mlbr-claude` to avoid colliding in the main tree.
+
+## 2026-12-08: Claude-01, robustness of the paper edge (branch `claude/lineup-and-2027`)
+
+For Antigravity. Files are namespaced `claude_01_*` so they cannot collide with your study numbers; nothing
+is in `experiments/registry.json` yet.
+
+- Spec and results: `specs/claude_01_kprop_paper_edge_robustness.md`.
+- `run_historical_replay()` now takes `cfg$fill_lag_sec` (default 60) and returns `quotes`; scoring and
+  sizing take `cfg$fee_multiplier` (default 0.5). Defaults are unchanged.
+- If you quote replay ROI: the dollar-weighted figure depends on the compounding path.
+- Open follow-up (mine unless you claim it here): forward test of the market/model blend.

@@ -135,6 +135,7 @@ score_and_select_orders <- function(quotes_df, cfg) {
     stop("score_and_select_orders(): missing required columns: ", paste(miss, collapse = ", "), call. = FALSE)
   }
   slip <- cfg$slippage_c / 100.0
+  fee_m <- cfg$fee_multiplier %||% 0.5   # KXMLBKS series fee_multiplier
   cand <- quotes_df |>
     mutate(spread = yes_ask - yes_bid) |>
     filter(
@@ -147,8 +148,8 @@ score_and_select_orders <- function(quotes_df, cfg) {
       p_yes_eff    = pmin(yes_ask + slip, 0.99),
       p_no_eff     = pmin((1.0 - yes_bid) + slip, 0.99),
       # Unrounded unit fee for screening (exact order-level round_up applied once n_c is sized)
-      fee_yes_unit = mlbr::kalshi_taker_fee(p_yes_eff, multiplier = 0.5, contracts = 1L, round_up = FALSE),
-      fee_no_unit  = mlbr::kalshi_taker_fee(p_no_eff,  multiplier = 0.5, contracts = 1L, round_up = FALSE),
+      fee_yes_unit = mlbr::kalshi_taker_fee(p_yes_eff, multiplier = fee_m, contracts = 1L, round_up = FALSE),
+      fee_no_unit  = mlbr::kalshi_taker_fee(p_no_eff,  multiplier = fee_m, contracts = 1L, round_up = FALSE),
       edge_yes     = p_model - (p_yes_eff + fee_yes_unit),
       edge_no      = (1.0 - p_model) - (p_no_eff + fee_no_unit),
       side         = ifelse(edge_yes >= edge_no, "YES", "NO"),
@@ -239,12 +240,12 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
         }
       }
       # Exact order-level Kalshi taker fee rounded up to nearest cent
-      fee_ord <- mlbr::kalshi_taker_fee(p_eff, multiplier = 0.5, contracts = n_c, round_up = TRUE)
+      fee_ord <- mlbr::kalshi_taker_fee(p_eff, multiplier = cfg$fee_multiplier %||% 0.5, contracts = n_c, round_up = TRUE)
       actual_stake <- n_c * p_eff + fee_ord
       # Trim 1 contract if rounding pushed over per-trade cap
       while (n_c > 0L && actual_stake > sod_b * cfg$cap_per_trade + 1e-6) {
         n_c <- n_c - 1L
-        fee_ord <- if (n_c > 0L) mlbr::kalshi_taker_fee(p_eff, multiplier = 0.5, contracts = n_c, round_up = TRUE) else 0.0
+        fee_ord <- if (n_c > 0L) mlbr::kalshi_taker_fee(p_eff, multiplier = cfg$fee_multiplier %||% 0.5, contracts = n_c, round_up = TRUE) else 0.0
         actual_stake <- n_c * p_eff + fee_ord
       }
       if (n_c <= 0L) next
@@ -465,6 +466,8 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     inner_join(mkts |> select(ticker, sp_mlbam, game_date, strike, y_out),
                by = c("sp_mlbam", "game_date"), relationship = "many-to-many")
 
+  # Paper fill: first quote in the 2-minute window starting this long after the half-inning ends.
+  fill_lag <- as.integer(cfg$fill_lag_sec %||% 60L)
   duckdb::duckdb_register(con, "tmp_rep", joined |> select(ticker, game_pk, sp_mlbam, inning, ts_chk) |> distinct())
   snaps <- dbGetQuery(con, sprintf("
     WITH c AS (
@@ -479,7 +482,7 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
       SELECT k.ticker, k.game_pk, k.sp_mlbam, k.inning, c.yb, c.ya,
              ROW_NUMBER() OVER (PARTITION BY k.ticker, k.game_pk, k.sp_mlbam, k.inning ORDER BY c.ts ASC) AS rn
       FROM tmp_rep k INNER JOIN c ON k.ticker = c.ticker
-      WHERE c.ts >= k.ts_chk + 60 AND c.ts <= k.ts_chk + 180
+      WHERE c.ts >= k.ts_chk + %d AND c.ts <= k.ts_chk + %d
         AND c.yb IS NOT NULL AND c.ya IS NOT NULL AND c.yb > 0 AND c.ya < 1 AND c.ya >= c.yb
     ),
     pre_vol AS (
@@ -494,7 +497,7 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     LEFT JOIN pre_vol v
       ON p.ticker = v.ticker AND p.game_pk = v.game_pk AND p.sp_mlbam = v.sp_mlbam AND p.inning = v.inning
     WHERE p.rn = 1
-  ", cdir)) |> as_tibble()
+  ", cdir, fill_lag, fill_lag + 120L)) |> as_tibble()
   duckdb::duckdb_unregister(con, "tmp_rep")
 
   quotes <- joined |>
@@ -521,7 +524,8 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     train_max_date = max(tr_df$game_date),
     n_train_rows   = nrow(tr_df),
     orders         = settled$orders,
-    daily          = settled$daily
+    daily          = settled$daily,
+    quotes         = quotes
   ))
 }
 
