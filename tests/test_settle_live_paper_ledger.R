@@ -3,7 +3,8 @@ library(arrow)
 library(dplyr)
 library(tibble)
 
-source("/mnt/storage/Rprojects/mlbr/R/settle_live_paper_ledger.R")
+# Load the code from this checkout (not a fixed path), whether run from the repo root or tests/.
+source(file.path(if (file.exists("R/settle_live_paper_ledger.R")) "." else "..", "R/settle_live_paper_ledger.R"))
 
 test_that("assert_safe_paper_dir blocks data/gold and site paths (ADR-021)", {
   expect_error(assert_safe_paper_dir("data/gold"), "ADR-021 VIOLATION")

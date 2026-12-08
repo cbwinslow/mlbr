@@ -24,6 +24,7 @@
   - `ingest_lahman.R`: Lahman historical baseball database (1871+).
   - `ingest_ncaa.R`: College baseball play-by-play and schedules.
   - `ingest_mlb_meta.R`: MLB draft, schedules, park dimensions, and advanced metric tables.
+  - `ingest_live_pitches_daily.R`: Daily job for the live paper trader: refreshes `schedule-<season>.parquet` and ingests live pitch telemetry for completed games (`ops/mlbr-live-pitch-ingest.timer`). Tests: `tests/test_ingest_live_pitches_daily.R`.
   - `ingest_espn.R`: ESPN schedules and boxscores.
   - `archive_market_snapshots.py`: Async read-only Python archiver for MLB Stats API probable pitchers/lineups (`data/raw/mlb_lineups/`) and Polymarket Gamma / Kalshi public v2 market snapshots (`data/raw/markets/`) in ZSTD Parquet (`pytest` suite in `tests/test_archive_market_snapshots.py`).
   - `fetch_first_pitch.py`: Actual first-pitch times per season from the public MLB Stats API into `data/raw/mlbmeta/first_pitch-<season>.parquet` (written once; used by the market benchmark gate). Tests: `tests/test_fetch_first_pitch.py`.

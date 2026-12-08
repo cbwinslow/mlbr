@@ -1,7 +1,8 @@
 library(testthat)
 library(tibble)
 
-source("/mnt/storage/Rprojects/mlbr/R/report_paper_trading.R")
+# Load the code from this checkout (not a fixed path), whether run from the repo root or tests/.
+source(file.path(if (file.exists("R/report_paper_trading.R")) "." else "..", "R/report_paper_trading.R"))
 
 test_that("compute_paper_health handles OK, WARN, HALT, and NO_DATA circuit states", {
   empty_d <- tibble(game_date = as.Date(character()), n_orders = integer(),

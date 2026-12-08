@@ -3,7 +3,8 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-source(file.path(Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"), "R/live_kprop_paper_trader.R"))
+# Load the code from this checkout (not a fixed path), whether run from the repo root or tests/.
+source(file.path(if (file.exists("R/live_kprop_paper_trader.R")) "." else "..", "R/live_kprop_paper_trader.R"))
 
 test_that("ADR-045 and ADR-021 guardrails fail fast on invalid params", {
   expect_error(parse_cli_args(c("--kelly", "0.25")), "RISK GUARDRAIL VIOLATION")
@@ -749,4 +750,72 @@ test_that("resolve_sod_bankroll adds settled PnL to the initial bankroll", {
   expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-03"), 8000)
   # Same-day and later rows are not part of that day's starting bankroll.
   expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-02"), 8500)
+})
+
+season_lake_fixture <- function() {
+  lake <- tempfile("lake_")
+  meta <- file.path(lake, "data/raw/mlbmeta")
+  for (yr in c(2026L, 2027L)) {
+    pdir <- file.path(meta, "live_pitch_timestamps", sprintf("season=%d", yr))
+    dir.create(pdir, recursive = TRUE, showWarnings = FALSE)
+    gpk <- yr * 10L
+    arrow::write_parquet(tibble(game_pk = gpk, game_date = as.Date(sprintf("%d-04-01", yr))),
+                         file.path(pdir, "part-0001.parquet"))
+    arrow::write_parquet(tibble(game_pk = gpk, official_date = sprintf("%d-04-01", yr),
+                                teams_home_team_id = 1L, teams_away_team_id = 2L),
+                         file.path(meta, sprintf("schedule-%d.parquet", yr)))
+  }
+  lake
+}
+
+schedule_mock <- function(by_date) {
+  function(url) {
+    games <- by_date[[sub(".*date=", "", url)]]
+    if (is.null(games)) return(list(dates = list()))
+    list(dates = list(list(games = lapply(games, function(g) list(
+      gamePk = g$pk, gameType = g$type %||% "R",
+      status = list(abstractGameState = g$state, detailedState = g$detail %||% g$state),
+      teams = list(home = list(team = list(id = 1L)), away = list(team = list(id = 2L)))
+    )))))
+  }
+}
+
+test_that("live history and schedule loaders pick up a new season without code changes", {
+  lake <- season_lake_fixture()
+  expect_setequal(load_live_pitches(lake)$game_pk, c(20260L, 20270L))
+  expect_false("season" %in% names(load_live_pitches(lake)))
+  sched <- load_live_schedule(lake)
+  expect_setequal(sched$game_pk, c(20260L, 20270L))
+  expect_s3_class(sched$game_date, "Date")
+})
+
+test_that("check_live_inputs stops when the daily ingest has not run", {
+  sched <- tibble(game_pk = c(1L, 2L, 3L))
+  pitches <- tibble(game_pk = 1L)
+  today <- list(list(pk = 3L, state = "Preview"))
+  yday <- function(...) list("2027-04-02" = list(...), "2027-04-03" = today)
+
+  expect_silent(check_live_inputs("2027-04-03", sched, pitches,
+                                  schedule_mock(yday(list(pk = 1L, state = "Final")))))
+  expect_error(check_live_inputs("2027-04-03", sched, pitches,
+                                 schedule_mock(yday(list(pk = 2L, state = "Final")))), "pitch")
+  expect_warning(check_live_inputs("2027-04-03", sched, pitches,
+                                   schedule_mock(yday(list(pk = 1L, state = "Final"),
+                                                      list(pk = 2L, state = "Final")))), "1 of 2")
+  expect_error(check_live_inputs("2027-04-03", tibble(game_pk = 1L), pitches,
+                                 schedule_mock(list("2027-04-03" = today))), "schedule")
+  # Opening Day: yesterday held only spring training; postponed games have no pitches.
+  expect_silent(check_live_inputs("2027-04-03", sched, pitches, schedule_mock(yday(
+    list(pk = 9L, state = "Final", type = "S"),
+    list(pk = 8L, state = "Final", detail = "Postponed")))))
+})
+
+test_that("spring training and exhibition games are never polled", {
+  mock <- schedule_mock(list("2027-03-10" = list(list(pk = 5L, state = "Live", type = "S"),
+                                                 list(pk = 6L, state = "Live", type = "E"))))
+  res <- run_live_paper_poll_cycle(parse_cli_args(c("--mode", "live")), fit_obj = NULL,
+                                   sp_prior_df = NULL, bp_df = NULL,
+                                   ledger_path = tempfile(), game_date = "2027-03-10",
+                                   http_get = mock)
+  expect_equal(res$status, "NO_LIVE_GAMES")
 })

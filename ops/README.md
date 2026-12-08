@@ -28,3 +28,14 @@ cp ops/mlbr-live-kprop-settle.timer   ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now mlbr-live-kprop-settle.timer
 ```
+
+## Daily Pitch Telemetry Ingest (required by the paper trader)
+
+`ops/mlbr-live-pitch-ingest.service` & `.timer` run `R/ingest/ingest_live_pitches_daily.R` daily at `10:00 UTC`: it refreshes the current season's schedule file and ingests pitch telemetry for completed games. The paper daemon refuses to start when none of the previous day's games are in the lake.
+
+```bash
+cp ops/mlbr-live-pitch-ingest.service ~/.config/systemd/user/
+cp ops/mlbr-live-pitch-ingest.timer   ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now mlbr-live-pitch-ingest.timer
+```

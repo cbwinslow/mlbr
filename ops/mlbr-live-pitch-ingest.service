@@ -1,0 +1,14 @@
+[Unit]
+Description=MLBR Daily Schedule and Live Pitch Telemetry Ingest (Read-Only Public API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=R_LIBS_USER=/mnt/storage/R/library
+Environment=TZ=America/New_York
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ingest/ingest_live_pitches_daily.R
+StandardOutput=journal
+StandardError=journal

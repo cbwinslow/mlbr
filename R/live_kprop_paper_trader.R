@@ -303,6 +303,27 @@ load_prior_season_batter_seed <- function(lake) {
   )) |> as_tibble()
 }
 
+# Spring training, exhibition and All-Star games are never traded or checked.
+NON_COMPETITIVE_GAME_TYPES <- c("S", "E", "A")
+
+# Pitch telemetry starts in 2026; every season=YYYY partition is read, so a new season needs no edit.
+load_live_pitches <- function(lake) {
+  open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps")) |>
+    collect() |>
+    select(-any_of("season"))
+}
+
+load_live_schedule <- function(lake) {
+  files <- Sys.glob(file.path(lake, "data/raw/mlbmeta/schedule-*.parquet"))
+  files <- files[as.integer(sub("^.*schedule-([0-9]{4})\\.parquet$", "\\1", files)) >= 2026L]
+  if (length(files) == 0L) stop("No schedule-YYYY.parquet (2026+) in the lake.", call. = FALSE)
+  bind_rows(lapply(files, function(f) {
+    read_parquet(f, col_select = c("game_pk", "official_date", "teams_home_team_id", "teams_away_team_id")) |>
+      transmute(game_pk, game_date = as.Date(official_date), teams_home_team_id, teams_away_team_id)
+  })) |>
+    distinct(game_pk, .keep_all = TRUE)
+}
+
 run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   d_start <- as.Date(cfg$start_date)
   d_end   <- as.Date(cfg$end_date)
@@ -313,14 +334,9 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   cat(sprintf("=== LIVE KXMLBKS PAPER TRADER [REPLAY %s to %s | Tier=%s | Kelly=%.3fx | Cap=%.2f%% | Slip=+%.1fc] ===\n",
               d_start, d_end, cfg$tier, cfg$kelly_mult, cfg$cap_per_trade * 100, cfg$slippage_c))
 
-  sched26 <- open_dataset(file.path(lake, "data/raw/mlbmeta/schedule-2026.parquet")) |>
-    select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
-    mutate(game_date = as.Date(game_date)) |>
-    distinct(game_pk, .keep_all = TRUE) |>
-    collect()
+  sched <- load_live_schedule(lake)
 
-  live_ts <- open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps/season=2026")) |>
-    collect() |>
+  live_ts <- load_live_pitches(lake) |>
     mutate(
       game_date = as.Date(game_date),
       ts_epoch = if (inherits(pitch_end_ts, "POSIXt")) as.numeric(pitch_end_ts) else as.numeric(as.POSIXct(pitch_end_ts, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC"))
@@ -333,7 +349,7 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     group_by(game_pk, half_inning) |>
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
-  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
+  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
   bat_seed <- load_prior_season_batter_seed(lake)
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
@@ -410,7 +426,7 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   mkts <- dbGetQuery(con, sprintf("
     SELECT ticker, event_ticker, yes_sub_title, floor_strike, result
     FROM read_parquet('%s/*.parquet', union_by_name=true)
-    WHERE ticker LIKE '%%-26%%' AND result IN ('yes', 'no') AND floor_strike IS NOT NULL
+    WHERE result IN ('yes', 'no') AND floor_strike IS NOT NULL
   ", mdir)) |> as_tibble()
 
   # Starter-only crosswalk (disambiguates duplicate reliever names like Yunior Marte)
@@ -537,7 +553,7 @@ fetch_mlb_live_schedule <- function(game_date = Sys.Date(), http_get = default_h
   js <- http_get(url)
   dates <- js$dates
   if (is.null(dates) || length(dates) == 0L) {
-    return(tibble(game_pk = integer(), game_date = as.Date(character()),
+    return(tibble(game_pk = integer(), game_date = as.Date(character()), game_type = character(),
                   abstract_state = character(), detailed_state = character(),
                   home_team_id = integer(), away_team_id = integer()))
   }
@@ -549,6 +565,7 @@ fetch_mlb_live_schedule <- function(game_date = Sys.Date(), http_get = default_h
       rows[[length(rows) + 1L]] <- tibble(
         game_pk        = as.integer(g$gamePk %||% NA_integer_),
         game_date      = as.Date(d_str),
+        game_type      = as.character(g$gameType %||% ""),
         abstract_state = as.character(g$status$abstractGameState %||% ""),
         detailed_state = as.character(g$status$detailedState %||% ""),
         home_team_id   = as.integer(g$teams$home$team$id %||% NA_integer_),
@@ -557,7 +574,7 @@ fetch_mlb_live_schedule <- function(game_date = Sys.Date(), http_get = default_h
     }
   }
   if (length(rows) == 0L) {
-    return(tibble(game_pk = integer(), game_date = as.Date(character()),
+    return(tibble(game_pk = integer(), game_date = as.Date(character()), game_type = character(),
                   abstract_state = character(), detailed_state = character(),
                   home_team_id = integer(), away_team_id = integer()))
   }
@@ -743,7 +760,7 @@ run_live_paper_poll_cycle <- function(cfg,
                                       pitchnet_scorer = mlbr::score_live_pitchnet_checkpoints) {
   d_today <- as.Date(game_date)
   sched <- fetch_mlb_live_schedule(d_today, http_get = http_get)
-  live_games <- sched |> filter(abstract_state == "Live")
+  live_games <- sched |> filter(abstract_state == "Live", !(game_type %in% NON_COMPETITIVE_GAME_TYPES))
   if (nrow(live_games) == 0L) {
     return(list(status = "NO_LIVE_GAMES", n_live_games = 0L, n_new_orders = 0L, orders = tibble()))
   }
@@ -985,6 +1002,36 @@ run_live_paper_poll_cycle <- function(cfg,
   finish("OK", new_ord)
 }
 
+# Startup check: a daemon fed by a stale lake still produces orders, with bullpen workload and
+# pitcher history silently wrong, so refuse to start instead.
+check_live_inputs <- function(d_today, sched, live_ts, http_get = default_http_get) {
+  d_today <- as.Date(d_today)
+  api_games <- function(d) {
+    tryCatch(
+      fetch_mlb_live_schedule(d, http_get = http_get) |>
+        filter(!(game_type %in% NON_COMPETITIVE_GAME_TYPES)),
+      error = function(e) {
+        warning(sprintf("Could not verify lake inputs for %s: %s", d, conditionMessage(e)), call. = FALSE)
+        NULL
+      })
+  }
+  today <- api_games(d_today)
+  if (!is.null(today) && nrow(today) > 0L && !any(today$game_pk %in% sched$game_pk)) {
+    stop("Lake schedule has none of today's games; run R/ingest/ingest_live_pitches_daily.R.", call. = FALSE)
+  }
+  prior <- api_games(d_today - 1L)
+  if (is.null(prior) || nrow(prior) == 0L) return(invisible(TRUE))
+  done <- prior |>
+    filter(abstract_state == "Final", !grepl("^(Postponed|Cancelled|Suspended)", detailed_state))
+  n_missing <- sum(!(done$game_pk %in% live_ts$game_pk))
+  if (n_missing == 0L) return(invisible(TRUE))
+  msg <- sprintf("Lake is missing pitch data for %d of %d games completed on %s; run R/ingest/ingest_live_pitches_daily.R.",
+                 n_missing, nrow(done), d_today - 1L)
+  if (n_missing == nrow(done)) stop(msg, call. = FALSE)
+  warning(msg, call. = FALSE)
+  invisible(FALSE)
+}
+
 run_live_paper_daemon <- function(cfg,
                                   lake = mlbr::default_lake(),
                                   http_get = default_http_get,
@@ -1007,16 +1054,12 @@ run_live_paper_daemon <- function(cfg,
   cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
               d_today, cfg$tier, cfg$side, cfg$once, as.integer(cfg$poll_sec)))
 
-  sched26 <- open_dataset(file.path(lake, "data/raw/mlbmeta/schedule-2026.parquet")) |>
-    select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
-    mutate(game_date = as.Date(game_date)) |>
-    distinct(game_pk, .keep_all = TRUE) |>
-    collect()
+  sched <- load_live_schedule(lake)
 
-  live_ts <- open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps/season=2026")) |>
-    collect() |>
+  live_ts <- load_live_pitches(lake) |>
     mutate(game_date = as.Date(game_date)) |>
     filter(game_date < d_today)
+  check_live_inputs(d_today, sched, live_ts, http_get = http_get)
 
   sp_keys <- live_ts |>
     filter(inning == 1L) |>
@@ -1024,7 +1067,7 @@ run_live_paper_daemon <- function(cfg,
     group_by(game_pk, half_inning) |>
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
-  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
+  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
   bat_seed <- load_prior_season_batter_seed(lake)
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
@@ -1078,7 +1121,7 @@ run_live_paper_daemon <- function(cfg,
     )
 
   # Fix #3: Compute today's strictly causal (d < d_today) bullpen workload for scheduled games
-  today_sched <- sched26 |> filter(game_date == d_today)
+  today_sched <- sched |> filter(game_date == d_today)
   bp_today <- if (nrow(today_sched) > 0L) {
     stub_rows <- bind_rows(
       today_sched |> transmute(game_pk, game_date = d_today, half_inning = "top",
@@ -1090,25 +1133,26 @@ run_live_paper_daemon <- function(cfg,
       live_ts |> select(game_pk, game_date, half_inning, pitcher_id, at_bat_index, pitch_number),
       stub_rows
     )
-    mlbr::bullpen_workload_features(bp_in, sched26) |>
+    mlbr::bullpen_workload_features(bp_in, sched) |>
       filter(game_date == d_today) |>
       select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d)
   } else {
     tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
   }
 
-  # Combine 2025 Statcast seed with strictly causal (d < d_today) 2026 batter PA/K totals for live serving parity
-  bat_26_hist <- live_ts |>
+  # Combine 2025 Statcast seed with strictly causal (d < d_today) in-lake batter PA/K totals (2026 on) for live serving parity
+  bat_hist <- live_ts |>
     filter(is_last_pitch_of_pa == TRUE, !is.na(batter_id)) |>
+    filter(!grepl("^(caught_stealing|pickoff|stolen_base|other_out|wild_pitch|passed_ball|balk)", pa_event_type)) |>
     group_by(batter_id = as.integer(batter_id)) |>
-    summarise(pa_26 = as.numeric(n()), k_26 = as.numeric(sum(as.integer(is_strikeout_pa), na.rm = TRUE)), .groups = "drop")
+    summarise(pa_new = as.numeric(n()), k_new = as.numeric(sum(as.integer(is_strikeout_pa), na.rm = TRUE)), .groups = "drop")
   bat_seed_live <- if (!is.null(bat_seed) && nrow(bat_seed) > 0L) {
-    full_join(bat_seed |> mutate(batter_id = as.integer(batter_id)), bat_26_hist, by = "batter_id") |>
+    full_join(bat_seed |> mutate(batter_id = as.integer(batter_id)), bat_hist, by = "batter_id") |>
       transmute(batter_id,
-                pa_seed = coalesce(as.numeric(pa_seed), 0.0) + coalesce(pa_26, 0.0),
-                k_seed  = coalesce(as.numeric(k_seed),  0.0) + coalesce(k_26,  0.0))
+                pa_seed = coalesce(as.numeric(pa_seed), 0.0) + coalesce(pa_new, 0.0),
+                k_seed  = coalesce(as.numeric(k_seed),  0.0) + coalesce(k_new,  0.0))
   } else {
-    bat_26_hist |> transmute(batter_id, pa_seed = pa_26, k_seed = k_26)
+    bat_hist |> transmute(batter_id, pa_seed = pa_new, k_seed = k_new)
   }
 
   ledger_path <- file.path(lake, cfg$out_dir, sprintf("live_kprop_paper_ledger_%s.parquet", format(d_today, "%Y-%m-%d")))

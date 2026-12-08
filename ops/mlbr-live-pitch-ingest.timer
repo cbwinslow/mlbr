@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily MLBR Live Pitch Telemetry Ingest (before the paper-trading window)
+
+[Timer]
+# 10:00 UTC: after West Coast games end, before the 16:30 UTC paper daemon.
+OnCalendar=*-*-* 10:00:00 UTC
+Persistent=true
+Unit=mlbr-live-pitch-ingest.service
+
+[Install]
+WantedBy=timers.target
