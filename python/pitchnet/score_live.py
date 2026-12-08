@@ -94,6 +94,38 @@ def load_pitchnet_checkpoint(checkpoint_path: str | Path) -> tuple[PitchNet, np.
     return model, mu, sd
 
 
+def normalize_live_feed_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert MLB live-feed rows to the Statcast conventions PitchNet was trained on.
+
+    Rows from ``mlbr::parse_mlb_live_feed_pitches()`` (identified by ``call_code``)
+    carry the count *after* each pitch, which leaks its outcome, and pfx in 40-ft
+    units. The break coefficients are least-squares fits of Statcast feet on
+    live-feed values for matched 2026 pitches (R^2 ~0.99, stable H1 vs H2).
+    Rows without ``call_code`` are returned unchanged.
+    """
+    out = [dict(r) for r in rows]
+    live = [r for r in out if "call_code" in r]
+    live.sort(key=lambda r: (
+        _as_int(r, ("game_pk",), -1),
+        _as_int(r, ("at_bat_index",), -1),
+        _as_int(r, ("pitch_number",), 1),
+    ))
+    prev_pa: tuple[int, int] | None = None
+    balls, strikes = 0, 0
+    for r in live:
+        pa = (_as_int(r, ("game_pk",), -1), _as_int(r, ("at_bat_index",), -1))
+        if pa != prev_pa:
+            prev_pa, balls, strikes = pa, 0, 0
+        after = (_as_int(r, ("balls",), balls), _as_int(r, ("strikes",), strikes))
+        r["balls"], r["strikes"] = balls, strikes
+        balls, strikes = after
+        for key, slope, intercept in (("pfx_x", 0.1405, 0.025), ("pfx_z", 0.1444, -0.019)):
+            raw = _as_float(r, (key,), math.nan)
+            if math.isfinite(raw):
+                r[key] = slope * raw + intercept
+    return out
+
+
 def build_causal_outing_tensors(
     rows: list[dict[str, Any]],
     mu: np.ndarray,
@@ -107,7 +139,7 @@ def build_causal_outing_tensors(
         raise ValueError("build_causal_outing_tensors(): input rows must be non-empty.")
 
     parsed: list[dict[str, Any]] = []
-    for idx, r in enumerate(rows):
+    for idx, r in enumerate(normalize_live_feed_rows(rows)):
         gpk = _as_int(r, ("game_pk",), -1)
         pid = _as_int(r, ("pitcher_id", "pitcher"), -1)
         inn = _as_int(r, ("inning",), -1)
@@ -126,7 +158,7 @@ def build_causal_outing_tensors(
         rad = math.radians(spin_axis)
         pfx_x = _as_float(r, ("pfx_x",), 0.0)
         pfx_z = _as_float(r, ("pfx_z",), 0.8)
-        # MLB Stats API emits pfxX/pfxZ in inches (~12x Statcast feet); convert to feet when |pfx| > 3.5
+        # Fallback for non-live-feed input given in inches (live-feed rows are converted above)
         if abs(pfx_x) > 3.5 or abs(pfx_z) > 3.5:
             pfx_x /= 12.0
             pfx_z /= 12.0
