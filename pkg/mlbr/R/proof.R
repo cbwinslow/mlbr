@@ -336,7 +336,11 @@ proof_completeness <- function(lake = NULL) {
     list(name = "Chadwick Register", path = "data/raw/chadwick/register.parquet",
          min_cols = 35L, expected = c("key_person", "key_mlbam", "key_retro", "key_bbref", "key_fangraphs")),
     list(name = "NCAA Play-by-Play", path = "data/raw/ncaa/play_by_play.parquet",
-         min_cols = 30L, expected = c("contest_id", "inning", "score_home", "play_type", "is_hit"))
+         min_cols = 30L, expected = c("contest_id", "inning", "score_home", "play_type", "is_hit")),
+    list(name = "Gold PitchNet+ Pitcher Leaderboards", path = "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet",
+         min_cols = 10L, expected = c("game_year", "pitcher_id", "n_pitches", "pn_csw_plus", "pn_whiff_plus", "pn_exec_plus")),
+    list(name = "Gold PitchNet+ Batter Leaderboards", path = "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet",
+         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"))
   )
 
   for (chk in checks) {

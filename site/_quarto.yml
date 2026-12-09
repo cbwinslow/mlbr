@@ -175,6 +175,8 @@ website:
               href: workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd
             - text: "Lab 58: Batter PitchNet+ & Level 2 Marcel Benchmark"
               href: workbooks/lab58_batter_pitchnet_plus_and_level2_projections.qmd
+            - text: "Lab 59: PitchNet × Biomechanics & ABS Framing Audit"
+              href: workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -295,6 +297,8 @@ website:
               href: analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd
             - text: "Study 58: Batter PitchNet+ & Level 2 Marcel Projection Benchmark"
               href: analyses/58_batter_pitchnet_plus_and_level2_projections.qmd
+            - text: "Study 59: PitchNet × Biomechanics & ABS Framing Residuals"
+              href: analyses/59_pitchnet_biomechanics_and_framing_residuals.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

@@ -1,0 +1,99 @@
+---
+title: "Study 59: PitchNet × Bat-Tracking Biomechanics & Catcher Framing Residual Decomposition (2020–2026)"
+subtitle: "EXP-059 | 1.12M Tracked Swings, 2.26M Taken Pitches & 2026 ABS Framing Attenuation (ADR-058)"
+date: "2026-12-09"
+categories: [Level 1, Level 2, PitchNet, Biomechanics, Framing, ABS, Q-CRISP]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`PitchNet` (`EXP-055`) predicts pitch outcomes solely from ball-flight physics, location, count, and pitch sequence—deliberately omitting batter swing mechanics and catcher framing. `EXP-059` decomposes those exact omitted mechanisms across **100% of the matched Hawk-Eye population (`1,123,823` tracked swings `2023–2026` and `2,258,841` taken pitches `2020–2026`)**:
+
+1. **Track A — Swing Mechanics Crush `PitchNet` Whiff Residuals (`AC1 = STRONG PASS`):** Adding `bat_speed`, `swing_length`, `attack_angle` (plus quadratics and `bat_speed × swing_length` interaction) to `logit(pn_p_whiff_given_swing)`—trained strictly on `2023–2024` (`461,740` swings)—reduces **locked `2026` OOS (`331,731` swings, `184` dates)** Whiff-given-Swing LogLoss by **`-180.29 bps`** (`[-189.80, -168.73]`) vs raw `PitchNet` and **`-168.77 bps`** (`[-178.32, -157.11]`, Brier **`-71.08 bps`**) vs intercept-calibrated `PitchNet`—nearly **7×** the pre-registered `-25 bps` threshold. Across `153` populated bins (`>= 250` swings), whiff surprise spans **`-18.73 pp`** to **`+28.32 pp`** (a **47.05 pp** swing-mechanics gradient).
+2. **Track B — Catcher Framing Collapses Under 2026 ABS (`AC2 = REJECTED` for pre-ABS weights; Major Structural Discovery):** Using strictly causal pre-game catcher framing (`catcher_csaa_prior`, Empirical-Bayes shrunk over `d < t`, $N_0 = 1,000$ taken pitches—never same-pitch `csaa_pitch`, which encodes `y_cs`), the per-season framing logit slope plunged from **`15.00–22.76`** (`z = 14.1–20.6`) during `2021–2025` to **`9.38`** (`z = 7.46`) in **`2026` ABS** (**`-37.5%`** vs `2025`, **`-49.7%`** vs the `2020–2024` average of `18.65`). Consequently, applying pre-ABS (`2020–2024`) framing weights to `2026` OOS taken pitches (`356,496` pitches) yields `+0.22 bps` vs intercept (`[-0.69, +1.16]`, neutral) and `+1.60 bps` vs raw (`[+0.73, +2.50]`).
+3. **Track C — Batter-Season Biomechanics × `PitchNet+` Gold Profiles (`2023–2026`):** Materialized `2,554` batter-seasons (`1,778` qualified; `462` in 2026) in `data/gold/pitchnet_biomechanics_batter_profiles_2023_2026.parquet`. On locked **`2025 → 2026` OOS** (`n = 346`), adding lagged `2025` `avg_bat_speed + avg_swing_length + avg_attack_angle` on top of `actual_k_rate + PitchNet+` delivers **`p = 3.15e-6`** incremental lift for `2026` `K%` ($R^2$: **`0.6614 → 0.6885`**, `+2.71 pp`) and **`p = 0.0101`** for `2026` `Whiff%` ($R^2$: `0.7433 → 0.7517`).
+
+![PitchNet Whiff-Given-Swing Residual Surface Across 1.12M Tracked Swings](../assets/fig59_1_swing_mechanics_whiff_surprise_surface.png)
+
+---
+
+## 2. Domain Problem & Theoretical Physics
+
+Two unobserved physical layers sit directly outside `PitchNet`'s pitch-only feature set:
+
+1. **Swing Path Geometry (`Whiff | Swing`):** A longer swing (`swing_length` in feet) forces earlier commitment and a larger decision-time latency, inflating whiff probability even against identical pitch velocity and break. Conversely, compact swings maintain barrel control deeper into the zone, generating systematic negative whiff surprises (`actual_whiff < pn_p_whiff_given_swing`).
+2. **Catcher Receiving & ABS Strike-Zone Governance (`Called Strike | Take`):** In human-umpire seasons (`2020–2025`), elite pitch framers shifted borderline ball/strike calls substantially above pitch-location expectation. Under MLB's **2026 ABS challenge system (`EXP-049`)**, batters and catchers can overturn egregious borderline misses, structurally compressing the framing slope while leaving residual framing skill (`z = 7.46`) intact on unchallenged pitches.
+
+---
+
+## 3. Data Pipeline & Causal Leakage Prevention
+
+- **Full-Population Joins (`v_statcast_pitchnet` INNER JOIN `v_statcast_biomechanics`):**
+  - **Track A:** `1,123,823` tracked swings (`2023–2026`: `461,740` train `2023–2024`, `330,352` val `2025`, `331,731` locked OOS `2026`).
+  - **Track B:** `2,258,841` taken pitches (`2020–2026`: `1,548,696` train `2020–2024`, `353,649` val `2025`, `356,496` locked OOS `2026`).
+- **Critical Leakage Guardrail (`catcher_csaa_prior`):** Raw pitch-level `csaa_pitch` equals `y_cs - p_zone` and therefore leaks that pitch's outcome. Track B instead computes a strictly causal DuckDB window prior over strictly earlier dates (`ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING` on daily catcher sums):
+  $$\text{catcher\_csaa\_prior}_{c,t} = \frac{\sum_{d < t} \text{csaa\_sum}_{c,d}}{\sum_{d < t} n_{c,d} + 1000}$$
+- **Deterministic Inference:** All queries use primary-key `ORDER BY`, and paired LogLoss / Brier CIs use `2,000` date-clustered bootstrap resamples (`seed = 2026059`).
+
+---
+
+## 4. Exploratory Surface & 2020–2026 Framing Regime Audit
+
+<iframe src="../assets/fig59_1_swing_mechanics_whiff_surprise_surface.html" width="100%" height="560" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+### Per-Season Causal Catcher Framing Slope (`2020–2026`, `2,258,841` Taken Pitches)
+
+| Season | Regime | Taken Pitches | Causal `catcher_csaa_prior` Slope | Std. Error | $z$-stat | Actual CS% | PitchNet Pred CS% |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 2020 | Human Umpire | 134,242 | 16.57 | 2.18 | 7.61 | 33.01% | 32.46% |
+| 2021 | Human Umpire | 353,244 | 16.95 | 1.15 | 14.68 | 32.99% | 32.59% |
+| 2022 | Human Umpire | 350,873 | 22.76 | 1.10 | 20.60 | 33.00% | 33.00% |
+| 2023 | Human Umpire | 358,479 | 21.43 | 1.08 | 19.92 | 32.89% | 33.28% |
+| 2024 | Human Umpire | 351,858 | 15.56 | 1.07 | 14.54 | 33.01% | 32.98% |
+| 2025 | Human Umpire | 353,649 | 15.00 | 1.06 | 14.13 | 32.67% | 34.26% |
+| **2026** | **ABS Challenge Era** | **356,496** | **9.38** | **1.26** | **7.46** | **32.44%** | **33.56%** |
+
+![Catcher Framing Logit Slope on PitchNet Called-Strike Residuals (2020–2026)](../assets/fig59_2_biomechanics_framing_oos_lift_and_abs.png)
+
+<iframe src="../assets/fig59_2_biomechanics_framing_oos_lift_and_abs.html" width="100%" height="520" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+---
+
+## 5. Locked 2026 Out-of-Sample Evaluation
+
+| Track & Comparison | Split | Pitches | Dates | Base LogLoss | Model LogLoss | ΔLogLoss (bps) | 95% Date-Clustered CI (bps) | ΔBrier (bps) | Sig (`CI < 0`) |
+|---|---|---:|---:|---:|---:|---:|---|---:|:---:|
+| **Track A: Swings vs Raw PitchNet** | `VAL_2025` | 330,352 | 184 | 0.45982 | **0.44045** | **-193.68** | `[-202.21, -185.59]` | **-77.88** | **PASS** |
+| **Track A: Swings vs Raw PitchNet** | `OOS_2026` | 331,731 | 184 | 0.46050 | **0.44247** | **-180.29** | `[-189.80, -168.73]` | **-75.46** | **PASS** |
+| **Track A: Swings vs Intercept-Cal** | `OOS_2026` | 331,731 | 184 | 0.45935 | **0.44247** | **-168.77** | `[-178.32, -157.11]` | **-71.08** | **PASS** |
+| **Track B: Framing vs Raw PitchNet** | `VAL_2025` | 353,649 | 184 | 0.14552 | 0.14552 | `+0.04` | `[-1.18, +1.30]` | `-0.08` | Neutral |
+| **Track B: Framing vs Raw PitchNet** | `OOS_2026` | 356,496 | 184 | 0.13220 | 0.13236 | `+1.60` | `[+0.73, +2.50]` | `+0.66` | Reject |
+| **Track B: Framing vs Intercept-Cal** | `OOS_2026` | 356,496 | 184 | 0.13234 | 0.13236 | `+0.22` | `[-0.69, +1.16]` | `+0.14` | Neutral |
+
+### Track C: Locked `2025 → 2026` Batter-Level Level 2 Incremental Lift (`n = 346` Qualified Batters)
+- **Next-Season `2026` `K%`:** Adding lagged `2025` `avg_bat_speed + avg_swing_length + avg_attack_angle` on top of `actual_k_rate + bat_pn_whiff_avoid_plus + bat_pn_csw_avoid_plus` lifts $R^2$ from **`0.6614 → 0.6885`** (**`F-test p = 3.15e-6`**).
+- **Next-Season `2026` `Whiff%`:** Lifts $R^2$ from **`0.7433 → 0.7517`** (**`F-test p = 0.0101`**).
+
+---
+
+## 6. Diagnostics & Architectural Implications
+
+1. **Why Track A (`-168.8 bps`) Is Post-Swing Diagnostic Physics, Whereas Track C (`p = 3.15e-6`) Is Pre-Game Predictive:** At the individual-pitch level, `bat_speed` and `swing_length` are observed *during* the swing, so Track A quantifies the physical upper bound of omitted batter swing kinematics. Track C then proves that a batter's **strictly lagged prior-season swing geometry** transfers out of sample to predict **next-season `K%` (`+2.71 pp R²`, `p = 3.15e-6`)**, explaining why `EXP-058`'s pitch-only batter `K%` lift was modest without biomechanics.
+2. **Why Pre-ABS Catcher Framing Fails Out of Sample in `2026`:** Because `PitchNet` already captures fine pitch location and count, and the `2026` ABS challenge regime slashed framing's marginal logit slope from `18.65` (`2020–2024` mean) to `9.38` (`2026`), pre-ABS framing coefficients over-extrapolate. Any 2027+ framing model must re-estimate its slope strictly inside the ABS era (with online shrinkage).
+
+---
+
+## 7. Production Deployment & Reproducibility
+
+- **Reproducible Pipeline:** `Rscript models/59_pitchnet_biomechanics_and_framing_residuals.R --full` (`173.5s` over `1.12M` swings + `2.26M` takes).
+- **Gold Artifacts (`data/gold/`):**
+  - `exp059_pitchnet_biomechanics_residual_eval_2025_2026.parquet`
+  - `exp059_framing_slope_by_season_2020_2026.parquet`
+  - `pitchnet_biomechanics_batter_profiles_2023_2026.parquet` (`2,554` batter-seasons)
+- **Lake Proof Upgrade:** Upgraded `mlbr::proof_lake()` (`R/proof_lake.R`) from `28/28` to **`30/30`** by adding Gold `PitchNet+` pitcher and batter leaderboard schema invariants.
+- **Companion Lab:** [Lab 59: PitchNet × Biomechanics & ABS Framing Audit](../workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.qmd) (`workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.R`).
+- **Governance:** Pre-registered in `specs/SPEC-59-pitchnet-biomechanics-and-framing-residuals.md`, codified in `ADR-058`, logged as `EXP-059` (`VALIDATED`).

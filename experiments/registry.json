@@ -369,6 +369,52 @@
     }
   },
   {
+    "id": "EXP-059",
+    "title": "PitchNet x Bat-Tracking Biomechanics & Catcher Framing Residual Decomposition (2020-2026)",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-09 22:38:19 UTC",
+    "summary": "Across 1,123,823 tracked swings (2023-2026) and 2,258,841 taken pitches (2020-2026), swing kinematics (bat_speed, swing_length, attack_angle) cut locked 2026 OOS PitchNet Whiff|Swing LogLoss by -168.77 bps vs intercept (-180.29 bps vs raw; 47.05 pp surface gradient) and lagged 2025 swing geometry adds p=3.15e-6 (+2.71 pp R2) to 2026 Batter K% above PitchNet+; meanwhile strictly causal catcher_csaa_prior (d<t, N0=1000) framing slope collapsed -37.5% under 2026 ABS (15.00->9.38, z=7.46), rejecting pre-ABS framing weights (+0.22 bps vs intercept).",
+    "hypotheses": [
+      "H1: Swing kinematics cut locked 2026 OOS PitchNet Whiff|Swing LogLoss by >=25 bps (STRONG PASS: -168.77 bps vs intercept, -180.29 bps vs raw)",
+      "H2: Pre-ABS causal catcher_csaa_prior cuts 2026 OOS CS|Take LogLoss (REJECTED: +0.22 bps vs intercept due to -37.5% ABS framing slope attenuation 15.00->9.38)",
+      "H3: Lagged 2025 batter swing geometry adds OOS lift to 2026 Batter K% above PitchNet+ (PASS: p=3.15e-6, R2 0.6614->0.6885)"
+    ],
+    "formulas": {
+      "catcher_csaa_prior": "SUM_{d<t}(csaa_pitch) / (N_{d<t} + 1000)",
+      "swing_residual_glm": "logit(P(whiff|swing)) = offset(logit(pn_p_whiff_given_swing)) + f(bat_speed, swing_length, attack_angle)"
+    },
+    "metrics": {
+      "tracked_swings_2023_2026": 1123823,
+      "taken_pitches_2020_2026": 2258841,
+      "trackA_oos26_dll_vs_raw_bps": -180.2909,
+      "trackA_oos26_dll_vs_int_bps": -168.7664,
+      "trackB_oos26_dll_vs_int_bps": 0.2190312,
+      "framing_slope_2025": 15.00218,
+      "framing_slope_2026_abs": 9.375902,
+      "framing_abs_attenuation_pct": -37.50306,
+      "trackC_oos26_k_inc_p": 3.152e-06,
+      "trackC_oos26_whiff_inc_p": 0.01013
+    },
+    "features": [
+      "avg_bat_speed",
+      "avg_swing_length",
+      "avg_attack_angle",
+      "catcher_csaa_prior"
+    ],
+    "artifacts": {
+      "spec": "specs/SPEC-59-pitchnet-biomechanics-and-framing-residuals.md",
+      "script": "models/59_pitchnet_biomechanics_and_framing_residuals.R",
+      "study": "site/analyses/59_pitchnet_biomechanics_and_framing_residuals.qmd",
+      "workbook": "workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.R",
+      "gold_eval": "data/gold/exp059_pitchnet_biomechanics_residual_eval_2025_2026.parquet",
+      "gold_slopes": "data/gold/exp059_framing_slope_by_season_2020_2026.parquet",
+      "gold_batter_bio": "data/gold/pitchnet_biomechanics_batter_profiles_2023_2026.parquet",
+      "adr": "DECISIONS.md#ADR-058"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,
