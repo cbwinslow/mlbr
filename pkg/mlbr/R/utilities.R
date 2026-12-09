@@ -86,14 +86,12 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
     v_mlbmeta_schedule    = file.path(lake, "data/raw/mlbmeta/schedule-*.parquet")
   )
   
-  registered <- 0L
   for (vname in names(views)) {
     p <- views[[vname]]
     matching <- Sys.glob(p)
     if (length(matching) > 0) {
       sql <- sprintf("CREATE OR REPLACE VIEW %s AS SELECT * FROM read_parquet('%s', union_by_name = true);", vname, p)
       DBI::dbExecute(con, sql)
-      registered <- registered + 1L
     }
   }
 
@@ -129,12 +127,10 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
   # Register derived Silver features and tunneling views if statcast is mounted (fail fast on errors)
   if ("v_statcast" %in% names(views) && length(Sys.glob(views[["v_statcast"]])) > 0) {
     lake_register_features(con, lake = lake)
-    registered <- registered + 1L
     lake_register_tunneling(con, lake = lake)
     lake_register_biomechanics(con, lake = lake)
     lake_register_pitchnet(con, lake = lake)
     lake_register_pitchnet_checkpoints(con, lake = lake)
-    registered <- registered + 1L
   }
 
   mounted_v <- DBI::dbGetQuery(con, "SELECT table_name FROM information_schema.views WHERE table_name LIKE 'v_%'")$table_name

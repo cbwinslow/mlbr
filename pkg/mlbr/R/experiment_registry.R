@@ -141,8 +141,8 @@ lake_log_experiment <- function(id,
   order_keys <- vapply(registry, function(x) sprintf("%d_%s", x$tier, x$id), character(1))
   registry <- registry[order(order_keys)]
   
-  # Write clean, formatted JSON
-  jsonlite::write_json(registry, reg_file, pretty = TRUE, auto_unbox = TRUE, digits = 6)
+  # Write clean, formatted JSON (digits = NA preserves small p-values without truncation)
+  jsonlite::write_json(registry, reg_file, pretty = TRUE, auto_unbox = TRUE, digits = NA)
   
   # Auto-synchronize agent_context.json for immediate AI agent context inheritance
   if (sync_manifest) {
@@ -152,7 +152,7 @@ lake_log_experiment <- function(id,
         ac <- jsonlite::fromJSON(agent_context_file, simplifyVector = FALSE)
         ac$experiments <- registry
         ac$updated_at <- format(Sys.time(), "%Y-%m-%d %H:%M:%S UTC")
-        jsonlite::write_json(ac, agent_context_file, pretty = TRUE, auto_unbox = TRUE, digits = 6)
+        jsonlite::write_json(ac, agent_context_file, pretty = TRUE, auto_unbox = TRUE, digits = NA)
         message("-> Auto-synchronized agent_context.json with updated registry.")
       }, error = function(e) NULL)
     }

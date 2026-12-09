@@ -173,6 +173,8 @@ website:
               href: workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd
             - text: "Lab 57: PitchNet+ Leaderboards & Causal Drift Recalibration"
               href: workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd
+            - text: "Lab 58: Batter PitchNet+ & Level 2 Marcel Benchmark"
+              href: workbooks/lab58_batter_pitchnet_plus_and_level2_projections.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -291,6 +293,8 @@ website:
               href: analyses/56_pitchnet_blending_and_september_hook_hazard.qmd
             - text: "Study 57: PitchNet+ Leaderboards & Causal CSW Drift Recalibration"
               href: analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd
+            - text: "Study 58: Batter PitchNet+ & Level 2 Marcel Projection Benchmark"
+              href: analyses/58_batter_pitchnet_plus_and_level2_projections.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

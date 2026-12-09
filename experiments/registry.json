@@ -587,7 +587,7 @@
       "n_pitcher_seasons": 5149,
       "oos_2526_yoy_r_pn_csw_plus": 0.7816,
       "oos_2526_yoy_r_pn_whiff_plus": 0.875,
-      "oos_2526_inc_p_csw": 0.000012,
+      "oos_2526_inc_p_csw": 1.2e-05,
       "oos_2026_csw_delta_ll_bps": -1.29,
       "oos_2026_whiff_delta_ll_bps": -4,
       "oos_2026_csw_bias_reduction_pct": 46,
@@ -603,7 +603,65 @@
       "pn_whiff_plus",
       "pn_exec_plus"
     ],
-    "artifacts": ["specs/SPEC-57-pitchnet-plus-leaderboards-and-causal-csw-drift-recalibration.md", "models/57_pitchnet_plus_leaderboards_and_drift_recalibration.R", "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet", "data/gold/pitchnet_plus_yoy_stability_2020_2026.parquet", "data/gold/exp057_pitchnet_causal_drift_recalibration_2025_2026.parquet", "site/analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd", "workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.R", "site/workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd"]
+    "artifacts": [
+      "specs/SPEC-57-pitchnet-plus-leaderboards-and-causal-csw-drift-recalibration.md",
+      "models/57_pitchnet_plus_leaderboards_and_drift_recalibration.R",
+      "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet",
+      "data/gold/pitchnet_plus_yoy_stability_2020_2026.parquet",
+      "data/gold/exp057_pitchnet_causal_drift_recalibration_2025_2026.parquet",
+      "site/analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd",
+      "workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.R",
+      "site/workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd"
+    ]
+  },
+  {
+    "id": "EXP-058",
+    "title": "Full-Population Batter PitchNet+ Leaderboards (2020-2026) & Level 2 Marcel+PitchNet Projection Benchmark",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-09 22:20:01 UTC",
+    "summary": "Materialized 2020-2026 full-population Batter PitchNet+ leaderboards (9,269 batter-seasons across 4.96M pitches), proved OOS YoY stability (bat_pn_whiff_avoid_plus r=0.8383, bat_pn_csw_avoid_plus r=0.7510), validated Marcel+PitchNet+ beating 3-yr Marcel on locked 2026 OOS across 4/6 role-target pairs (Pitcher K% -5.32% RMSE, Whiff% -4.64%, CSW% -3.55%, Batter Whiff% -2.13%; zero regressions), and exported mlbr::recalibrate_pitchnet_online().",
+    "hypotheses": [
+      "H1a: bat_pn_whiff_avoid_plus achieves YoY r >= 0.70 on locked 2025->2026 OOS (PASS: r = 0.8383)",
+      "H1b: Batter PitchNet+ adds p < 0.01 incremental OOS lift for next-year K% (PASS: p = 4.05e-4)",
+      "H2: Marcel+PitchNet+ beats 3-yr Marcel on locked 2026 OOS on >=4/6 role-target pairs with CI<0 and zero regressions (PASS: 4/6 pass, 0 regressions)"
+    ],
+    "formulas": {
+      "bat_pn_whiff_avoid_plus": "100 + 10 * z(-mean(pn_whiff_surprise))",
+      "bat_pn_csw_avoid_plus": "100 + 10 * z(-mean(pn_csw_surprise))",
+      "bat_pq_faced_plus": "100 + 10 * z(mean(pn_p_csw))",
+      "m1_level2_marcel_pn": "y_hat = b0 + b1 * y_marcel_543 + gamma^T * z_pitchnet_lag1"
+    },
+    "metrics": {
+      "pitches_scanned": 4960820,
+      "batter_seasons": 9269,
+      "bat_whiff_avoid_yoy_r_oos": 0.8382698,
+      "bat_csw_avoid_yoy_r_oos": 0.751027,
+      "bat_pq_faced_yoy_r_oos": 0.4460875,
+      "bat_k_inc_p_oos": 0.0004052263,
+      "pit_k_rmse_imp_pct_oos26": 5.323508,
+      "pit_csw_rmse_imp_pct_oos26": 3.550377,
+      "pit_whiff_rmse_imp_pct_oos26": 4.635325,
+      "bat_whiff_rmse_imp_pct_oos26": 2.134581,
+      "bat_k_rmse_imp_pct_oos26": 1.232118,
+      "bat_csw_rmse_imp_pct_oos26": -1.102408,
+      "ac2_targets_passed": 4
+    },
+    "features": [
+      "bat_pn_whiff_avoid_plus",
+      "bat_pn_csw_avoid_plus",
+      "bat_pq_faced_plus"
+    ],
+    "artifacts": {
+      "spec": "specs/SPEC-58-batter-pitchnet-plus-and-level2-projections.md",
+      "script": "models/58_batter_pitchnet_plus_and_level2_projections.R",
+      "study": "site/analyses/58_batter_pitchnet_plus_and_level2_projections.qmd",
+      "workbook": "workbooks/lab58_batter_pitchnet_plus_and_level2_projections.R",
+      "gold_batter_lb": "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet",
+      "gold_level2_bench": "data/gold/exp058_level2_pitchnet_projection_benchmark_2025_2026.parquet",
+      "adr": "DECISIONS.md#ADR-057"
+    }
   },
   {
     "id": "EXP-006-BALLPARK-FACTORS",
