@@ -49,8 +49,11 @@ fetch_mlb_game_final_so <- function(game_pk, http_get = default_http_get_settle)
   detailed_state <- as.character(js$gameData$status$detailedState %||% "")
   is_final <- identical(abstract_state, "Final") &&
     !grepl("^(Postponed|Cancelled|Suspended)", detailed_state)
+  # Postponed/cancelled games have no boxscore to settle from; Kalshi settles those
+  # markets itself (see settle_from_kalshi). Suspended games may resume, so they wait.
+  not_played <- identical(abstract_state, "Final") && grepl("^(Postponed|Cancelled)", detailed_state)
   if (!is_final) {
-    return(list(is_final = FALSE, abstract_state = abstract_state,
+    return(list(is_final = FALSE, not_played = not_played, abstract_state = abstract_state,
                 pitchers = tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer())))
   }
 
@@ -70,7 +73,59 @@ fetch_mlb_game_final_so <- function(game_pk, http_get = default_http_get_settle)
   }
   p_tbl <- if (length(rows) > 0L) bind_rows(rows) |> distinct(game_pk, sp_mlbam, .keep_all = TRUE)
            else tibble(game_pk = integer(), sp_mlbam = integer(), actual_so = integer())
-  list(is_final = TRUE, abstract_state = abstract_state, pitchers = p_tbl)
+  list(is_final = TRUE, not_played = FALSE, abstract_state = abstract_state, pitchers = p_tbl)
+}
+
+#' Fetch a Kalshi Market's Final Settlement (Public, Read-Only)
+#'
+#' Returns `finalized` (logical), `result` (`"yes"`, `"no"`, `"scalar"` or `""`) and
+#' `yes_value`, the dollars one YES contract paid (1 / 0, or Kalshi's "fair market
+#' price" for a `scalar` result, e.g. a scratched starter).
+fetch_kalshi_market_settlement <- function(ticker, http_get = default_http_get_settle) {
+  url <- sprintf("https://api.elections.kalshi.com/trade-api/v2/markets/%s", utils::URLencode(ticker, reserved = TRUE))
+  m <- http_get(url)$market %||% list()
+  status <- as.character(m$status %||% "")
+  result <- tolower(as.character(m$result %||% ""))
+  finalized <- status %in% c("finalized", "settled") && result %in% c("yes", "no", "scalar")
+  yes_value <- switch(result,
+    yes = 1.0, no = 0.0,
+    scalar = {
+      v <- suppressWarnings(as.numeric(m$settlement_value_dollars %||% m$settlement_value %||% NA_real_))
+      if (!is.na(v) && v > 1.0) v <- v / 100.0
+      v
+    },
+    NA_real_)
+  if (isTRUE(finalized) && !is.finite(yes_value)) finalized <- FALSE
+  list(finalized = finalized, result = result, yes_value = yes_value)
+}
+
+# Settle pending orders on postponed/cancelled games at Kalshi's own final result.
+# Orders whose market is not finalized yet stay pending and are retried next run.
+settle_from_kalshi <- function(df, not_played_gpks, http_get = default_http_get_settle) {
+  idx <- which(is.na(df$pnl_usd) & df$contracts > 0L & as.integer(df$game_pk) %in% not_played_gpks)
+  if (length(idx) == 0L) return(df)
+  if (!("ticker" %in% names(df))) {
+    warning("Ledger has no `ticker` column; orders on postponed/cancelled games stay pending.", call. = FALSE)
+    return(df)
+  }
+  now_str <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  for (tk in unique(df$ticker[idx])) {
+    st <- tryCatch(fetch_kalshi_market_settlement(tk, http_get = http_get), error = function(e) {
+      warning(sprintf("Failed to fetch Kalshi settlement for %s: %s", tk, conditionMessage(e)), call. = FALSE)
+      list(finalized = FALSE)
+    })
+    if (!isTRUE(st$finalized)) next
+    rows <- idx[df$ticker[idx] == tk]
+    payout <- ifelse(df$side[rows] == "YES", st$yes_value, 1.0 - st$yes_value)
+    df$pnl_usd[rows] <- df$contracts[rows] * payout - df$stake_usd[rows]
+    if (st$result %in% c("yes", "no")) {
+      df$y_out[rows] <- as.integer(st$result == "yes")
+      df$won[rows] <- ifelse(df$side[rows] == "YES", df$y_out[rows] == 1L, df$y_out[rows] == 0L)
+    }
+    df$settle_source[rows] <- paste0("kalshi_", st$result)
+    df$settled_utc[rows] <- now_str
+  }
+  df
 }
 
 #' Settle a Live KXMLBKS Paper-Trading Ledger Parquet File Idempotently
@@ -103,9 +158,14 @@ settle_paper_ledger <- function(ledger_path,
   if (!("won" %in% names(df)))         df$won         <- NA
   if (!("pnl_usd" %in% names(df)))     df$pnl_usd     <- NA_real_
   if (!("settled_utc" %in% names(df))) df$settled_utc <- NA_character_
+  if (!("settle_source" %in% names(df))) {
+    df$settle_source <- ifelse(is.na(df$pnl_usd), NA_character_, "mlb_boxscore")
+  }
 
-  pending_gpks <- unique(as.integer(df$game_pk[is.na(df$y_out) & df$contracts > 0L]))
+  # pnl_usd marks a settled order; y_out stays NA for Kalshi scalar settlements (no binary outcome).
+  pending_gpks <- unique(as.integer(df$game_pk[is.na(df$pnl_usd) & df$contracts > 0L]))
   so_list <- list()
+  not_played_gpks <- integer()
   for (gpk in pending_gpks) {
     res <- tryCatch(
       fetch_mlb_game_final_so(gpk, http_get = http_get),
@@ -117,6 +177,7 @@ settle_paper_ledger <- function(ledger_path,
     if (isTRUE(res$is_final) && nrow(res$pitchers) > 0L) {
       so_list[[length(so_list) + 1L]] <- res$pitchers
     }
+    if (isTRUE(res$not_played)) not_played_gpks <- c(not_played_gpks, gpk)
   }
 
   if (length(so_list) > 0L) {
@@ -126,7 +187,7 @@ settle_paper_ledger <- function(ledger_path,
       mutate(game_pk = as.integer(game_pk), sp_mlbam = as.integer(sp_mlbam)) |>
       left_join(so_tbl |> rename(fetched_so = actual_so), by = c("game_pk", "sp_mlbam")) |>
       mutate(
-        newly_settled = is.na(y_out) & !is.na(fetched_so) & contracts > 0L,
+        newly_settled = is.na(pnl_usd) & !is.na(fetched_so) & contracts > 0L,
         actual_so     = ifelse(newly_settled, as.integer(fetched_so), as.integer(actual_so)),
         # Kalshi KXMLBKS floor_strike (e.g. "5+" -> floor_strike=5, or 4.5 -> >=5):
         # For integer strike K ("K+"), YES wins iff actual_so >= K; for half-integer K.5, >= floor(K.5)+1 == ceiling(strike).
@@ -134,10 +195,13 @@ settle_paper_ledger <- function(ledger_path,
         y_out         = ifelse(newly_settled, as.integer(actual_so >= strike_req), as.integer(y_out)),
         won           = ifelse(newly_settled, ifelse(side == "YES", y_out == 1L, y_out == 0L), won),
         pnl_usd       = ifelse(newly_settled, ifelse(won, contracts * 1.0 - stake_usd, -stake_usd), pnl_usd),
-        settled_utc   = ifelse(newly_settled, now_str, settled_utc)
+        settled_utc   = ifelse(newly_settled, now_str, settled_utc),
+        settle_source = ifelse(newly_settled, "mlb_boxscore", settle_source)
       ) |>
       select(-fetched_so, -newly_settled, -strike_req)
   }
+
+  df <- settle_from_kalshi(df, not_played_gpks, http_get = http_get)
 
   write_parquet(df, ledger_path)
 
@@ -151,14 +215,14 @@ settle_paper_ledger <- function(ledger_path,
     group_by(game_date) |>
     summarise(
       n_orders        = n(),
-      n_settled       = sum(!is.na(y_out)),
-      n_pending       = sum(is.na(y_out)),
+      n_settled       = sum(!is.na(pnl_usd)),
+      n_pending       = sum(is.na(pnl_usd)),
       total_contracts = sum(contracts, na.rm = TRUE),
       total_stake_usd = sum(stake_usd, na.rm = TRUE),
-      settled_stake   = sum(stake_usd[!is.na(y_out)], na.rm = TRUE),
-      settled_pnl_usd = sum(pnl_usd[!is.na(y_out)], na.rm = TRUE),
+      settled_stake   = sum(stake_usd[!is.na(pnl_usd)], na.rm = TRUE),
+      settled_pnl_usd = sum(pnl_usd, na.rm = TRUE),
       settled_roi     = ifelse(settled_stake > 0, settled_pnl_usd / settled_stake, NA_real_),
-      win_rate        = ifelse(n_settled > 0L, mean(won[!is.na(y_out)]), NA_real_),
+      win_rate        = ifelse(any(!is.na(y_out)), mean(won[!is.na(y_out)]), NA_real_),
       depth_cap_rate  = if (has_depth) mean(as.logical(capped_depth), na.rm = TRUE) else NA_real_,
       settled_logloss = if (has_pmodel) {
         pm  <- as.numeric(p_model)
@@ -195,8 +259,8 @@ settle_paper_ledger <- function(ledger_path,
   list(
     status    = "OK",
     n_orders  = sum(df$contracts > 0L),
-    n_settled = sum(!is.na(df$y_out) & df$contracts > 0L),
-    n_pending = sum(is.na(df$y_out) & df$contracts > 0L),
+    n_settled = sum(!is.na(df$pnl_usd) & df$contracts > 0L),
+    n_pending = sum(is.na(df$pnl_usd) & df$contracts > 0L),
     orders    = df,
     daily     = daily
   )

@@ -143,3 +143,54 @@ test_that("postponed, cancelled and suspended games are never settled even thoug
     expect_false(fetch_mlb_game_final_so(3001L, http_get = mock)$is_final, info = detail)
   }
 })
+
+test_that("orders on postponed/cancelled games settle at Kalshi's own final result", {
+  d <- tempfile("paper_"); dir.create(d)
+  ledger_path <- file.path(d, "live_kprop_paper_ledger_2026-07-01.parquet")
+  summary_path <- file.path(d, "live_kprop_daily_settlement.parquet")
+  write_parquet(tibble(
+    game_pk = c(4001L, 4001L, 4002L, 4003L), game_date = as.Date("2026-07-01"),
+    sp_mlbam = c(601L, 601L, 602L, 603L), strike = c(5, 6, 4, 5), side = c("NO", "YES", "NO", "NO"),
+    contracts = c(10L, 4L, 5L, 8L), stake_usd = c(6.0, 2.0, 3.5, 5.0),
+    ticker = c("KXMLBKS-A-5", "KXMLBKS-A-6", "KXMLBKS-B-4", "KXMLBKS-C-5")
+  ), ledger_path)
+  market <- list(`KXMLBKS-A-5` = list(status = "finalized", result = "scalar", settlement_value_dollars = "0.3500"),
+                 `KXMLBKS-A-6` = list(status = "finalized", result = "scalar", settlement_value_dollars = "0.2000"),
+                 `KXMLBKS-B-4` = list(status = "finalized", result = "no"),
+                 `KXMLBKS-C-5` = list(status = "closed", result = ""))
+  mock <- function(url) {
+    if (grepl("kalshi", url)) return(list(market = market[[sub(".*/markets/", "", url)]]))
+    list(gameData = list(status = list(abstractGameState = "Final",
+                                       detailedState = if (grepl("/4003/", url)) "Cancelled" else "Postponed")))
+  }
+  res <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock)
+  o <- res$orders
+  # Scalar 0.35: NO pays 0.65 x 10 - 6.00; YES pays 0.20 x 4 - 2.00. No binary outcome.
+  expect_equal(o$pnl_usd[1:2], c(0.50, -1.20), tolerance = 1e-9)
+  expect_true(all(is.na(o$y_out[1:2])))
+  expect_equal(o$settle_source[1:3], c("kalshi_scalar", "kalshi_scalar", "kalshi_no"))
+  # Plain "no" result: NO wins 1.00 x 5 - 3.50.
+  expect_equal(o$pnl_usd[3], 1.50, tolerance = 1e-9); expect_equal(o$y_out[3], 0L); expect_true(o$won[3])
+  # Market not finalized yet: still pending.
+  expect_true(is.na(o$pnl_usd[4]))
+  expect_equal(c(res$n_settled, res$n_pending), c(3L, 1L))
+  s <- read_parquet(summary_path)
+  expect_equal(s$settled_pnl_usd, 0.80, tolerance = 1e-9)
+  expect_equal(c(s$n_settled, s$n_pending), c(3L, 1L))
+
+  # Second run settles nothing twice.
+  market$`KXMLBKS-C-5` <- list(status = "finalized", result = "yes")
+  res2 <- settle_paper_ledger(ledger_path, summary_path = summary_path, http_get = mock)
+  expect_equal(res2$orders$pnl_usd[1:3], o$pnl_usd[1:3])
+  expect_equal(res2$orders$pnl_usd[4], -5.0, tolerance = 1e-9)
+})
+
+test_that("a ledger without tickers keeps unplayed-game orders pending with a warning", {
+  d <- tempfile("paper_"); dir.create(d)
+  lp <- file.path(d, "live_kprop_paper_ledger_2026-07-02.parquet")
+  write_parquet(tibble(game_pk = 5001L, game_date = as.Date("2026-07-02"), sp_mlbam = 701L, strike = 5,
+                       side = "NO", contracts = 3L, stake_usd = 2.0), lp)
+  mock <- function(url) list(gameData = list(status = list(abstractGameState = "Final", detailedState = "Postponed")))
+  expect_warning(res <- settle_paper_ledger(lp, http_get = mock), "no `ticker` column")
+  expect_equal(res$n_pending, 1L)
+})
