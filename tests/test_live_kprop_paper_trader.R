@@ -750,3 +750,30 @@ test_that("resolve_sod_bankroll adds settled PnL to the initial bankroll", {
   # Same-day and later rows are not part of that day's starting bankroll.
   expect_equal(resolve_sod_bankroll(d, 10000, "2026-07-02"), 8500)
 })
+
+test_that("season resolution follows the dates, pools last season live, and never double-counts the seed", {
+  lake <- tempfile("lake_"); ts_root <- file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps")
+  dir.create(file.path(ts_root, "season=2026"), recursive = TRUE)
+
+  # 2026 replay: unchanged from the old hardcoded behavior.
+  r26 <- resolve_trader_seasons(lake, "2026-07-01", "2026-07-05")
+  expect_equal(r26$ts_seasons, 2026L); expect_equal(r26$seed_season, 2025L); expect_equal(r26$ticker_yy, "26")
+
+  # 2027 Opening Day, before any 2027 telemetry: train on 2026, seed 2025, schedule covers 2027.
+  r27 <- resolve_trader_seasons(lake, "2027-03-26", pool_prior = TRUE)
+  expect_equal(r27$ts_seasons, 2026L); expect_equal(r27$seed_season, 2025L)
+  expect_equal(r27$sched_seasons, c(2026L, 2027L)); expect_equal(r27$ticker_yy, "27")
+
+  # Mid-2027 with 2027 telemetry: pool both seasons, seed stays 2025.
+  dir.create(file.path(ts_root, "season=2027"))
+  r27b <- resolve_trader_seasons(lake, "2027-06-01", pool_prior = TRUE)
+  expect_equal(r27b$ts_seasons, c(2026L, 2027L)); expect_equal(r27b$seed_season, 2025L)
+
+  # Replay spanning a year boundary matches both ticker years.
+  expect_equal(resolve_trader_seasons(lake, "2026-10-01", "2027-04-01")$ticker_yy, c("26", "27"))
+  expect_equal(kalshi_ticker_year_sql(c("26", "27")), "(ticker LIKE '%-26%' OR ticker LIKE '%-27%')")
+
+  expect_error(resolve_trader_seasons(lake, "2030-05-01"), "No live_pitch_timestamps partition")
+  expect_error(load_trader_schedule(lake, 2027L), "Missing schedule file")
+  expect_warning(expect_null(load_prior_season_batter_seed(lake, 2025L)), "No Statcast files")
+})

@@ -292,9 +292,59 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
 }
 
 
-load_prior_season_batter_seed <- function(lake) {
-  pat <- file.path(lake, "data/raw/statcast/statcast-2025-*.parquet")
-  if (length(Sys.glob(pat)) == 0L) return(NULL)
+# Seasons the trader reads, derived from the dates instead of hardcoded years.
+# `pool_prior = TRUE` (live mode) also uses last season's telemetry, so Opening
+# Day has training data. The batter seed season is the one before the earliest
+# season read, so no PA is counted twice (seed + telemetry).
+resolve_trader_seasons <- function(lake, d_start, d_end = d_start, pool_prior = FALSE) {
+  wanted <- seq.int(as.integer(format(as.Date(d_start), "%Y")),
+                    as.integer(format(as.Date(d_end), "%Y")))
+  candidates <- if (isTRUE(pool_prior)) c(min(wanted) - 1L, wanted) else wanted
+  ts_root <- file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps")
+  have <- candidates[dir.exists(file.path(ts_root, paste0("season=", candidates)))]
+  if (length(have) == 0L) {
+    stop(sprintf("No live_pitch_timestamps partition for season(s) %s under %s.",
+                 paste(candidates, collapse = ", "), ts_root), call. = FALSE)
+  }
+  list(ts_seasons = have,
+       sched_seasons = sort(unique(c(have, wanted))),
+       seed_season = min(have) - 1L,
+       ticker_yy = sprintf("%02d", wanted %% 100L))
+}
+
+load_trader_schedule <- function(lake, seasons) {
+  paths <- file.path(lake, "data/raw/mlbmeta", sprintf("schedule-%d.parquet", seasons))
+  missing <- paths[!file.exists(paths)]
+  if (length(missing) > 0L) {
+    stop(sprintf("Missing schedule file(s): %s", paste(missing, collapse = ", ")), call. = FALSE)
+  }
+  bind_rows(lapply(paths, function(p) {
+    open_dataset(p) |>
+      select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
+      collect()
+  })) |>
+    mutate(game_date = as.Date(game_date)) |>
+    distinct(game_pk, .keep_all = TRUE)
+}
+
+load_trader_live_ts <- function(lake, seasons) {
+  bind_rows(lapply(seasons, function(s) {
+    open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps", paste0("season=", s))) |>
+      collect()
+  }))
+}
+
+kalshi_ticker_year_sql <- function(ticker_yy) {
+  paste0("(", paste(sprintf("ticker LIKE '%%-%s%%'", ticker_yy), collapse = " OR "), ")")
+}
+
+load_prior_season_batter_seed <- function(lake, season) {
+  pat <- file.path(lake, sprintf("data/raw/statcast/statcast-%d-*.parquet", as.integer(season)))
+  if (length(Sys.glob(pat)) == 0L) {
+    warning(sprintf("No Statcast files for batter seed season %d; next3_k_prior falls back to league rate.", season),
+            call. = FALSE)
+    return(NULL)
+  }
   con <- DBI::dbConnect(duckdb::duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   DBI::dbGetQuery(con, sprintf(
@@ -313,14 +363,10 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   cat(sprintf("=== LIVE KXMLBKS PAPER TRADER [REPLAY %s to %s | Tier=%s | Kelly=%.3fx | Cap=%.2f%% | Slip=+%.1fc] ===\n",
               d_start, d_end, cfg$tier, cfg$kelly_mult, cfg$cap_per_trade * 100, cfg$slippage_c))
 
-  sched26 <- open_dataset(file.path(lake, "data/raw/mlbmeta/schedule-2026.parquet")) |>
-    select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
-    mutate(game_date = as.Date(game_date)) |>
-    distinct(game_pk, .keep_all = TRUE) |>
-    collect()
+  seasons <- resolve_trader_seasons(lake, d_start, d_end, pool_prior = FALSE)
+  sched <- load_trader_schedule(lake, seasons$sched_seasons)
 
-  live_ts <- open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps/season=2026")) |>
-    collect() |>
+  live_ts <- load_trader_live_ts(lake, seasons$ts_seasons) |>
     mutate(
       game_date = as.Date(game_date),
       ts_epoch = if (inherits(pitch_end_ts, "POSIXt")) as.numeric(pitch_end_ts) else as.numeric(as.POSIXct(pitch_end_ts, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC"))
@@ -333,8 +379,8 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     group_by(game_pk, half_inning) |>
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
-  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
-  bat_seed <- load_prior_season_batter_seed(lake)
+  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
+  bat_seed <- load_prior_season_batter_seed(lake, seasons$seed_season)
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
@@ -410,8 +456,8 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   mkts <- dbGetQuery(con, sprintf("
     SELECT ticker, event_ticker, yes_sub_title, floor_strike, result
     FROM read_parquet('%s/*.parquet', union_by_name=true)
-    WHERE ticker LIKE '%%-26%%' AND result IN ('yes', 'no') AND floor_strike IS NOT NULL
-  ", mdir)) |> as_tibble()
+    WHERE %s AND result IN ('yes', 'no') AND floor_strike IS NOT NULL
+  ", mdir, kalshi_ticker_year_sql(seasons$ticker_yy))) |> as_tibble()
 
   # Starter-only crosswalk (disambiguates duplicate reliever names like Yunior Marte)
   cw <- live_ts |>
@@ -1007,14 +1053,11 @@ run_live_paper_daemon <- function(cfg,
   cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
               d_today, cfg$tier, cfg$side, cfg$once, as.integer(cfg$poll_sec)))
 
-  sched26 <- open_dataset(file.path(lake, "data/raw/mlbmeta/schedule-2026.parquet")) |>
-    select(game_pk, game_date = official_date, teams_home_team_id, teams_away_team_id) |>
-    mutate(game_date = as.Date(game_date)) |>
-    distinct(game_pk, .keep_all = TRUE) |>
-    collect()
+  # Pool last season's telemetry so Opening Day still has a training set.
+  seasons <- resolve_trader_seasons(lake, d_today, pool_prior = TRUE)
+  sched <- load_trader_schedule(lake, seasons$sched_seasons)
 
-  live_ts <- open_dataset(file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps/season=2026")) |>
-    collect() |>
+  live_ts <- load_trader_live_ts(lake, seasons$ts_seasons) |>
     mutate(game_date = as.Date(game_date)) |>
     filter(game_date < d_today)
 
@@ -1024,8 +1067,8 @@ run_live_paper_daemon <- function(cfg,
     group_by(game_pk, half_inning) |>
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
-  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched26)
-  bat_seed <- load_prior_season_batter_seed(lake)
+  bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
+  bat_seed <- load_prior_season_batter_seed(lake, seasons$seed_season)
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
@@ -1078,7 +1121,7 @@ run_live_paper_daemon <- function(cfg,
     )
 
   # Fix #3: Compute today's strictly causal (d < d_today) bullpen workload for scheduled games
-  today_sched <- sched26 |> filter(game_date == d_today)
+  today_sched <- sched |> filter(game_date == d_today)
   bp_today <- if (nrow(today_sched) > 0L) {
     stub_rows <- bind_rows(
       today_sched |> transmute(game_pk, game_date = d_today, half_inning = "top",
@@ -1090,14 +1133,14 @@ run_live_paper_daemon <- function(cfg,
       live_ts |> select(game_pk, game_date, half_inning, pitcher_id, at_bat_index, pitch_number),
       stub_rows
     )
-    mlbr::bullpen_workload_features(bp_in, sched26) |>
+    mlbr::bullpen_workload_features(bp_in, sched) |>
       filter(game_date == d_today) |>
       select(game_pk, half_inning, bp_pitches_3d, bp_pitches_7d)
   } else {
     tibble(game_pk = integer(), half_inning = character(), bp_pitches_3d = numeric(), bp_pitches_7d = numeric())
   }
 
-  # Combine 2025 Statcast seed with strictly causal (d < d_today) 2026 batter PA/K totals for live serving parity
+  # Combine the Statcast seed (season before the earliest telemetry season) with strictly causal (d < d_today) telemetry batter PA/K totals for live serving parity
   bat_26_hist <- live_ts |>
     filter(is_last_pitch_of_pa == TRUE, !is.na(batter_id)) |>
     group_by(batter_id = as.integer(batter_id)) |>
