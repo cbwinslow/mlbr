@@ -193,3 +193,8 @@ quarto render site/                               # Must render all pages cleanl
 - **Before 2027 Opening Day the owner must ingest `data/raw/mlbmeta/schedule-2027.parquet`**; the daemon now stops with `Missing schedule file(s)` instead of silently zeroing bullpen workload. A missing seed season now warns.
 - Still open from the 03:50 list: no daily `mlb_live_timestamps_ingest()` job in `ops/` (and its `season` default is 2026); no `game_type` filter; lineup slot drift fix; PitchNet `split`/`game_type` columns.
 - Did not touch `pkg/mlbr/` (Antigravity's in-progress EXP-057 recalibration export).
+
+## 2026-12-09: Claude, daily pitch-telemetry ingest (DONE)
+- New `R/ingest/ingest_live_timestamps_daily.R` + `ops/mlbr-live-timestamps-ingest.{service,timer}` (09:30 UTC, not installed: owner runs the `systemctl --user` steps in `ops/README.md`). Final R/F/D/L/W games only, last 3 days, per season, fails on any download error. Tests 18/18; real run on 2026-10-24..28 skipped all 4 games and wrote nothing.
+- Finding: the API lists 18 finished in-scope 2026 games (15 regular season, plus 849849 F, 849833 D and 849816 L) that are NOT in `live_pitch_timestamps/season=2026`. A scratch fetch of 3 of them works, so the original backfill missed them. Not backfilled because it changes the data behind the locked 2026 replay and EXP-045+ results. Owner decision; to backfill: `Rscript R/ingest/ingest_live_timestamps_daily.R --end-date 2026-11-05 --days 250`.
+- `schedule-<season>.parquet` is written once and never refreshed, so it goes stale: one game stored as `Postponed` is now `Final`. Rescheduled games keep their `game_pk` but get a new date. The trader's bullpen workload joins on this schedule.

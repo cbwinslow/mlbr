@@ -27,6 +27,7 @@
   - `ingest_espn.R`: ESPN schedules and boxscores.
   - `archive_market_snapshots.py`: Async read-only Python archiver for MLB Stats API probable pitchers/lineups (`data/raw/mlb_lineups/`) and Polymarket Gamma / Kalshi public v2 market snapshots (`data/raw/markets/`) in ZSTD Parquet (`pytest` suite in `tests/test_archive_market_snapshots.py`).
   - `fetch_first_pitch.py`: Actual first-pitch times per season from the public MLB Stats API into `data/raw/mlbmeta/first_pitch-<season>.parquet` (written once; used by the market benchmark gate). Tests: `tests/test_fetch_first_pitch.py`.
+  - `ingest_live_timestamps_daily.R`: Daily append of finished regular/postseason games (last 3 days) to `data/raw/mlbmeta/live_pitch_timestamps/season=<season>/` via `mlbr::mlb_live_timestamps_ingest()`. Final games only (the ingest skips any game_pk already present, so a partial game would stay partial). Timer: `ops/mlbr-live-timestamps-ingest.timer` (09:30 UTC). Tests: `tests/test_ingest_live_timestamps_daily.R`.
   - `export_market_history.py`: Read-only copy of Kalshi and Polymarket history from the `mlb-baseball` Postgres database into `data/raw/markets_history/` (ADR-021). Run `--smoke` (temp dir) then `--full`. The two trade tables come last and fail the run until the collector has created them. Existing table directories are skipped; delete one to refresh it. Tests: `tests/test_export_market_history.py`. Data is local research only: never publish or commit it.
 
 ## Verification

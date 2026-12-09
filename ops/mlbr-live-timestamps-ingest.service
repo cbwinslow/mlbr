@@ -1,0 +1,14 @@
+[Unit]
+Description=MLBR Daily Live Pitch-Telemetry Ingest (read-only MLB StatsAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=R_LIBS_USER=/mnt/storage/R/library
+Environment=TZ=America/New_York
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ingest/ingest_live_timestamps_daily.R --days 3
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Live Pitch-Telemetry Ingest Timer for MLBR
+
+[Timer]
+# 09:30 UTC: after West Coast games are Final and the 09:00 settler, well before the 16:30 paper daemon
+OnCalendar=*-*-* 09:30:00 UTC
+Persistent=true
+Unit=mlbr-live-timestamps-ingest.service
+
+[Install]
+WantedBy=timers.target

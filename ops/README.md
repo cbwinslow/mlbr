@@ -28,3 +28,16 @@ cp ops/mlbr-live-kprop-settle.timer   ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now mlbr-live-kprop-settle.timer
 ```
+
+## Daily Pitch-Telemetry Ingest (Read-Only)
+
+`ops/mlbr-live-timestamps-ingest.service` & `.timer` run `R/ingest/ingest_live_timestamps_daily.R` daily at `09:30 UTC`. It appends finished regular-season and postseason games from the last 3 days to `data/raw/mlbmeta/live_pitch_timestamps/season=<season>/`, which the paper daemon trains on. Without it a new season has no telemetry. Games already in the lake are skipped; the unit fails if any game cannot be downloaded.
+
+```bash
+cp ops/mlbr-live-timestamps-ingest.service ~/.config/systemd/user/
+cp ops/mlbr-live-timestamps-ingest.timer   ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now mlbr-live-timestamps-ingest.timer
+```
+
+Backfill a range by hand with `--end-date YYYY-MM-DD --days N` (add `--dry-run` to only count games).
