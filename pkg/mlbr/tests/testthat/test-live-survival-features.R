@@ -455,3 +455,46 @@ test_that("Release #10: score_live_pitchnet_checkpoints R->Python bridge enforce
   expect_equal(nrow(res_empty), 0L)
   expect_true("pn_csw_p_cum" %in% names(res_empty))
 })
+
+test_that("lineup_pocket_k_features skips inning-ending baserunning outs and counts zero-pitch IBBs", {
+  seed_df <- tibble::tibble(batter_id = 1:9, pa_seed = rep(1000.0, 9L),
+                            k_seed = c(rep(400.0, 3L), rep(200.0, 3L), rep(100.0, 3L)))
+  exp_456 <- (200.0 + 100.0 * 0.224) / 1100.0
+  mk <- function(inning, idx, batter, evt) tibble::tibble(
+    game_pk = 1001L, game_date = as.Date("2026-04-01"), half_inning = "top", inning = inning,
+    at_bat_index = idx, pitch_number = 1L, batter_id = batter, is_last_pitch_of_pa = TRUE,
+    is_strikeout_pa = FALSE, pa_event_type = evt)
+
+  # Inning 2 ends on a caught stealing with batter 9 up; batter 9 leads off inning 3.
+  cs <- mk(c(rep(1L, 4L), rep(2L, 5L), rep(3L, 4L)), 1:13, c(1:9, 9L, 1:3),
+           c(rep("field_out", 8L), "caught_stealing_2b", rep("field_out", 4L)))
+  pk_cs <- lineup_pocket_k_features(cs, batter_seed_df = seed_df, innings = 3L)
+  expect_equal(pk_cs$known_next3, 1L)
+  expect_equal(pk_cs$next3_k_prior, exp_456, tolerance = 1e-9)
+  # The caught-stealing row is not a PA for batter 9's K prior either.
+  expect_equal(pk_cs$lineup_k_prior, lineup_pocket_k_features(cs[-9, ], batter_seed_df = seed_df, innings = 3L)$lineup_k_prior)
+
+  # Batter 1 is intentionally walked without a pitch in inning 3: at_bat_index 10 is missing.
+  ibb <- mk(c(rep(1L, 4L), rep(2L, 4L), rep(3L, 3L)), c(1:9, 11L, 12L), c(1:9, 2L, 3L), "field_out")
+  pk_ibb <- lineup_pocket_k_features(ibb, batter_seed_df = seed_df, innings = 3L)
+  expect_equal(pk_ibb$next3_k_prior, exp_456, tolerance = 1e-9)
+
+  # Without pa_event_type the function still runs (old telemetry), and gaps are still used.
+  expect_equal(lineup_pocket_k_features(ibb[, setdiff(names(ibb), "pa_event_type")],
+                                        batter_seed_df = seed_df, innings = 3L)$next3_k_prior,
+               exp_456, tolerance = 1e-9)
+})
+
+test_that("lineup_zero_pitch_pa_gaps only fills gaps inside one half-inning", {
+  x <- data.frame(game_pk = c(1L, 1L, 1L, 1L, 2L, 2L), game_date = as.Date("2026-04-01"),
+                  half_inning = c("top", "top", "bottom", "bottom", "top", "top"),
+                  inning = c(1L, 1L, 1L, 1L, 1L, 1L), at_bat_index = c(0, 3, 5, 6, 0, 1))
+  g <- lineup_zero_pitch_pa_gaps(x)
+  # Game 1: indexes 1-2 are missing inside the top half -> 2 PAs; index 4 is at the
+  # top/bottom boundary -> ignored. Game 2 has no gap, and games never bridge.
+  expect_equal(g$at_bat_index, c(1, 2))
+  expect_true(all(g$half_inning == "top" & g$game_pk == 1L))
+  expect_equal(nrow(lineup_zero_pitch_pa_gaps(x[0, ])), 0L)
+  expect_true(lineup_is_non_pa_event("pickoff_caught_stealing_2b"))
+  expect_false(any(lineup_is_non_pa_event(c("strikeout", "intent_walk", NA))))
+})

@@ -697,6 +697,45 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 }
 
 
+# Inning-ending baserunning plays get their own at_bat_index in the MLB feed, but the
+# batter's plate appearance continues next inning, so they must not advance the lineup.
+lineup_is_non_pa_event <- function(pa_event_type) {
+  grepl("^(caught_stealing|pickoff|stolen_base|wild_pitch|passed_ball|balk|other_advance|defensive_indiff)",
+        if (is.null(pa_event_type)) character() else pa_event_type)
+}
+
+# Zero-pitch plate appearances (automatic intentional walks) are missing from pitch
+# telemetry. Each game's at_bat_index counts every play, so a gap with the same
+# (inning, half_inning) on both sides is a missing PA in that half. Gaps at a
+# half-inning boundary are skipped: they are as often a zero-pitch inning-ending
+# pickoff (not a PA) as a leadoff intentional walk.
+# `last_pa_rows`: one row per PA-ending pitch with game_pk, game_date, half_inning,
+# inning, at_bat_index. Returns one row per missing PA, at_bat_index = the missing index.
+lineup_zero_pitch_pa_gaps <- function(last_pa_rows) {
+  empty <- data.frame(game_pk = integer(), game_date = as.Date(character()), half_inning = character(),
+                      inning = integer(), at_bat_index = numeric(), stringsAsFactors = FALSE)
+  if (nrow(last_pa_rows) == 0L) return(empty)
+  x <- last_pa_rows[, c("game_pk", "game_date", "half_inning", "inning", "at_bat_index"), drop = FALSE]
+  x$at_bat_index <- as.numeric(x$at_bat_index)
+  x <- x[!duplicated(x[, c("game_pk", "at_bat_index")]), , drop = FALSE]
+  x <- x[order(x$game_pk, x$at_bat_index), , drop = FALSE]
+  n <- nrow(x)
+  if (n < 2L) return(empty)
+  prev <- seq_len(n - 1L)
+  nxt <- prev + 1L
+  gap <- x$at_bat_index[nxt] - x$at_bat_index[prev] - 1
+  keep <- x$game_pk[nxt] == x$game_pk[prev] & gap >= 1 &
+    x$inning[nxt] == x$inning[prev] & x$half_inning[nxt] == x$half_inning[prev]
+  if (!any(keep)) return(empty)
+  idx <- nxt[keep]
+  reps <- as.integer(gap[keep])
+  out <- x[rep(idx, reps), , drop = FALSE]
+  # Place each missing PA at its own index, before the PA that follows the gap.
+  out$at_bat_index <- out$at_bat_index - unlist(lapply(reps, function(r) rev(seq_len(r))))
+  rownames(out) <- NULL
+  out
+}
+
 #' Compute Strictly Causal Upcoming-3-Batters Lineup Pocket K-Rate Features
 #'
 #' Computes strictly causal (`d < t`) Empirical-Bayes batter strikeout-rate
@@ -708,7 +747,11 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 #'
 #' @param pitches_df Data frame of pitch-level live telemetry with `game_pk`,
 #'   `game_date`, `half_inning`, `inning`, `at_bat_index`, `pitch_number`,
-#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`.
+#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`. Optional
+#'   `pa_event_type`: inning-ending baserunning outs (caught stealing, pickoff)
+#'   are then not counted as plate appearances. Zero-pitch intentional walks,
+#'   absent from pitch telemetry, are inferred from gaps in `at_bat_index`
+#'   within a half-inning and advance the lineup.
 #' @param batter_seed_df Optional prior-season seed data frame with `batter_id`,
 #'   `pa_seed`, and `k_seed` (e.g., 2025 Statcast totals).
 #' @param batting_order_df Optional data.frame with columns `game_pk`,
@@ -754,12 +797,25 @@ lineup_pocket_k_features <- function(pitches_df,
   if (nrow(pitches_df) == 0L) return(empty_out)
 
   p <- as.data.frame(pitches_df[, req_cols, drop = FALSE])
+  p$pa_event_type <- if ("pa_event_type" %in% names(pitches_df)) {
+    as.character(pitches_df$pa_event_type)
+  } else {
+    NA_character_
+  }
   p$game_pk <- as.integer(p$game_pk)
   p$game_date <- as.Date(p$game_date)
   p$half_inning <- tolower(as.character(p$half_inning))
   p$inning <- as.integer(p$inning)
   p$batter_id <- as.integer(p$batter_id)
   p <- p[isTRUE_vec(p$is_last_pitch_of_pa) & !is.na(p$batter_id) & !is.na(p$game_date), , drop = FALSE]
+  if (nrow(p) == 0L) return(empty_out)
+
+  # Zero-pitch PAs (automatic intentional walks) have no telemetry row; they show up as
+  # gaps in the game-wide at_bat_index. Inning-ending baserunning outs (caught stealing,
+  # pickoff) do have a row but are not PAs: the batter bats again next inning. Both
+  # would otherwise shift every later lineup slot (4.6% -> 1.3% wrong next batter, 2026).
+  phantom <- lineup_zero_pitch_pa_gaps(p)
+  p <- p[!lineup_is_non_pa_event(p$pa_event_type), , drop = FALSE]
   if (nrow(p) == 0L) return(empty_out)
 
   # Strictly causal d < t batter K-rate prior
@@ -808,6 +864,15 @@ lineup_pocket_k_features <- function(pitches_df,
     by = c("batter_id", "game_date")
   )
   p_sub$batter_k_prior <- ifelse(is.finite(p_sub$batter_k_prior), p_sub$batter_k_prior, league_k)
+  p_sub$is_phantom <- FALSE
+  phantom <- phantom[phantom$inning <= max(innings_int), , drop = FALSE]
+  if (nrow(phantom) > 0L) {
+    p_sub <- dplyr::bind_rows(p_sub, data.frame(
+      game_pk = phantom$game_pk, game_date = phantom$game_date, half_inning = phantom$half_inning,
+      inning = phantom$inning, at_bat_index = phantom$at_bat_index, pitch_number = 0L,
+      batter_k_prior = NA_real_, is_phantom = TRUE, stringsAsFactors = FALSE
+    ))
+  }
   p_sub <- p_sub[order(p_sub$game_pk, p_sub$half_inning, p_sub$at_bat_index, p_sub$pitch_number), , drop = FALSE]
 
   # Build optional pre-game batting-order slot map with strictly causal d < game_date priors
@@ -882,7 +947,7 @@ lineup_pocket_k_features <- function(pitches_df,
   }
 
   key_vec <- paste(p_sub$game_pk, p_sub$half_inning, sep = "_")
-  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior"), drop = FALSE], key_vec)
+  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior", "is_phantom"), drop = FALSE], key_vec)
 
   out_list <- lapply(names(sp_list), function(k_nm) {
     sub <- sp_list[[k_nm]]
@@ -899,7 +964,12 @@ lineup_pocket_k_features <- function(pitches_df,
     for (j in seq_along(inns)) {
       inn_cur <- inns[j]
       while (ptr <= n_rows && sub$inning[ptr] <= inn_cur) {
-        slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
+        if (!sub$is_phantom[ptr]) {
+          slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
+        } else if (!is.finite(slot_k[slots[ptr]])) {
+          # Unknown intentionally walked batter on the first time through: league rate.
+          slot_k[slots[ptr]] <- league_k
+        }
         ptr <- ptr + 1L
       }
       n_obs <- ptr - 1L

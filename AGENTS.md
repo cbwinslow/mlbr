@@ -60,6 +60,7 @@ The `mlbr` workspace on `cbwdellr720` is a comprehensive, production-grade Saber
 - Temporal Leakage Rule: NEVER train on future game dates to predict the past. Validation splits must be strictly chronological.
 
 ## Closeout & Verification
+`make help` lists shortcuts: `make verify` runs steps 2-4 plus all unit tests (`test-pkg`, `test-r`, `test-py`) and guardrails; `make check` runs `R CMD check`. Live K-prop research scripts should `source("R/live_kprop_research.R")` for checkpoints, Kalshi quotes and replays instead of copying them from `models/52-56`.
 1. Re-check changed paths against the DOX chain.
 2. Run data proof suite: `Rscript R/proof_lake.R` (all 28 invariant checks must pass).
 3. Run crosswalk proof suite: `Rscript -e "mlbr::proof_crosswalks()"`.

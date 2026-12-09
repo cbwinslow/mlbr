@@ -16,7 +16,11 @@ lineup_pocket_k_features(
 \arguments{
 \item{pitches_df}{Data frame of pitch-level live telemetry with \code{game_pk},
 \code{game_date}, \code{half_inning}, \code{inning}, \code{at_bat_index}, \code{pitch_number},
-\code{batter_id}, \code{is_last_pitch_of_pa}, and \code{is_strikeout_pa}.}
+\code{batter_id}, \code{is_last_pitch_of_pa}, and \code{is_strikeout_pa}. Optional
+\code{pa_event_type}: inning-ending baserunning outs (caught stealing, pickoff)
+are then not counted as plate appearances. Zero-pitch intentional walks,
+absent from pitch telemetry, are inferred from gaps in \code{at_bat_index}
+within a half-inning and advance the lineup.}
 
 \item{batter_seed_df}{Optional prior-season seed data frame with \code{batter_id},
 \code{pa_seed}, and \code{k_seed} (e.g., 2025 Statcast totals).}

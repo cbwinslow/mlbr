@@ -1272,6 +1272,38 @@
     }
   },
   {
+    "id": "AUD-053A",
+    "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-09 23:04:09 UTC",
+    "summary": "lineup_pocket_k_features no longer counts inning-ending caught stealing/pickoffs as PAs and infers zero-pitch IBBs from in-half at_bat_index gaps: wrong next batter at innings 1-5 checkpoints 4.6% -> 1.3% (2026, n=16,843). 18 finished 2026 games missing from live_pitch_timestamps were backfilled (coverage 2,467/2,467). Locked-H2 KXMLBKS replay (N=50,710 quotes): variant A reproduces EXP-053 exactly; fix changes 72.4% of next3_k_prior values by a mean 0.00055 and LogLoss by -0.18 bps (+backfill -0.22 bps); T5_NO_Only +1c end bankroll $34,884 -> $34,760 / $34,856, T6_NO_Only $28,006 -> $28,082 / $28,227. Correctness fix shipped; EXP-052..059 conclusions unchanged; no republication needed.",
+    "hypotheses": [
+      "Correct PA counting changes M4 H2 LogLoss by more than 1 bp (REJECTED: -0.18 bps)."
+    ],
+    "formulas": {
+      "slot_rule": "slot advances on every PA except pa_event_type ~ ^(caught_stealing|pickoff|stolen_base|wild_pitch|passed_ball|balk|other_advance|defensive_indiff); each missing at_bat_index inside one (inning, half) adds one PA"
+    },
+    "metrics": {
+      "next_batter_wrong_old": 0.046,
+      "next_batter_wrong_new": 0.0131,
+      "share_next3_changed": 0.724,
+      "h2_delta_ll_bps_fix": -0.183,
+      "h2_delta_ll_bps_fix_backfill": -0.219,
+      "next3_z_fix_backfill": 8.21,
+      "t5_no_1c_end_bankroll_fix_backfill": 34856,
+      "t6_no_1c_end_bankroll_fix_backfill": 28227
+    },
+    "features": [
+      "next3_k_prior"
+    ],
+    "artifacts": {
+      "script": "models/audit_lineup_slot_fix_m4.R",
+      "data": ["data/gold/audit_lineup_slot_fix_m4_features.parquet", "data/gold/audit_lineup_slot_fix_m4_ablation.parquet", "data/gold/audit_lineup_slot_fix_m4_replay.parquet"]
+    }
+  },
+  {
     "id": "EXP-010-MARKET-EDGE-PREDICTION-VALUATION",
     "title": "Level 5 Market Edge, Closing Line Value (CLV), Fractional Kelly Bankroll Optimization & Prediction Market Valuation",
     "tier": 5,

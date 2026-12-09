@@ -30,6 +30,7 @@
   - `proof_lake(lake, verbose=TRUE)`: Comprehensive test suite of 28 benchmark, schema, and sabermetric invariants.
   - Ingestion wrappers: `statcast_ingest`, `retrosheet_github_ingest`, `fangraphs_ingest`, `lahman_ingest`, `chadwick_ingest`, etc.
   - Silver & Visual helpers: `lake_register_features(con, lake, force_dynamic)`, `lake_register_tunneling(con, lake, force_dynamic)`, `theme_cyber()`, `cyber_palette()`, `cyber_pitch_colors()`, `cyber_quadrant_colors()`, `save_plot_assets()` (writes ZSTD Parquet), `lake_log_experiment()`.
+  - Live telemetry: `telemetry_coverage(lake, season)` lists finished regular/postseason games missing from `live_pitch_timestamps` (`make coverage`). `lineup_pocket_k_features()` skips inning-ending baserunning outs and infers zero-pitch IBBs from in-half `at_bat_index` gaps (AUD-053A).
 - When adding or modifying functions, regenerate docs with `roxygen2::roxygenise()` and reinstall with `R CMD INSTALL pkg/mlbr --library=/mnt/storage/R/library`.
 
 ## Verification

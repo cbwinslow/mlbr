@@ -338,7 +338,7 @@ kalshi_ticker_year_sql <- function(ticker_yy) {
   paste0("(", paste(sprintf("ticker LIKE '%%-%s%%'", ticker_yy), collapse = " OR "), ")")
 }
 
-load_prior_season_batter_seed <- function(lake, season) {
+load_prior_season_batter_seed <- function(lake, season = 2025L) {  # default kept for models/53-56
   pat <- file.path(lake, sprintf("data/raw/statcast/statcast-%d-*.parquet", as.integer(season)))
   if (length(Sys.glob(pat)) == 0L) {
     warning(sprintf("No Statcast files for batter seed season %d; next3_k_prior falls back to league rate.", season),
