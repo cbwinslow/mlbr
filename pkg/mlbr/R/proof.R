@@ -338,14 +338,18 @@ proof_completeness <- function(lake = NULL) {
     list(name = "NCAA Play-by-Play", path = "data/raw/ncaa/play_by_play.parquet",
          min_cols = 30L, expected = c("contest_id", "inning", "score_home", "play_type", "is_hit")),
     list(name = "Gold PitchNet+ Pitcher Leaderboards", path = "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet",
-         min_cols = 10L, expected = c("game_year", "pitcher_id", "n_pitches", "pn_csw_plus", "pn_whiff_plus", "pn_exec_plus")),
+         min_cols = 10L, expected = c("game_year", "pitcher_id", "n_pitches", "pn_csw_plus", "pn_whiff_plus", "pn_exec_plus"), exact = TRUE),
     list(name = "Gold PitchNet+ Batter Leaderboards", path = "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet",
-         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"))
+         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"), exact = TRUE)
   )
 
   for (chk in checks) {
     fp <- file.path(lake, chk$path)
     if (!file.exists(fp)) {
+      if (isTRUE(chk$exact)) {
+        res[[length(res) + 1L]] <- .record_check(chk$name, "Schema Completeness", FALSE, "File not found")
+        next
+      }
       # Try finding any file in folder if exact path doesn't exist
       dir_p <- dirname(fp)
       fs <- list.files(dir_p, pattern = "parquet$", full.names = TRUE)

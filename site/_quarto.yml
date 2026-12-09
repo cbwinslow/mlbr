@@ -177,6 +177,8 @@ website:
               href: workbooks/lab58_batter_pitchnet_plus_and_level2_projections.qmd
             - text: "Lab 59: PitchNet × Biomechanics & ABS Framing Audit"
               href: workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.qmd
+            - text: "Lab 60: Unified Multi-Modal Ensemble & 2027 Projections"
+              href: workbooks/lab60_unified_level2_multimodal_ensemble.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -299,6 +301,8 @@ website:
               href: analyses/58_batter_pitchnet_plus_and_level2_projections.qmd
             - text: "Study 59: PitchNet × Biomechanics & ABS Framing Residuals"
               href: analyses/59_pitchnet_biomechanics_and_framing_residuals.qmd
+            - text: "Study 60: Unified Multi-Modal Ensemble & 2027 Projections"
+              href: analyses/60_unified_level2_multimodal_ensemble.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

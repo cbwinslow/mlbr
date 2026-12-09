@@ -710,6 +710,61 @@
     }
   },
   {
+    "id": "EXP-060",
+    "title": "Unified Multi-Modal Level 2 Projection Ensemble (Marcel + Age + PitchNet+ + Biomechanics + Tunneling) & 2027 Pre-Season Projections",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-09 23:45:27 UTC",
+    "summary": "Fused 4 orthogonal lake layers (expanded-grid Marcel + Age + PitchNet+ + Biomechanics + Tunneling) via L2 Ridge (M2) and validation-tuned Convex Stacking (M3). Beat M0_Marcel_Expanded on locked 2026 OOS across all 6 targets (5/6 passing 95% paired bootstrap CI<0, 0 regressions): Pitcher K% M2 -8.05% / M3 -7.08% (R2 0.405->0.497), Pitcher CSW% -5.44%/-5.32%, Pitcher Whiff% -5.98%/-5.96%, Batter K% M3 -3.57% (upgraded from neutral in EXP-058 to CI<0), Batter Whiff% -3.63%, Batter CSW% -2.55%. Materialized production 2027 projections for 498 pitchers and 461 batters.",
+    "hypotheses": [
+      "H1: Multimodal Ridge/Ensemble beats expanded Marcel on all 3 Pitcher targets (K%, CSW%, Whiff%) on locked 2026 OOS (PASS: -7.08% to -8.05% K%, -5.32% to -5.44% CSW%, -5.96% to -5.98% Whiff%)",
+      "H2: Adding Bat-Tracking Biomechanics + Age via Convex Stacking upgrades Batter K% from neutral (EXP-058) to CI<0 on locked 2026 OOS and beats Marcel on Batter Whiff% (PASS: Batter K% -3.57% CI<0, Batter Whiff% -3.63% CI<0, Batter CSW% -2.55%)"
+    ],
+    "formulas": {
+      "m2_unified_ridge": "beta_hat = (Z^T Z + lambda I)^(-1) Z^T (y - y_bar)",
+      "m3_convex_ensemble": "y_hat_M3 = w * y_hat_M1 + (1 - w) * y_hat_M2, w in {0, 0.25, 0.5, 0.75, 1}"
+    },
+    "metrics": {
+      "pit_k_m2_rmse_imp_pct": 8.048433,
+      "pit_k_m3_rmse_imp_pct": 7.077678,
+      "pit_csw_m2_rmse_imp_pct": 5.440945,
+      "pit_whiff_m2_rmse_imp_pct": 5.984369,
+      "bat_k_m3_rmse_imp_pct": 3.567064,
+      "bat_whiff_m3_rmse_imp_pct": 3.630082,
+      "bat_csw_m3_rmse_imp_pct": 2.548385,
+      "targets_ci_pass": 5,
+      "proj_2027_pitchers_n": 498,
+      "proj_2027_batters_n": 461
+    },
+    "features": [
+      "pn_csw_plus",
+      "pn_whiff_plus",
+      "pn_exec_plus",
+      "avg_ivb_above_slot",
+      "avg_arm_angle",
+      "avg_break_to_tunnel",
+      "avg_tunnel_dist_in",
+      "chase_rate",
+      "bat_pn_whiff_avoid_plus",
+      "avg_bat_speed",
+      "avg_swing_length",
+      "avg_attack_angle",
+      "squared_up_rate",
+      "age_over_29"
+    ],
+    "artifacts": {
+      "spec": "specs/SPEC-60-unified-level2-multimodal-ensemble-and-2027-projections.md",
+      "script": "models/60_unified_level2_multimodal_ensemble.R",
+      "study": "site/analyses/60_unified_level2_multimodal_ensemble.qmd",
+      "workbook": "workbooks/lab60_unified_level2_multimodal_ensemble.R",
+      "gold_bench": "data/gold/exp060_unified_level2_ensemble_benchmark_2025_2026.parquet",
+      "gold_proj_pitchers": "data/gold/projections_2027_pitchers_unified.parquet",
+      "gold_proj_batters": "data/gold/projections_2027_batters_unified.parquet",
+      "adr": "DECISIONS.md#ADR-059"
+    }
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,
@@ -1300,7 +1355,11 @@
     ],
     "artifacts": {
       "script": "models/audit_lineup_slot_fix_m4.R",
-      "data": ["data/gold/audit_lineup_slot_fix_m4_features.parquet", "data/gold/audit_lineup_slot_fix_m4_ablation.parquet", "data/gold/audit_lineup_slot_fix_m4_replay.parquet"]
+      "data": [
+        "data/gold/audit_lineup_slot_fix_m4_features.parquet",
+        "data/gold/audit_lineup_slot_fix_m4_ablation.parquet",
+        "data/gold/audit_lineup_slot_fix_m4_replay.parquet"
+      ]
     }
   },
   {
