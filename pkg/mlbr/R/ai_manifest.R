@@ -46,6 +46,8 @@ build_lake_manifest <- function(lake = NULL) {
                  "v_statcast_biomechanics", "v_statcast_pitchnet", "v_pitchnet_checkpoints",
                  "v_game_spine_history",
                  "v_game_spine_form",
+                 "v_game_spine_lineup",
+                 "v_game_spine_splits",
                  "v_retrosheet_plays", "v_retrosheet_games",
                  "v_fangraphs_bat", "v_fangraphs_pitch", "v_chadwick_register",
                  "v_lahman_people", "v_mlbmeta_schedule")
@@ -328,6 +330,8 @@ con <- mlbr::lake_duckdb()
 # - v_pitchnet_checkpoints  (178.9k Silver PitchNet Feature Bus causal Innings 1-5 checkpoints, 2020-2026 ZSTD Parquet)
 # - v_game_spine_history    (42,197 Silver causal regular-season games 2008-2025: prior-season team/SP, in-season EB, park, weather, Elo)
 # - v_game_spine_form       (42,197 Silver EXP-062 causal in-season starter form: prior-5-start EB RA, season RA/start, rest, bullpen load)
+# - v_game_spine_lineup     (42,197 Silver EXP-063 pre-game offense: prior-season EB lineup wOBA of the confirmed nine + platoon edge vs opposing SP)
+# - v_game_spine_splits     (42,197 Silver EXP-064 batter-vs-pitcher split wOBA: prior-season split vs opposing SP hand + relative lineup strength; null, retained as negative result)
 # - v_mlbmeta_schedule      (Official MLB schedule 2008-2026)
 ```
 

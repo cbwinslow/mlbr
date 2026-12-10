@@ -1,0 +1,151 @@
+---
+title: "Study 64: Batter-vs-Pitcher Handedness Splits & Relative Lineup Strength"
+subtitle: "EXP-064 | Split-level platoon information is a tightly estimated zero (−0.05 bps, CI within ±1 bp) — overall lineup wOBA already captures the actionable signal"
+date: "2026-12-10"
+categories: [Level 4, Moneyline, Game Simulation, Offense, Platoon, Calibration, Rolling Origin, Q-CRISP]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-063` rejected lineup-level platoon *share*. This study asks the sharper question: does **split-level** information — each starter's prior-season wOBA against the opposing starter's throwing hand — add anything beyond overall lineup wOBA? And does **relative lineup strength** (today's nine vs the team's usual nine) help?
+
+- **Silver feature table:** `R/materialize_game_spine_splits.R` computes prior-season split wOBA from Retrosheet play-by-play for all 42,197 games (100% game coverage, 90.6% of slots have split PA), shrunk toward each batter's overall prior-season wOBA.
+- **Result:** split-delta improves pooled Log-Loss by **`−0.05` bps** with a 95% CI of **`[−1.00, +0.92]`** — a tightly estimated zero. Relative lineup strength is **`+1.00` bps** `[−0.99, +3.06]`, also null. **Nothing is promoted.**
+- **Equivalence note:** split-level and split-delta parameterizations are mathematically identical given overall lineup wOBA is already in the baseline (max prediction diff 3e-15). There is one split test, viewed two ways.
+- **Honest boundary:** the locked 2025 fold does not improve either (`0.68141` vs baseline `0.68127` vs M3 `0.67860`).
+
+![Feature-family ablation vs the frozen EXP-063 GLM](../assets/exp064_splits_ablation.png)
+
+<iframe src="../assets/exp064_splits_season_ladder.html" width="100%" height="480" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+---
+
+## 2. Why Splits Should Matter — and Why They Might Not
+
+Platoon effects at the plate-appearance level are real and large (lefty vs lefty is worth a meaningful chunk of wOBA). Three reasons they may still vanish at game level:
+
+1. **The overall wOBA already averages the matchup.** A lineup's overall prior-season wOBA was earned against a typical mix of L/R pitching. Split-adjusting reweights it — but the adjustment per game is small (split-delta SD is only `0.0065` wOBA across games).
+2. **Managers construct lineups to neutralize splits.** Teams stack handedness so the *average* matchup is balanced; remaining split imbalance is largely noise.
+3. **Prior-season splits are noisy.** A batter's vs-LHP line over one season is a few hundred PA; shrinkage helps, but the signal-to-noise ratio at game level is poor.
+
+This study is designed to distinguish "no effect" from "underpowered": the paired bootstrap CI half-width is ~1 bp, so the null is informative.
+
+---
+
+## 3. Data Contract & Leakage Guard
+
+| Source | View | Use |
+|---|---|---|
+| Game spine | `v_game_spine_history` | game universe, dates, teams, starters |
+| Play-by-play | `v_retrosheet_plays` | `BAT_ID`, `PIT_HAND_CD`, `EVENT_CD`, `BAT_EVENT_FL` |
+| Batting | `v_fangraphs_bat` | prior-season overall wOBA/PA (EXP-063 shrinkage) |
+| Crosswalk | `v_chadwick_register` | `key_retro → key_fangraphs` |
+
+Split wOBA from completed plate appearances (`BAT_EVENT_FL = 'T'`, the repo convention from `models/08`):
+
+```
+woba_split = (0.69*NIBB + 0.72*HBP + 0.89*1B + 1.27*2B + 1.62*3B + 2.10*HR) / PA
+split_adj  = (woba_split*PA_split + 100*overall_shrunk) / (PA_split + 100)
+```
+
+- Splits use **season S−1 only**; relative strength uses games **strictly before** today.
+- Pitchers batting and unknown opposing hands: delta 0.
+- Coverage guards fail the build below 99% game coverage.
+
+---
+
+## 4. Features
+
+| Feature | Definition |
+|---|---|
+| `home_lineup_woba_split` / `away_...` | mean split-adjusted prior-season wOBA of the nine starters |
+| `home_split_delta` / `away_...` | split mean − EXP-063 overall lineup wOBA |
+| `home_rel_lineup` / `away_...` | lineup wOBA − team's expanding prior-games mean lineup wOBA this season |
+
+---
+
+## 5. Rolling-Origin Results (`2016–2025`, `n = 22,763`)
+
+| Model | Features | Log-Loss | Brier | AUC | Accuracy | Cal. slope |
+|---|---|---:|---:|---:|---:|---:|
+| **EXP-063 baseline** | 43 | **0.67574** | 0.24144 | 0.5988 | 0.5755 | 0.9908 |
+| + split delta | 45 | 0.67573 | 0.24144 | 0.5988 | 0.5747 | 0.9880 |
+| + relative lineup | 45 | 0.67584 | 0.24149 | 0.5984 | 0.5760 | 0.9852 |
+| full (delta + relative) | 47 | 0.67583 | 0.24149 | 0.5983 | 0.5748 | 0.9827 |
+
+**Ablation vs the frozen EXP-063 GLM** (paired bootstrap, `2,000` replicates):
+
+| Challenger | Δ Log-Loss (bps) | 95% CI | Verdict |
+|---|---:|---|---|
+| Split delta (= level) | −0.05 | `[−1.00, +0.92]` | null (tight zero) |
+| Relative lineup | +1.00 | `[−0.99, +3.06]` | null |
+| Full | +0.90 | `[−1.29, +3.16]` | null |
+
+MDE for split-delta is only `1.42` bps — unusually small because the features barely move predictions (paired SD is tiny). The experiment is therefore powered to *rule out* effects above ~1 bp.
+
+| Hypothesis | Claim | Verdict |
+|---|---|---|
+| **H1** | Split-delta improves pooled OOS Log-Loss | **REJECTED** (`−0.05` bps) |
+| **H2** | Split-level improves pooled OOS Log-Loss | **REJECTED** (identical fit) |
+| **H3** | Relative lineup strength adds signal | **REJECTED** (`+1.00` bps) |
+| **H4** | Calibration preserved | **VALIDATED** (`0.9880`, moot) |
+| **H5** | Beats M3 on locked 2025 | **NOT SUPPORTED** (`0.68141` vs `0.67860`) |
+
+---
+
+## 6. Calibration
+
+![Pooled 2016–2025 split-delta calibration](../assets/exp064_splits_calibration.png)
+
+Calibration is essentially unchanged (`0.9908 → 0.9880`), as expected when predictions barely move.
+
+---
+
+## 7. Diagnostics
+
+Per-season Δ Log-Loss (split-delta − baseline, bps): 2016 −0.7, 2017 +0.2, 2018 −2.0, 2019 −1.4, 2020 +6.9 (short season), 2021 +0.3, 2022 +0.5, 2023 −2.6, 2024 +1.3, 2025 +1.4. Nothing trends; the 2020 value is the smallest sample.
+
+Three independent lines now agree: EXP-063 platoon share null, EXP-064 split granularity null, AUD-064 transforms/interactions null. The offensive-composition information that matters at game level is the **level** of lineup talent (EXP-063); handedness detail beyond it is already neutralized by lineup construction and averaged away.
+
+---
+
+## 8. Known Limitations
+
+1. Split wOBA uses fixed linear weights from play outcomes, not pitch-level quality.
+2. Prior-season splits only; in-season split form is ignored (by design — causality).
+3. Switch pitchers/unknown hands are neutral.
+4. Relative lineup strength is noisy early in each season (defaults to 0).
+5. The equivalence of level/delta parameterizations means there is exactly one split hypothesis, not two independent ones.
+
+---
+
+## 9. Reproduction & Artifacts
+
+```bash
+Rscript R/materialize_game_spine_splits.R                   # 42,197-row Silver splits table
+Rscript models/64_split_platoon.R --full                    # ablation + backtest + EXP-064 log
+```
+
+| Artifact | Path |
+|---|---|
+| Materializer | `R/materialize_game_spine_splits.R` |
+| Silver features | `data/features/game_spine_splits/` (view `v_game_spine_splits`) |
+| Backtest | `models/64_split_platoon.R` |
+| Metrics / predictions | `data/processed/split_platoon_backtest_{metrics,preds}.parquet` |
+| Ablation / calibration / ladder | `data/processed/split_platoon_{ablation,calibration,calibration_bins,season_ladder}.parquet` |
+| Figures | `site/assets/exp064_splits_{calibration,season_ladder,ablation}.{png,rds,html}` |
+| Governance | `specs/64_split_platoon.md`, `ADR-063`, `EXP-064-SPLIT-PLATOON` (REJECTED) |
+
+**Companion Lab:** [Lab 64: Split Platoon & Relative Lineup](../workbooks/lab64_split_platoon.qmd) (`workbooks/lab64_split_platoon.R`).
+
+---
+
+## 10. What This Unlocks
+
+- A **closed question**: platoon granularity does not improve the moneyline. Future offensive work should target new information (catcher framing/defense, bullpen availability, travel) rather than handedness refinements.
+- A **feasibility-probed spine extension** (spec §7): plays span 1900+, lineups/FanGraphs cover the 1990s; the sole blocker is pre-2008 regular-season bounds (`v_mlbmeta_schedule` starts 2008). Candidate `EXP-065`.
+- The **43-feature EXP-063 baseline remains champion**, with per-player leakage recomputation tests now guarding the form and lineup features.

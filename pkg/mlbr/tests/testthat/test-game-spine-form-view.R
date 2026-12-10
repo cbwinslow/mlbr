@@ -52,3 +52,43 @@ test_that("v_game_spine_form mounts one causal row per game with sane ranges", {
   ")
   expect_gt(first$n, 0)
 })
+
+test_that("starter form_ra5 recomputes from prior regular-season starts only", {
+  lake <- mlbr::default_lake()
+  skip_if_not(dir.exists(file.path(lake, "data", "features", "game_spine_form")),
+              "Silver game_spine_form not yet materialized")
+  con <- mlbr::lake_duckdb(lake = lake)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+  # Pick a late-career home start with at least 10 prior starts.
+  pick <- DBI::dbGetQuery(con, "
+    SELECT f.game_id, s.home_sp AS pitcher, s.game_date, f.home_sp_starts_prior
+    FROM v_game_spine_form f
+    JOIN v_game_spine_history s USING (game_id)
+    WHERE f.season = 2024 AND f.home_sp_starts_prior >= 10
+    ORDER BY s.game_date DESC
+    LIMIT 1
+  ")
+  expect_equal(nrow(pick), 1L)
+
+  # Prior regular-season starts of this pitcher (from the spine), with runs
+  # allowed from play-by-play, strictly before the target game.
+  hist <- DBI::dbGetQuery(con, sprintf("
+    SELECT s.game_date, s.game_id,
+           COALESCE(SUM(TRY_CAST(p.EVENT_RUNS_CT AS INT)), 0) AS ra
+    FROM v_game_spine_history s
+    LEFT JOIN v_retrosheet_plays p
+      ON p.GAME_ID = s.game_id AND p.PIT_ID = '%s'
+    WHERE (s.home_sp = '%s' OR s.away_sp = '%s')
+      AND s.game_date < DATE '%s'
+    GROUP BY 1, 2
+    ORDER BY s.game_date DESC, s.game_id DESC
+  ", pick$pitcher, pick$pitcher, pick$pitcher, pick$game_date))
+  expect_equal(nrow(hist), as.integer(pick$home_sp_starts_prior))
+  last5 <- head(hist$ra, 5)
+  expect_equal((sum(last5) + 3 * 4.5) / (length(last5) + 3),
+               DBI::dbGetQuery(con, sprintf(
+                 "SELECT home_sp_form_ra5 FROM v_game_spine_form WHERE game_id = '%s'",
+                 pick$game_id))$home_sp_form_ra5,
+               tolerance = 1e-8)
+})

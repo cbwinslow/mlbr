@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://cloudcurio.cc/data_dictionary.html</loc>
-    <lastmod>2026-11-18T04:48:31.765Z</lastmod>
+    <lastmod>2026-12-10T05:52:29.327Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/21_pitch_sequencing_entropy_markov.html</loc>
@@ -109,8 +109,12 @@
     <lastmod>2026-12-04T03:09:08.916Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/analyses/30_kprop_ladder_portfolio_drift.html</loc>
-    <lastmod>2026-12-03T14:50:10.265Z</lastmod>
+    <loc>https://cloudcurio.cc/analyses/63_lineup_woba_platoon.html</loc>
+    <lastmod>2026-12-10T03:01:00.040Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/64_split_platoon.html</loc>
+    <lastmod>2026-12-10T04:04:25.232Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.html</loc>
@@ -209,48 +213,52 @@
     <lastmod>2026-12-03T14:50:12.337Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab48_kalshi_batter_props_weather_battrack.html</loc>
-    <lastmod>2026-12-04T06:58:16.513Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.html</loc>
+    <lastmod>2026-12-04T02:19:46.206Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.html</loc>
-    <lastmod>2026-12-03T22:13:05.317Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab31_drawdown_guardrails_live_settlement_workbook.html</loc>
+    <lastmod>2026-12-03T15:00:22.742Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.html</loc>
-    <lastmod>2026-12-03T21:39:39.591Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab04_player_projections_workbook.html</loc>
+    <lastmod>2026-11-20T06:13:33.819Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab05_decomposed_pitching_decisions_workbook.html</loc>
-    <lastmod>2026-11-20T01:41:55.308Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab15_daily_lineups_platoon_k_props_workbook.html</loc>
+    <lastmod>2026-11-22T02:13:23.189Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.html</loc>
-    <lastmod>2026-12-04T02:02:51.765Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab06_ballpark_factors_workbook.html</loc>
+    <lastmod>2026-11-20T06:15:45.616Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab35_totals_multiseason_stability_workbook.html</loc>
-    <lastmod>2026-12-03T16:49:09.135Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab18_sgp_correlation_copula_pricing_workbook.html</loc>
+    <lastmod>2026-11-22T05:38:37.484Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html</loc>
-    <lastmod>2026-11-23T05:51:27.337Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.html</loc>
+    <lastmod>2026-12-08T04:13:00.123Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.html</loc>
-    <lastmod>2026-12-04T01:00:42.650Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html</loc>
+    <lastmod>2026-12-03T14:10:30.128Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.html</loc>
-    <lastmod>2026-12-09T22:37:51.217Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab46_kalshi_live_hook_survival_taker.html</loc>
+    <lastmod>2026-12-04T05:12:23.418Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab53_m4_full_h2_replay_and_stress.html</loc>
-    <lastmod>2026-12-06T04:42:45.655Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab27_maker_taker_execution_slate_v2_workbook.html</loc>
+    <lastmod>2026-12-03T14:10:30.128Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.html</loc>
-    <lastmod>2026-12-06T08:31:59.208Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.html</loc>
+    <lastmod>2026-12-04T03:09:08.927Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab64_split_platoon.html</loc>
+    <lastmod>2026-12-10T04:04:49.728Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.html</loc>
@@ -301,48 +309,52 @@
     <lastmod>2026-12-10T02:14:30.878Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.html</loc>
-    <lastmod>2026-12-04T03:09:08.927Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.html</loc>
+    <lastmod>2026-12-06T08:31:59.208Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab27_maker_taker_execution_slate_v2_workbook.html</loc>
-    <lastmod>2026-12-03T14:10:30.128Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab53_m4_full_h2_replay_and_stress.html</loc>
+    <lastmod>2026-12-06T04:42:45.655Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab46_kalshi_live_hook_survival_taker.html</loc>
-    <lastmod>2026-12-04T05:12:23.418Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.html</loc>
+    <lastmod>2026-12-09T22:37:51.217Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html</loc>
-    <lastmod>2026-12-03T14:10:30.128Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.html</loc>
+    <lastmod>2026-12-04T01:00:42.650Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.html</loc>
-    <lastmod>2026-12-08T04:13:00.123Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html</loc>
+    <lastmod>2026-11-23T05:51:27.337Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab18_sgp_correlation_copula_pricing_workbook.html</loc>
-    <lastmod>2026-11-22T05:38:37.484Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab35_totals_multiseason_stability_workbook.html</loc>
+    <lastmod>2026-12-03T16:49:09.135Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab06_ballpark_factors_workbook.html</loc>
-    <lastmod>2026-11-20T06:15:45.616Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.html</loc>
+    <lastmod>2026-12-04T02:02:51.765Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab15_daily_lineups_platoon_k_props_workbook.html</loc>
-    <lastmod>2026-11-22T02:13:23.189Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab05_decomposed_pitching_decisions_workbook.html</loc>
+    <lastmod>2026-11-20T01:41:55.308Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab04_player_projections_workbook.html</loc>
-    <lastmod>2026-11-20T06:13:33.819Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.html</loc>
+    <lastmod>2026-12-03T21:39:39.591Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab31_drawdown_guardrails_live_settlement_workbook.html</loc>
-    <lastmod>2026-12-03T15:00:22.742Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.html</loc>
+    <lastmod>2026-12-03T22:13:05.317Z</lastmod>
   </url>
   <url>
-    <loc>https://cloudcurio.cc/workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.html</loc>
-    <lastmod>2026-12-04T02:19:46.206Z</lastmod>
+    <loc>https://cloudcurio.cc/workbooks/lab48_kalshi_batter_props_weather_battrack.html</loc>
+    <lastmod>2026-12-04T06:58:16.513Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab63_lineup_woba_platoon.html</loc>
+    <lastmod>2026-12-10T03:02:06.171Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/workbooks/lab17_batter_hr_total_bases_props_workbook.html</loc>
@@ -439,6 +451,10 @@
   <url>
     <loc>https://cloudcurio.cc/analyses/01_pitch_quality_eda.html</loc>
     <lastmod>2026-11-16T05:14:19.086Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/30_kprop_ladder_portfolio_drift.html</loc>
+    <lastmod>2026-12-03T14:50:10.265Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.html</loc>
@@ -547,5 +563,21 @@
   <url>
     <loc>https://cloudcurio.cc/analyses/17_batter_hr_total_bases_props.html</loc>
     <lastmod>2026-11-22T03:54:41.582Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/bronze.html</loc>
+    <lastmod>2026-12-10T05:52:29.352Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/silver.html</loc>
+    <lastmod>2026-12-10T05:52:29.355Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/gold.html</loc>
+    <lastmod>2026-12-10T05:52:29.376Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/conventions.html</loc>
+    <lastmod>2026-12-10T05:52:29.381Z</lastmod>
   </url>
 </urlset>

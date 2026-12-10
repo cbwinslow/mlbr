@@ -585,6 +585,31 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   5. **First-class view + tests + parity:** `pkg/mlbr::lake_register_game_spine_form()` registers `v_game_spine_form` on every `lake_duckdb()` connection (21 views total), guarded by a unit test for one-row-per-game, non-negative form, rest bounds, and 1:1 alignment with the spine. Study 62 / Lab 62 publish the result.
 - **Consequences:** The moneyline baseline now includes a causal in-season pitching update. The reusable ablation harness (one feature family at a time, paired bootstrap on the same 22,763 games, keep only if the CI excludes zero and the parsimonious model is not degraded) governs the next round: lineup wOBA/platoon, catcher framing/defense, and travel/rest. Real bullpen availability needs role data, not a three-day usage count.
 
+## ADR-062: Confirmed-Lineup wOBA Promoted into the Moneyline Baseline (`EXP-063`)
+- **Date:** 2026-12-10
+- **Status:** ACCEPTED
+- **Context:** `EXP-061`/`EXP-062` model team offense with results-based rates (prior-season runs, in-season EB team rates). Those aggregate bench and pitchers and lag roster changes, so they cannot see *who is actually playing today*. The confirmed starting nine is known before first pitch.
+- **Decision:**
+  1. **Materialize a Silver lineup table** (`R/materialize_game_spine_lineup.R` → `data/features/game_spine_lineup/`, view `v_game_spine_lineup`): `42,197` regular-season games (2008–2025). For each game, the mean prior-season empirical-Bayes wOBA of the nine confirmed starters, the share holding the handedness edge over the opposing starter, and audited home−away diffs. Batters shrink toward the PA-weighted league mean with `K = 200` PA; pitchers batting (`fld_cd = 1`) shrink toward `0.160` with `K = 100`. Only the *starting* nine and only season `S-1` hitting data are used.
+  2. **Promote `base + starter form + lineup wOBA` (43 features) as the moneyline baseline:** pooled `2016–2025` OOS (`n = 22,763`) Log-Loss `0.67626 → 0.67574` (`-5.20` bps, 95% paired-bootstrap CI `[-9.75, -0.51]`), AUC `0.5972 → 0.5988`, calibration slope `0.9806 → 0.9908` — a rare case where a feature improves calibration as well as Log-Loss.
+  3. **Reject platoon share:** `+0.71` bps `[-1.89, +3.15]` is null, and adding it to lineup wOBA makes the full model non-significant (`-4.72` bps, CI `[-10.25, +0.85]`). Recorded as a negative result.
+  4. **State the boundary honestly:** the `5.20` bps point estimate is below the `6.66` bps MDE (the CI carries the claim); 7/10 seasons improve but 2019/2023/2025 regress; the locked `2025` fold (`LL 0.68127`) does **not** beat the `EXP-062` baseline (`0.68083`) or M3 (`0.67860`). No M3 or market claim.
+  5. **First-class view + test + parity:** `pkg/mlbr::lake_register_game_spine_lineup()` registers `v_game_spine_lineup` on every `lake_duckdb()` connection (22 views total), guarded by a unit test for one-row-per-game, non-null/sane wOBA, platoon-share bounds, 1:1 alignment with the spine, and the exact diff identity. Study 63 / Lab 63 publish the result.
+- **Consequences:** The moneyline baseline now includes pre-game offensive composition. The family-ablation harness now covers both pitching form and lineup quality. Platoon needs batter-vs-pitcher granularity to earn its keep. Next candidates: catcher framing/defense, travel/rest, and real bullpen availability.
+
+## ADR-063: Split Platoon & Relative Lineup Rejected; 43-Feature Baseline Stands (`EXP-064`)
+- **Date:** 2026-12-10
+- **Status:** ACCEPTED (experiment REJECTED; decision accepted)
+- **Context:** `EXP-063` rejected lineup platoon share. `AUD-064` (Claude) then screened 297 transforms/interactions of existing features (0 pass, "gains must come from new information"). `EXP-064` tested genuinely new split-level information: each confirmed starter's prior-season wOBA vs the opposing starter's hand, from Retrosheet play-by-play, shrunk toward overall prior wOBA (`K = 100` split PA), plus causal relative-lineup-strength contrasts.
+- **Decision:**
+  1. **Materialize and retain a Silver splits table** (`R/materialize_game_spine_splits.R` → `data/features/game_spine_splits/`, view `v_game_spine_splits`): `42,197` games, split-delta and relative-lineup columns, 100% game coverage, 90.6% slot split-PA coverage. Retained as a documented negative result (EXP-062 bullpen precedent), unit-tested (1:1 spine alignment, delta identity vs EXP-063 overall).
+  2. **Reject split platoon:** split-delta `-0.05` bps, 95% CI `[-1.00, +0.92]` — a tightly estimated zero (MDE only `1.42` bps because the features barely move predictions). Split-level is the identical fit (max prediction diff 3e-15) since overall lineup wOBA is already in the baseline.
+  3. **Reject relative lineup strength:** `+1.00` bps `[-0.99, +3.06]`, null with a worse point estimate.
+  4. **Baseline unchanged:** the 43-feature EXP-063 GLM (pooled LL `0.67574`, AUC `0.5988`, cal `0.9908`) remains champion. Locked 2025 does not improve (`0.68141` vs `0.68127` baseline vs `0.67860` M3). No M3/market claim.
+  5. **Add per-player leakage recomputation tests** for EXP-062 form (`form_ra5` rebuilt from prior regular-season starts) and EXP-063 lineup wOBA (one game's nine batters recomputed from season S−1 FanGraphs), guarding the promoted features against refactor drift.
+  6. **Defer spine extension (1990–2007) to a scoped candidate (`EXP-065`):** feasibility probed — plays span 1900+, lineups/FanGraphs cover the 1990s; the sole blocker is pre-2008 regular-season bounds (`v_mlbmeta_schedule` starts 2008, inner-joined in the spine materializer). Requires a defensible bounds source + Elo burn-in + rebuild identity check; not attempted against the frozen EXP-061 asset.
+- **Consequences:** Handedness granularity beyond overall lineup wOBA is a closed question at game level (share EXP-063, splits EXP-064, reshapes AUD-064 all null). Next information families: catcher framing/defense, real bullpen availability, travel/rest, and the `EXP-065` spine extension to tighten power.
+
 ## ADR-064: Arsenal-Modulated Hierarchical Next-Pitch Markov Chain, Henderson MME REML Solver & AIPW 2-Strike Policy (`EXP-065`)
 - **Date:** 2026-12-10
 - **Status:** ACCEPTED

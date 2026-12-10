@@ -288,6 +288,10 @@ mean_finite <- function(x) {
 #' @param cross_fit Logical; if `TRUE`, use date-blocked K-fold
 #'   cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 #'   `game_date` in `train_df`.
+#' @param extra_terms Optional character vector of extra formula terms (for
+#'   example `"pmax(pitches_so_far - 85, 0)"`) added to all three stages
+#'   (hook, remaining batters faced, remaining strikeouts). Default none, which
+#'   reproduces the published M4 model exactly. Used by feature audits.
 #' @param n_folds Integer number of contiguous date-blocked folds when
 #'   `cross_fit = TRUE` (default `5L`).
 #'
@@ -303,7 +307,8 @@ fit_live_hook_survival <- function(train_df,
                                    m_k = 20.0,
                                    m_whiff = 40.0,
                                    cross_fit = FALSE,
-                                   n_folds = 5L) {
+                                   n_folds = 5L,
+                                   extra_terms = character()) {
   if (!requireNamespace("MASS", quietly = TRUE)) {
     stop("Package 'MASS' is required for fit_live_hook_survival().", call. = FALSE)
   }
@@ -388,6 +393,15 @@ fit_live_hook_survival <- function(train_df,
       dv_ff + dv_ff_in_game + drel_drift + p_hook_next
   }
 
+  if (length(extra_terms) > 0L) {
+    if (!is.character(extra_terms) || anyNA(extra_terms)) {
+      stop("`extra_terms` must be a character vector of formula terms.", call. = FALSE)
+    }
+    add_terms <- function(f) stats::update(f, stats::as.formula(paste(". ~ . +", paste(extra_terms, collapse = " + "))))
+    f_hook <- add_terms(f_hook)
+    f_rem_bf <- add_terms(f_rem_bf)
+  }
+
   # Fit full-sample Stage 1a and Stage 1b for out-of-sample scoring
   fit_hook <- stats::glm(f_hook, data = tr, family = stats::binomial())
   tr_full_s1 <- tr
@@ -437,7 +451,8 @@ fit_live_hook_survival <- function(train_df,
     "log_e_rem_bf", "p_hook_next", "log_mu_pre", "k_so_far", "csw_post",
     if (use_whiff) "whiff_post",
     if (use_next3) "next3_k_prior",
-    "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift"
+    "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift",
+    extra_terms
   )
   f_k_rem <- stats::as.formula(paste("k_rem ~", paste(s2_terms, collapse = " + ")))
   fit_k_rem <- MASS::glm.nb(f_k_rem, data = tr)

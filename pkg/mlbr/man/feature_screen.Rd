@@ -17,13 +17,15 @@ feature_screen(
   season_col = "season",
   alpha = 0.05,
   min_season_share = 0.6,
-  cores = 1L
+  cores = 1L,
+  family = c("binomial", "poisson")
 )
 }
 \arguments{
 \item{df}{data.frame with the target, season column and features (no NAs in them).}
 
-\item{target}{binary 0/1 column.}
+\item{target}{binary 0/1 column (\code{family = "binomial"}) or non-negative count
+(\code{family = "poisson"}; the loss is then the Poisson negative log-likelihood).}
 
 \item{base_features}{numeric features in every model.}
 
@@ -46,6 +48,8 @@ feature_screen(
 \item{min_season_share}{minimum share of screen seasons that must improve.}
 
 \item{cores}{parallel workers (forked; 1 = sequential).}
+
+\item{family}{\code{"binomial"} (log loss) or \code{"poisson"} (Poisson NLL).}
 }
 \value{
 list with \code{candidates} (one row per candidate, screen and confirm

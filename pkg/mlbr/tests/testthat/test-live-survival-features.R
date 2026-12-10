@@ -104,6 +104,16 @@ test_that("fit_live_hook_survival fits two-stage survival + Bayesian rate model 
   expect_true(all(fit$predictions$p_hook_next > 0 & fit$predictions$p_hook_next < 1))
   expect_true(all(fit$predictions$mu_rem > 0))
   expect_true(all(fit$predictions$e_rem_bf > 0))
+
+  # extra_terms reach all three stages; the default leaves the published model unchanged.
+  fit_x <- fit_live_hook_survival(df[1:220, ], newdata = df[221:300, ],
+                                  extra_terms = "pmax(pitches_so_far - 40, 0)")
+  for (m in c("fit_hook", "fit_rem_bf", "fit_k_rem")) {
+    expect_true("pmax(pitches_so_far - 40, 0)" %in% attr(stats::terms(fit_x[[m]]), "term.labels"))
+    expect_false("pmax(pitches_so_far - 40, 0)" %in% attr(stats::terms(fit[[m]]), "term.labels"))
+  }
+  expect_equal(nrow(fit_x$predictions), 80L)
+  expect_error(fit_live_hook_survival(df[1:220, ], extra_terms = 1), "character vector")
 })
 
 test_that("fit_live_hook_survival fails fast on unseen inning levels in newdata", {

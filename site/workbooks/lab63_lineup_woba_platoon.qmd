@@ -1,0 +1,71 @@
+---
+title: "Lab 63: Confirmed-Lineup wOBA & Platoon Advantage"
+subtitle: "Companion Code-Along Workbook for Study 63 (EXP-063 / ADR-062)"
+date: "2026-12-10"
+categories: [Workbook, Level 4, Moneyline, Offense, Platoon, Calibration, Rolling Origin]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Audit the pre-game lineup table (`v_game_spine_lineup`) and verify that lineup strength uses prior-season data only.
+2. Reproduce the feature-family ablation from the stored artifacts.
+3. Refit the locked `2025` fold from scratch with and without lineup wOBA.
+4. Interpret a paired bootstrap CI next to a single-season MDE — and see why "significant pooled" is not "beats M3 this year".
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab63_lineup_woba_platoon.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(DBI)
+library(data.table)
+
+lake <- mlbr::default_lake()
+con  <- mlbr::lake_duckdb(lake)   # mounts v_game_spine_history, v_game_spine_form, v_game_spine_lineup
+
+# 1. One row per game, joined to the spine
+lu <- as.data.table(DBI::dbGetQuery(con, "
+  SELECT l.*, s.game_date
+  FROM v_game_spine_lineup l
+  JOIN v_game_spine_history s USING (game_id)
+"))
+lu[, .(games = .N, woba_sd = round(sd(home_lineup_woba), 4),
+       platoon_mean = round(mean(home_platoon_share), 3)), by = season]
+
+# 2. Diff columns are exact level differences (audit invariant)
+stopifnot(all(abs(lu$lineup_woba_diff -
+                  (lu$home_lineup_woba - lu$away_lineup_woba)) < 1e-8))
+
+# 3. Add the 2 lineup features to the frozen 41-feature baseline
+LU <- c("home_lineup_woba", "away_lineup_woba")
+fit_base <- glm(home_win ~ ., data = train[, c("home_win", BASE41), with = FALSE], family = binomial())
+fit_lu   <- glm(home_win ~ ., data = train[, c("home_win", c(BASE41, LU)), with = FALSE], family = binomial())
+
+# 4. Paired bootstrap on per-game log-loss differences
+d <- 1e4 * (ll(test$home_win, predict(fit_lu, test, type = "response")) -
+            ll(test$home_win, predict(fit_base, test, type = "response")))
+quantile(replicate(2000, mean(sample(d, replace = TRUE))), c(.025, .975))
+```
+
+## Checkpoint Questions
+
+1. Why use **prior-season** wOBA instead of season-to-date wOBA? What leakage would the latter introduce?
+2. Why shrink a hitter's wOBA toward the league mean with `K = 200` PA? What happens to a 30-PA September call-up without shrinkage?
+3. Why shrink *pitchers batting* toward `0.160` with `K = 100` rather than letting them use the batter shrinkage?
+4. The pooled effect is `−5.2` bps with a CI that excludes zero, yet the `2025` fold is `+4.5` bps. Are both true? What does the MDE tell you?
+5. Platoon share is null. Give two reasons a lineup-level platoon share might fail even though platoon effects are real at the plate-appearance level.
+6. Why are the `*_diff` columns written to Silver but excluded from the GLM features?
+
+## Companion Study
+
+- [Study 63: Confirmed-Lineup wOBA & Platoon Advantage](../analyses/63_lineup_woba_platoon.qmd)

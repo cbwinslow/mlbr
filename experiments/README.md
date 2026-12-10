@@ -11,9 +11,6 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-011-BAT-TRACKING-ARM-SLOT-BIOMECHANICS](registry.json)** | 1 | Hawk-Eye Bat-Tracking (1.15M Swings) & Pitcher Arm-Slot (arm_angle) Biomechanics | `VALIDATED` | `max_ev_collision`: MaxEV = 1.23 * bat_speed + 0.2116 * r... | 2026-11-22 |
 | **[EXP-021-PITCH-SEQUENCING-ENTROPY-MARKOV](registry.json)** | 1 | Pitch Sequencing, First-Order Markov Transitions, Eye-Level Shifts & Pitcher Shannon Entropy (Seq+) | `VALIDATED` | `shannon_entropy`: H_count(p,s) = sum_c w_{p,s,c} * (-sum... | 2026-11-23 |
 | **[EXP-059](registry.json)** | 1 | PitchNet x Bat-Tracking Biomechanics & Catcher Framing Residual Decomposition (2020-2026) | `VALIDATED` | `catcher_csaa_prior`: SUM_{d<t}(csaa_pitch) / (N_{d<t} + ... | 2026-12-09 |
-| **[EXP-065](registry.json)** | 1 | Hierarchical Pitch-Predicting Markov Chain, Crossed REML Decomposition & AIPW 2-Strike Policy | `VALIDATED` | `markov`: P(T_t=j|p,h,c,i) = (n_{p,h,c,i,j} + a_cnt*pi1 +... | 2026-12-10 |
-| **[EXP-067](registry.json)** | 1 | PitchNet v2: 8-Head Multi-Task Run-Value + Generative Next-Pitch Neural Net & ONNX Interop | `VALIDATED` | n_test_2026: 714073 | 2026-12-10 |
-| **[EXP-068](registry.json)** | 1 | PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) & Native C99 GameSimulator v2 | `VALIDATED` | v21_ewoba_bip_r2: 0.0312 | 2026-12-10 |
 | **[EXP-004-PLAYER-PROJECTIONS](registry.json)** | 2 | Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors | `VALIDATED` | `exact_ip_true`: FLOOR(IP) + ROUND((IP - FLOOR(IP)) * 10)... | 2026-11-20 |
 | **[EXP-007-PECOTA-ZIPS-ENSEMBLE](registry.json)** | 2 | PECOTA k-NN Similarity Comps, ZiPS Archetype Multi-Year Aging, Defense/Baserunning EDA & 5-Paradigm Consensus Ensemble | `VALIDATED` | `era_neutral_zscore`: z_{i,s} = (x_{i,s} - mu_{s,g}) / sd... | 2026-11-21 |
 | **[EXP-024-SPRAY-ANGLE-PARK-WALL-XHR](registry.json)** | 2 | Batted-Ball Spray-Angle, Pull-Air% & Ballpark Wall-Geometry xHR Physics | `VALIDATED` | m0_oos_logloss: 0.06129 | 2026-11-23 |
@@ -32,8 +29,10 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-037-TOTALS-PURE-ONLINE-EB-DRIFT](registry.json)** | 4 | Pure Causal Online Empirical-Bayes Run-Environment Drift on Static Totals | `VALIDATED` | `w0_pure_drift`: logit(p_drift) = logit(p_W0) + logit((su... | 2026-12-03 |
 | **[EXP-061-HIST-MONEYLINE-MULTISEASON](registry.json)** | 4 | Multi-Season Historical Moneyline Spine & Rolling-Origin Backtest (2008-2025) | `VALIDATED` | `baseline`: p_home = mean(home_win_train) | 2026-12-10 |
 | **[EXP-062-CAUSAL-STARTER-FORM](registry.json)** | 4 | Causal In-Season Starter Form (Rolling-Origin, 2016-2025) | `VALIDATED` | `sp_form_5`: form_ra5 = (sum(RA prior 5 starts) + 3*4.5) ... | 2026-12-10 |
-| **[EXP-066](registry.json)** | 4 | Unified Level 2 -> Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS) | `VALIDATED` | n_games_2026: 2429 | 2026-12-10 |
+| **[EXP-063-LINEUP-WOBA-PLATOON](registry.json)** | 4 | Confirmed-Lineup wOBA & Platoon Advantage (Rolling-Origin, 2016-2025) | `VALIDATED` | `lineup_woba`: mean over 9 starters of (wOBA_prior*PA_pri... | 2026-12-10 |
+| **[EXP-064-SPLIT-PLATOON](registry.json)** | 4 | Batter-vs-Pitcher Handedness Splits & Relative Lineup Strength (Rolling-Origin, 2016-2025) | `REJECTED` | `split_woba`: (0.69*NIBB + 0.72*HBP + 0.89*1B + 1.27*2B +... | 2026-12-10 |
 | **[AUD-053A](registry.json)** | 5 | Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053) | `VALIDATED` | `slot_rule`: slot advances on every PA except pa_event_ty... | 2026-12-09 |
+| **[AUD-065](registry.json)** | 5 | K-prop (M4) feature screen: pitch-count curvature improves hook and remaining-K models (candidate, not promoted) | `VALIDATED` | n_checkpoints: 21229 | 2026-12-10 |
 | **[EXP-010-MARKET-EDGE-PREDICTION-VALUATION](registry.json)** | 5 | Level 5 Market Edge, Closing Line Value (CLV), Fractional Kelly Bankroll Optimization & Prediction Market Valuation | `VALIDATED` | `expected_value`: EV = p * (O - 1) - (1 - p) = p * O - 1 | 2026-11-22 |
 | **[EXP-014-UNIFIED-PRO-GAME-F5-TOTALS-BRACKET](registry.json)** | 5 | Unified Pro Multi-Market Engine (Full-Game ML, F5 ML, Totals) & Exact 12-Team MLB Playoff Bracket Simulator | `VALIDATED` | `unified_ml`: logit(p_ML) = b0 + b1*logit(p_M3) + b2*logi... | 2026-11-22 |
 | **[EXP-015-DAILY-LINEUPS-PLATOON-K-PROPS](registry.json)** | 5 | Daily 9-Man Starting Lineups, Handedness Park Asymmetry & Starting Pitcher Strikeout (SO) Prop Pricing Engine | `VALIDATED` | `lineup_k_pct`: LineupK% = sum(w_slot * EB_K%_prior) / su... | 2026-11-22 |
@@ -75,3 +74,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 
 ---
 *Maintained by mlbr::lake_log_experiment()*
+| **[EXP-065](registry.json)** | 1 | Hierarchical Pitch-Predicting Markov Chain, Crossed REML Decomposition & AIPW 2-Strike Policy | `VALIDATED` | `markov`: P(T_t=j|p,h,c,i) = (n_{p,h,c,i,j} + a_cnt*pi1 +... | 2026-12-10 |
+| **[EXP-067](registry.json)** | 1 | PitchNet v2: 8-Head Multi-Task Run-Value + Generative Next-Pitch Neural Net & ONNX Interop | `VALIDATED` | n_test_2026: 714073 | 2026-12-10 |
+| **[EXP-068](registry.json)** | 1 | PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) & Native C99 GameSimulator v2 | `VALIDATED` | v21_ewoba_bip_r2: 0.0312 | 2026-12-10 |
+| **[EXP-066](registry.json)** | 4 | Unified Level 2 -> Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS) | `VALIDATED` | n_games_2026: 2429 | 2026-12-10 |

@@ -1,0 +1,111 @@
+---
+title: "Data Dictionary: Conventions & Derived Features"
+subtitle: "Column naming conventions and features computed in scripts (not stored in the lake)"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+---
+
+<!-- Copied by python/tools/generate_data_dictionary.py from
+     python/tools/data_dictionary_templates/conventions.qmd. Edit the template. -->
+
+Every statement on this page cites the repository file it comes from. Formulas are copied from the code.
+
+## Naming conventions
+
+### Scaled copies of numeric columns: `_mn`, `_z`, `_rz`
+
+Source: `pkg/mlbr/R/feature_screen.R` (`feature_scale_fit()`, `feature_scale_apply()`, `feature_scale_expanding()`).
+
+| Suffix | Name | Formula |
+|:--|:--|:--|
+| `<col>_mn` | mean normalization | `(x - mean) / (max - min)` |
+| `<col>_z` | z-score | `(x - mean) / sd` |
+| `<col>_rz` | robust z | `(x - median) / IQR` (less sensitive to outliers, because min, max and sd are all pulled by extreme values) |
+
+- A zero denominator gives `NA`. The original column is left unchanged; the scaled copies are appended.
+- Parameters come only from training rows. For a stored table, `feature_scale_expanding()` fits the parameters for season *S* on all rows with season < *S*, so a stored `_mn`/`_z`/`_rz` column never uses information from its own or later seasons. The first season has no history and gets `NA`.
+- An unregularized GLM gives identical predictions for `x` and any affine rescaling `a + b*x`, so these columns alone cannot improve such a model. They matter for penalized models (glmnet/ridge), distance methods (k-NN comps), neural nets, comparing coefficient sizes, and centering before squares/products.
+
+### Feature-screen candidate ids
+
+Source: `pkg/mlbr/R/feature_screen.R` (`feature_screen()`).
+
+| Pattern | Meaning |
+|:--|:--|
+| `sq(x)`, `cube(x)` | `(x - mean_train)^2`, `(x - mean_train)^3` |
+| `log(x)` | `log1p(x)` (only when the training and full column are non-negative) |
+| `signed_log(x)` | `sign(x) * log1p(abs(x))` |
+| `logit(x)` | `qlogis(x)` (only when every value is inside (0, 1)) |
+| `ns3(x)` | natural spline with knots at the training 1/3 and 2/3 quantiles |
+| `a x b` | centered product `(a - mean_train(a)) * (b - mean_train(b))`, plus the main effect of either feature when it is not a base feature |
+| `+f` | extra feature `f` added as-is |
+
+### Game spine prefixes and suffixes
+
+Source: `specs/61_historical_moneyline_multiseason.md` (3. Feature Contract) and `R/materialize_game_spine_history.R`.
+
+| Pattern | Meaning |
+|:--|:--|
+| `home_*`, `away_*` | the home or away team's value |
+| `*_prior_*` | prior-season value (prior season only) |
+| `*_eb` | in-season rate, empirical-Bayes shrunk, from games strictly before the current game |
+| `*_diff` | home minus away. Exceptions in the code: `prior_def_diff = away_prior_ra - home_prior_ra` and `sp_fip_diff = away_sp_fip - home_sp_fip`, so a positive value favors the home team in both (`R/materialize_game_spine_history.R`) |
+
+### Other prefixes
+
+| Pattern | Meaning | Source |
+|:--|:--|:--|
+| `v_*` | DuckDB view mounted by `mlbr::lake_duckdb()`; most have an unprefixed alias (`statcast`, `retro_plays`, ...) | `pkg/mlbr/R/utilities.R` |
+| `pn_*` | PitchNet neural features (pitch level in `v_statcast_pitchnet`, cumulative innings 1-5 checkpoints in `v_pitchnet_checkpoints`) | `python/pitchnet/materialize_silver.py` |
+| `is_*` | 0/1 indicator flags (for example `is_whiff`, `is_csw`, `is_chase`) | `site/data_dictionary.qmd` |
+
+### Keys and partitions
+
+| Convention | Source |
+|:--|:--|
+| Pitch-level tables are keyed by the immutable composite key (`game_pk`, `at_bat_number`, `pitch_number`), linking Silver rows to Bronze Statcast rows. | `AGENTS.md`, `CLAUDE.md` |
+| Statcast-derived Parquet is Hive-partitioned by `game_year=YYYY` and sorted by (`pitcher`, `game_date`, `game_pk`, `at_bat_number`, `pitch_number`). | `AGENTS.md` (ADR-001) |
+| Game spine tables are partitioned by `season=YYYY` and keyed by Retrosheet `game_id`. | `R/materialize_game_spine_*.R`, `specs/62_causal_starter_form.md`, `specs/63_lineup_woba_platoon.md` |
+| Retrosheet `GAME_ID` translates to Statcast `game_pk` via `crosswalk_game()`; players resolve via `v_chadwick_register.key_mlbam`. | `data/manifest/lake_manifest.json` (join_graph) |
+
+## Derived feature definitions (computed in scripts, not stored)
+
+These columns are built in memory by `models/audit_feature_screen_moneyline.R` from `v_game_spine_history` joined to `v_game_spine_form`. They are not written to any Parquet table; only their screen results are (`feature_screen_moneyline_*` in the [Gold tier](gold.qmd)).
+
+Code, copied verbatim from `models/audit_feature_screen_moneyline.R`:
+
+```r
+lg <- function(p) qlogis(pmin(pmax(p, 1e-3), 1 - 1e-3))
+dat[, `:=`(
+  # Log5 (Bill James): matchup odds = odds(home) / odds(away), i.e. a logit difference
+  log5_wpct_eb    = lg(home_wpct_eb) - lg(away_wpct_eb),
+  log5_prior_pyth = lg(home_prior_pyth) - lg(away_prior_pyth),
+  # Pythagorean matchup: home scores ~ home RS x away RA; logit = 1.83 * log(Rh / Ra)
+  pyth_matchup_eb    = 1.83 * (log(home_rs_eb) + log(away_ra_eb) - log(away_rs_eb) - log(home_ra_eb)),
+  pyth_matchup_prior = 1.83 * (log(home_prior_rs) + log(away_prior_ra) - log(away_prior_rs) - log(home_prior_ra)),
+  # Starter quality on a log (multiplicative) scale; the league FIP cancels within a game
+  sp_fip_logratio = log(away_sp_fip) - log(home_sp_fip),
+  sp_form_logratio = log(away_sp_form_ra5) - log(home_sp_form_ra5),
+  # How far into the season (in-season EB rates get more reliable as this grows)
+  season_progress = (home_prior_g + away_prior_g) / 2,
+  # Run environment: hot weather in a hitter's park
+  run_env = (park_pf - 1) + (temp_f - 70) / 100
+)]
+```
+
+| Feature | Formula | Comment in the code |
+|:--|:--|:--|
+| `log5_wpct_eb` | `lg(home_wpct_eb) - lg(away_wpct_eb)` | Log5 (Bill James): matchup odds = odds(home) / odds(away), i.e. a logit difference |
+| `log5_prior_pyth` | `lg(home_prior_pyth) - lg(away_prior_pyth)` | Log5 on prior-season Pythagorean win% |
+| `pyth_matchup_eb` | `1.83 * (log(home_rs_eb) + log(away_ra_eb) - log(away_rs_eb) - log(home_ra_eb))` | Pythagorean matchup: home scores ~ home RS x away RA; logit = 1.83 * log(Rh / Ra) |
+| `pyth_matchup_prior` | `1.83 * (log(home_prior_rs) + log(away_prior_ra) - log(away_prior_rs) - log(home_prior_ra))` | same, prior-season rates |
+| `sp_fip_logratio` | `log(away_sp_fip) - log(home_sp_fip)` | Starter quality on a log (multiplicative) scale; the league FIP cancels within a game |
+| `sp_form_logratio` | `log(away_sp_form_ra5) - log(home_sp_form_ra5)` | same, recent starter form |
+| `season_progress` | `(home_prior_g + away_prior_g) / 2` | How far into the season (in-season EB rates get more reliable as this grows) |
+| `run_env` | `(park_pf - 1) + (temp_f - 70) / 100` | Run environment: hot weather in a hitter's park |
+
+`lg(p)` is `qlogis(pmin(pmax(p, 1e-3), 1 - 1e-3))`. The script stops if any base or derived value is non-finite.
+
+Inputs: `home_wpct_eb`, `home_prior_pyth`, `home_rs_eb`, `home_ra_eb`, `home_prior_rs`, `home_prior_ra`, `home_sp_fip`, `home_prior_g`, `park_pf`, `temp_f` (and away counterparts) come from [`v_game_spine_history`](silver.qmd#t-v_game_spine_history); `home_sp_form_ra5` / `away_sp_form_ra5` from [`v_game_spine_form`](silver.qmd#t-v_game_spine_form).
