@@ -1650,6 +1650,109 @@
     }
   },
   {
+    "id": "EXP-064-SPLIT-PLATOON",
+    "title": "Batter-vs-Pitcher Handedness Splits & Relative Lineup Strength (Rolling-Origin, 2016-2025)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "REJECTED",
+    "updated_at": "2026-12-10 04:02:44 UTC",
+    "summary": "Split-level platoon information from Retrosheet play-by-play: each confirmed starter's prior-season wOBA vs the opposing starter's hand, shrunk toward his overall prior wOBA (K=100 split PA). Pooled 2016-2025 OOS Log-Loss 0.67574 -> 0.67573 (split-delta -0.05 bps, 95% CI [-1.00, 0.92]) at AUC 0.5988, calibration slope 0.988. Promoted model: none (rejected).",
+    "hypotheses": [
+      "H1: Split-delta improves pooled OOS Log-Loss (95% CI [-1.00, 0.92]; REJECTED)",
+      "H2: Split-level improves pooled OOS Log-Loss (95% CI [-1.00, 0.92]; REJECTED)",
+      "H3: Relative lineup strength adds signal (95% CI [-0.99, 3.06]; REJECTED)",
+      "H4: Calibration preserved for split_delta (slope 0.988; VALIDATED)",
+      "H5: Beats M3 on locked 2025 (split_delta 0.68141 vs 0.67860; NOT SUPPORTED)"
+    ],
+    "formulas": {
+      "split_woba": "(0.69*NIBB + 0.72*HBP + 0.89*1B + 1.27*2B + 1.62*3B + 2.10*HR)/PA from prior-season plays (BAT_EVENT_FL='T')",
+      "split_adj": "(woba_split_raw*PA_split + 100*overall_shrunk) / (PA_split + 100)",
+      "split_delta": "mean split-adjusted wOBA of confirmed nine minus EXP-063 overall lineup wOBA",
+      "rel_lineup": "lineup wOBA minus team's expanding prior-games mean lineup wOBA this season"
+    },
+    "metrics": {
+      "test_seasons": "2016-2025",
+      "oos_games": 22763,
+      "base_logloss": 0.675739884526359,
+      "split_delta_logloss": 0.675734586729917,
+      "split_delta_brier": 0.241438894362369,
+      "split_delta_auc": 0.598792868352048,
+      "split_delta_accuracy": 0.574748495365286,
+      "split_delta_cal_slope": 0.987994527515157,
+      "delta_bps": -0.0529779644156932,
+      "delta_ci_low_bps": -1.0009924152349,
+      "delta_ci_high_bps": 0.919651957187844,
+      "p_challenger_worse": 0.457,
+      "mde_bps": 1.42191998104229,
+      "split_level_delta_bps": -0.052977964415651,
+      "relative_delta_bps": 0.9979447310935,
+      "full_delta_bps": 0.900437347387841,
+      "promoted_model": "none",
+      "locked_2025_logloss": 0.68140910162759
+    },
+    "features": [
+      "home_prior_wpct",
+      "away_prior_wpct",
+      "home_prior_pyth",
+      "away_prior_pyth",
+      "home_wpct_eb",
+      "away_wpct_eb",
+      "home_rd_eb",
+      "away_rd_eb",
+      "home_rs_eb",
+      "home_ra_eb",
+      "away_rs_eb",
+      "away_ra_eb",
+      "home_prior_rs",
+      "home_prior_ra",
+      "away_prior_rs",
+      "away_prior_ra",
+      "home_sp_fip",
+      "away_sp_fip",
+      "park_pf",
+      "temp_f",
+      "wind_speed",
+      "is_day",
+      "elo_diff",
+      "elo_p_home",
+      "wpct_diff",
+      "rd_diff",
+      "rs_diff",
+      "ra_diff",
+      "prior_wpct_diff",
+      "prior_pyth_diff",
+      "prior_off_diff",
+      "prior_def_diff",
+      "sp_fip_diff",
+      "home_sp_form_ra5",
+      "away_sp_form_ra5",
+      "home_sp_form_ra_season",
+      "away_sp_form_ra_season",
+      "home_sp_rest_days",
+      "away_sp_rest_days",
+      "home_sp_starts_prior",
+      "away_sp_starts_prior",
+      "home_lineup_woba",
+      "away_lineup_woba"
+    ],
+    "artifacts": {
+      "materializer": "R/materialize_game_spine_splits.R",
+      "features": "data/features/game_spine_splits/",
+      "script": "models/64_split_platoon.R",
+      "spec": "specs/64_split_platoon.md",
+      "study": "site/analyses/64_split_platoon.qmd",
+      "workbook": "workbooks/lab64_split_platoon.R",
+      "lab": "site/workbooks/lab64_split_platoon.qmd",
+      "metrics": "data/processed/split_platoon_backtest_metrics.parquet",
+      "preds": "data/processed/split_platoon_backtest_preds.parquet",
+      "ablation": "data/processed/split_platoon_ablation.parquet",
+      "figure": "site/assets/exp064_splits_calibration.png",
+      "figure_ladder": "site/assets/exp064_splits_season_ladder.png",
+      "figure_ablation": "site/assets/exp064_splits_ablation.png",
+      "interactive": "site/assets/exp064_splits_season_ladder.html"
+    }
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,
@@ -1683,6 +1786,42 @@
         "data/gold/audit_lineup_slot_fix_m4_ablation.parquet",
         "data/gold/audit_lineup_slot_fix_m4_replay.parquet"
       ]
+    }
+  },
+  {
+    "id": "AUD-065",
+    "title": "K-prop (M4) feature screen: pitch-count curvature improves hook and remaining-K models (candidate, not promoted)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 04:01:06 UTC",
+    "summary": "2026 regular-season live checkpoints (21,229 SP x inning 1-5, 100% matched to PitchNet 2026 test-split checkpoints). Month rolling origin: screen May-Jul, confirm Aug-Sep. Single-stage screens (mlbr::feature_screen): hook (binomial, 137 candidates) 0 pass BH but pitch-count curvature leads (sq -22.5 bps screen / -27.6 confirm, q 0.072); k_rem (Poisson, 167 candidates) 24 pass, 19 confirmed, led by ns3(pitches_so_far) -40.3/-32.6 and pitch_count_over_85 -34.6/-31.0. End-to-end refit of the published M4 (fit_live_hook_survival(extra_terms=)) per month, paired per-row deltas: I((pitches_so_far-60)^2): k_rem NB NLL -12.0 bps [-19.4,-4.6] screen, -8.9 [-17.7,-0.1] confirm; hook log loss -22.5 [-36.8,-8.2] / -27.6 [-46.9,-8.2]. Hinge at 85 helps hook only (-14.7/-19.0; k_rem ~0, already captured via stage-1 outputs). PitchNet whiff residual: k_rem -16.2 [-28.2,-4.2] screen, -6.5 [-19.0,+5.9] confirm, hook 0: not confirmed. CIs treat checkpoints as independent (5 per pitcher-game), so they are somewhat narrow. Not promoted: the live trader still runs M4 without extra terms; promotion needs a locked replay PnL gate (EXP-053 harness).",
+    "hypotheses": [
+      "H1: nonlinear pitch-count terms improve M4 out of sample in both stages -> VALIDATED (log-loss level)",
+      "H2: PitchNet in-game whiff residual improves M4 remaining-K -> NOT CONFIRMED (screen only)"
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_checkpoints": 21229,
+      "m4_sq_k_rem_bps_screen": -12,
+      "m4_sq_k_rem_bps_confirm": -8.9,
+      "m4_sq_hook_bps_screen": -22.5,
+      "m4_sq_hook_bps_confirm": -27.6,
+      "hook_candidates": 137,
+      "k_rem_candidates": 167,
+      "k_rem_confirmed": 19
+    },
+    "features": [
+      "I((pitches_so_far - 60)^2)",
+      "pmax(pitches_so_far - 85, 0)",
+      "pn_whiff_resid_cum"
+    ],
+    "artifacts": {
+      "script": "models/audit_feature_screen_kprop.R",
+      "candidates": "data/processed/feature_screen_kprop_candidates.parquet",
+      "by_month": "data/processed/feature_screen_kprop_by_month.parquet",
+      "m4_ablation": "data/processed/feature_screen_kprop_m4_ablation.parquet",
+      "figure": "models/aud065_feature_screen_kprop.png"
     }
   },
   {

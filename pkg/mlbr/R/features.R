@@ -514,3 +514,38 @@ lake_register_game_spine_lineup <- function(con, lake = NULL) {
   DBI::dbExecute(con, sql)
   invisible(TRUE)
 }
+
+#' Mount the materialized batter-vs-pitcher split-platoon feature table
+#'
+#' Mounts `data/features/game_spine_splits` (partitioned by `season`) as
+#' `v_game_spine_splits` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with split-level
+#' offensive context (`EXP-064`): each confirmed starter's prior-season wOBA
+#' against the opposing starter's throwing hand (from Retrosheet play-by-play,
+#' shrunk toward his overall prior-season wOBA), the split increment over the
+#' overall lineup wOBA, and relative lineup strength vs the team's expanding
+#' season-to-date lineup average. `EXP-064` found these features null at the
+#' game level; the table is retained as a documented negative result.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_splits(con)
+#' }
+lake_register_game_spine_splits <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  splits_dir <- file.path(lake, "data", "features", "game_spine_splits")
+  if (!dir.exists(splits_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(splits_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_game_spine_splits AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    splits_dir
+  )
+  DBI::dbExecute(con, sql)
+  invisible(TRUE)
+}

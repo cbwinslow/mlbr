@@ -1,0 +1,71 @@
+---
+title: "Lab 64: Batter-vs-Pitcher Handedness Splits & Relative Lineup Strength"
+subtitle: "Companion Code-Along Workbook for Study 64 (EXP-064 / ADR-063)"
+date: "2026-12-10"
+categories: [Workbook, Level 4, Moneyline, Offense, Platoon, Calibration, Rolling Origin]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Audit the splits table (`v_game_spine_splits`) and verify the delta identity against EXP-063 overall lineup wOBA.
+2. Reproduce the ablation from the stored artifacts — and interpret a *tight* null CI.
+3. Refit the locked `2025` fold with split-delta features.
+4. Prove empirically that the split-level and split-delta parameterizations give identical predictions.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab64_split_platoon.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(DBI)
+library(data.table)
+
+lake <- mlbr::default_lake()
+con  <- mlbr::lake_duckdb(lake)   # mounts v_game_spine_lineup + v_game_spine_splits
+
+# 1. Delta identity: split_delta == split level - overall (EXP-063)
+sp <- as.data.table(DBI::dbGetQuery(con, "
+  SELECT x.*, l.home_lineup_woba
+  FROM v_game_spine_splits x JOIN v_game_spine_lineup l USING (game_id)
+"))
+stopifnot(all(abs(sp$home_split_delta -
+                  (sp$home_lineup_woba_split - sp$home_lineup_woba)) < 1e-8))
+
+# 2. Equivalence: level vs delta folds are identical (overall already modeled)
+preds <- as.data.table(arrow::read_parquet(
+  file.path(lake, "data/processed/split_platoon_backtest_preds.parquet")))
+w <- dcast(preds, season + game_id + y ~ model, value.var = "p")
+max(abs(w$split_delta - w$split_level))   # ~3e-15
+
+# 3. Add the 2 split-delta features to the frozen 43-feature baseline
+DELTA <- c("home_split_delta", "away_split_delta")
+fit_base <- glm(home_win ~ ., data = train[, c("home_win", BASE43), with = FALSE], family = binomial())
+fit_d    <- glm(home_win ~ ., data = train[, c("home_win", c(BASE43, DELTA)), with = FALSE], family = binomial())
+
+# 4. Paired bootstrap: the CI is bounded within about +/-1 bp - a real zero
+d <- 1e4 * (ll(test$home_win, predict(fit_d, test, type = "response")) -
+            ll(test$home_win, predict(fit_base, test, type = "response")))
+quantile(replicate(2000, mean(sample(d, replace = TRUE))), c(.025, .975))
+```
+
+## Checkpoint Questions
+
+1. Why are split-level and split-delta the *same* test here? What would make them differ (e.g., a penalized model)?
+2. The split-delta MDE is only 1.42 bps. Why is it so much smaller than EXP-062's 10.21 bps, and why does that make this null *more* informative?
+3. Split delta has SD 0.0065 wOBA across games. Connect that number to the near-zero effect.
+4. Why shrink split wOBA toward the batter's *overall* wOBA (K=100) rather than toward the league split mean?
+5. Relative lineup strength is null. What does that suggest about how team EB rates and starter form already encode roster rotation?
+
+## Companion Study
+
+- [Study 64: Batter-vs-Pitcher Handedness Splits](../analyses/64_split_platoon.qmd)

@@ -500,3 +500,16 @@ After causal starter form (`EXP-062`), the second P0-2 feature family — pre-ga
 - **Negative result:** platoon share is null (`+0.71` bps) and degrades the full model; recorded, not promoted. Platoon needs batter-vs-pitcher granularity.
 - **Boundary:** the locked 2025 fold (`0.68127`) does not beat `EXP-062` (`0.68083`) or M3 (`0.67860`); the gain is not uniform (2019/2023/2025 regress).
 - **Roadmap effect:** the moneyline baseline is now 43 features. Remaining P0-2 families are catcher framing/defense and travel/rest; real bullpen availability still needs role data. Deployment/market-competitiveness (`AC2 > 0` vs closing line) remains the definition of done.
+
+---
+
+## Appendix D: Split Platoon & Relative Lineup Rejected (`EXP-064` / `ADR-063`)
+
+Following `AUD-064` (297 transforms/interactions of existing features: 0 pass), `EXP-064` tested genuinely new split-level information and a causal relative-lineup contrast against the frozen 43-feature baseline.
+
+- **Silver features:** `R/materialize_game_spine_splits.R` → `data/features/game_spine_splits/` — prior-season split wOBA vs the opposing starter's hand from play-by-play (shrunk `K=100` toward overall), split-delta, and relative lineup strength (today's nine vs team's expanding prior-games mean). View: `v_game_spine_splits`.
+- **Result:** split-delta `−0.05` bps, 95% CI `[−1.00, +0.92]` — a tightly estimated zero (MDE `1.42` bps). Relative lineup `+1.00` bps null. **Nothing promoted**; baseline remains 43 features (LL `0.67574`).
+- **Equivalence:** split-level ≡ split-delta given overall lineup wOBA is already modeled (identical predictions).
+- **Boundary:** locked 2025 does not improve (`0.68141` vs baseline `0.68127` vs M3 `0.67860`).
+- **Roadmap effect:** handedness granularity is closed at game level (share, splits, and reshapes all null). Remaining new-information families: catcher framing/defense, real bullpen availability, travel/rest. Spine extension to 1990–2007 (`EXP-065` candidate) was feasibility-probed: only pre-2008 regular-season bounds are missing (`v_mlbmeta_schedule` starts 2008); plays/lineups/FanGraphs cover the 1990s.
+- **Guardrails added:** per-player leakage recomputation tests for EXP-062 starter form and EXP-063 lineup wOBA.
