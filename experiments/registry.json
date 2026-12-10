@@ -3397,5 +3397,44 @@
       "site/analyses/56_pitchnet_blending_and_september_hook_hazard.qmd",
       "site/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd"
     ]
+  },
+  {
+    "id": "AUD-064",
+    "title": "Leakage-safe transform, interaction & derived-feature screen on the causal moneyline GLM (EXP-062 base)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "REJECTED",
+    "updated_at": "2026-12-10 03:06:40 UTC",
+    "summary": "mlbr::feature_screen() added 297 candidates one at a time to the EXP-062 sp GLM (41 features): 198 transforms (centered square/cube, log, signed log, logit, 3-df natural spline; parameters fit on the training fold), 91 centered pairwise interactions of 14 key features, and 8 derived baseball forms (Log5 logit differences, Pythagorean run-matchup logits, SP FIP log ratio, season progress, run environment). Rolling origin: screen 2012-2022, confirm 2023-2024; 2025 (locked fold) untouched. Result: 0/297 pass BH q<0.05 (min q 0.9999); best screen delta -2.01 bps (wpct_diff x season_progress), which reverses on confirm (+1.91 bps). Only 41/297 improve at all on screen, 12 on both screen and confirm, none materially. Conclusion: the moneyline GLM is already linear-saturated on these inputs; nonlinear reshaping of existing columns adds nothing within power (EXP-062 MDE ~10 bps). Gains must come from new information. Scaling (_mn/_z/_rz) cannot change an unregularized GLM (unit-tested invariance); feature_scale_expanding() provides causal scaled columns for penalized/distance/NN models.",
+    "hypotheses": [
+      "H1: some transform or interaction of existing spine features lowers OOS log loss by a confirmed margin -> REJECTED"
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_candidates": 297,
+      "n_screen_pass": 0,
+      "n_confirmed": 0,
+      "best_screen_delta_bps": -2.01,
+      "best_candidate_confirm_delta_bps": 1.91,
+      "min_bh_q": 0.9999
+    },
+    "features": [
+      "log5_wpct_eb",
+      "log5_prior_pyth",
+      "pyth_matchup_eb",
+      "pyth_matchup_prior",
+      "sp_fip_logratio",
+      "sp_form_logratio",
+      "season_progress",
+      "run_env"
+    ],
+    "artifacts": {
+      "script": "models/audit_feature_screen_moneyline.R",
+      "tool": "pkg/mlbr/R/feature_screen.R",
+      "candidates": "data/processed/feature_screen_moneyline_candidates.parquet",
+      "by_season": "data/processed/feature_screen_moneyline_by_season.parquet",
+      "diagnostics": "data/processed/feature_screen_moneyline_diagnostics.parquet",
+      "figure": "models/aud064_feature_screen.png"
+    }
   }
 ]

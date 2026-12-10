@@ -24,6 +24,8 @@ Imports:
     purrr,
     baseballr,
     ggplot2,
+    parallel,
+    splines,
     stats,
     tools,
     utils,

@@ -340,7 +340,12 @@ proof_completeness <- function(lake = NULL) {
     list(name = "Gold PitchNet+ Pitcher Leaderboards", path = "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet",
          min_cols = 10L, expected = c("game_year", "pitcher_id", "n_pitches", "pn_csw_plus", "pn_whiff_plus", "pn_exec_plus"), exact = TRUE),
     list(name = "Gold PitchNet+ Batter Leaderboards", path = "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet",
-         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"), exact = TRUE)
+         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"), exact = TRUE),
+    # Split/provenance tags: 2020-2025 PitchNet scores are in-sample (pn_split train/val).
+    list(name = "Silver PitchNet Pitches (split tags)", path = "data/features/statcast_pitchnet/game_year=2026/part-0.parquet",
+         min_cols = 19L, expected = c("game_pk", "at_bat_number", "pitch_number", "game_type", "pn_p_csw", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Silver PitchNet Checkpoints (split tags)", path = "data/silver/feature_bus/pitchnet_checkpoints/game_year=2026/part-0.parquet",
+         min_cols = 13L, expected = c("game_pk", "pitcher_id", "game_type", "inning", "pn_csw_p_cum", "pn_split", "model_version", "model_sha256"), exact = TRUE)
   )
 
   for (chk in checks) {
