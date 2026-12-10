@@ -17,13 +17,15 @@ feature_screen(
   season_col = "season",
   alpha = 0.05,
   min_season_share = 0.6,
-  cores = 1L
+  cores = 1L,
+  family = c("binomial", "poisson")
 )
 }
 \arguments{
 \item{df}{data.frame with the target, season column and features (no NAs in them).}
 
-\item{target}{binary 0/1 column.}
+\item{target}{binary 0/1 column (\code{family = "binomial"}) or non-negative count
+(\code{family = "poisson"}; the loss is then the Poisson negative log-likelihood).}
 
 \item{base_features}{numeric features in every model.}
 
@@ -46,6 +48,8 @@ feature_screen(
 \item{min_season_share}{minimum share of screen seasons that must improve.}
 
 \item{cores}{parallel workers (forked; 1 = sequential).}
+
+\item{family}{\code{"binomial"} (log loss) or \code{"poisson"} (Poisson NLL).}
 }
 \value{
 list with \code{candidates} (one row per candidate, screen and confirm
@@ -56,7 +60,8 @@ For each test season T (train on seasons < T), fits a base logistic GLM on
 \code{base_features}, then refits with one candidate added at a time:
 \itemize{
 \item a transform of one feature (\code{transforms}, built by training-fold parameters);
-\item a centered product of two features (\code{interaction_features}, all pairs);
+\item a centered product of two features (\code{interaction_features}, all pairs), plus
+the main effect of either feature when it is not already a base feature;
 \item an extra feature from \code{extra_features} (new columns you want to test).
 Each candidate's per-row log loss difference versus the base model is averaged
 (in basis points; negative = better). Screen seasons give a paired z-test and

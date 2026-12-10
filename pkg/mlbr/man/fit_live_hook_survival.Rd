@@ -11,7 +11,8 @@ fit_live_hook_survival(
   m_k = 20,
   m_whiff = 40,
   cross_fit = FALSE,
-  n_folds = 5L
+  n_folds = 5L,
+  extra_terms = character()
 )
 }
 \arguments{
@@ -35,6 +36,11 @@ cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 
 \item{n_folds}{Integer number of contiguous date-blocked folds when
 \code{cross_fit = TRUE} (default \code{5L}).}
+
+\item{extra_terms}{Optional character vector of extra formula terms (for
+example \code{"pmax(pitches_so_far - 85, 0)"}) added to all three stages
+(hook, remaining batters faced, remaining strikeouts). Default none, which
+reproduces the published M4 model exactly. Used by feature audits.}
 }
 \value{
 A list with fitted models (\code{fit_hook}, \code{fit_rem_bf}, \code{fit_k_rem}),

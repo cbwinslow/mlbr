@@ -161,16 +161,25 @@ feature_diagnostics <- function(df, cols) {
   unclass(out)
 }
 
-.fs_fit_predict <- function(X, y, train, test, start = NULL, return_coef = FALSE) {
+.fs_family <- function(family) switch(family, binomial = stats::binomial(), poisson = stats::poisson(),
+                                     stop("family must be 'binomial' or 'poisson'.", call. = FALSE))
+
+.fs_fit_predict <- function(X, y, train, test, start = NULL, return_coef = FALSE, family = "binomial") {
+  fam <- .fs_family(family)
   Xtr <- cbind(1, X[train, , drop = FALSE])
   if (!is.null(start)) start <- c(start, rep(0, ncol(Xtr) - length(start)))
-  fit <- suppressWarnings(stats::glm.fit(Xtr, y[train], family = stats::binomial(), start = start))
+  fit <- suppressWarnings(stats::glm.fit(Xtr, y[train], family = fam, start = start))
   b <- fit$coefficients; b[is.na(b)] <- 0
-  p <- stats::plogis(drop(cbind(1, X[test, , drop = FALSE]) %*% b))
+  p <- fam$linkinv(drop(cbind(1, X[test, , drop = FALSE]) %*% b))
   if (return_coef) list(p = p, coef = b) else p
 }
 
-.fs_ll <- function(y, p) {
+# Per-row negative log-likelihood (log loss for binomial, Poisson NLL for counts).
+.fs_ll <- function(y, p, family = "binomial") {
+  if (family == "poisson") {
+    mu <- pmax(p, 1e-7)
+    return(mu - y * log(mu) + lgamma(y + 1))
+  }
   p <- pmin(pmax(p, 1e-7), 1 - 1e-7)
   -(y * log(p) + (1 - y) * log(1 - p))
 }
@@ -190,7 +199,8 @@ feature_diagnostics <- function(df, cols) {
 #' re-scored on `confirm_seasons`, which played no part in choosing them.
 #'
 #' @param df data.frame with the target, season column and features (no NAs in them).
-#' @param target binary 0/1 column.
+#' @param target binary 0/1 column (`family = "binomial"`) or non-negative count
+#'   (`family = "poisson"`; the loss is then the Poisson negative log-likelihood).
 #' @param base_features numeric features in every model.
 #' @param screen_seasons seasons used to choose candidates.
 #' @param confirm_seasons later seasons used only to confirm them.
@@ -202,6 +212,7 @@ feature_diagnostics <- function(df, cols) {
 #' @param alpha BH false-discovery level.
 #' @param min_season_share minimum share of screen seasons that must improve.
 #' @param cores parallel workers (forked; 1 = sequential).
+#' @param family `"binomial"` (log loss) or `"poisson"` (Poisson NLL).
 #' @return list with `candidates` (one row per candidate, screen and confirm
 #'   metrics, `screen_pass`, `confirmed`) and `by_season`.
 #' @export
@@ -210,7 +221,8 @@ feature_screen <- function(df, target, base_features, screen_seasons, confirm_se
                            transform_features = base_features,
                            interaction_features = character(), extra_features = character(),
                            season_col = "season", alpha = 0.05, min_season_share = 0.6,
-                           cores = 1L) {
+                           cores = 1L, family = c("binomial", "poisson")) {
+  family <- match.arg(family)
   df <- as.data.frame(df)
   need <- unique(c(target, season_col, base_features, transform_features,
                    interaction_features, extra_features))
@@ -220,7 +232,10 @@ feature_screen <- function(df, target, base_features, screen_seasons, confirm_se
   bad <- feats[vapply(feats, function(f) any(!is.finite(df[[f]])), logical(1))]
   if (length(bad)) stop("Non-finite values in: ", paste(bad, collapse = ", "), call. = FALSE)
   y <- as.numeric(df[[target]])
-  if (!all(y %in% c(0, 1))) stop("Target must be 0/1.", call. = FALSE)
+  if (family == "binomial" && !all(y %in% c(0, 1))) stop("Target must be 0/1.", call. = FALSE)
+  if (family == "poisson" && (any(y < 0) || any(y != round(y)))) {
+    stop("Poisson target must be non-negative integers.", call. = FALSE)
+  }
 
   cands <- c(
     unlist(lapply(transform_features, function(f) lapply(transforms, function(t)
@@ -241,8 +256,8 @@ feature_screen <- function(df, target, base_features, screen_seasons, confirm_se
   run_fold <- function(T) {
     train <- df[[season_col]] < T; test <- df[[season_col]] == T
     if (!any(test) || !any(train)) return(NULL)
-    base_fit <- .fs_fit_predict(Xbase, y, train, test, return_coef = TRUE)
-    ll_base <- .fs_ll(y[test], base_fit$p)
+    base_fit <- .fs_fit_predict(Xbase, y, train, test, return_coef = TRUE, family = family)
+    ll_base <- .fs_ll(y[test], base_fit$p, family)
     rows <- lapply(cands, function(cd) {
       add <- switch(cd$kind,
         transform = .fs_transform(df[[cd$a]], train, cd$t),
@@ -254,7 +269,8 @@ feature_screen <- function(df, target, base_features, screen_seasons, confirm_se
         extra = cbind(df[[cd$a]]))
       if (is.null(add)) return(NULL)
       # Warm start from the base fit: same optimum, fewer IRLS iterations.
-      ll <- .fs_ll(y[test], .fs_fit_predict(cbind(Xbase, add), y, train, test, start = base_fit$coef))
+      ll <- .fs_ll(y[test], .fs_fit_predict(cbind(Xbase, add), y, train, test,
+                                            start = base_fit$coef, family = family), family)
       d <- ll - ll_base
       data.frame(candidate = cd$id, season = T, n = length(d),
                  sum_delta = sum(d), sum_delta_sq = sum(d^2), stringsAsFactors = FALSE)

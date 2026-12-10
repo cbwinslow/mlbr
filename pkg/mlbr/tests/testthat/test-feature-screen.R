@@ -56,3 +56,14 @@ test_that("scaling does not change an unregularized GLM", {
   p1 <- fitted(glm(y ~ x, binomial, df)); p2 <- fitted(glm(y ~ x_mn, binomial, s))
   expect_equal(unname(p1), unname(p2), tolerance = 1e-8)
 })
+
+test_that("poisson screen finds a log-scale effect on counts", {
+  set.seed(7)
+  n <- 12000
+  df <- data.frame(season = rep(1:6, each = n / 6), a = rexp(n), b = rnorm(n))
+  df$k <- rpois(n, exp(0.2 + 0.8 * log1p(df$a) + 0.1 * df$b))
+  res <- feature_screen(df, "k", c("a", "b"), screen_seasons = 2:5, confirm_seasons = 6,
+                        transforms = c("log", "sq"), family = "poisson")
+  expect_true(res$candidates$confirmed[res$candidates$candidate == "log(a)"])
+  expect_error(feature_screen(transform(df, k = k + 0.5), "k", "a", 3, family = "poisson"), "non-negative integers")
+})
