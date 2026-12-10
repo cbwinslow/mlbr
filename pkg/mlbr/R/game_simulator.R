@@ -461,3 +461,96 @@ print.mlbr_sim_result <- function(x, ...) {
   ))
   invisible(x)
 }
+
+#' Simulate a Multi-Game MLB Slate in Parallel via `GameSimulator`
+#'
+#' Runs [GameSimulator] across a list of game specifications using
+#' `parallel::mclapply` on Unix-like hosts (falling back to sequential `lapply`
+#' on Windows or when `cores == 1L`). Because each game seeds its own RNG via
+#' `g$config@seed`, parallel and sequential runs produce bit-for-bit identical
+#' outputs.
+#'
+#' @param games Non-empty list of game specification lists. Each element must
+#'   contain `game_id`, `away_sp`, `home_sp`, `away_bp`, `home_bp`,
+#'   `away_lineup`, `home_lineup`, and `config` (`SimConfig`).
+#' @param n_sims Optional integer overriding `g$config@n_sims` for every game.
+#' @param cores Integer >= 1 number of parallel worker processes (default `1L`).
+#' @param total_line Numeric total line for `p_over_line` (default `8.5`).
+#' @param k_threshold Integer strikeout threshold for `p_*_k_ge` (default `6L`,
+#'   corresponding to `Over 5.5 K`).
+#' @return A `tibble` with one row per game containing Moneyline, F5, Total,
+#'   and Starter Strikeout distributions.
+#' @export
+mlbr_simulate_slate <- function(games,
+                                n_sims = NULL,
+                                cores = 1L,
+                                total_line = 8.5,
+                                k_threshold = 6L) {
+  if (!is.list(games) || length(games) == 0L) {
+    stop("mlbr_simulate_slate(): `games` must be a non-empty list of game specs.", call. = FALSE)
+  }
+  cores <- as.integer(cores)
+  if (length(cores) != 1L || is.na(cores) || cores < 1L) {
+    stop("mlbr_simulate_slate(): `cores` must be an integer >= 1.", call. = FALSE)
+  }
+  if (!is.numeric(total_line) || length(total_line) != 1L || !is.finite(total_line)) {
+    stop("mlbr_simulate_slate(): `total_line` must be a single finite number.", call. = FALSE)
+  }
+  k_threshold <- as.integer(k_threshold)
+  if (length(k_threshold) != 1L || is.na(k_threshold) || k_threshold < 0L) {
+    stop("mlbr_simulate_slate(): `k_threshold` must be a single non-NA integer >= 0.", call. = FALSE)
+  }
+
+  run_one <- function(g) {
+    req <- c("game_id", "away_sp", "home_sp", "away_bp", "home_bp",
+             "away_lineup", "home_lineup", "config")
+    miss <- setdiff(req, names(g))
+    if (length(miss) > 0L) {
+      stop(sprintf("mlbr_simulate_slate(): game spec missing fields: %s",
+                   paste(miss, collapse = ", ")), call. = FALSE)
+    }
+    sim <- GameSimulator$new(
+      away_sp = g$away_sp, home_sp = g$home_sp,
+      away_bp = g$away_bp, home_bp = g$home_bp,
+      away_lineup = g$away_lineup, home_lineup = g$home_lineup,
+      config = g$config
+    )
+    res <- sim$simulate(n_sims = n_sims)
+    tot <- res$draws$home_runs + res$draws$away_runs
+    tibble::tibble(
+      game_id = as.character(g$game_id),
+      away_team = res$away_team,
+      home_team = res$home_team,
+      n_sims = res$n_sims,
+      p_home_win = res$p_home_win,
+      mc_se_win = res$mc_se_win,
+      p_home_f5 = res$p_home_f5,
+      p_tie_f5 = res$p_tie_f5,
+      mean_away_runs = res$mean_away_runs,
+      mean_home_runs = res$mean_home_runs,
+      mean_total = res$mean_total,
+      sd_total = res$sd_total,
+      p_over_line = mean(tot > total_line),
+      mean_away_sp_k = res$mean_away_sp_k,
+      sd_away_sp_k = res$sd_away_sp_k,
+      p_away_k_ge = mean(res$draws$away_sp_k >= k_threshold),
+      mean_home_sp_k = res$mean_home_sp_k,
+      sd_home_sp_k = res$sd_home_sp_k,
+      p_home_k_ge = mean(res$draws$home_sp_k >= k_threshold)
+    )
+  }
+
+  use_mc <- cores > 1L && .Platform$OS.type != "windows" && length(games) > 1L
+  rows <- if (use_mc) {
+    parallel::mclapply(games, run_one, mc.cores = min(cores, length(games)))
+  } else {
+    lapply(games, run_one)
+  }
+
+  # Fail fast if any worker returned NULL (OS-killed) or a try-error
+  bad <- vapply(rows, function(x) is.null(x) || inherits(x, "try-error"), logical(1L))
+  if (any(bad)) {
+    stop(sprintf("mlbr_simulate_slate(): worker failure on game %d.", which(bad)[1L]), call. = FALSE)
+  }
+  dplyr::bind_rows(rows)
+}

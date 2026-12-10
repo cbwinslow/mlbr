@@ -103,3 +103,31 @@ test_that("R6 GameSimulator is deterministic, coherent, and monotone in pitcher 
   s7_cdf[, 7L] <- 1.0
   expect_equal(unname(fast_cdf), unname(s7_cdf), tolerance = 1e-12)
 })
+
+
+test_that("mlbr_simulate_slate is deterministic across sequential and parallel cores", {
+  mk_lineup <- function(team) {
+    LineupSpec(team = team, batters = lapply(1:9, function(i) BatterProfile(name = paste0(team, i))))
+  }
+  mk_game <- function(id, seed) {
+    list(
+      game_id = id,
+      away_sp = PitcherProfile(name = "ASP", k_rate = 0.25, mean_bf = 23),
+      home_sp = PitcherProfile(name = "HSP", k_rate = 0.22, mean_bf = 24),
+      away_bp = PitcherProfile(name = "ABP", k_rate = 0.24),
+      home_bp = PitcherProfile(name = "HBP", k_rate = 0.24),
+      away_lineup = mk_lineup("AWY"),
+      home_lineup = mk_lineup("HOM"),
+      config = SimConfig(n_sims = 120L, seed = seed)
+    )
+  }
+  slate <- list(mk_game("G1", 101L), mk_game("G2", 202L), mk_game("G3", 303L))
+  res_seq <- mlbr_simulate_slate(slate, cores = 1L)
+  res_par <- mlbr_simulate_slate(slate, cores = 2L)
+
+  expect_equal(nrow(res_seq), 3L)
+  expect_equal(res_seq$p_home_win, res_par$p_home_win, tolerance = 1e-12)
+  expect_equal(res_seq$mean_total, res_par$mean_total, tolerance = 1e-12)
+  expect_equal(res_seq$mean_home_sp_k, res_par$mean_home_sp_k, tolerance = 1e-12)
+  expect_error(mlbr_simulate_slate(list()), "non-empty list")
+})

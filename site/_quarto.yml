@@ -185,6 +185,8 @@ website:
               href: workbooks/lab62_causal_starter_form.qmd
             - text: "Lab 65: Hierarchical Pitch Markov & Mixed-Effects Inference"
               href: workbooks/lab65_hierarchical_pitch_markov_and_inference.qmd
+            - text: "Lab 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
+              href: workbooks/lab66_unified_monte_carlo_game_validation.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -315,6 +317,8 @@ website:
               href: analyses/62_causal_starter_form.qmd
             - text: "Study 65: Hierarchical Pitch Markov & Mixed-Effects Inference"
               href: analyses/65_hierarchical_pitch_markov_and_inference.qmd
+            - text: "Study 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
+              href: analyses/66_unified_monte_carlo_game_validation.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

@@ -1,0 +1,29 @@
+---
+title: "Lab 66: Unified Level 2 → Level 4 Batting-Order & Bullpen Monte Carlo Validation"
+subtitle: "Interactive Code-Along Companion to Study 66 (EXP-066)"
+date: "2026-12-10"
+categories: [Workbook, Monte Carlo, Game Simulator, K-Props]
+format:
+  html:
+    toc: true
+---
+
+## Overview
+
+This interactive lab accompanies [Study 66](../analyses/66_unified_monte_carlo_game_validation.qmd). You will audit the 5-layer locked `2026` ablation table across `2,429` games (`4,858` starts), run a live coherent multi-market game simulation via `mlbr::mlbr_simulate_slate()`, and verify totals and starter strikeout calibration.
+
+Run directly on `cbwdellr720`:
+
+```bash
+MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr Rscript workbooks/lab66_unified_monte_carlo_game_validation.R
+```
+
+## Checkpoints
+
+1. **Checkpoint 1 — 5-Layer Ablation Ladder:** Inspect `exp066_mc_ablation_summary.parquet` confirming monotonic lift from `A0` (`ML HFA LL 0.69406`, `SP K RMSE 2.5987`) to `A4` (`ML HFA LL 0.68438`, `SP K RMSE 2.2575`, `Over 5.5 K AUC 0.7034`).
+2. **Checkpoint 2 — Live Multi-Market Simulation:** Price Moneyline, F5, Total, and Starter Strikeouts jointly from one `mlbr_simulate_slate()` call with epistemic uncertainty enabled.
+3. **Checkpoint 3 — Calibration Audit:** Confirm simulated vs. observed run totals and starter strikeouts across all `2,429` locked `2026` games.
+
+## Source Script
+
+- [`workbooks/lab66_unified_monte_carlo_game_validation.R`](https://github.com/cbwinslow/mlbr/blob/main/workbooks/lab66_unified_monte_carlo_game_validation.R)

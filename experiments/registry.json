@@ -1590,6 +1590,40 @@
     }
   },
   {
+    "id": "EXP-066",
+    "title": "Unified Level 2 -> Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 06:06:53 UTC",
+    "summary": "Validated 5-layer unified mlbr::GameSimulator + mlbr_simulate_slate() across all 2,429 locked 2026 games (4,858 starts, 3.64M simulated games). A4 beat A0 by -99.5 bps ML LL (P<0=1.0000), lifted ML AUC 0.5396->0.5730 and Cal Slope 0.416->0.682, and achieved SP K RMSE 2.2575 / Over 5.5 K AUC 0.7034 (ADR-065).",
+    "hypotheses": [
+      "Adding 9-man batting order, starter-to-bullpen hook, ballpark factors, causal in-season EB + PitchNet+, and EXP-065 epistemic SEs monotonically improves locked 2026 OOS pricing.",
+      "Epistemic uncertainty propagation reduces simulator overconfidence (higher calibration slope and lower LogLoss)."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_games_2026": 2429,
+      "n_starts_2026": 4858,
+      "a0_ml_hfa_ll": 0.69406,
+      "a4_ml_hfa_ll": 0.68438,
+      "a4_vs_a0_ml_dll_bps": -99.5,
+      "a4_ml_auc": 0.573,
+      "a4_ml_cal_slope": 0.682,
+      "a4_f5_ll": 0.691,
+      "a4_tot_rmse": 4.5082,
+      "a4_sp_k_rmse": 2.2575,
+      "a4_sp_k_o55_ll": 0.58595,
+      "a4_sp_k_o55_auc": 0.7034
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/66_unified_monte_carlo_game_validation.R",
+      "study": "site/analyses/66_unified_monte_carlo_game_validation.qmd",
+      "workbook": "workbooks/lab66_unified_monte_carlo_game_validation.R"
+    }
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,
