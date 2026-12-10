@@ -415,6 +415,123 @@
     }
   },
   {
+    "id": "EXP-065",
+    "title": "Hierarchical Pitch-Predicting Markov Chain, Crossed REML Decomposition & AIPW 2-Strike Policy",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 04:48:03 UTC",
+    "summary": "Promoted mlbr_pitch_markov_fit() and mlbr_crossed_re_fit() to pkg/mlbr (ADR-064); locked 2026 M4 (1.6579 LL) beat M3 (1.7056 LL) by -477.4 bps (P<0=1.0000); catcher shadow-take ICC fell -76.5% in 2026 ABS; AIPW 2-strike secondary lift +4.77 pp whiff / +0.374 RV/100.",
+    "hypotheses": [
+      "Arsenal-modulated Hierarchical Dirichlet-Multinomial Markov Chain beats memoryless count priors on locked 2026 OOS.",
+      "Crossed Henderson MME REML independently confirms 2026 ABS catcher framing variance collapse.",
+      "Doubly-robust AIPW estimates positive 2-strike secondary pitch whiff and run-prevention lift."
+    ],
+    "formulas": {
+      "markov": "P(T_t=j|p,h,c,i) = (n_{p,h,c,i,j} + a_cnt*pi1 + a_seq*pi_lift)/(N + a_cnt + a_seq)",
+      "reml": "sigma2_g = ||u_g||^2 / (q_g - lam_g * tr(C^{gg}))"
+    },
+    "metrics": {
+      "n_train_2020_2024": 3108102,
+      "n_val_2025": 709909,
+      "n_test_2026": 714115,
+      "m4_2026_logloss": 1.6579,
+      "m3_2026_logloss": 1.7056,
+      "m2_2026_logloss": 1.7361,
+      "m4_vs_m3_dll_bps": -477.4,
+      "m4_2026_top1": 0.404,
+      "m4_2026_top2": 0.659,
+      "catcher_shadow_icc_2024_pct": 0.287,
+      "catcher_shadow_icc_2026_pct": 0.0674,
+      "aipw_2strike_whiff_ate_pp": 4.77,
+      "aipw_2strike_rv100_ate": 0.374
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/65_hierarchical_pitch_markov_and_inference.R",
+      "study": "site/analyses/65_hierarchical_pitch_markov_and_inference.qmd",
+      "workbook": "workbooks/lab65_hierarchical_pitch_markov_and_inference.R"
+    }
+  },
+  {
+    "id": "EXP-067",
+    "title": "PitchNet v2: 8-Head Multi-Task Run-Value + Generative Next-Pitch Neural Net & ONNX Interop",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 06:29:52 UTC",
+    "summary": "Trained PitchNetV2 (d_model=128 Causal GRU, 30 num incl. lagged batter biomechanics) on 4.53M Hawk-Eye pitches (2020-2026). Locked 2026: whiff|swing 0.7812 AUC (0.45511 LL), in_play|swing 0.6965 AUC, hr|in_play 0.6911 AUC, zero-shot next_pitch 1.4322 LL (41.00% Top-1, 67.18% Top-2), xwoba|in_play neutral (-0.0034 R2). Exported 957 KB ONNX with 7.63e-06 ORT parity (ADR-066).",
+    "hypotheses": [
+      "Adding contact-quality/power heads (in_play, xwOBA, HR) and causal lagged batter biomechanics extends PitchNet beyond K/CSW.",
+      "A zero-shot causal GRU next-pitch head beats career-repertoire Markov chains on within-outing transitions.",
+      "Exporting PitchNet v2 to ONNX preserves <1e-5 numerical parity with PyTorch."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_test_2026": 714073,
+      "swing_auc": 0.8713,
+      "whiff_ll": 0.45511,
+      "whiff_auc": 0.7812,
+      "cs_ll": 0.12369,
+      "cs_auc": 0.9897,
+      "k_pitch_ll": 0.13027,
+      "k_pitch_auc": 0.9284,
+      "in_play_ll": 0.59568,
+      "in_play_auc": 0.6965,
+      "hr_bip_ll": 0.17276,
+      "hr_bip_auc": 0.6911,
+      "xwoba_bip_rmse": 0.38173,
+      "xwoba_bip_r2": -0.0034,
+      "next_pitch_ll": 1.4322,
+      "next_pitch_top1": 0.41,
+      "next_pitch_top2": 0.6718,
+      "onnx_max_diff": 7.63e-06
+    },
+    "features": [],
+    "artifacts": {
+      "model_code": "python/pitchnet/model_v2.py",
+      "train_script": "python/pitchnet/train_v2.py",
+      "onnx_graph": "models/pitchnet_v2.onnx",
+      "study": "site/analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd",
+      "workbook": "workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R"
+    }
+  },
+  {
+    "id": "EXP-068",
+    "title": "PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) & Native C99 GameSimulator v2",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 07:38:52 UTC",
+    "summary": "PitchNet v2.1 4-class BIP softmax + lagged EV/HardHit priors flipped locked 2026 E[wOBA|BIP] R2 from -0.0034 to +0.0312 (RMSE 0.37510), lifted HR|BIP AUC 0.6911->0.7173, and cut next_pitch LL to 1.41823 (ONNX 992 KB, parity 6.68e-06). Native C99 GameSimulator v2 ran 9.72M games in 71.7s (135.5k/s, 46x speedup), setting a new mlbr SP K record (RMSE 2.2540, O5.5 AUC 0.7053-0.7057; ADR-067).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "v21_ewoba_bip_r2": 0.0312,
+      "v21_ewoba_bip_rmse": 0.3751,
+      "v21_hr_bip_auc": 0.7173,
+      "v21_hr_bip_ll": 0.16931,
+      "v21_in_play_auc": 0.6998,
+      "v21_whiff_auc": 0.782,
+      "v21_next_pitch_ll": 1.41823,
+      "v21_next_pitch_top1": 0.4154,
+      "v21_next_pitch_top2": 0.6795,
+      "v21_onnx_max_diff": 6.68e-06,
+      "c_gamesim_4k_sec": 71.7,
+      "c_gamesim_sp_k_rmse": 2.254,
+      "c_gamesim_sp_k_o55_auc": 0.7053,
+      "c_gamesim_tto_cal_slope": 0.73
+    },
+    "features": [],
+    "artifacts": {
+      "c_engine": "pkg/mlbr/src/game_sim.c",
+      "model_v21": "python/pitchnet/model_v21.py",
+      "onnx_v21": "models/pitchnet_v21.onnx",
+      "study": "site/analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd",
+      "workbook": "workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,
@@ -1750,6 +1867,77 @@
       "figure_ladder": "site/assets/exp064_splits_season_ladder.png",
       "figure_ablation": "site/assets/exp064_splits_ablation.png",
       "interactive": "site/assets/exp064_splits_season_ladder.html"
+    }
+  },
+  {
+    "id": "EXP-066",
+    "title": "Unified Level 2 -> Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 06:06:53 UTC",
+    "summary": "Validated 5-layer unified mlbr::GameSimulator + mlbr_simulate_slate() across all 2,429 locked 2026 games (4,858 starts, 3.64M simulated games). A4 beat A0 by -99.5 bps ML LL (P<0=1.0000), lifted ML AUC 0.5396->0.5730 and Cal Slope 0.416->0.682, and achieved SP K RMSE 2.2575 / Over 5.5 K AUC 0.7034 (ADR-065).",
+    "hypotheses": [
+      "Adding 9-man batting order, starter-to-bullpen hook, ballpark factors, causal in-season EB + PitchNet+, and EXP-065 epistemic SEs monotonically improves locked 2026 OOS pricing.",
+      "Epistemic uncertainty propagation reduces simulator overconfidence (higher calibration slope and lower LogLoss)."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_games_2026": 2429,
+      "n_starts_2026": 4858,
+      "a0_ml_hfa_ll": 0.69406,
+      "a4_ml_hfa_ll": 0.68438,
+      "a4_vs_a0_ml_dll_bps": -99.5,
+      "a4_ml_auc": 0.573,
+      "a4_ml_cal_slope": 0.682,
+      "a4_f5_ll": 0.691,
+      "a4_tot_rmse": 4.5082,
+      "a4_sp_k_rmse": 2.2575,
+      "a4_sp_k_o55_ll": 0.58595,
+      "a4_sp_k_o55_auc": 0.7034
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/66_unified_monte_carlo_game_validation.R",
+      "study": "site/analyses/66_unified_monte_carlo_game_validation.qmd",
+      "workbook": "workbooks/lab66_unified_monte_carlo_game_validation.R"
+    }
+  },
+  {
+    "id": "EXP-069",
+    "title": "PitchNet v2.1 Gold Contact-Quality Leaderboards, Orthogonal Statcast OAA Defense & Hybrid MC Stacking",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 21:44:59 UTC",
+    "summary": "Gold PitchNet v2.1 cut locked 2026 Pitcher HR_rate RMSE -3.13% (R2 0.1024->0.1577), flipped Pitcher wOBA_BIP R2 -0.0026->+0.0521 (-2.76% RMSE), cut Batter HR_rate RMSE -1.66% (R2 0.3434->0.3650), and showed r=0.8858 Pitcher Sequencing Entropy YoY stability. Orthogonal Statcast OAA (D2) beat C2 baseline by -3.07 bps ML LL (0.68348->0.68317, AUC 0.5760, cal_slope 0.7276; -11.1 bps swing vs C3 raw BABIP). Ad-hoc multiplicative tilts (D1) over-dispersed (+5.66 bps, rejected). 50/50 C99 MC + Macro Elo logit stack hit 0.68146 ML LL (-17.10 bps vs MC, -25.93 bps vs Macro Elo, P<0=0.980; 65/35 hit 0.5766 AUC, P<0=0.955 vs MC).",
+    "hypotheses": [
+      "Aggregating Silver v_statcast_pitchnet_v21 (4.53M pitches) into Gold leaderboards improves locked 2025->2026 Level 2 HR%/wOBA_BIP projections.",
+      "Catch-probability-conditioned Statcast OAA eliminates raw team BABIP double-counting in C99 GameSimulator v2.",
+      "Stacking bottom-up C99 Monte Carlo simulation with top-down Macro Elo beats both standalone parents on locked 2026."
+    ],
+    "formulas": {
+      "oaa_def_factor": "clip(1.0 - 0.0008 * (0.55 * OAA_3yr_weighted), 0.96, 1.04)",
+      "hybrid_logit_stack": "plogis(w_mc * qlogis(p_mc_hfa) + (1 - w_mc) * qlogis(p_macro))"
+    },
+    "metrics": {
+      "pitcher_hr_rmse_delta_pct": -3.13,
+      "pitcher_woba_bip_oos_r2": 0.0521,
+      "pitcher_entropy_yoy_r": 0.8858,
+      "d2_oaa_ml_ll_hfa": 0.68317,
+      "d2_oaa_ml_auc": 0.576,
+      "stack_50_50_ml_ll": 0.68146,
+      "stack_65_35_ml_auc": 0.5766,
+      "d3_sp_k_o55_auc": 0.7062
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/69_pitchnet_v21_gold_and_orthogonal_defense.R",
+      "figures": "models/69_exp069_figures.R",
+      "gold_pitcher": "data/gold/pitchnet_v21_pitcher_leaderboards_2020_2026.parquet",
+      "gold_batter": "data/gold/pitchnet_v21_batter_leaderboards_2020_2026.parquet",
+      "study": "site/analyses/69_pitchnet_v21_gold_and_orthogonal_defense.qmd",
+      "workbook": "workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.R"
     }
   },
   {
@@ -3674,156 +3862,5 @@
       "site/analyses/56_pitchnet_blending_and_september_hook_hazard.qmd",
       "site/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd"
     ]
-  },
-  {
-    "id": "EXP-065",
-    "title": "Hierarchical Pitch-Predicting Markov Chain, Crossed REML Decomposition & AIPW 2-Strike Policy",
-    "tier": 1,
-    "tier_name": "Level 1: Pitch Physics & Quality",
-    "status": "VALIDATED",
-    "updated_at": "2026-12-10 04:48:03 UTC",
-    "summary": "Promoted mlbr_pitch_markov_fit() and mlbr_crossed_re_fit() to pkg/mlbr (ADR-064); locked 2026 M4 (1.6579 LL) beat M3 (1.7056 LL) by -477.4 bps (P<0=1.0000); catcher shadow-take ICC fell -76.5% in 2026 ABS; AIPW 2-strike secondary lift +4.77 pp whiff / +0.374 RV/100.",
-    "hypotheses": [
-      "Arsenal-modulated Hierarchical Dirichlet-Multinomial Markov Chain beats memoryless count priors on locked 2026 OOS.",
-      "Crossed Henderson MME REML independently confirms 2026 ABS catcher framing variance collapse.",
-      "Doubly-robust AIPW estimates positive 2-strike secondary pitch whiff and run-prevention lift."
-    ],
-    "formulas": {
-      "markov": "P(T_t=j|p,h,c,i) = (n_{p,h,c,i,j} + a_cnt*pi1 + a_seq*pi_lift)/(N + a_cnt + a_seq)",
-      "reml": "sigma2_g = ||u_g||^2 / (q_g - lam_g * tr(C^{gg}))"
-    },
-    "metrics": {
-      "n_train_2020_2024": 3108102,
-      "n_val_2025": 709909,
-      "n_test_2026": 714115,
-      "m4_2026_logloss": 1.6579,
-      "m3_2026_logloss": 1.7056,
-      "m2_2026_logloss": 1.7361,
-      "m4_vs_m3_dll_bps": -477.4,
-      "m4_2026_top1": 0.404,
-      "m4_2026_top2": 0.659,
-      "catcher_shadow_icc_2024_pct": 0.287,
-      "catcher_shadow_icc_2026_pct": 0.0674,
-      "aipw_2strike_whiff_ate_pp": 4.77,
-      "aipw_2strike_rv100_ate": 0.374
-    },
-    "features": [],
-    "artifacts": {
-      "script": "models/65_hierarchical_pitch_markov_and_inference.R",
-      "study": "site/analyses/65_hierarchical_pitch_markov_and_inference.qmd",
-      "workbook": "workbooks/lab65_hierarchical_pitch_markov_and_inference.R"
-    }
-  },
-  {
-    "id": "EXP-067",
-    "title": "PitchNet v2: 8-Head Multi-Task Run-Value + Generative Next-Pitch Neural Net & ONNX Interop",
-    "tier": 1,
-    "tier_name": "Level 1: Pitch Physics & Quality",
-    "status": "VALIDATED",
-    "updated_at": "2026-12-10 06:29:52 UTC",
-    "summary": "Trained PitchNetV2 (d_model=128 Causal GRU, 30 num incl. lagged batter biomechanics) on 4.53M Hawk-Eye pitches (2020-2026). Locked 2026: whiff|swing 0.7812 AUC (0.45511 LL), in_play|swing 0.6965 AUC, hr|in_play 0.6911 AUC, zero-shot next_pitch 1.4322 LL (41.00% Top-1, 67.18% Top-2), xwoba|in_play neutral (-0.0034 R2). Exported 957 KB ONNX with 7.63e-06 ORT parity (ADR-066).",
-    "hypotheses": [
-      "Adding contact-quality/power heads (in_play, xwOBA, HR) and causal lagged batter biomechanics extends PitchNet beyond K/CSW.",
-      "A zero-shot causal GRU next-pitch head beats career-repertoire Markov chains on within-outing transitions.",
-      "Exporting PitchNet v2 to ONNX preserves <1e-5 numerical parity with PyTorch."
-    ],
-    "formulas": [],
-    "metrics": {
-      "n_test_2026": 714073,
-      "swing_auc": 0.8713,
-      "whiff_ll": 0.45511,
-      "whiff_auc": 0.7812,
-      "cs_ll": 0.12369,
-      "cs_auc": 0.9897,
-      "k_pitch_ll": 0.13027,
-      "k_pitch_auc": 0.9284,
-      "in_play_ll": 0.59568,
-      "in_play_auc": 0.6965,
-      "hr_bip_ll": 0.17276,
-      "hr_bip_auc": 0.6911,
-      "xwoba_bip_rmse": 0.38173,
-      "xwoba_bip_r2": -0.0034,
-      "next_pitch_ll": 1.4322,
-      "next_pitch_top1": 0.41,
-      "next_pitch_top2": 0.6718,
-      "onnx_max_diff": 7.63e-06
-    },
-    "features": [],
-    "artifacts": {
-      "model_code": "python/pitchnet/model_v2.py",
-      "train_script": "python/pitchnet/train_v2.py",
-      "onnx_graph": "models/pitchnet_v2.onnx",
-      "study": "site/analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd",
-      "workbook": "workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R"
-    }
-  },
-  {
-    "id": "EXP-068",
-    "title": "PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) & Native C99 GameSimulator v2",
-    "tier": 1,
-    "tier_name": "Level 1: Pitch Physics & Quality",
-    "status": "VALIDATED",
-    "updated_at": "2026-12-10 07:38:52 UTC",
-    "summary": "PitchNet v2.1 4-class BIP softmax + lagged EV/HardHit priors flipped locked 2026 E[wOBA|BIP] R2 from -0.0034 to +0.0312 (RMSE 0.37510), lifted HR|BIP AUC 0.6911->0.7173, and cut next_pitch LL to 1.41823 (ONNX 992 KB, parity 6.68e-06). Native C99 GameSimulator v2 ran 9.72M games in 71.7s (135.5k/s, 46x speedup), setting a new mlbr SP K record (RMSE 2.2540, O5.5 AUC 0.7053-0.7057; ADR-067).",
-    "hypotheses": [],
-    "formulas": [],
-    "metrics": {
-      "v21_ewoba_bip_r2": 0.0312,
-      "v21_ewoba_bip_rmse": 0.3751,
-      "v21_hr_bip_auc": 0.7173,
-      "v21_hr_bip_ll": 0.16931,
-      "v21_in_play_auc": 0.6998,
-      "v21_whiff_auc": 0.782,
-      "v21_next_pitch_ll": 1.41823,
-      "v21_next_pitch_top1": 0.4154,
-      "v21_next_pitch_top2": 0.6795,
-      "v21_onnx_max_diff": 6.68e-06,
-      "c_gamesim_4k_sec": 71.7,
-      "c_gamesim_sp_k_rmse": 2.254,
-      "c_gamesim_sp_k_o55_auc": 0.7053,
-      "c_gamesim_tto_cal_slope": 0.73
-    },
-    "features": [],
-    "artifacts": {
-      "c_engine": "pkg/mlbr/src/game_sim.c",
-      "model_v21": "python/pitchnet/model_v21.py",
-      "onnx_v21": "models/pitchnet_v21.onnx",
-      "study": "site/analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd",
-      "workbook": "workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R"
-    }
-  },
-  {
-    "id": "EXP-066",
-    "title": "Unified Level 2 -> Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS)",
-    "tier": 4,
-    "tier_name": "Level 4: Game Simulation Engine",
-    "status": "VALIDATED",
-    "updated_at": "2026-12-10 06:06:53 UTC",
-    "summary": "Validated 5-layer unified mlbr::GameSimulator + mlbr_simulate_slate() across all 2,429 locked 2026 games (4,858 starts, 3.64M simulated games). A4 beat A0 by -99.5 bps ML LL (P<0=1.0000), lifted ML AUC 0.5396->0.5730 and Cal Slope 0.416->0.682, and achieved SP K RMSE 2.2575 / Over 5.5 K AUC 0.7034 (ADR-065).",
-    "hypotheses": [
-      "Adding 9-man batting order, starter-to-bullpen hook, ballpark factors, causal in-season EB + PitchNet+, and EXP-065 epistemic SEs monotonically improves locked 2026 OOS pricing.",
-      "Epistemic uncertainty propagation reduces simulator overconfidence (higher calibration slope and lower LogLoss)."
-    ],
-    "formulas": [],
-    "metrics": {
-      "n_games_2026": 2429,
-      "n_starts_2026": 4858,
-      "a0_ml_hfa_ll": 0.69406,
-      "a4_ml_hfa_ll": 0.68438,
-      "a4_vs_a0_ml_dll_bps": -99.5,
-      "a4_ml_auc": 0.573,
-      "a4_ml_cal_slope": 0.682,
-      "a4_f5_ll": 0.691,
-      "a4_tot_rmse": 4.5082,
-      "a4_sp_k_rmse": 2.2575,
-      "a4_sp_k_o55_ll": 0.58595,
-      "a4_sp_k_o55_auc": 0.7034
-    },
-    "features": [],
-    "artifacts": {
-      "script": "models/66_unified_monte_carlo_game_validation.R",
-      "study": "site/analyses/66_unified_monte_carlo_game_validation.qmd",
-      "workbook": "workbooks/lab66_unified_monte_carlo_game_validation.R"
-    }
   }
 ]

@@ -1,0 +1,53 @@
+---
+title: "Lab 69: PitchNet v2.1 Gold Leaderboards, Orthogonal Statcast OAA Defense & Hybrid Stacking"
+subtitle: "Companion Code-Along Workbook to Study 69 (EXP-069 / ADR-068)"
+date: "2026-12-10"
+categories: [Workbook, PitchNet, Gold-Tier, Statcast-OAA, Monte-Carlo, Stacking]
+---
+
+## Learning Objectives
+
+In this workbook, you will reproduce and inspect every layer of **Study 69 (`EXP-069`)**:
+
+1. Query the newly materialized Gold **`PitchNet v2.1` Pitcher & Batter Leaderboards (`2020–2026`)** aggregated from all `4,531,440` Hawk-Eye pitches in `v_statcast_pitchnet_v21`.
+2. Audit why `PitchNet v2.1` cuts locked `2025 → 2026` Pitcher `HR_rate` RMSE by **`-3.13%`** and flips Pitcher `wOBA_on_BIP` OOS $R^2$ from **`-0.0026` to `+0.0521`**.
+3. Contrast **Orthogonal Statcast OAA Defense (`D2`, `-3.07 bps` ML LL, `cal_slope = 0.7276`)** against the double-counted raw BABIP trap (`C3`, `+8.0 bps`) and ad-hoc multiplicative tilts (`D1`).
+4. Verify the **`50/50` Bottom-Up C99 Monte Carlo + Top-Down Macro Elo Logit Stack** (`0.68146` ML LL, `-17.1 bps` vs. standalone MC, `-25.9 bps` vs. Macro Elo).
+
+Run the standalone script directly in RStudio Server:
+
+```bash
+Rscript workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.R
+```
+
+## Key Diagnostic Code
+
+```{r}
+#| eval: false
+library(mlbr)
+library(dplyr)
+library(arrow)
+
+lake <- default_lake()
+l2_lift <- read_parquet(file.path(lake, "data", "processed", "exp069_level2_oos_lift.parquet"))
+bench   <- read_parquet(file.path(lake, "data", "processed", "exp069_c_gamesim_v2_pn21_oaa.parquet"))
+stack   <- read_parquet(file.path(lake, "data", "processed", "exp069_stack_2026.parquet"))
+
+# Inspect orthogonal OAA defense lift in live C99 GameSimulator v2
+sp_home <- PitcherProfile(name = "Ace_Home", hand = "R", k_rate = 0.28, bb_rate = 0.06, hr_rate = 0.025, mean_bf = 24)
+sp_away <- PitcherProfile(name = "Avg_Away", hand = "R", k_rate = 0.22, bb_rate = 0.08, hr_rate = 0.032, mean_bf = 22)
+lu_avg  <- LineupSpec(team = "MLB", batters = replicate(9, BatterProfile(), simplify = FALSE))
+
+sim_oaa <- GameSimulator$new(
+  lu_avg, lu_avg, sp_away, sp_home,
+  config = SimConfig(n_sims = 5000L, seed = 69L, tto_fatigue = TRUE,
+                     home_def_factor = 0.985, away_def_factor = 1.015)
+)
+sim_oaa$simulate()$p_home_win
+```
+
+## Checkpoint Questions
+
+1. Why does Statcast `OAA` avoid the defensive double-counting bias that degraded `C3_Causal_Def` in Study 68?
+2. Why did `PitchNet v2.1` deliver a `+5.5%` OOS $R^2$ lift in Level 2 OLS projections (`Part A`), yet slightly degrade `cal_slope` (`0.728 → 0.703`) when applied as an ad-hoc multiplicative tilt inside `GameSimulator` (`D1`)?
+3. Why does a convex logit blend of Bottom-Up C99 Monte Carlo (`D2`) and Top-Down Macro Elo beat both standalone models by `-17.1` to `-25.9 bps` on locked `2026`?

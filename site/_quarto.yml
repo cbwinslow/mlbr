@@ -203,6 +203,8 @@ website:
               href: workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
             - text: "Lab 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
               href: workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
+            - text: "Lab 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
+              href: workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -343,6 +345,8 @@ website:
               href: analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
             - text: "Study 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
               href: analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
+            - text: "Study 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
+              href: analyses/69_pitchnet_v21_gold_and_orthogonal_defense.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
