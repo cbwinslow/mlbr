@@ -10,5 +10,7 @@ Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
 Environment=R_LIBS_USER=/mnt/storage/R/library
 Environment=TZ=America/New_York
 ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ingest/ingest_live_timestamps_daily.R --days 3
+# Dated, append-only schedule copy (the live trader reads the newest one).
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ingest/snapshot_schedule_daily.R
 StandardOutput=journal
 StandardError=journal

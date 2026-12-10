@@ -312,8 +312,25 @@ resolve_trader_seasons <- function(lake, d_start, d_end = d_start, pool_prior = 
        ticker_yy = sprintf("%02d", wanted %% 100L))
 }
 
-load_trader_schedule <- function(lake, seasons) {
+# `use_snapshots = TRUE` (live mode) reads the newest dated copy written by
+# R/ingest/snapshot_schedule_daily.R, because schedule-<season>.parquet is never refreshed
+# (postponed games stay "Postponed", rescheduled games keep their old date). It falls back
+# to schedule-<season>.parquet for a season with no snapshot. Replay keeps the static file
+# so locked replays stay reproducible.
+load_trader_schedule <- function(lake, seasons, use_snapshots = FALSE) {
   paths <- file.path(lake, "data/raw/mlbmeta", sprintf("schedule-%d.parquet", seasons))
+  if (isTRUE(use_snapshots)) {
+    roots <- unique(c(lake, Sys.getenv("MLBR_LAKE_ROOT"), mlbr::default_lake(), "."))
+    snap_file <- file.path(roots[nzchar(roots)], "R/ingest/snapshot_schedule_daily.R")
+    snap_file <- snap_file[file.exists(snap_file)][1]
+    if (is.na(snap_file)) stop("R/ingest/snapshot_schedule_daily.R not found.", call. = FALSE)
+    snap_env <- new.env(parent = globalenv())
+    sys.source(snap_file, envir = snap_env)
+    for (i in seq_along(seasons)) {
+      snap <- snap_env$latest_schedule_snapshot(lake, seasons[i])
+      if (!is.null(snap)) paths[i] <- snap
+    }
+  }
   missing <- paths[!file.exists(paths)]
   if (length(missing) > 0L) {
     stop(sprintf("Missing schedule file(s): %s", paste(missing, collapse = ", ")), call. = FALSE)
@@ -1055,7 +1072,7 @@ run_live_paper_daemon <- function(cfg,
 
   # Pool last season's telemetry so Opening Day still has a training set.
   seasons <- resolve_trader_seasons(lake, d_today, pool_prior = TRUE)
-  sched <- load_trader_schedule(lake, seasons$sched_seasons)
+  sched <- load_trader_schedule(lake, seasons$sched_seasons, use_snapshots = TRUE)
 
   live_ts <- load_trader_live_ts(lake, seasons$ts_seasons) |>
     mutate(game_date = as.Date(game_date)) |>

@@ -24,7 +24,9 @@ from sklearn.metrics import log_loss, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pitchnet.io_utils import write_rows_parquet
-from pitchnet.model import PitchNet, NUM_FEATURES, CAT_CARDINALITIES, PITCH_TYPES, PT_MAP
+from pitchnet.model import (
+    PitchNet, NUM_FEATURES, CAT_CARDINALITIES, PITCH_TYPES, PT_MAP, TRAIN_MAX_YEAR, VAL_YEAR,
+)
 
 
 
@@ -235,9 +237,9 @@ def main() -> None:
     y_cols = ["y_swing", "y_whiff", "y_cs", "y_k"]
 
     yr = cols["game_year"]
-    tr_m = yr <= 2024
-    va_m = yr == 2025
-    te_m = yr == 2026
+    tr_m = yr <= TRAIN_MAX_YEAR
+    va_m = yr == VAL_YEAR
+    te_m = yr == VAL_YEAR + 1
 
     def stack_num(m):
         return np.column_stack([cols[c][m].astype(np.float32, copy=False) for c in NUM_FEATURES])

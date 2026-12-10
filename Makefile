@@ -7,7 +7,7 @@ export MLBR_LAKE_ROOT ?= $(CURDIR)
 R := Rscript
 CHECK_DIR ?= /tmp/mlbr-rcheck
 
-.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render install
+.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render schedule-snapshot install
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -48,6 +48,9 @@ coverage: ## Live pitch-telemetry coverage vs stored schedule (SEASON=2026)
 
 ingest-dry: ## Count games the daily telemetry ingest would fetch (DAYS=3)
 	$(R) R/ingest/ingest_live_timestamps_daily.R --days $(or $(DAYS),3) --dry-run
+
+schedule-snapshot: ## Store today's dated schedule copy (SEASONS=2026,2027; default this year)
+	$(R) R/ingest/snapshot_schedule_daily.R $(if $(SEASONS),--seasons $(SEASONS))
 
 install: ## Install pkg/mlbr from the working tree
 	R CMD INSTALL pkg/mlbr

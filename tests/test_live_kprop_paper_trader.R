@@ -775,5 +775,19 @@ test_that("season resolution follows the dates, pools last season live, and neve
 
   expect_error(resolve_trader_seasons(lake, "2030-05-01"), "No live_pitch_timestamps partition")
   expect_error(load_trader_schedule(lake, 2027L), "Missing schedule file")
+
+  # Live mode prefers the newest dated snapshot; replay keeps the static schedule file.
+  mk <- function(path, date) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    arrow::write_parquet(data.frame(game_pk = 1L, official_date = date,
+                                    teams_home_team_id = 1L, teams_away_team_id = 2L), path)
+  }
+  mk(file.path(lake, "data/raw/mlbmeta/schedule-2027.parquet"), "2027-04-01")
+  expect_equal(load_trader_schedule(lake, 2027L, use_snapshots = TRUE)$game_date, as.Date("2027-04-01"))
+  snaps <- file.path(lake, "data/raw/mlbmeta/schedule_snapshots/season=2027")
+  mk(file.path(snaps, "snapshot_date=2027-03-01.parquet"), "2027-04-02")
+  mk(file.path(snaps, "snapshot_date=2027-04-05.parquet"), "2027-05-20")
+  expect_equal(load_trader_schedule(lake, 2027L, use_snapshots = TRUE)$game_date, as.Date("2027-05-20"))
+  expect_equal(load_trader_schedule(lake, 2027L)$game_date, as.Date("2027-04-01"))
   expect_warning(expect_null(load_prior_season_batter_seed(lake, 2025L)), "No Statcast files")
 })

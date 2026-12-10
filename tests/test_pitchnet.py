@@ -282,3 +282,17 @@ def test_materialize_silver_smoke_cli():
         for yr in range(2020, 2027):
             assert (silver_root / f"game_year={yr}" / "part-0.parquet").exists()
             assert (ckpt_root / f"game_year={yr}" / "part-0.parquet").exists()
+
+
+def test_pitchnet_split_roles_match_training_years():
+    from pitchnet.model import TRAIN_MAX_YEAR, VAL_YEAR, pitchnet_split
+    assert [pitchnet_split(y) for y in (2020, TRAIN_MAX_YEAR, VAL_YEAR, VAL_YEAR + 1, 2027)] == [
+        "train", "train", "val", "test", "test"]
+
+
+def test_file_sha256_matches_hashlib(tmp_path: Path):
+    import hashlib
+    from pitchnet.io_utils import file_sha256
+    f = tmp_path / "x.bin"
+    f.write_bytes(b"pitchnet" * 300000)
+    assert file_sha256(f) == hashlib.sha256(f.read_bytes()).hexdigest()
