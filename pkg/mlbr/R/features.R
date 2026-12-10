@@ -481,3 +481,36 @@ lake_register_game_spine_form <- function(con, lake = NULL) {
   DBI::dbExecute(con, sql)
   invisible(TRUE)
 }
+
+#' Mount the materialized confirmed-lineup wOBA / platoon feature table
+#'
+#' Mounts `data/features/game_spine_lineup` (partitioned by `season`) as
+#' `v_game_spine_lineup` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with strictly pre-game
+#' offensive context (`EXP-063`): the mean prior-season empirical-Bayes wOBA of
+#' the nine confirmed starters and the share of those starters holding the
+#' handedness edge over the opposing starting pitcher. Only the *starting* nine
+#' are used; substitutions and current-season hitting data are excluded.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_lineup(con)
+#' }
+lake_register_game_spine_lineup <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  lineup_dir <- file.path(lake, "data", "features", "game_spine_lineup")
+  if (!dir.exists(lineup_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(lineup_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_game_spine_lineup AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    lineup_dir
+  )
+  DBI::dbExecute(con, sql)
+  invisible(TRUE)
+}

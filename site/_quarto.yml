@@ -183,6 +183,8 @@ website:
               href: workbooks/lab61_historical_moneyline_multiseason.qmd
             - text: "Lab 62: Causal In-Season Starter Form"
               href: workbooks/lab62_causal_starter_form.qmd
+            - text: "Lab 63: Confirmed-Lineup wOBA & Platoon Advantage"
+              href: workbooks/lab63_lineup_woba_platoon.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -311,6 +313,8 @@ website:
               href: analyses/61_historical_moneyline_multiseason.qmd
             - text: "Study 62: Causal In-Season Starter Form"
               href: analyses/62_causal_starter_form.qmd
+            - text: "Study 63: Confirmed-Lineup wOBA & Platoon Advantage"
+              href: analyses/63_lineup_woba_platoon.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
