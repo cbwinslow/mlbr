@@ -300,3 +300,78 @@ mlbr_clean_plot <- function(fn, ...) {
   environment(fn) <- globalenv()
   mlbr_strip_plot_env(fn(...))
 }
+
+#' Multi-Class Cross-Entropy (Log-Loss)
+#'
+#' Numerically stable, vectorized multi-class log-loss for an `N x K`
+#' probability matrix whose columns are named by class label.
+#'
+#' @param y Character or factor vector of observed class labels (length `N`).
+#' @param prob_mat Numeric matrix (`N x K`) of predicted probabilities with
+#'   column names covering all observed labels in `y`.
+#' @param eps Clipping floor/ceiling (default `1e-9`).
+#' @return Scalar numeric mean multi-class log-loss.
+#' @export
+mlbr_multiclass_logloss <- function(y, prob_mat, eps = 1e-9) {
+  y <- as.character(y)
+  if (!is.matrix(prob_mat) || !is.numeric(prob_mat)) {
+    stop("mlbr_multiclass_logloss(): `prob_mat` must be a numeric matrix.", call. = FALSE)
+  }
+  if (length(y) == 0L || nrow(prob_mat) != length(y)) {
+    stop("mlbr_multiclass_logloss(): length(y) must match nrow(prob_mat) and be > 0.", call. = FALSE)
+  }
+  if (any(is.na(y)) || any(!is.finite(prob_mat))) {
+    stop("mlbr_multiclass_logloss(): inputs must not contain NA or non-finite values.", call. = FALSE)
+  }
+  if (!is.numeric(eps) || length(eps) != 1L || !is.finite(eps) || eps <= 0 || eps >= 0.5) {
+    stop("mlbr_multiclass_logloss(): `eps` must be a single finite number in (0, 0.5).", call. = FALSE)
+  }
+  cls <- colnames(prob_mat)
+  if (is.null(cls) || any(!nzchar(cls))) {
+    stop("mlbr_multiclass_logloss(): `prob_mat` must have non-empty column names.", call. = FALSE)
+  }
+  col_idx <- match(y, cls)
+  if (any(is.na(col_idx))) {
+    bad <- unique(y[is.na(col_idx)])
+    stop(sprintf("mlbr_multiclass_logloss(): unknown labels in `y`: %s",
+                 paste(bad, collapse = ", ")), call. = FALSE)
+  }
+  p_true <- prob_mat[cbind(seq_along(y), col_idx)]
+  p_clip <- pmin(pmax(p_true, eps), 1 - eps)
+  -mean(log(p_clip))
+}
+
+#' Multi-Class Brier Score
+#'
+#' Computes mean squared error across all `K` classes:
+#' \eqn{\frac{1}{N} \sum_{i=1}^N \sum_{k=1}^K (p_{ik} - I(y_i = k))^2}.
+#'
+#' @param y Character or factor vector of observed class labels (length `N`).
+#' @param prob_mat Numeric matrix (`N x K`) of predicted probabilities with
+#'   column names covering all observed labels in `y`.
+#' @return Scalar numeric multi-class Brier score in `[0, 2]`.
+#' @export
+mlbr_multiclass_brier <- function(y, prob_mat) {
+  y <- as.character(y)
+  if (!is.matrix(prob_mat) || !is.numeric(prob_mat)) {
+    stop("mlbr_multiclass_brier(): `prob_mat` must be a numeric matrix.", call. = FALSE)
+  }
+  if (length(y) == 0L || nrow(prob_mat) != length(y)) {
+    stop("mlbr_multiclass_brier(): length(y) must match nrow(prob_mat) and be > 0.", call. = FALSE)
+  }
+  if (any(is.na(y)) || any(!is.finite(prob_mat))) {
+    stop("mlbr_multiclass_brier(): inputs must not contain NA or non-finite values.", call. = FALSE)
+  }
+  cls <- colnames(prob_mat)
+  if (is.null(cls) || any(!nzchar(cls))) {
+    stop("mlbr_multiclass_brier(): `prob_mat` must have non-empty column names.", call. = FALSE)
+  }
+  col_idx <- match(y, cls)
+  if (any(is.na(col_idx))) {
+    bad <- unique(y[is.na(col_idx)])
+    stop(sprintf("mlbr_multiclass_brier(): unknown labels in `y`: %s",
+                 paste(bad, collapse = ", ")), call. = FALSE)
+  }
+  p_true <- prob_mat[cbind(seq_along(y), col_idx)]
+  mean(rowSums(prob_mat^2) - 2 * p_true + 1)
+}

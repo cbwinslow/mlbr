@@ -415,6 +415,45 @@
     }
   },
   {
+    "id": "EXP-065",
+    "title": "Hierarchical Pitch-Predicting Markov Chain, Crossed REML Decomposition & AIPW 2-Strike Policy",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 04:48:03 UTC",
+    "summary": "Promoted mlbr_pitch_markov_fit() and mlbr_crossed_re_fit() to pkg/mlbr (ADR-064); locked 2026 M4 (1.6579 LL) beat M3 (1.7056 LL) by -477.4 bps (P<0=1.0000); catcher shadow-take ICC fell -76.5% in 2026 ABS; AIPW 2-strike secondary lift +4.77 pp whiff / +0.374 RV/100.",
+    "hypotheses": [
+      "Arsenal-modulated Hierarchical Dirichlet-Multinomial Markov Chain beats memoryless count priors on locked 2026 OOS.",
+      "Crossed Henderson MME REML independently confirms 2026 ABS catcher framing variance collapse.",
+      "Doubly-robust AIPW estimates positive 2-strike secondary pitch whiff and run-prevention lift."
+    ],
+    "formulas": {
+      "markov": "P(T_t=j|p,h,c,i) = (n_{p,h,c,i,j} + a_cnt*pi1 + a_seq*pi_lift)/(N + a_cnt + a_seq)",
+      "reml": "sigma2_g = ||u_g||^2 / (q_g - lam_g * tr(C^{gg}))"
+    },
+    "metrics": {
+      "n_train_2020_2024": 3108102,
+      "n_val_2025": 709909,
+      "n_test_2026": 714115,
+      "m4_2026_logloss": 1.6579,
+      "m3_2026_logloss": 1.7056,
+      "m2_2026_logloss": 1.7361,
+      "m4_vs_m3_dll_bps": -477.4,
+      "m4_2026_top1": 0.404,
+      "m4_2026_top2": 0.659,
+      "catcher_shadow_icc_2024_pct": 0.287,
+      "catcher_shadow_icc_2026_pct": 0.0674,
+      "aipw_2strike_whiff_ate_pp": 4.77,
+      "aipw_2strike_rv100_ate": 0.374
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/65_hierarchical_pitch_markov_and_inference.R",
+      "study": "site/analyses/65_hierarchical_pitch_markov_and_inference.qmd",
+      "workbook": "workbooks/lab65_hierarchical_pitch_markov_and_inference.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,
@@ -1008,6 +1047,45 @@
       "fig_rest": "models/rst01_pitcher_rest_velo_csw_curve.png",
       "fig_ilramp": "models/rst02_il_return_pitch_count_ramp.html",
       "fig_travel": "models/rst03_circadian_jetlag_win_run_impact.png"
+    }
+  },
+  {
+    "id": "AUD-064",
+    "title": "Leakage-safe transform, interaction & derived-feature screen on the causal moneyline GLM (EXP-062 base)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "REJECTED",
+    "updated_at": "2026-12-10 03:06:40 UTC",
+    "summary": "mlbr::feature_screen() added 297 candidates one at a time to the EXP-062 sp GLM (41 features): 198 transforms (centered square/cube, log, signed log, logit, 3-df natural spline; parameters fit on the training fold), 91 centered pairwise interactions of 14 key features, and 8 derived baseball forms (Log5 logit differences, Pythagorean run-matchup logits, SP FIP log ratio, season progress, run environment). Rolling origin: screen 2012-2022, confirm 2023-2024; 2025 (locked fold) untouched. Result: 0/297 pass BH q<0.05 (min q 0.9999); best screen delta -2.01 bps (wpct_diff x season_progress), which reverses on confirm (+1.91 bps). Only 41/297 improve at all on screen, 12 on both screen and confirm, none materially. Conclusion: the moneyline GLM is already linear-saturated on these inputs; nonlinear reshaping of existing columns adds nothing within power (EXP-062 MDE ~10 bps). Gains must come from new information. Scaling (_mn/_z/_rz) cannot change an unregularized GLM (unit-tested invariance); feature_scale_expanding() provides causal scaled columns for penalized/distance/NN models.",
+    "hypotheses": [
+      "H1: some transform or interaction of existing spine features lowers OOS log loss by a confirmed margin -> REJECTED"
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_candidates": 297,
+      "n_screen_pass": 0,
+      "n_confirmed": 0,
+      "best_screen_delta_bps": -2.01,
+      "best_candidate_confirm_delta_bps": 1.91,
+      "min_bh_q": 0.9999
+    },
+    "features": [
+      "log5_wpct_eb",
+      "log5_prior_pyth",
+      "pyth_matchup_eb",
+      "pyth_matchup_prior",
+      "sp_fip_logratio",
+      "sp_form_logratio",
+      "season_progress",
+      "run_env"
+    ],
+    "artifacts": {
+      "script": "models/audit_feature_screen_moneyline.R",
+      "tool": "pkg/mlbr/R/feature_screen.R",
+      "candidates": "data/processed/feature_screen_moneyline_candidates.parquet",
+      "by_season": "data/processed/feature_screen_moneyline_by_season.parquet",
+      "diagnostics": "data/processed/feature_screen_moneyline_diagnostics.parquet",
+      "figure": "models/aud064_feature_screen.png"
     }
   },
   {
@@ -3397,44 +3475,5 @@
       "site/analyses/56_pitchnet_blending_and_september_hook_hazard.qmd",
       "site/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd"
     ]
-  },
-  {
-    "id": "AUD-064",
-    "title": "Leakage-safe transform, interaction & derived-feature screen on the causal moneyline GLM (EXP-062 base)",
-    "tier": 4,
-    "tier_name": "Level 4: Game Simulation Engine",
-    "status": "REJECTED",
-    "updated_at": "2026-12-10 03:06:40 UTC",
-    "summary": "mlbr::feature_screen() added 297 candidates one at a time to the EXP-062 sp GLM (41 features): 198 transforms (centered square/cube, log, signed log, logit, 3-df natural spline; parameters fit on the training fold), 91 centered pairwise interactions of 14 key features, and 8 derived baseball forms (Log5 logit differences, Pythagorean run-matchup logits, SP FIP log ratio, season progress, run environment). Rolling origin: screen 2012-2022, confirm 2023-2024; 2025 (locked fold) untouched. Result: 0/297 pass BH q<0.05 (min q 0.9999); best screen delta -2.01 bps (wpct_diff x season_progress), which reverses on confirm (+1.91 bps). Only 41/297 improve at all on screen, 12 on both screen and confirm, none materially. Conclusion: the moneyline GLM is already linear-saturated on these inputs; nonlinear reshaping of existing columns adds nothing within power (EXP-062 MDE ~10 bps). Gains must come from new information. Scaling (_mn/_z/_rz) cannot change an unregularized GLM (unit-tested invariance); feature_scale_expanding() provides causal scaled columns for penalized/distance/NN models.",
-    "hypotheses": [
-      "H1: some transform or interaction of existing spine features lowers OOS log loss by a confirmed margin -> REJECTED"
-    ],
-    "formulas": [],
-    "metrics": {
-      "n_candidates": 297,
-      "n_screen_pass": 0,
-      "n_confirmed": 0,
-      "best_screen_delta_bps": -2.01,
-      "best_candidate_confirm_delta_bps": 1.91,
-      "min_bh_q": 0.9999
-    },
-    "features": [
-      "log5_wpct_eb",
-      "log5_prior_pyth",
-      "pyth_matchup_eb",
-      "pyth_matchup_prior",
-      "sp_fip_logratio",
-      "sp_form_logratio",
-      "season_progress",
-      "run_env"
-    ],
-    "artifacts": {
-      "script": "models/audit_feature_screen_moneyline.R",
-      "tool": "pkg/mlbr/R/feature_screen.R",
-      "candidates": "data/processed/feature_screen_moneyline_candidates.parquet",
-      "by_season": "data/processed/feature_screen_moneyline_by_season.parquet",
-      "diagnostics": "data/processed/feature_screen_moneyline_diagnostics.parquet",
-      "figure": "models/aud064_feature_screen.png"
-    }
   }
 ]

@@ -1,0 +1,121 @@
+---
+title: "Study 65: Hierarchical Pitch-Predicting Markov Chain, Crossed Mixed-Effects Decomposition & Doubly-Robust 2-Strike Counterfactuals"
+subtitle: "Q-CRISP Study 65 (EXP-065) — Generative Next-Pitch Sequencing, Henderson MME REML Variance Components, and AIPW Pitch-Mix Policy Evaluation"
+date: "2026-12-10"
+categories: [Level 1, Markov Chains, Mixed-Effects, Causal Inference, ABS]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Business & Sabermetric Understanding
+
+Previous pitch-sequencing research in `mlbr` (`EXP-021`) quantified *descriptive* pitch-group transitions and count-conditioned Shannon entropy, while `EXP-055` (`PitchNet v1`) modeled outcome probabilities (`swing`, `whiff|swing`, `called_strike|take`) conditional on a pitch already thrown. Three foundational quantitative capabilities remained missing:
+
+1. **Generative Next-Pitch Prediction:** Can an Empirical-Bayes **Hierarchical Dirichlet-Multinomial Markov Chain** predict *what pitch is coming next* $P(T_t = j \mid \text{pitcher}, \text{platoon}, \text{count}, T_{t-1})$ strictly out-of-sample on locked `2026` MLB pitches (`714,115` pitches), beating both static pitcher repertoire priors and memoryless count-conditional priors?
+2. **Formal Crossed Mixed-Effects Variance Decomposition:** How much pitch-level variance in `whiff | swing` and `called_strike | shadow take` belongs to **Pitcher, Batter, Catcher, and Park** across `2024–2026` — independently cross-validating `EXP-059`'s 2026 ABS catcher-framing collapse while exporting exact empirical-Bayes posterior standard errors (`post_se`) for Tier 4 Monte Carlo epistemic uncertainty propagation?
+3. **Causal Counterfactual Pitch-Mix Policy Evaluation:** Using the out-of-sample Markov transition probabilities as a **propensity score** $\hat{e}(X) = P(\text{Secondary} \mid X)$, what is the **Doubly-Robust Augmented Inverse Probability Weighted (AIPW)** causal effect of throwing a secondary pitch vs. a fastball on 2-strike counts (`0-2`, `1-2`, `2-2`, `3-2`)?
+
+---
+
+## 2. Data & Strict Chronological Contract
+
+- **Source:** `v_statcast_features` joined to `v_statcast` (`fielder_2` catcher ID) via `mlbr::lake_duckdb()`, regular-season (`game_type = 'R'`) Hawk-Eye era `2020–2026` (**`4,532,126` pitches**).
+- **Canonical 10-Class Pitch Vocabulary (`mlbr_canonical_pitch_class()`):** `FF`, `SI`, `FC`, `SL`, `ST`, `CU`, `KC`, `CH`, `FS`, `OTHER` (`FA -> FF`, `SV -> SL`, rare `<0.1%` types `-> OTHER`).
+- **Strict Chronological Splits:**
+  - **Train:** `2020–2024` (`3,108,102` pitches)
+  - **Validation (Hyperparameter Tuning):** `2025` (`709,909` pitches)
+  - **Locked Out-of-Sample Test:** `2026` (`714,115` pitches; evaluated using `2025`-locked hyperparameters and strictly causal `2020–2025` count tables).
+
+---
+
+## 3. Mathematical Architecture
+
+### 3.1 Arsenal-Modulated Hierarchical Dirichlet-Multinomial Markov Chain (`mlbr_pitch_markov_fit()`)
+Standard hierarchical smoothing toward a league transition table leaks phantom probability mass onto pitches a pitcher does not throw. We eliminate this via an **arsenal-modulated multiplicative lift prior**:
+
+1. Empirical-Bayes pitcher arsenal:
+   $$\hat{a}_{p,j} = \frac{n_{p,j} + \alpha_{\text{new}} \bar{\pi}_j}{N_p + \alpha_{\text{new}}}$$
+2. Arsenal-modulated league sequence prior:
+   $$\tilde{\pi}^{\text{lift}}_{p,h,c,i,j} \propto \hat{a}_{p,j} \cdot \frac{\hat{\pi}^{(0)}_{h,c,i,j}}{\bar{\pi}_j}$$
+3. Three-level hierarchical Dirichlet-Multinomial posterior:
+   $$P(T_t = j \mid p, h, c, i) = \frac{n_{p,h,c,i,j} + \alpha_{\text{cnt}} \hat{\pi}^{(1)}_{p,h,c,j} + \alpha_{\text{seq}} \tilde{\pi}^{\text{lift}}_{p,h,c,i,j}}{N_{p,h,c,i} + \alpha_{\text{cnt}} + \alpha_{\text{seq}}}$$
+
+### 3.2 Exact Henderson MME Harville-Schall REML Solver (`mlbr_crossed_re_fit()`)
+For crossed random effects `(1 | pitcher) + (1 | batter) + (1 | catcher) + (1 | home_team)` across `338k–375k` pitches per season, we solve Henderson's Mixed Model Equations via sparse `Matrix::crossprod` + BLAS Cholesky with Harville (1977) / Schall (1991) REML fixed-point updates, returning exact variance components ($\sigma_g^2$), ICCs, BLUPs, and empirical-Bayes posterior standard errors ($\text{post\_se} = \sqrt{\hat{\sigma}_\varepsilon^2 \operatorname{diag}(C^{gg})}$).
+
+### 3.3 Doubly-Robust AIPW Counterfactual Estimator
+On locked `2026` two-strike pitches (`n = 213,021`), let $A = \mathbb{I}(\text{secondary pitch})$, propensity $\hat{e}(X) = \text{clip}(\sum_{j \notin \text{FB}} \hat{P}_{M4}(T_t = j \mid X), 0.05, 0.95)$, and cross-season outcome regressions $\hat{\mu}_1(X), \hat{\mu}_0(X)$ fit strictly on `2020–2025`:
+$$\hat{\tau}_{\text{AIPW}} = \frac{1}{N}\sum_{i=1}^N \left[\hat{\mu}_1(X_i) - \hat{\mu}_0(X_i) + \frac{A_i(Y_i - \hat{\mu}_1(X_i))}{\hat{e}(X_i)} - \frac{(1-A_i)(Y_i - \hat{\mu}_0(X_i))}{1-\hat{e}(X_i)}\right]$$
+
+---
+
+## 4. Empirical Results (Locked 2026 OOS)
+
+### 4.1 Next-Pitch Markov Model Ladder (`n = 714,115` Locked 2026 Pitches)
+Tuning on `2025` selected `alpha_seq = 30.0`, `alpha_cnt = 25.0`, `alpha_arsenal = 20.0`, `alpha_new = 2.0` (`Val LL = 1.61686`).
+
+| Model | 2026 Multi-Class LogLoss | Multi-Class Brier | Top-1 Acc | Top-2 Acc |
+| :--- | :---: | :---: | :---: | :---: |
+| `M0: League Marginal` | 1.9691 | 0.8303 | 30.8% | 44.3% |
+| `M1: League Markov` | 1.7892 | 0.7831 | 34.8% | 56.0% |
+| `M2: Pitcher Static Arsenal` | 1.7361 | 0.7577 | 36.9% | 59.8% |
+| `M3: Pitcher Count DM (Memoryless)` | 1.7056 | 0.7305 | 39.4% | 64.9% |
+| **`M4: Hierarchical Markov (2025 Fit)`** | **`1.6579`** | **`0.7229`** | **`40.4%`** | **`65.9%`** |
+
+- **Date-Clustered Bootstrap (`B = 1,000`):**
+  - `M4 vs M3` (pure sequence memory lift): **`-477.4 bps`** (`-0.04774`, 95% CI `[-0.05008, -0.04540]`, **`P(<0) = 1.0000`**).
+  - `M4 vs M2` (count + sequence lift): **`-782.8 bps`** (`-0.07828`, 95% CI `[-0.08072, -0.07586]`, **`P(<0) = 1.0000`**).
+- **Where Sequence Memory Matters Most:** Pitch #2 and #3 counts exhibit the largest gains: `1-0` (`-1,016 bps`), `0-1` (`-707 bps`), `1-1` (`-661 bps`), and `0-2` (`-613 bps`).
+- **Joint 16-State (`Pitch Family × Attack Zone`) Kernel:** `2.21` (`M2`) → `2.17` (`M3`) → **`2.16` (`M4`)**, Top-2 `41.8% → 42.6%`.
+- **Pitcher Predictability vs. Performance (`n = 469` pitchers, `>= 500` pitches):** Higher OOS sequencing predictability (`InfoGain = H_arsenal - H_markov`) correlates negatively with Whiff|Swing (`r = -0.0937`) and positively with runs allowed (`r = +0.0543` RV/100).
+
+![Locked 2026 Next-Pitch Markov Ladder](../assets/fig_65_markov_model_ladder.png)
+
+### 4.2 Crossed Mixed-Effects Variance Decomposition & 2026 ABS Framing Check
+
+| Season | Outcome | Pitcher SD (ICC%) | Batter SD (ICC%) | Catcher SD (ICC%) | Park SD (ICC%) |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| `2024` | `whiff | swing` | `0.0449` (`1.07%`) | `0.0629` (`2.09%`) | `0.0091` (`0.043%`) | `0.0091` (`0.044%`) |
+| `2025` | `whiff | swing` | `0.0457` (`1.10%`) | `0.0638` (`2.15%`) | `0.0072` (`0.027%`) | `0.0105` (`0.058%`) |
+| `2026` | `whiff | swing` | `0.0440` (`1.03%`) | `0.0638` (`2.16%`) | `0.0066` (`0.023%`) | `0.0102` (`0.056%`) |
+| `2024` | `called_strike | shadow take` | `0.0259` (`0.279%`) | `0.0293` (`0.356%`) | **`0.0263` (`0.287%`)** | `0.0111` (`0.051%`) |
+| `2025` | `called_strike | shadow take` | `0.0237` (`0.234%`) | `0.0320` (`0.427%`) | **`0.0224` (`0.210%`)** | `0.0024` (`0.002%`) |
+| **`2026`** | **`called_strike | shadow take`** | `0.0205` (`0.175%`) | `0.0286` (`0.341%`) | **`0.0127` (`0.067%`)** | `0.0040` (`0.007%`) |
+
+- **Independent ABS Cross-Validation:** Catcher framing variance (`ICC`) on borderline shadow takes collapsed **`-76.5%` from `2024` (`0.287% → 0.067%`)** and **`-67.9%` from `2025` (`0.210% → 0.067%`)** under the 2026 ABS challenge system, while pitcher and batter `whiff | swing` variance components remained completely stationary (`~1.05%` and `~2.15%`).
+- **Empirical Epistemic Uncertainty for Tier 4 (`GameSimulator`):** Median 2026 empirical-Bayes posterior SEs exported to `data/processed/exp065_lme4_posterior_se.parquet`: Pitcher `whiff|swing` `post_se = 0.0226` (`p90 = 0.0394`), Batter `whiff|swing` `post_se = 0.0200` (`p90 = 0.0456`).
+
+![Crossed Mixed-Effects Variance Decomposition 2024-2026](../assets/fig_65_lme4_variance_abs.png)
+
+### 4.3 Doubly-Robust AIPW 2-Strike Secondary Pitch Counterfactual (`n = 213,021` Locked 2026 Pitches)
+
+| Stratum | `n` | Obs. Secondary% | AIPW Whiff ATE (95% CI) | AIPW Pitcher RV/100 ATE (95% CI) |
+| :--- | :---: | :---: | :---: | :---: |
+| **All 2-Strike** | `213,021` | `52.0%` | **`+4.77 pp` `[+4.46, +5.10]`** | **`+0.374` `[+0.140, +0.615]`** |
+| `0-2` | `48,533` | `57.3%` | `+3.72 pp` `[+3.00, +4.37]` | `+0.104` `[-0.257, +0.457]` |
+| `1-2` | `69,534` | `56.4%` | `+3.96 pp` `[+3.35, +4.50]` | `+0.193` `[-0.160, +0.498]` |
+| **`2-2`** | `59,046` | `51.8%` | **`+5.18 pp` `[+4.48, +5.88]`** | **`+0.757` `[+0.289, +1.245]`** |
+| `3-2` | `35,908` | `36.7%` | `+7.06 pp` `[+6.28, +7.86]` | `+0.458` `[-0.217, +1.167]` |
+
+![Doubly-Robust AIPW 2-Strike Secondary Pitch Lift](../assets/fig_65_aipw_two_strike_counterfactual.png)
+
+---
+
+## 5. Limitations & Guardrails
+- **First-Order Markov Memory:** `M4` conditions on $(T_{t-1}, \text{count}, \text{platoon})$; higher-order multi-pitch trajectories (`t-2, t-3`) and pitch-location continuity are reserved for `PitchNet v2`'s neural next-pitch head in Phase 4 (`EXP-067`), which will be benchmarked directly against `M4`'s `1.6579` locked `2026` LogLoss!
+- **Positivity & Unmeasured Confounding in AIPW:** Propensities are clipped to `[0.05, 0.95]` and adjust for pitcher, platoon, count, previous pitch, inning, and times-through-order, but unmeasured catcher signs or batter-specific swing-plane tendencies could still create residual confounding.
+- **2025 `home_team` Boundary:** In `2025`, `home_team` variance on called strikes approached the `0` boundary (`SD = 0.0005`), causing the REML loop to reach `max_iter = 60` while pitcher/batter/catcher estimates had already stabilized.
+
+---
+
+## 6. Architectural Decisions & Reusable Assets (`ADR-064`)
+- Exported `mlbr::mlbr_canonical_pitch_class()`, `mlbr::mlbr_pitch_markov_fit()`, `mlbr::mlbr_predict.mlbr_pitch_markov()`, `mlbr::mlbr_multiclass_logloss()`, `mlbr::mlbr_multiclass_brier()`, and `mlbr::mlbr_crossed_re_fit()` in `pkg/mlbr`.
+- Materialized Gold Parquet tables: `exp065_markov_benchmark.parquet`, `exp065_markov_count_lift.parquet`, `exp065_joint16_benchmark.parquet`, `exp065_pitcher_predictability.parquet`, `exp065_lme4_variance_components.parquet`, `exp065_lme4_posterior_se.parquet`, and `exp065_aipw_two_strike.parquet`.
+
+---
+
+## 7. Companion Lab & Next Steps
+- **Interactive Code-Along Lab:** [Lab 65 Walkthrough](../workbooks/lab65_hierarchical_pitch_markov_and_inference.qmd) (`workbooks/lab65_hierarchical_pitch_markov_and_inference.R`).
+- **Next:** Phase 3 (`EXP-066`) wires `EXP-060` multimodal projections + strictly causal `season == 2025` posterior SEs from `exp065_lme4_posterior_se.parquet` (never `2026`) + starter hook hazards into `mlbr::GameSimulator` for locked `2026` full-game & K-prop validation.

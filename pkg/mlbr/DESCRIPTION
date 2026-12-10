@@ -30,7 +30,8 @@ Imports:
     tools,
     utils,
     R6,
-    S7
+    S7,
+    Matrix
 Remotes:
     BillPetti/baseballr@35de3d6130e8eeaff9a2a7534781daff1baf0e77
 Suggests:
