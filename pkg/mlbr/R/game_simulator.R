@@ -236,15 +236,7 @@ GameSimulator <- R6::R6Class(
       }
       set.seed(rng_seed)
 
-      away_runs <- integer(n_sim)
-      home_runs <- integer(n_sim)
-      away_f5   <- integer(n_sim)
-      home_f5   <- integer(n_sim)
-      away_sp_k <- integer(n_sim)
-      home_sp_k <- integer(n_sim)
-      innings_played <- integer(n_sim)
-
-      # Extract S7 fields ONCE outside the Monte Carlo hot loop for 100x speedup
+      # Extract S7 fields ONCE outside the Monte Carlo hot loop for C99 dispatch
       away_lu <- .extract_lineup_arrays(self$away_lineup)
       home_lu <- .extract_lineup_arrays(self$home_lineup)
       lg <- self$config@league_rates

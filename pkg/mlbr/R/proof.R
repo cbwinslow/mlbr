@@ -344,6 +344,8 @@ proof_completeness <- function(lake = NULL) {
     # Split/provenance tags: 2020-2025 PitchNet scores are in-sample (pn_split train/val).
     list(name = "Silver PitchNet Pitches (split tags)", path = "data/features/statcast_pitchnet/game_year=2026/part-0.parquet",
          min_cols = 19L, expected = c("game_pk", "at_bat_number", "pitch_number", "game_type", "pn_p_csw", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Silver PitchNet v2.1 Pitches (BIP Softmax + ONNX)", path = "data/features/statcast_pitchnet_v21/game_year=2026/part-0.parquet",
+         min_cols = 20L, expected = c("game_pk", "at_bat_number", "pitch_number", "pitcher", "pn21_p_in_play", "pn21_p_bip_hr", "pn21_ewoba_bip", "pn21_next_entropy", "pn_split", "model_version", "model_sha256"), exact = TRUE),
     list(name = "Silver PitchNet Checkpoints (split tags)", path = "data/silver/feature_bus/pitchnet_checkpoints/game_year=2026/part-0.parquet",
          min_cols = 13L, expected = c("game_pk", "pitcher_id", "game_type", "inning", "pn_csw_p_cum", "pn_split", "model_version", "model_sha256"), exact = TRUE),
     list(name = "Gold 2027 Unified Pitcher Projections", path = "data/gold/projections_2027_pitchers_unified.parquet",

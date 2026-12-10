@@ -381,6 +381,34 @@ lake_register_pitchnet <- function(con, lake = NULL) {
   invisible(TRUE)
 }
 
+#' Register Silver PitchNet v2.1 (BIP Softmax + Next-Pitch Entropy) DuckDB View
+#'
+#' Mounts the ONNX-materialized Silver Parquet lake
+#' (`data/features/statcast_pitchnet_v21`) as `v_statcast_pitchnet_v21` (and
+#' alias `statcast_pitchnet_v21`) in an active DuckDB connection, exposing
+#' per-pitch swing/whiff/CS/K, 4-class BIP softmax (`pn21_p_bip_*`), analytical
+#' `pn21_ewoba_bip`, and neural next-pitch entropy (`pn21_next_entropy`) across
+#' all Hawk-Eye seasons (`2020-2026`).
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if directory is absent.
+#' @export
+lake_register_pitchnet_v21 <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  pn_dir <- file.path(lake, "data", "features", "statcast_pitchnet_v21")
+  if (!dir.exists(pn_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(pn_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_statcast_pitchnet_v21 AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    pn_dir
+  )
+  DBI::dbExecute(con, sql)
+  DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet_v21 AS SELECT * FROM v_statcast_pitchnet_v21;")
+  invisible(TRUE)
+}
+
 #' Register Multi-Season Silver PitchNet Feature Bus Checkpoints View
 #'
 #' Mounts the materialized multi-season Silver Feature Bus

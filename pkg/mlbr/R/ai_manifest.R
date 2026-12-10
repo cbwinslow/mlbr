@@ -43,7 +43,7 @@ build_lake_manifest <- function(lake = NULL) {
 
   # 2. Key views column catalogs & null profiles
   key_views <- c("v_statcast", "v_statcast_features", "v_statcast_tunneling",
-                 "v_statcast_biomechanics", "v_statcast_pitchnet", "v_pitchnet_checkpoints",
+                 "v_statcast_biomechanics", "v_statcast_pitchnet", "v_statcast_pitchnet_v21", "v_pitchnet_checkpoints",
                  "v_game_spine_history",
                  "v_game_spine_form",
                  "v_game_spine_lineup",

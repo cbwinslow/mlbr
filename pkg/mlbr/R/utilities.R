@@ -130,6 +130,7 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
     lake_register_tunneling(con, lake = lake)
     lake_register_biomechanics(con, lake = lake)
     lake_register_pitchnet(con, lake = lake)
+    lake_register_pitchnet_v21(con, lake = lake)
     lake_register_pitchnet_checkpoints(con, lake = lake)
   }
   # Historical game spine depends on Retrosheet, not Statcast; mount independently.
@@ -139,7 +140,7 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
   lake_register_game_spine_splits(con, lake = lake)
 
   mounted_v <- DBI::dbGetQuery(con, "SELECT table_name FROM information_schema.views WHERE table_name LIKE 'v_%'")$table_name
-  ordered_v <- c(names(views), "v_statcast_features", "v_statcast_tunneling", "v_statcast_biomechanics", "v_statcast_pitchnet", "v_pitchnet_checkpoints", "v_game_spine_history", "v_game_spine_form", "v_game_spine_lineup", "v_game_spine_splits")
+  ordered_v <- c(names(views), "v_statcast_features", "v_statcast_tunneling", "v_statcast_biomechanics", "v_statcast_pitchnet", "v_statcast_pitchnet_v21", "v_pitchnet_checkpoints", "v_game_spine_history", "v_game_spine_form", "v_game_spine_lineup", "v_game_spine_splits")
   active_views <- ordered_v[ordered_v %in% mounted_v]
   message(sprintf("Mounted %d zero-copy DuckDB views over %s.", length(active_views), lake))
   message("Available views: ", paste(active_views, collapse = ", "))
