@@ -57,6 +57,14 @@ website:
               href: agent_context.qmd
             - text: "Data Dictionary & Schemas"
               href: data_dictionary.qmd
+            - text: "Dictionary: Bronze Tables"
+              href: data_dictionary/bronze.qmd
+            - text: "Dictionary: Silver Tables"
+              href: data_dictionary/silver.qmd
+            - text: "Dictionary: Gold Tables"
+              href: data_dictionary/gold.qmd
+            - text: "Dictionary: Conventions & Derived Features"
+              href: data_dictionary/conventions.qmd
         - section: "Student Work-Along Labs"
           contents:
             - text: "Lab 01: Aerodynamics & Trajectory Math"

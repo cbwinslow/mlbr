@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://cloudcurio.cc/data_dictionary.html</loc>
-    <lastmod>2026-11-18T04:48:31.765Z</lastmod>
+    <lastmod>2026-12-10T05:52:29.327Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/21_pitch_sequencing_entropy_markov.html</loc>
@@ -563,5 +563,21 @@
   <url>
     <loc>https://cloudcurio.cc/analyses/17_batter_hr_total_bases_props.html</loc>
     <lastmod>2026-11-22T03:54:41.582Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/bronze.html</loc>
+    <lastmod>2026-12-10T05:52:29.352Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/silver.html</loc>
+    <lastmod>2026-12-10T05:52:29.355Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/gold.html</loc>
+    <lastmod>2026-12-10T05:52:29.376Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/data_dictionary/conventions.html</loc>
+    <lastmod>2026-12-10T05:52:29.381Z</lastmod>
   </url>
 </urlset>

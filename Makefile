@@ -57,3 +57,13 @@ install: ## Install pkg/mlbr from the working tree
 
 render: ## Render the Quarto site to site/docs
 	quarto render site/
+
+.PHONY: data-dictionary data-dictionary-test
+DD_PAGES := site/data_dictionary.qmd site/data_dictionary/bronze.qmd site/data_dictionary/silver.qmd site/data_dictionary/gold.qmd site/data_dictionary/conventions.qmd
+
+data-dictionary: ## Regenerate data dictionary (JSON, CSV, Quarto pages) and render its pages
+	python3 python/tools/generate_data_dictionary.py
+	for f in $(DD_PAGES); do quarto render $$f || exit 1; done
+
+data-dictionary-test: ## Check the generated data dictionary (views covered, types, descriptions)
+	pytest -q tests/test_data_dictionary.py
