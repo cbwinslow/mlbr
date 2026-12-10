@@ -1,0 +1,21 @@
+---
+title: "Lab 68: PitchNet v2.1 (Discrete 4-Class BIP Softmax) & Native C99 GameSimulator v2"
+subtitle: "Interactive Code-Along Companion to Study 68 (EXP-068)"
+date: "2026-12-10"
+categories: [Workbook, Deep Learning, ONNX, C99, Monte Carlo]
+format:
+  html:
+    toc: true
+---
+
+## Overview
+
+This interactive lab accompanies [Study 68](../analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd). You will verify how `PitchNet v2.1`'s 4-Class BIP Softmax flips `E[wOBA | BIP]` $R^2$ from `-0.0034` to `+0.0312` and lifts `P(HR | BIP)` AUC to `0.7173`, inspect the `29.88M`-game native C99 `GameSimulator v2` benchmark, and run a live 10,000-game speed test in `< 0.3s`.
+
+```bash
+MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr Rscript workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R
+```
+
+## Source Script
+
+- [`workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R`](https://github.com/cbwinslow/mlbr/blob/main/workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R)

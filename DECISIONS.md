@@ -615,3 +615,13 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   3. **Document `xwOBA | in_play` Huber Head as Neutral (`R² = -0.0034`):** Huber loss optimizes the conditional median on right-skewed BIP `xwOBA` while raw launch-angle contact noise dominates; `v2.1` should replace Huber with discrete `{OUT, 1B, 2B, HR}` BIP softmax or MSE + batter pull-air/EV priors.
   4. **Adopt ONNX Interoperability Standard (`models/pitchnet_v2.onnx`, `957.1 KB`):** Verified `max |PyTorch - ONNXRuntime| = 7.63e-06` on dynamic `(batch, seq_len)` locked `2026` batches (`tests/test_pitchnet_v2.py`).
 - **Consequences:** `mlbr` now has a portable, verified ONNX deep-learning pitch physics + contact/power + next-pitch engine ready for cross-language production inference.
+
+## ADR-067: `PitchNet v2.1` Discrete 4-Class BIP Softmax & Native C99 `GameSimulator v2` (`EXP-068`)
+- **Date:** 2026-12-10
+- **Status:** ACCEPTED
+- **Context:** `EXP-067` (`PitchNet v2.0`) showed neutral `xwOBA | BIP` (`R² = -0.0034`) under Huber loss, while `EXP-066`'s pure-R `GameSimulator` took `250.4s` for `n_sims = 300` across `2,429` games and lacked TTO starter fatigue and defensive BABIP hooks.
+- **Decision:**
+  1. **Promote `PitchNet v2.1` (`python/pitchnet/model_v21.py`, `models/pitchnet_v21.onnx`, `992.1 KB`, `6.68e-06` ORT parity):** Replacing Huber regression with a 4-Class Discrete BIP Softmax (`{OUT, 1B, XBH, HR}`) + strictly lagged batter `ev_prior` and `hardhit_prior` flips locked-`2026` `E[wOBA | BIP]` `R²` from `-0.0034 → +0.0312` (`RMSE 0.38173 → 0.37510`), lifts `P(HR | in_play)` AUC `0.6911 → 0.7173` (`-34.5 bps` LL), lifts `P(in_play | swing)` AUC `0.6965 → 0.6998`, and cuts `next_pitch_10class` LL `1.43220 → 1.41823` (`41.54%` Top-1, `67.95%` Top-2).
+  2. **Promote Native C99 `GameSimulator` Engine (`pkg/mlbr/src/game_sim.c`):** Compiles cleanly under `-Wall -pedantic` with zero external C++ dependencies, delivering **`135,509` games/sec** (`9.72M` games in `71.7s`, `~46×` net throughput gain), lifting `SP K RMSE` to **`2.2540`** (`Over 5.5 K AUC = 0.7053`), and improving Moneyline calibration slope (`0.712 → 0.730`) with `tto_fatigue = TRUE`.
+  3. **Hold Raw Team Defensive BABIP (`C3`):** Raw team BABIP lifted ML AUC (`0.5739 → 0.5770`) but double-counted pitcher BABIP and widened dispersion (`cal_slope 0.730 → 0.642`, `+8.0 bps` LL, neutral). Reserve `home_def_factor`/`away_def_factor` for orthogonal OAA/DRS residuals.
+- **Consequences:** `mlbr` now combines a `46×` faster native C99 Monte Carlo simulator with a verified ONNX `PitchNet v2.1` engine delivering positive BIP run-value skill and `0.7173` HR|BIP AUC.

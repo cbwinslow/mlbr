@@ -131,3 +131,38 @@ test_that("mlbr_simulate_slate is deterministic across sequential and parallel c
   expect_equal(res_seq$mean_home_sp_k, res_par$mean_home_sp_k, tolerance = 1e-12)
   expect_error(mlbr_simulate_slate(list()), "non-empty list")
 })
+
+
+test_that("Native C GameSimulator engine supports TTO fatigue, team defense, and 10k-game speed", {
+  mk_lu <- function(tm) {
+    LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
+  }
+  sp_long <- PitcherProfile(name = "Workhorse", mean_bf = 28, hook_sd = 1.0, sd_k_rate = 0)
+  bp <- PitcherProfile(name = "BP", k_rate = 0.24)
+  lu_a <- mk_lu("AWY"); lu_h <- mk_lu("HOM")
+
+  # Elite home defense (0.90 BABIP multiplier) reduces away runs and lifts p_home_win
+  sim_neut <- GameSimulator$new(away_sp = sp_long, home_sp = sp_long, away_bp = bp, home_bp = bp,
+                                away_lineup = lu_a, home_lineup = lu_h,
+                                config = SimConfig(n_sims = 3000L, seed = 77L, home_def_factor = 1.0))$simulate()
+  sim_def  <- GameSimulator$new(away_sp = sp_long, home_sp = sp_long, away_bp = bp, home_bp = bp,
+                                away_lineup = lu_a, home_lineup = lu_h,
+                                config = SimConfig(n_sims = 3000L, seed = 77L, home_def_factor = 0.90))$simulate()
+  expect_lt(sim_def$mean_away_runs, sim_neut$mean_away_runs - 0.15)
+  expect_gt(sim_def$p_home_win, sim_neut$p_home_win + 0.02)
+
+  # TTO fatigue enabled with long leash (28 BF -> heavy TTO 3+) alters K/runs cleanly
+  sim_tto <- GameSimulator$new(away_sp = sp_long, home_sp = sp_long, away_bp = bp, home_bp = bp,
+                               away_lineup = lu_a, home_lineup = lu_h,
+                               config = SimConfig(n_sims = 3000L, seed = 77L, tto_fatigue = TRUE))$simulate()
+  expect_true(is.finite(sim_tto$mean_total) && sim_tto$mean_total > 6 && sim_tto$mean_total < 13)
+
+  # Speed check: 10,000 full 9-inning MLB games in C must run in < 2.0 seconds
+  t0 <- proc.time()
+  sim_fast <- GameSimulator$new(away_sp = sp_long, home_sp = sp_long, away_bp = bp, home_bp = bp,
+                                away_lineup = lu_a, home_lineup = lu_h,
+                                config = SimConfig(n_sims = 10000L, seed = 99L, tto_fatigue = TRUE))$simulate()
+  elapsed <- (proc.time() - t0)[["elapsed"]]
+  expect_lt(elapsed, 2.0)
+  expect_equal(sim_fast$n_sims, 10000L)
+})

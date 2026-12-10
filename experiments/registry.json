@@ -497,6 +497,41 @@
     }
   },
   {
+    "id": "EXP-068",
+    "title": "PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) & Native C99 GameSimulator v2",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 07:38:52 UTC",
+    "summary": "PitchNet v2.1 4-class BIP softmax + lagged EV/HardHit priors flipped locked 2026 E[wOBA|BIP] R2 from -0.0034 to +0.0312 (RMSE 0.37510), lifted HR|BIP AUC 0.6911->0.7173, and cut next_pitch LL to 1.41823 (ONNX 992 KB, parity 6.68e-06). Native C99 GameSimulator v2 ran 9.72M games in 71.7s (135.5k/s, 46x speedup), setting a new mlbr SP K record (RMSE 2.2540, O5.5 AUC 0.7053-0.7057; ADR-067).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "v21_ewoba_bip_r2": 0.0312,
+      "v21_ewoba_bip_rmse": 0.3751,
+      "v21_hr_bip_auc": 0.7173,
+      "v21_hr_bip_ll": 0.16931,
+      "v21_in_play_auc": 0.6998,
+      "v21_whiff_auc": 0.782,
+      "v21_next_pitch_ll": 1.41823,
+      "v21_next_pitch_top1": 0.4154,
+      "v21_next_pitch_top2": 0.6795,
+      "v21_onnx_max_diff": 6.68e-06,
+      "c_gamesim_4k_sec": 71.7,
+      "c_gamesim_sp_k_rmse": 2.254,
+      "c_gamesim_sp_k_o55_auc": 0.7053,
+      "c_gamesim_tto_cal_slope": 0.73
+    },
+    "features": [],
+    "artifacts": {
+      "c_engine": "pkg/mlbr/src/game_sim.c",
+      "model_v21": "python/pitchnet/model_v21.py",
+      "onnx_v21": "models/pitchnet_v21.onnx",
+      "study": "site/analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd",
+      "workbook": "workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,

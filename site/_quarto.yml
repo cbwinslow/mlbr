@@ -189,6 +189,8 @@ website:
               href: workbooks/lab66_unified_monte_carlo_game_validation.qmd
             - text: "Lab 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
               href: workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
+            - text: "Lab 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
+              href: workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -323,6 +325,8 @@ website:
               href: analyses/66_unified_monte_carlo_game_validation.qmd
             - text: "Study 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
               href: analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
+            - text: "Study 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
+              href: analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

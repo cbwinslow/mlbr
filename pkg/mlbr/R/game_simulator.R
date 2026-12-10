@@ -271,20 +271,21 @@ GameSimulator <- R6::R6Class(
       asp_hsd <- self$away_sp@hook_sd; asp_sdk <- self$away_sp@sd_k_rate
       asp_sdbb <- self$away_sp@sd_bb_rate; asp_sdhr <- self$away_sp@sd_hr_rate
 
+      cfg_vals_hdef <- cfg_vals
+      cfg_vals_hdef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@home_def_factor
+      cfg_vals_adef <- cfg_vals
+      cfg_vals_adef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@away_def_factor
+
       cdf_home_bp <- .build_lineup_cdf_fast(
         self$home_bp@hand, self$home_bp@k_rate, self$home_bp@bb_rate,
-        self$home_bp@hr_rate, self$home_bp@babip, away_lu, cfg_vals
+        self$home_bp@hr_rate, self$home_bp@babip, away_lu, cfg_vals_hdef
       )
       cdf_away_bp <- .build_lineup_cdf_fast(
         self$away_bp@hand, self$away_bp@k_rate, self$away_bp@bb_rate,
-        self$away_bp@hr_rate, self$away_bp@babip, home_lu, cfg_vals
+        self$away_bp@hr_rate, self$away_bp@babip, home_lu, cfg_vals_adef
       )
 
       prop_unc <- isTRUE(self$config@propagate_uncertainty)
-      if (!prop_unc) {
-        cdf_home_sp <- .build_lineup_cdf_fast(hsp_hand, hsp_k, hsp_bb, hsp_hr, hsp_babip, away_lu, cfg_vals)
-        cdf_away_sp <- .build_lineup_cdf_fast(asp_hand, asp_k, asp_bb, asp_hr, asp_babip, home_lu, cfg_vals)
-      }
 
       # Pre-draw vectorized per-game hook thresholds (allow openers >= 1 BF) & epistemic perturbations
       home_hooks <- as.integer(round(pmin(pmax(stats::rnorm(n_sim, hsp_mbf, hsp_hsd), 1), 36)))
@@ -296,79 +297,44 @@ GameSimulator <- R6::R6Class(
         ak_draws  <- if (asp_sdk  > 0) pmin(pmax(stats::rnorm(n_sim, asp_k,  asp_sdk),  0.02), 0.70) else rep(asp_k, n_sim)
         abb_draws <- if (asp_sdbb > 0) pmin(pmax(stats::rnorm(n_sim, asp_bb, asp_sdbb), 0.01), 0.35) else rep(asp_bb, n_sim)
         ahr_draws <- if (asp_sdhr > 0) pmin(pmax(stats::rnorm(n_sim, asp_hr, asp_sdhr), 0.002), 0.18) else rep(asp_hr, n_sim)
+      } else {
+        hk_draws <- as.numeric(hsp_k); hbb_draws <- as.numeric(hsp_bb); hhr_draws <- as.numeric(hsp_hr)
+        ak_draws <- as.numeric(asp_k); abb_draws <- as.numeric(asp_bb); ahr_draws <- as.numeric(asp_hr)
       }
 
-      ghost <- isTRUE(self$config@extra_innings_ghost)
+      enc_hand <- function(h) match(h, c("R", "L", "S")) - 1L
+      cfg_c <- as.numeric(c(
+        cfg_vals$park_k_factor, cfg_vals$park_hr_factor, cfg_vals$park_hit_factor,
+        self$config@home_def_factor, self$config@away_def_factor,
+        cfg_vals$platoon_k_shift, cfg_vals$platoon_hr_shift,
+        cfg_vals$lg_so, cfg_vals$lg_bb, cfg_vals$lg_hr,
+        as.integer(isTRUE(self$config@extra_innings_ghost)),
+        as.integer(isTRUE(self$config@tto_fatigue))
+      ))
 
-      for (s in seq_len(n_sim)) {
-        if (prop_unc) {
-          cdf_home_sp <- .build_lineup_cdf_fast(hsp_hand, hk_draws[s], hbb_draws[s], hhr_draws[s], hsp_babip, away_lu, cfg_vals)
-          cdf_away_sp <- .build_lineup_cdf_fast(asp_hand, ak_draws[s], abb_draws[s], ahr_draws[s], asp_babip, home_lu, cfg_vals)
-        }
+      c_res <- .Call(
+        C_sim_mlb_games,
+        as.integer(n_sim),
+        as.integer(enc_hand(hsp_hand)), as.numeric(hk_draws), as.numeric(hbb_draws),
+        as.numeric(hhr_draws), as.numeric(hsp_babip),
+        as.integer(enc_hand(asp_hand)), as.numeric(ak_draws), as.numeric(abb_draws),
+        as.numeric(ahr_draws), as.numeric(asp_babip),
+        as.integer(home_hooks), as.integer(away_hooks),
+        as.numeric(t(cdf_home_bp)), as.numeric(t(cdf_away_bp)),
+        as.integer(enc_hand(away_lu$hand)), as.numeric(away_lu$k_rate), as.numeric(away_lu$bb_rate),
+        as.numeric(away_lu$hr_rate), as.numeric(away_lu$single_rate), as.numeric(away_lu$double_rate), as.numeric(away_lu$triple_rate),
+        as.integer(enc_hand(home_lu$hand)), as.numeric(home_lu$k_rate), as.numeric(home_lu$bb_rate),
+        as.numeric(home_lu$hr_rate), as.numeric(home_lu$single_rate), as.numeric(home_lu$double_rate), as.numeric(home_lu$triple_rate),
+        cfg_c
+      )
 
-        home_hook_bf <- home_hooks[s]
-        away_hook_bf <- away_hooks[s]
-
-        a_slot <- 1L; h_slot <- 1L
-        h_sp_bf <- 0L; a_sp_bf <- 0L
-        h_sp_k <- 0L; a_sp_k <- 0L
-        a_r <- 0L; h_r <- 0L
-        a_r5 <- 0L; h_r5 <- 0L
-
-        inn <- 1L
-        repeat {
-          is_extra <- inn >= 10L
-          # Top of inning: Away bats vs Home pitching
-          top <- .sim_half_inning(
-            cdf_home_sp, cdf_home_bp, a_slot, h_sp_bf, home_hook_bf,
-            start_ghost = is_extra && ghost
-          )
-          a_r <- a_r + top$runs
-          a_slot <- top$slot
-          h_sp_bf <- top$sp_bf
-          h_sp_k <- h_sp_k + top$sp_k
-
-          # Skip bottom of 9th if Home already leads
-          if (inn == 9L && h_r > a_r) {
-            break
-          }
-
-          # Bottom of inning: Home bats vs Away pitching (with walk-off termination in inn >= 9)
-          wo_target <- if (inn >= 9L) (a_r - h_r + 1L) else NA_integer_
-          bot <- .sim_half_inning(
-            cdf_away_sp, cdf_away_bp, h_slot, a_sp_bf, away_hook_bf,
-            start_ghost = is_extra && ghost,
-            walkoff_target = wo_target
-          )
-          h_r <- h_r + bot$runs
-          h_slot <- bot$slot
-          a_sp_bf <- bot$sp_bf
-          a_sp_k <- a_sp_k + bot$sp_k
-
-          if (inn == 5L) {
-            a_r5 <- a_r
-            h_r5 <- h_r
-          }
-
-          if (inn >= 9L && h_r != a_r) {
-            break
-          }
-          inn <- inn + 1L
-          if (inn > 18L) {
-            # Safety cap on extreme extra-inning loops: resolve coin-flip tiebreak
-            if (stats::runif(1L) < 0.5) h_r <- h_r + 1L else a_r <- a_r + 1L
-            break
-          }
-        }
-
-        away_runs[s] <- a_r
-        home_runs[s] <- h_r
-        away_f5[s]   <- a_r5
-        home_f5[s]   <- h_r5
-        away_sp_k[s] <- a_sp_k
-        home_sp_k[s] <- h_sp_k
-        innings_played[s] <- inn
-      }
+      away_runs <- c_res$away_runs
+      home_runs <- c_res$home_runs
+      away_f5   <- c_res$away_r5
+      home_f5   <- c_res$home_r5
+      away_sp_k <- c_res$away_sp_k
+      home_sp_k <- c_res$home_sp_k
+      innings_played <- c_res$innings
 
       p_home_win <- mean(home_runs > away_runs)
       tot <- away_runs + home_runs

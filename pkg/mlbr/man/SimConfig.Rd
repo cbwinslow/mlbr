@@ -14,6 +14,9 @@ SimConfig(
   platoon_hr_shift = 0.003,
   extra_innings_ghost = TRUE,
   propagate_uncertainty = TRUE,
+  tto_fatigue = FALSE,
+  home_def_factor = 1,
+  away_def_factor = 1,
   league_rates = mlbr_league_pa_rates()
 )
 }
@@ -35,6 +38,13 @@ SimConfig(
 \item{extra_innings_ghost}{Logical; start extra innings with runner on 2B (default \code{TRUE}).}
 
 \item{propagate_uncertainty}{Logical; draw per-game talent uncertainty from SDs (default \code{TRUE}).}
+
+\item{tto_fatigue}{Logical; apply Times-Through-the-Order starter fatigue multipliers
+(TTO 1 / 2 / 3+, default \code{FALSE} for backwards compatibility).}
+
+\item{home_def_factor}{Home team defensive BABIP multiplier (\verb{< 1} = elite defense, default \code{1.0}).}
+
+\item{away_def_factor}{Away team defensive BABIP multiplier (\verb{< 1} = elite defense, default \code{1.0}).}
 
 \item{league_rates}{Named 7-element league PA event rate vector summing to \code{1.0}.}
 }
