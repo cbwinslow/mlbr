@@ -821,6 +821,18 @@ window.Quarto = {
  <span class="menu-text">Lab 60: Unified Multi-Modal Ensemble &amp; 2027 Projections</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab61_historical_moneyline_multiseason.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 61: Historical Moneyline Spine &amp; Rolling-Origin Backtest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab62_causal_starter_form.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 62: Causal In-Season Starter Form</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1196,6 +1208,18 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../analyses/60_unified_level2_multimodal_ensemble.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">Study 60: Unified Multi-Modal Ensemble &amp; 2027 Projections</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/61_historical_moneyline_multiseason.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 61: Historical Moneyline Spine &amp; Rolling-Origin Backtest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/62_causal_starter_form.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 62: Causal In-Season Starter Form</span></a>
   </div>
 </li>
       </ul>
@@ -1790,7 +1814,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="diagnostics-why-combining-methods-works">6. Diagnostics &amp; Why Combining Methods Works</h2>
 <ul>
 <li><strong>Why <code>M3_Convex_Ensemble</code> Beats BOTH <code>M1</code> and <code>M2</code> on All 3 Batter Targets:</strong> Bat-tracking history starts in <code>2023</code>, leaving only 1 full training year (<code>2024</code>) before <code>2025</code> validation. Fitting 11 multimodal features on a single season creates estimation variance in <code>M2_Unified_Ridge</code> (<code>Batter K%</code> CI barely overlaps 0). Convex stacking <code>0.25 * M1 + 0.75 * M2</code> preserves <code>M2</code>’s swing-length/bat-speed signal while damping variance, achieving <strong><code>-3.57%</code> RMSE (<code>CI &lt; 0</code>)</strong> on <code>Batter K%</code> and <strong><code>-3.63%</code> RMSE (<code>CI &lt; 0</code>)</strong> on <code>Batter Whiff%</code>.</li>
-<li><strong>Why <code>M2_Unified_Ridge</code> Dominates Pitchers (<code>-8.05%</code> <code>K%</code> RMSE, <code>+9.19 pp R²</code>):</strong> With 4 full training seasons (<code>2021–2024</code>, <code>~1,300+</code> pitcher-seasons), L2-regularized Ridge cleanly absorbs pitch tunneling (<code>break_to_tunnel_ratio</code>, <code>tunnel_dist_in</code>, <code>chase_rate</code>), arm-slot biomechanics (<code>ivb_above_slot</code>, <code>arm_angle</code>), and age curves on top of <code>PitchNet+</code> without overfitting.</li>
+<li><strong>Why <code>M2_Unified_Ridge</code> Dominates Pitchers (<code>-8.05%</code> <code>K%</code> RMSE, <code>+9.19 pp R²</code>):</strong> With 4 training seasons (<code>2021–2024</code>, <code>1,161</code> consecutive qualified pitcher-seasons), L2-regularized Ridge cleanly absorbs pitch tunneling (<code>break_to_tunnel_ratio</code>, <code>tunnel_dist_in</code>, <code>chase_rate</code>), arm-slot biomechanics (<code>ivb_above_slot</code>, <code>arm_angle</code>), and age curves on top of <code>PitchNet+</code> without overfitting.</li>
 </ul>
 <hr>
 </section>

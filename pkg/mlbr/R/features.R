@@ -413,3 +413,71 @@ lake_register_pitchnet_checkpoints <- function(con, lake = NULL) {
   DBI::dbExecute(con, "CREATE OR REPLACE VIEW pitchnet_checkpoints AS SELECT * FROM v_pitchnet_checkpoints;")
   invisible(TRUE)
 }
+
+#' Register Historical Game Spine View (Silver)
+#'
+#' Mounts the materialized multi-season historical game spine
+#' (`data/features/game_spine_history`, partitioned by `season`) as
+#' `v_game_spine_history` (and alias `game_spine_history`) in an active DuckDB
+#' connection. One row per completed regular-season game (`2008-2025`) with a
+#' strictly causal feature contract (`EXP-061` / `ADR-060`): prior-season team
+#' W%/Pythagorean/RS/RA, in-season empirical-Bayes team rates (`d < t`),
+#' prior-season starter FIP (IP-shrunk), park run factor, game-time
+#' temperature/wind/day-night, and pre-game Elo.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine(con)
+#' }
+lake_register_game_spine <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  spine_dir <- file.path(lake, "data", "features", "game_spine_history")
+  if (!dir.exists(spine_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(spine_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_game_spine_history AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    spine_dir
+  )
+  DBI::dbExecute(con, sql)
+  DBI::dbExecute(con, "CREATE OR REPLACE VIEW game_spine_history AS SELECT * FROM v_game_spine_history;")
+  invisible(TRUE)
+}
+
+#' Mount the materialized causal starter-form feature table
+#'
+#' Mounts `data/features/game_spine_form` (partitioned by `season`) as
+#' `v_game_spine_form` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with strictly causal
+#' in-season starting-pitcher form (`EXP-062`): EB runs allowed over the prior 5
+#' starts, season-to-date runs per start, days of rest, and prior-start count.
+#' Negative-control bullpen-load and team-rest columns are included but are not
+#' part of the promoted moneyline model.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_form(con)
+#' }
+lake_register_game_spine_form <- function(con, lake = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  form_dir <- file.path(lake, "data", "features", "game_spine_form")
+  if (!dir.exists(form_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(form_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW v_game_spine_form AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    form_dir
+  )
+  DBI::dbExecute(con, sql)
+  invisible(TRUE)
+}
