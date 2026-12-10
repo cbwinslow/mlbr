@@ -1,0 +1,29 @@
+---
+title: "Lab 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch Neural Net & ONNX Interop"
+subtitle: "Interactive Code-Along Companion to Study 67 (EXP-067)"
+date: "2026-12-10"
+categories: [Workbook, Deep Learning, PitchNet, ONNX]
+format:
+  html:
+    toc: true
+---
+
+## Overview
+
+This interactive lab accompanies [Study 67](../analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd). You will inspect all 8 locked `2026` heads of `PitchNet v2`, verify its `7.63e-06` PyTorch-to-ONNX parity, review the 5-epoch validation curve, and compare its zero-shot Next-Pitch Causal GRU directly against `EXP-065`'s Hierarchical Markov Chain.
+
+Run directly on `cbwdellr720`:
+
+```bash
+MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr Rscript workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R
+```
+
+## Checkpoints
+
+1. **Checkpoint 1 — 8-Head Multi-Task Benchmark:** Verify `whiff|swing` (`0.7812` AUC), `in_play|swing` (`0.6965` AUC), `hr|in_play` (`0.6911` AUC), and `onnx_max_diff = 7.63e-06`.
+2. **Checkpoint 2 — Validation Curve:** Inspect monotonic 5-epoch convergence across all heads on `2025`.
+3. **Checkpoint 3 — Neural vs. Markov Next-Pitch Shootout:** Compare `PitchNet v2` (`1.4322` LL, `41.00%` Top-1, `67.18%` Top-2) against `EXP-065` `M4` (`1.6579` LL, `40.40%` Top-1, `65.90%` Top-2).
+
+## Source Script
+
+- [`workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R`](https://github.com/cbwinslow/mlbr/blob/main/workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R)

@@ -1,0 +1,86 @@
+---
+title: "Study 67: PitchNet v2 — 8-Head Multi-Task Run-Value & Next-Pitch Generative Neural Network with ONNX Interop"
+subtitle: "Q-CRISP Study 67 (EXP-067) — Causal GRU Trained on 4.53M Hawk-Eye Pitches, Contact/Power Heads, Neural vs. Markov Shootout & ONNX Parity"
+date: "2026-12-10"
+categories: [Level 1, Deep Learning, PitchNet, ONNX, Markov Chains]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Business & Sabermetric Understanding
+
+`PitchNet v1` (`EXP-055`) established a strictly causal 2-layer PyTorch GRU (`d_model = 96`, 28 numeric + 8 categorical inputs) over 4 strikeout/plate-discipline heads (`swing`, `whiff|swing`, `called_strike|take`, `k_pitch`). Three major gaps remained:
+
+1. **Missing Contact-Quality & Power Heads:** `v1` had no visibility into what happens when a batter makes contact (`P(in_play | swing)`, `E[xwOBA | in_play]`, `P(HR | in_play)`).
+2. **Missing Generative Next-Pitch Head:** `v1` only scored pitches *after* they were thrown. Adding a strictly causal 10-class Next-Pitch head `P(pitch_class_{t+1} | h_t, next_balls, next_strikes, next_same_pa)` enables a direct locked-`2026` shootout against `EXP-065`'s Hierarchical Dirichlet-Multinomial Markov Chain (`1.6579` LL).
+3. **Missing Causal Batter Biomechanics & Cross-Language ONNX Runtime:** Conditioning on strictly lagged (`season - 1`) Hawk-Eye batter `bat_speed` and `swing_length` plus exporting a verified ONNX graph (`models/pitchnet_v2.onnx`) unlocks zero-PyTorch production inference across Python, R, and C++/Rust runtimes.
+
+---
+
+## 2. Data & Strict Zero-Leakage Contract
+
+- **Population:** `4,531,440` regular-season Hawk-Eye Statcast pitches (`2020–2026`) loaded via pure DuckDB (`python/pitchnet/train_v2.py`).
+- **Causal Batter Biomechanics:** Prior-season (`game_year + 1`) Empirical-Bayes shrunk `bat_speed_prior` ($M = 30$, prior `71.5 mph`) and `swing_length_prior` ($M = 30$, prior `7.3 ft`) joined strictly on `target_year = game_year` (zero same-season or in-pitch leakage).
+- **Chronological Splits:**
+  - **Train:** `2020–2024` (`91,673` outing slices; scaler mean/SD fit strictly here)
+  - **Validation (Epoch Selection):** `2025` (`20,868` outing slices)
+  - **Locked Out-of-Sample Test:** `2026` (`20,795` outing slices; `714,073` pitches)
+- **Strict Causality Unit Test (`tests/test_pitchnet_v2.py`):** Verified mathematically that mutating future pitches $t \ge 6$ produces `0.0` (`< 1e-6`) change in all 8 head outputs at steps $0 \dots 5$.
+
+---
+
+## 3. Neural Architecture & ONNX Interoperability
+
+`PitchNetV2` (`python/pitchnet/model_v2.py`, `d_model = 128`, 2-layer unidirectional GRU with residual `LayerNorm(gru_out + x_enc)` connection) outputs:
+- **Outcome Head (`7` outputs):** `swing`, `whiff|swing`, `cs|take`, `k_pitch`, `in_play|swing`, `2.0 * sigmoid(xwoba_raw)`, and `hr|in_play`.
+- **Next-Pitch Head (`10` canonical classes matching `EXP-065`):** `Linear(d_model + 3 -> 64 -> 10)` conditioned on $h_t$ and the known pre-pitch count context `[next_balls/3, next_strikes/2, next_same_pa]`.
+- **ONNX Export (`models/pitchnet_v2.onnx`, `957.1 KB`):** Dynamic `(batch, seq_len)` axes verified via `onnxruntime 1.25.1` on real locked `2026` outings with **`max |PyTorch - ONNXRuntime| = 7.63e-06`**.
+
+---
+
+## 4. Empirical Results (Locked 2026 OOS — `714,073` Pitches)
+
+### 4.1 Multi-Task 8-Head Benchmark
+
+| Head | Locked `2026` `n` | Log-Loss | Brier | ROC AUC | RMSE / MAE / R² | Top-1 / Top-2 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `swing` (`v1+v2`) | `714,073` | `0.44597` | `0.14685` | **`0.8713`** | — | — |
+| `whiff | swing` (`v1+v2`) | `340,570` | **`0.45511`** | `0.14574` | **`0.7812`** | — | — |
+| `cs | take` (`v1+v2`) | `373,503` | **`0.12369`** | `0.03788` | **`0.9897`** | — | — |
+| `k_pitch` (`v1+v2`) | `714,073` | **`0.13027`** | `0.04173` | **`0.9284`** | — | — |
+| **`in_play | swing` (NEW)** | `340,570` | **`0.59568`** | `0.20657` | **`0.6965`** | — | — |
+| **`hr | in_play` (NEW)** | `124,558` | **`0.17276`** | `0.04189` | **`0.6911`** | — | — |
+| `xwoba | in_play` (NEW — Neutral) | `123,382` | — | — | — | `0.3817 / 0.2753 / -0.0034` | — |
+| **`next_pitch_10class` (NEW)** | `693,278` | **`1.43220`** | **`0.70182`** | — | — | **`41.00% / 67.18%`** |
+
+![PitchNet v2 Locked 2026 Multi-Task Performance](../assets/fig_67_pitchnet_v2_multitask_eval.png)
+
+### 4.2 Next-Pitch Shootout: `PitchNet v2` Causal GRU vs. `EXP-065` Hierarchical Markov Chain
+- **`EXP-065` `M4` Hierarchical Markov (Career Repertoire ID, all `714,115` pitches):** `LL = 1.6578`, `Brier = 0.7230`, `Top-1 = 40.41%`, `Top-2 = 65.90%`.
+- **`EXP-067` `PitchNet v2` Causal GRU (Zero-Shot, NO Pitcher ID, `693,278` within-outing transitions):** **`LL = 1.4322` (`-2,256.5 bps` vs. `M4`), `Brier = 0.7018` (`-212 bps`), `Top-1 = 41.00%`, `Top-2 = 67.18%`**!
+- **Why Neural Sequence Memory Wins (and Exact Scope Disclosure):** The Causal GRU hidden state $h_t$ infers the pitcher's live pitch repertoire, spin/velocity fingerprint, and multi-pitch tunneling rhythm directly from pitches `1..t` without any pitcher ID table (working zero-shot on debuting rookies!). Note the exact evaluation scope difference: `EXP-065` evaluates all `714,115` pitches (including `20,795` outing-opening pitches where no prior outing pitch exists plus `42` pitches filtered by PitchNet's non-null physics guard), whereas `PitchNet v2` Head 8 scores the `693,278` within-outing transitions `t -> t+1`. Combining `EXP-065` for pitch #1 with `PitchNet v2` for pitches `2+` gives the best of both worlds.
+
+### 4.3 Honest Negative Finding on `xwOBA | in_play` (`R² = -0.0034`)
+While `PitchNet v2` predicts **`P(in_play | swing)` (`AUC = 0.6965`)** and **`P(HR | in_play)` (`AUC = 0.6911`)** strongly from pitch physics + lagged batter biomechanics, continuous `E[xwOBA | in_play]` trained with Huber loss (`delta = 0.25`) achieved `R² = -0.0034` (`RMSE = 0.3817`). Two mechanisms explain this: (1) ball-in-play `xwOBA` is heavily right-skewed so Huber loss optimizes the conditional median rather than the mean, and (2) raw launch-angle contact noise dominates pitch-level expected `xwOBA`. Replacing Huber with MSE + batter pull-air/exit-velo priors (or decomposing BIP into discrete `OUT / 1B / 2B / HR` softmax) is logged as the clean `v2.1` upgrade.
+
+![Next-Pitch 10-Class Shootout: Markov vs PitchNet v2](../assets/fig_67_pitchnet_v2_vs_markov_nextpitch.png)
+
+---
+
+## 5. Limitations & Guardrails
+- **Training Horizon:** Epoch 5 was still improving cleanly (`val_comp 3.5323 -> 3.3786`), indicating additional gains are available with 8–10 epochs on GPU hardware.
+- **No Pitcher ID Conditioning:** By design, `PitchNet v2` is 100% physics-and-sequence zero-shot; fusing `EXP-065` career repertoire priors on pitch #1 is recommended for production live pitch prediction.
+
+---
+
+## 6. Architectural Decisions & Assets (`ADR-066`)
+- Shipped `python/pitchnet/model_v2.py`, `python/pitchnet/train_v2.py`, `tests/test_pitchnet_v2.py`, `models/pitchnet_v2.pt`, and `models/pitchnet_v2.onnx` (`957.1 KB`, verified `< 1e-5` ORT parity).
+- Materialized Gold Parquet benchmarks: `data/gold/pitchnet_v2_2026_benchmark.parquet` and `data/gold/pitchnet_v2_training_curve.parquet`.
+
+---
+
+## 7. Companion Lab & Next Steps
+- **Interactive Code-Along Lab:** [Lab 67 Walkthrough](../workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd) (`workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R`).
+- **Next:** Phase 5 (`pkg/mlbr v0.2.0` release bump, `34/34` lake proofs, `quarto render site/`, and clean merge to `main`).

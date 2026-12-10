@@ -345,7 +345,11 @@ proof_completeness <- function(lake = NULL) {
     list(name = "Silver PitchNet Pitches (split tags)", path = "data/features/statcast_pitchnet/game_year=2026/part-0.parquet",
          min_cols = 19L, expected = c("game_pk", "at_bat_number", "pitch_number", "game_type", "pn_p_csw", "pn_split", "model_version", "model_sha256"), exact = TRUE),
     list(name = "Silver PitchNet Checkpoints (split tags)", path = "data/silver/feature_bus/pitchnet_checkpoints/game_year=2026/part-0.parquet",
-         min_cols = 13L, expected = c("game_pk", "pitcher_id", "game_type", "inning", "pn_csw_p_cum", "pn_split", "model_version", "model_sha256"), exact = TRUE)
+         min_cols = 13L, expected = c("game_pk", "pitcher_id", "game_type", "inning", "pn_csw_p_cum", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Gold 2027 Unified Pitcher Projections", path = "data/gold/projections_2027_pitchers_unified.parquet",
+         min_cols = 15L, expected = c("pitcher", "player_name", "age_2027", "proj_2027_k_marcel", "proj_2027_k_unified", "delta_k_unified"), exact = TRUE),
+    list(name = "Gold 2027 Unified Batter Projections", path = "data/gold/projections_2027_batters_unified.parquet",
+         min_cols = 15L, expected = c("batter", "player_name", "age_2027", "proj_2027_k_marcel", "proj_2027_k_unified", "delta_k_unified"), exact = TRUE)
   )
 
   for (chk in checks) {

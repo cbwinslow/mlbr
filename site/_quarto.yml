@@ -187,6 +187,8 @@ website:
               href: workbooks/lab65_hierarchical_pitch_markov_and_inference.qmd
             - text: "Lab 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
               href: workbooks/lab66_unified_monte_carlo_game_validation.qmd
+            - text: "Lab 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
+              href: workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -319,6 +321,8 @@ website:
               href: analyses/65_hierarchical_pitch_markov_and_inference.qmd
             - text: "Study 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
               href: analyses/66_unified_monte_carlo_game_validation.qmd
+            - text: "Study 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
+              href: analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

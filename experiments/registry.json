@@ -454,6 +454,49 @@
     }
   },
   {
+    "id": "EXP-067",
+    "title": "PitchNet v2: 8-Head Multi-Task Run-Value + Generative Next-Pitch Neural Net & ONNX Interop",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-10 06:29:52 UTC",
+    "summary": "Trained PitchNetV2 (d_model=128 Causal GRU, 30 num incl. lagged batter biomechanics) on 4.53M Hawk-Eye pitches (2020-2026). Locked 2026: whiff|swing 0.7812 AUC (0.45511 LL), in_play|swing 0.6965 AUC, hr|in_play 0.6911 AUC, zero-shot next_pitch 1.4322 LL (41.00% Top-1, 67.18% Top-2), xwoba|in_play neutral (-0.0034 R2). Exported 957 KB ONNX with 7.63e-06 ORT parity (ADR-066).",
+    "hypotheses": [
+      "Adding contact-quality/power heads (in_play, xwOBA, HR) and causal lagged batter biomechanics extends PitchNet beyond K/CSW.",
+      "A zero-shot causal GRU next-pitch head beats career-repertoire Markov chains on within-outing transitions.",
+      "Exporting PitchNet v2 to ONNX preserves <1e-5 numerical parity with PyTorch."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_test_2026": 714073,
+      "swing_auc": 0.8713,
+      "whiff_ll": 0.45511,
+      "whiff_auc": 0.7812,
+      "cs_ll": 0.12369,
+      "cs_auc": 0.9897,
+      "k_pitch_ll": 0.13027,
+      "k_pitch_auc": 0.9284,
+      "in_play_ll": 0.59568,
+      "in_play_auc": 0.6965,
+      "hr_bip_ll": 0.17276,
+      "hr_bip_auc": 0.6911,
+      "xwoba_bip_rmse": 0.38173,
+      "xwoba_bip_r2": -0.0034,
+      "next_pitch_ll": 1.4322,
+      "next_pitch_top1": 0.41,
+      "next_pitch_top2": 0.6718,
+      "onnx_max_diff": 7.63e-06
+    },
+    "features": [],
+    "artifacts": {
+      "model_code": "python/pitchnet/model_v2.py",
+      "train_script": "python/pitchnet/train_v2.py",
+      "onnx_graph": "models/pitchnet_v2.onnx",
+      "study": "site/analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd",
+      "workbook": "workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,
