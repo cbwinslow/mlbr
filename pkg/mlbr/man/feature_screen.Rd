@@ -56,7 +56,8 @@ For each test season T (train on seasons < T), fits a base logistic GLM on
 \code{base_features}, then refits with one candidate added at a time:
 \itemize{
 \item a transform of one feature (\code{transforms}, built by training-fold parameters);
-\item a centered product of two features (\code{interaction_features}, all pairs);
+\item a centered product of two features (\code{interaction_features}, all pairs), plus
+the main effect of either feature when it is not already a base feature;
 \item an extra feature from \code{extra_features} (new columns you want to test).
 Each candidate's per-row log loss difference versus the base model is averaged
 (in basis points; negative = better). Screen seasons give a paired z-test and

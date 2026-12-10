@@ -1,0 +1,105 @@
+test_that("S7 domain profiles validate bounds and compute exact simplex matchup probabilities", {
+  # Fail-fast validation on bad inputs
+  expect_error(PitcherProfile(hand = "X"), "hand")
+  expect_error(PitcherProfile(k_rate = 0.95), "k_rate")
+  expect_error(BatterProfile(hand = "Z"), "hand")
+  expect_error(LineupSpec(team = "NYY", batters = list(BatterProfile())), "9 BatterProfile")
+
+  cfg <- SimConfig(n_sims = 500L, seed = 99L)
+  p_r <- PitcherProfile(name = "Ace RHP", hand = "R", k_rate = 0.30, bb_rate = 0.07, hr_rate = 0.025)
+  b_r <- BatterProfile(name = "RHB", hand = "R", k_rate = 0.22, bb_rate = 0.09, hr_rate = 0.035)
+  b_l <- BatterProfile(name = "LHB", hand = "L", k_rate = 0.22, bb_rate = 0.09, hr_rate = 0.035)
+
+  pr_rvr <- matchup_event_probs(p_r, b_r, cfg)
+  pr_rvl <- matchup_event_probs(p_r, b_l, cfg)
+
+  expect_equal(sum(pr_rvr), 1.0, tolerance = 1e-12)
+  expect_equal(sum(pr_rvl), 1.0, tolerance = 1e-12)
+  expect_true(all(pr_rvr > 0) && all(pr_rvl > 0))
+
+  # Platoon monotonicity: same-hand RvR has higher K and lower HR than opposite-hand RvL
+  expect_gt(pr_rvr[["SO"]], pr_rvl[["SO"]])
+  expect_lt(pr_rvr[["HR"]], pr_rvl[["HR"]])
+
+  # Park factor monotonicity: Coors-like HR factor increases HR probability
+  cfg_coors <- SimConfig(park_hr_factor = 1.30)
+  pr_coors <- matchup_event_probs(p_r, b_l, cfg_coors)
+  expect_gt(pr_coors[["HR"]], pr_rvl[["HR"]])
+})
+
+test_that("R6 GameSimulator is deterministic, coherent, and monotone in pitcher quality", {
+  make_lineup <- function(team, k_rate = 0.224, hr_rate = 0.031) {
+    batters <- lapply(1:9, function(i) {
+      BatterProfile(
+        player_id = paste0(team, "_", i),
+        name = paste0(team, " Batter ", i),
+        hand = if (i %% 3L == 0L) "L" else "R",
+        k_rate = k_rate,
+        hr_rate = hr_rate
+      )
+    })
+    LineupSpec(team = team, batters = batters)
+  }
+
+  away_lu <- make_lineup("AWY")
+  home_lu <- make_lineup("HOM")
+
+  ace_sp <- PitcherProfile(name = "Ace", hand = "R", k_rate = 0.32, bb_rate = 0.06, hr_rate = 0.020, mean_bf = 24)
+  weak_sp <- PitcherProfile(name = "Weak", hand = "R", k_rate = 0.14, bb_rate = 0.12, hr_rate = 0.050, mean_bf = 18)
+
+  cfg <- SimConfig(n_sims = 600L, seed = 2026L, propagate_uncertainty = TRUE)
+
+  sim <- GameSimulator$new(
+    away_lineup = away_lu,
+    home_lineup = home_lu,
+    away_sp = weak_sp,
+    home_sp = ace_sp,
+    config = cfg
+  )
+
+  res1 <- sim$simulate()
+  res2 <- sim$simulate()
+
+  # Exact reproducibility with fixed seed
+  expect_s3_class(res1, "mlbr_sim_result")
+  expect_identical(res1$draws$home_runs, res2$draws$home_runs)
+  expect_identical(res1$draws$home_sp_k, res2$draws$home_sp_k)
+
+  # Home team with Ace SP vs Away Weak SP must be heavily favored and record more SP Ks
+  expect_gt(res1$p_home_win, 0.58)
+  expect_gt(res1$mean_home_sp_k, res1$mean_away_sp_k + 2.0)
+
+  # Coherent market pricing helpers
+  tot_p <- sim_total_probs(res1, line = 8.5)
+  expect_equal(sum(tot_p), 1.0, tolerance = 1e-12)
+  expect_equal(tot_p[["push"]], 0.0)
+
+  k_lad <- sim_k_ladder(res1, side = "home", thresholds = 3:9)
+  expect_equal(nrow(k_lad), 7L)
+  # Monotone non-increasing survival ladder
+  expect_true(all(diff(k_lad$p_ge) <= 0))
+
+  # MLB Rule 7.01(g)(3) walk-off invariant: extra-inning home wins cannot exceed +4 runs
+  extra_home_wins <- res1$draws[res1$draws$innings >= 10L & res1$draws$home_runs > res1$draws$away_runs, ]
+  if (nrow(extra_home_wins) > 0L) {
+    expect_true(all((extra_home_wins$home_runs - extra_home_wins$away_runs) <= 4L))
+  }
+
+  # Exact machine-precision parity between S7 matchup_event_probs() and vectorized .build_lineup_cdf_fast()
+  lu_arr <- mlbr:::.extract_lineup_arrays(home_lu)
+  lg <- cfg@league_rates
+  cfg_vals <- list(
+    park_hr_factor = cfg@park_hr_factor,
+    park_k_factor = cfg@park_k_factor,
+    park_hit_factor = cfg@park_hit_factor,
+    platoon_k_shift = cfg@platoon_k_shift,
+    platoon_hr_shift = cfg@platoon_hr_shift,
+    lg_so = lg[["SO"]], lg_bb = lg[["BB"]], lg_hr = lg[["HR"]]
+  )
+  fast_cdf <- mlbr:::.build_lineup_cdf_fast(
+    ace_sp@hand, ace_sp@k_rate, ace_sp@bb_rate, ace_sp@hr_rate, ace_sp@babip, lu_arr, cfg_vals
+  )
+  s7_cdf <- t(vapply(home_lu@batters, function(b) cumsum(matchup_event_probs(ace_sp, b, cfg)), numeric(7L)))
+  s7_cdf[, 7L] <- 1.0
+  expect_equal(unname(fast_cdf), unname(s7_cdf), tolerance = 1e-12)
+})
