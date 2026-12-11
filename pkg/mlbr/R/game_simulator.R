@@ -410,3 +410,69 @@ mlbr_simulate_slate <- function(games,
   }
   dplyr::bind_rows(rows)
 }
+
+#' Calibrate & Optionally Stack `GameSimulator` Win Probabilities (`ADR-069`)
+#'
+#' Applies out-of-sample logistic temperature scaling (correcting bottom-up
+#' Monte Carlo over-confidence, e.g. `beta_temp = 0.725` from `EXP-070`) and
+#' home-field advantage (`hfa_logit = 0.138`) to `GameSimulator` home win
+#' probabilities. When `p_macro` (e.g. a top-down Elo/Run-Diff probability) is
+#' supplied, computes a convex logit blend (`ADR-068`):
+#' \eqn{\sigma(w_{\mathrm{mc}} \operatorname{logit}(p_{\mathrm{cal}}) + (1 - w_{\mathrm{mc}}) \operatorname{logit}(p_{\mathrm{macro}}))}.
+#'
+#' @param p_mc Numeric vector of raw Monte Carlo home win probabilities in
+#'   `[0, 1]`, or an `"mlbr_sim_result"` object returned by
+#'   `GameSimulator$simulate()`.
+#' @param p_macro Optional numeric vector of top-down macro home win
+#'   probabilities (same length as `p_mc`). If `NULL`, returns temperature-
+#'   calibrated Monte Carlo probabilities only.
+#' @param hfa_logit Numeric scalar home-field advantage shift in log-odds
+#'   (default `0.138`, causal 2023-2025 MLB prior).
+#' @param beta_temp Positive numeric scalar temperature slope (default `0.725`,
+#'   strictly 2025-fit `EXP-070` calibration slope).
+#' @param w_mc Numeric scalar in `[0, 1]` giving the logit weight on calibrated
+#'   Monte Carlo probabilities when `p_macro` is provided (default `0.55`).
+#' @param eps Small numeric clipping bound in `(0, 0.1)` to avoid infinite
+#'   log-odds at `0` or `1` (default `1e-4`).
+#' @return Numeric vector of calibrated home win probabilities in `(0, 1)`.
+#' @export
+mlbr_calibrate_sim_probs <- function(p_mc,
+                                     p_macro = NULL,
+                                     hfa_logit = 0.138,
+                                     beta_temp = 0.725,
+                                     w_mc = 0.55,
+                                     eps = 1e-4) {
+  if (inherits(p_mc, "mlbr_sim_result")) {
+    p_mc <- p_mc$p_home_win
+  }
+  if (!is.numeric(p_mc) || length(p_mc) == 0L || any(!is.finite(p_mc)) ||
+      any(p_mc < 0 | p_mc > 1)) {
+    stop("mlbr_calibrate_sim_probs(): `p_mc` must be finite probabilities in [0, 1].", call. = FALSE)
+  }
+  if (!is.numeric(hfa_logit) || length(hfa_logit) != 1L || !is.finite(hfa_logit)) {
+    stop("mlbr_calibrate_sim_probs(): `hfa_logit` must be a single finite number.", call. = FALSE)
+  }
+  if (!is.numeric(beta_temp) || length(beta_temp) != 1L || !is.finite(beta_temp) || beta_temp <= 0) {
+    stop("mlbr_calibrate_sim_probs(): `beta_temp` must be a single finite number > 0.", call. = FALSE)
+  }
+  if (!is.numeric(w_mc) || length(w_mc) != 1L || !is.finite(w_mc) || w_mc < 0 || w_mc > 1) {
+    stop("mlbr_calibrate_sim_probs(): `w_mc` must be a single finite number in [0, 1].", call. = FALSE)
+  }
+  if (!is.numeric(eps) || length(eps) != 1L || !is.finite(eps) || eps <= 0 || eps >= 0.1) {
+    stop("mlbr_calibrate_sim_probs(): `eps` must be in (0, 0.1).", call. = FALSE)
+  }
+
+  p_mc_c <- pmin(pmax(as.numeric(p_mc), eps), 1.0 - eps)
+  l_cal <- hfa_logit + beta_temp * stats::qlogis(p_mc_c)
+
+  if (is.null(p_macro)) {
+    return(stats::plogis(l_cal))
+  }
+  if (!is.numeric(p_macro) || length(p_macro) != length(p_mc) ||
+      any(!is.finite(p_macro)) || any(p_macro < 0 | p_macro > 1)) {
+    stop("mlbr_calibrate_sim_probs(): `p_macro` must be finite probabilities in [0, 1] matching `length(p_mc)`.",
+         call. = FALSE)
+  }
+  p_mac_c <- pmin(pmax(as.numeric(p_macro), eps), 1.0 - eps)
+  stats::plogis(w_mc * l_cal + (1.0 - w_mc) * stats::qlogis(p_mac_c))
+}

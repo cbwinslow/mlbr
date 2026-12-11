@@ -166,3 +166,33 @@ test_that("Native C GameSimulator engine supports TTO fatigue, team defense, and
   expect_lt(elapsed, 2.0)
   expect_equal(sim_fast$n_sims, 10000L)
 })
+
+
+test_that("mlbr_calibrate_sim_probs applies temperature scaling, HFA, and hybrid stacking", {
+  # Scalar & vector calibration: beta_temp < 1 pulls extreme probabilities toward 0.5 + HFA
+  p_raw <- c(0.30, 0.50, 0.70)
+  p_cal <- mlbr_calibrate_sim_probs(p_raw, hfa_logit = 0.138, beta_temp = 0.725)
+  expect_length(p_cal, 3L)
+  expect_equal(p_cal[2], stats::plogis(0.138), tolerance = 1e-12)
+  expect_lt(p_cal[3], stats::plogis(stats::qlogis(0.70) + 0.138))
+  expect_gt(p_cal[1], stats::plogis(stats::qlogis(0.30) + 0.138))
+
+  # Hybrid logit stack with p_macro lies strictly between calibrated MC and Macro
+  p_mac <- c(0.45, 0.52, 0.60)
+  p_stk <- mlbr_calibrate_sim_probs(p_raw, p_macro = p_mac, hfa_logit = 0.138, beta_temp = 0.725, w_mc = 0.55)
+  expect_true(all(p_stk > pmin(p_cal, p_mac) - 1e-12 & p_stk < pmax(p_cal, p_mac) + 1e-12))
+
+  # Accepts mlbr_sim_result objects directly
+  mk_lu <- function(tm) LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
+  sim_res <- GameSimulator$new(
+    away_sp = PitcherProfile(), home_sp = PitcherProfile(),
+    away_lineup = mk_lu("A"), home_lineup = mk_lu("H"),
+    config = SimConfig(n_sims = 100L, seed = 1L)
+  )$simulate()
+  expect_length(mlbr_calibrate_sim_probs(sim_res), 1L)
+
+  # Fail-fast validation on bad inputs
+  expect_error(mlbr_calibrate_sim_probs(c(-0.1, 0.5)), "finite probabilities")
+  expect_error(mlbr_calibrate_sim_probs(0.5, beta_temp = 0), "beta_temp")
+  expect_error(mlbr_calibrate_sim_probs(c(0.5, 0.6), p_macro = 0.5), "matching")
+})

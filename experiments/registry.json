@@ -3900,5 +3900,42 @@
       "site/analyses/56_pitchnet_blending_and_september_hook_hazard.qmd",
       "site/workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd"
     ]
+  },
+  {
+    "id": "EXP-071",
+    "title": "PitchNet v2.1 Silver Live Telemetry + Native C99 GameSimulator v2 Priors on Real-Price 2026 Kalshi KXMLBKS Markets",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-11 15:42:09 UTC",
+    "summary": "Uniting canonical H1-trained M4 hook-survival with Silver v_statcast_pitchnet_v21 live telemetry (BIP softmax ewoba + sequencing entropy + whiff/CSW/K) and native C99 GameSimulator v2 pre-game K priors (c99_mu_k) delivered a unanimous breakthrough on locked H2 2026 live KXMLBKS quotes (n=50,710 quotes, 1,158 games, 107 dates): K5_Blend50_M4_Unified hit 0.42531 LogLoss (-59.07 bps vs M4 0.43121, P<0=1.000; -263.14 bps vs Kalshi live market mid 0.45162), +$26,716 Net PnL, +16.81% ROI (up +4.40 pp vs M4 +12.41%), and -11.04% Max Drawdown (vs M4 -14.93%; K4 standalone -8.09% DD at +16.67% ROI) under T5 NO-only 1c-slippage replay. Pre-game C99 Over 5.5 K also added -1.26 bps incremental info (P<0=0.864, n=2,070 Test). Exported mlbr_calibrate_sim_probs() in pkg/mlbr v0.2.1.",
+    "hypotheses": [
+      "Injecting native C99 GameSimulator v2 pre-game K priors and Silver PitchNet v2.1 live telemetry into M4 improves locked H2 2026 live KXMLBKS LogLoss and 1c-slippage paper-trading ROI/Drawdown.",
+      "Standalone C99 GameSimulator v2 Over 5.5 K adds positive incremental information over pre-game Kalshi KXMLBKS market mid."
+    ],
+    "formulas": {
+      "k5_blend": "0.50 * p_M4 + 0.50 * p_Unified_PN21_C99",
+      "calibrate_sim": "plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc) * qlogis(p_macro))"
+    },
+    "metrics": {
+      "k5_h2_ll": 0.42531,
+      "k5_delta_bps_vs_m4": -59.07,
+      "k5_p_lt_0_vs_m4": 1,
+      "k5_delta_bps_vs_mkt": -263.14,
+      "k5_t5_roi_pct": 16.81,
+      "k5_t5_net_pnl_usd": 26716.02,
+      "k5_t5_max_dd_pct": -11.04,
+      "k4_t5_max_dd_pct": -8.09,
+      "pregame_o55_inc_bps": -1.26
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R",
+      "figures": "models/71_exp071_figures.R",
+      "live_table": "data/processed/exp071_live_kxmlbks_h2_2026.parquet",
+      "pregame_table": "data/processed/exp071_pregame_kxmlbks_o55_2026.parquet",
+      "study": "site/analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd",
+      "workbook": "workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R"
+    }
   }
 ]
