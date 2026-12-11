@@ -3937,5 +3937,42 @@
       "study": "site/analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd",
       "workbook": "workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R"
     }
+  },
+  {
+    "id": "EXP-072",
+    "title": "K5_Blend50_M4_Unified Multi-Slippage (0c-3c), Monthly Rolling-Refit & Liquidity-Capped Production Stress Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-11 17:12:06 UTC",
+    "summary": "Production stress audit of K5_Blend50_Frozen across all 50,710 locked H2 2026 live KXMLBKS quotes: survives 3c adverse slippage at +15.54% ROI (+$14,565, -9.96% Max DD vs M4 +10.12% / -16.23%), stays profitable in every H2 month (Jul +22.44%, Aug +18.89%, Sep+ +10.96%), and stays positive across all liquidity filters (min_vol_20m>=10: +15.41% ROI, -5.83% DD; >=50: +7.24%; >=100: +4.30%). Monthly rolling refit cut LL -1.08 bps (0.42531->0.42520) but lowered 1c ROI -1.00 pp (+15.82% vs +16.81%), confirming Frozen H1 K5_Blend50_Frozen as production default via R/live_kprop_paper_trader.R --unified-v21 (ADR-071). Hardened C99 game_sim.c with full SEXP guards and S7 simplex parity.",
+    "hypotheses": [
+      "K5_Blend50_Frozen remains profitable above 2c-3c adverse slippage and under strict trailing 20m volume filters.",
+      "Monthly expanding-window refits improve September roster-expansion stability vs frozen H1."
+    ],
+    "formulas": [],
+    "metrics": {
+      "k5_roi_0c": 16.85,
+      "k5_roi_1c": 16.81,
+      "k5_roi_2c": 16.28,
+      "k5_roi_3c": 15.54,
+      "k5_max_dd_3c": -9.96,
+      "k5_jul_roi_1c": 22.44,
+      "k5_aug_roi_1c": 18.89,
+      "k5_sep_roi_1c": 10.96,
+      "k5_vol10_roi_1c": 15.41,
+      "k5_vol100_roi_1c": 4.3
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/72_k5_slippage_rolling_refit_and_liquidity_stress.R",
+      "figures": "models/72_exp072_figures.R",
+      "slippage_table": "data/processed/exp072_slippage_stress_2026.parquet",
+      "monthly_table": "data/processed/exp072_monthly_rolling_refit_2026.parquet",
+      "liquidity_table": "data/processed/exp072_liquidity_stress_2026.parquet",
+      "paper_trader": "R/live_kprop_paper_trader.R",
+      "study": "site/analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.qmd",
+      "workbook": "workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.R"
+    }
   }
 ]

@@ -1,0 +1,38 @@
+---
+title: "Lab 72: K5_Blend50_M4_Unified Slippage, Monthly Refit & Liquidity Stress"
+subtitle: "Companion Code-Along Workbook to Study 72 (EXP-072 / ADR-071)"
+date: "2026-12-11"
+categories: [Workbook, K-Props, Kalshi, Stress-Testing, Liquidity]
+---
+
+## Learning Objectives
+
+In this workbook, you will reproduce and audit the 3-track production stress suite of **Study 72 (`EXP-072`)**:
+
+1. Verify `K5_Blend50_Frozen`'s **`> 3c` adverse slippage cushion** (`+15.54%` ROI, `+$14,565` Net PnL, `-9.96%` Max DD even at `3c` slippage).
+2. Compare **Frozen H1 vs. Monthly Expanding-Window Rolling Refits** across July (`+22.44%`), August (`+18.89%`), and September+ (`+10.96%`).
+3. Audit **Liquidity-Capped Execution** (`min_vol_20m` $\in \{0, 10, 50, 100\}$) confirming positive ROI (`+15.41%` at `>= 10`, `+4.30%` at `>= 100`) on liquid books.
+
+Run the standalone script or invoke the production paper-trader with `--unified-v21`:
+
+```bash
+Rscript workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.R
+Rscript R/live_kprop_paper_trader.R --mode replay --start-date 2026-07-01 --end-date 2026-07-07 --side no_only --unified-v21 --dry-run
+```
+
+## Key Diagnostic Code
+
+```{r}
+#| eval: false
+library(mlbr); library(arrow); library(dplyr)
+lake <- default_lake()
+read_parquet(file.path(lake, "data/processed/exp072_slippage_stress_2026.parquet"))
+read_parquet(file.path(lake, "data/processed/exp072_monthly_rolling_refit_2026.parquet"))
+read_parquet(file.path(lake, "data/processed/exp072_liquidity_stress_2026.parquet"))
+```
+
+## Checkpoint Questions
+
+1. Why does `K5_Blend50_Frozen` retain `+15.54%` ROI at `3c` adverse slippage while cutting Max Drawdown `-6.27 pp` below `M4`?
+2. Why did `ADR-071` retain Frozen H1 over Monthly Rolling Refits despite a `-1.08 bps` LogLoss improvement?
+3. What does positive ROI at `min_vol_20m >= 100` (`+4.30%`, `n = 161`) prove about market-impact risk?

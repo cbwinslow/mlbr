@@ -681,3 +681,12 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   2. Note positive pre-game incremental information (`-1.26 bps`, `P<0 = 0.864`) for standalone C99 `GameSimulator v2` Over 5.5 K (`0.6924` AUC) on `2,070` locked Test `KXMLBKS` contracts.
   3. Release `pkg/mlbr v0.2.1` exporting `mlbr_calibrate_sim_probs()` (`ADR-069`) with `40/40` `game-simulator` unit tests passing and `0/0/0` `R CMD check`.
 - **Consequences:** `mlbr`'s full 5-tier architecture (Silver `PitchNet v2.1` ONNX + C99 `GameSimulator v2` + Live Hook Survival) now delivers a statistically unanimous (`P<0 = 1.000`) `-59.1 bps` live `KXMLBKS` LogLoss breakthrough and `+16.81%` 1c-slippage ROI.
+
+### ADR-071: K5_Blend50_Frozen Production Promotion (`--unified-v21`), >3c Slippage Resilience & C99 Hardening (`EXP-072`)
+- **Date:** 2026-12-11
+- **Status:** Accepted
+- **Context:** Before operationalizing `K5_Blend50_M4_Unified` (`ADR-070`) in `R/live_kprop_paper_trader.R`, `EXP-072` stress-tested it across `0c–3c` adverse slippage, strictly causal monthly expanding-window rolling refits (`Jul`/`Aug`/`Sep+`), and liquidity-capped volume filters (`min_vol_20m` $\in \{0, 10, 50, 100\}$) on all `50,710` locked H2 `2026` live `KXMLBKS` quotes. Simultaneously, an independent codebase quality review identified P0 C99 bounds-checking and simplex-clamping parity improvements in `pkg/mlbr/src/game_sim.c`.
+- **Decision:**
+  1. Promote **Frozen H1 `K5_Blend50_Frozen`** via `R/live_kprop_paper_trader.R --unified-v21` as the canonical live `KXMLBKS` production engine: survives `3c` adverse slippage with **`+15.54%` ROI** (`+$14,565`, `-9.96%` Max DD vs `M4` `+10.12%` / `-16.23%`), stays profitable in every H2 month (`Jul +22.44%`, `Aug +18.89%`, `Sep+ +10.96%`), and stays positive across all liquidity tiers (`>=10` `+15.41%`, `>=50` `+7.24%`, `>=100` `+4.30%`). Reject monthly rolling refits for execution (`-1.08 bps` LL gain but `-1.00 pp` lower `1c` ROI from `56` marginal orders).
+  2. Harden `pkg/mlbr/src/game_sim.c` with full SEXP length guards, `log5_c()` `[1e-6, 0.999999]` clamping, and exact simplex-clamping parity with S7 `domain_s7.R` (`46/46` `game-simulator` tests PASS, `0/0/0` `R CMD check`).
+- **Consequences:** `mlbr` now ships a stress-tested, production-wired `--unified-v21` live `KXMLBKS` runner and a memory-safe, S7-parity-verified C99 Monte Carlo engine.

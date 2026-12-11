@@ -46,7 +46,8 @@ parse_cli_args <- function(args) {
     out_dir                = "data/paper_trading",
     ignore_circuit_breaker = FALSE,
     september_cal          = FALSE,
-    pitchnet_shadow        = FALSE
+    pitchnet_shadow        = FALSE,
+    unified_v21            = FALSE
   )
   i <- 1L
   while (i <= length(args)) {
@@ -67,6 +68,7 @@ parse_cli_args <- function(args) {
     else if (a == "--ignore-circuit-breaker") { cfg$ignore_circuit_breaker <- TRUE; i <- i + 1L }
     else if (a == "--september-cal")          { cfg$september_cal <- TRUE; i <- i + 1L }
     else if (a == "--pitchnet-shadow")        { cfg$pitchnet_shadow <- TRUE; i <- i + 1L }
+    else if (a == "--unified-v21")            { cfg$unified_v21 <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
@@ -454,6 +456,99 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   re_df$mu_rem    <- mlbr::apply_september_k_calibration(surv$predictions$mu_rem, re_df$inning, re_df$game_date, enabled = isTRUE(cfg$september_cal))
   re_df$theta_rem <- surv$predictions$theta_rem
   re_df$alpha_nb  <- 1.0 / pmax(re_df$theta_rem, 0.25)
+  re_df$mu_rem_u21   <- NA_real_
+  re_df$alpha_nb_u21 <- NA_real_
+
+  # ADR-070: Opt-in Unified PitchNet v2.1 + C99 GameSimulator v2 50/50 Blend (K5)
+  if (isTRUE(cfg$unified_v21)) {
+    u21_res <- tryCatch({
+      c99_path <- file.path(lake, "data/processed/exp069_arm_preds_2026.parquet")
+      if (!file.exists(c99_path)) stop("Missing exp069_arm_preds_2026.parquet", call. = FALSE)
+      lcon <- mlbr::lake_duckdb(lake)
+      on.exit(DBI::dbDisconnect(lcon, shutdown = TRUE), add = TRUE)
+      pn21_inn <- DBI::dbGetQuery(lcon, "
+        WITH p_inn AS (
+          SELECT CAST(p.game_pk AS INTEGER) AS game_pk, CAST(p.pitcher AS INTEGER) AS sp_mlbam,
+                 CASE WHEN s.inning_topbot = 'Top' THEN 'top' ELSE 'bottom' END AS half_inning,
+                 CAST(s.inning AS INTEGER) AS inning, COUNT(*) AS n_p,
+                 SUM(p.pn21_p_cs + p.pn21_p_whiff) AS sum_csw, SUM(p.pn21_p_whiff) AS sum_whiff,
+                 SUM(p.pn21_p_k) AS sum_k, SUM(p.pn21_ewoba_bip) AS sum_ewoba, SUM(p.pn21_next_entropy) AS sum_ent
+          FROM v_statcast_pitchnet_v21 p
+          INNER JOIN v_statcast s ON p.game_year = s.game_year AND p.game_pk = s.game_pk
+            AND p.at_bat_number = s.at_bat_number AND p.pitch_number = s.pitch_number
+          WHERE p.game_year = 2026 AND p.game_type = 'R' AND s.inning BETWEEN 1 AND 5
+          GROUP BY p.game_pk, p.pitcher, s.inning_topbot, s.inning
+        )
+        SELECT game_pk, sp_mlbam, half_inning, inning,
+          SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_n_cum,
+          SUM(sum_csw) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_csw_cum,
+          SUM(sum_whiff) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_whiff_cum,
+          SUM(sum_k) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_k_cum,
+          SUM(sum_ewoba) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_ewoba_cum,
+          SUM(sum_ent) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_ent_cum
+        FROM p_inn
+      ") |> as_tibble()
+      c99_raw <- read_parquet(c99_path) |> filter(arm == "D2_Orthogonal_OAA")
+      c99_k <- bind_rows(
+        c99_raw |> transmute(game_pk = as.integer(game_id), half_inning = "top", c99_mu_k = mean_home_sp_k),
+        c99_raw |> transmute(game_pk = as.integer(game_id), half_inning = "bottom", c99_mu_k = mean_away_sp_k)
+      )
+      chk_u <- chk_all |>
+        left_join(pn21_inn, by = c("game_pk", "sp_mlbam", "half_inning", "inning")) |>
+        left_join(c99_k, by = c("game_pk", "half_inning"))
+      pr_u <- chk_u |> filter(!is.na(pn21_n_cum)) |>
+        group_by(sp_mlbam, game_date, game_pk) |>
+        summarise(p_e = max(pn21_n_cum), csw_e = pn21_csw_cum[which.max(inning)] * max(pn21_n_cum),
+                  wh_e = pn21_whiff_cum[which.max(inning)] * max(pn21_n_cum),
+                  ew_e = pn21_ewoba_cum[which.max(inning)] * max(pn21_n_cum), .groups = "drop") |>
+        group_by(sp_mlbam, game_date) |> summarise(p = sum(p_e), csw = sum(csw_e), wh = sum(wh_e), ew = sum(ew_e), .groups = "drop") |>
+        arrange(sp_mlbam, game_date) |> group_by(sp_mlbam) |>
+        mutate(cp = cumsum(p) - p, cc = cumsum(csw) - csw, cw = cumsum(wh) - wh, ce = cumsum(ew) - ew,
+               pn21_dyn_csw = (cc + 150 * 0.285) / (cp + 150),
+               pn21_dyn_wh = (cw + 150 * 0.115) / (cp + 150),
+               pn21_dyn_ew = (ce + 150 * 0.315) / (cp + 150)) |>
+        ungroup() |> select(sp_mlbam, game_date, pn21_dyn_csw, pn21_dyn_wh, pn21_dyn_ew)
+      chk_u <- chk_u |> left_join(pr_u, by = c("sp_mlbam", "game_date")) |>
+        mutate(
+          pn21_n = coalesce(pn21_n_cum, 0),
+          pn21_dyn_csw = coalesce(pn21_dyn_csw, 0.285), pn21_dyn_wh = coalesce(pn21_dyn_wh, 0.115), pn21_dyn_ew = coalesce(pn21_dyn_ew, 0.315),
+          pn21_csw_post = (pn21_n * coalesce(pn21_csw_cum, pn21_dyn_csw) + 40 * pn21_dyn_csw) / (pn21_n + 40),
+          pn21_wh_post  = (pn21_n * coalesce(pn21_whiff_cum, pn21_dyn_wh) + 40 * pn21_dyn_wh) / (pn21_n + 40),
+          pn21_k_p      = coalesce(pn21_k_cum, 0.055),
+          pn21_ew_post  = (pn21_n * coalesce(pn21_ewoba_cum, pn21_dyn_ew) + 40 * pn21_dyn_ew) / (pn21_n + 40),
+          pn21_ent_post = (pn21_n * coalesce(pn21_ent_cum, 1.35) + 40 * 1.35) / (pn21_n + 40),
+          c99_mu_k      = coalesce(c99_mu_k, mu_so)
+        )
+      tr_u <- chk_u |> filter(game_date < d_start)
+      re_u <- chk_u |> filter(game_date >= d_start, game_date <= d_end)
+      tr_f <- as.data.frame(surv$fit_k_rem$model)
+      re_f <- mlbr:::prepare_live_survival_features(
+        re_u, train_inns = surv$train_inns,
+        m_csw = if (!is.null(surv$m_csw)) surv$m_csw else 60.0,
+        m_k   = if (!is.null(surv$m_k)) surv$m_k else 12.0,
+        m_whiff = if (!is.null(surv$m_whiff)) surv$m_whiff else 40.0,
+        use_bp = isTRUE(surv$used_bullpen) || isTRUE(surv$used_bp), use_whiff = TRUE, use_next3 = TRUE
+      )
+      re_f$e_rem_bf <- pmax(surv$predictions$e_rem_bf, 0.25)
+      re_f$log_e_rem_bf <- log(re_f$e_rem_bf)
+      re_f$p_hook_next <- surv$predictions$p_hook_next
+      u21_terms <- c("pn21_csw_post", "pn21_wh_post", "pn21_k_p", "pn21_ew_post", "pn21_ent_post", "c99_mu_k")
+      for (v in u21_terms) { tr_f[[v]] <- tr_u[[v]]; re_f[[v]] <- re_u[[v]] }
+      fml_u <- stats::update(stats::formula(surv$fit_k_rem), stats::as.formula(paste("~ . +", paste(u21_terms, collapse = " + "))))
+      fit_u <- MASS::glm.nb(fml_u, data = tr_f)
+      mu_u  <- pmax(as.numeric(stats::predict(fit_u, newdata = re_f, type = "response")), 0.05)
+      mu_u  <- mlbr::apply_september_k_calibration(mu_u, re_df$inning, re_df$game_date, enabled = isTRUE(cfg$september_cal))
+      list(mu = mu_u, alpha = 1.0 / pmax(fit_u$theta, 0.25))
+    }, error = function(e) {
+      warning(sprintf("Unified v2.1 replay blend unavailable (falling back to M4): %s", conditionMessage(e)), call. = FALSE)
+      NULL
+    })
+    if (!is.null(u21_res)) {
+      re_df$mu_rem_u21   <- u21_res$mu
+      re_df$alpha_nb_u21 <- u21_res$alpha
+      cat("Unified v2.1 (K5 50/50 Blend: M4 + Silver PitchNet v2.1 + C99 c99_mu_k) ACTIVE.\n")
+    }
+  }
 
   half_ts <- live_ts |>
     filter(!is.na(ts_epoch)) |>
@@ -508,7 +603,7 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     ungroup()
 
   joined <- re_unique |>
-    select(game_pk, game_date, sp_mlbam, inning, ts_chk, k_so_far, mu_rem, alpha_nb) |>
+    select(game_pk, game_date, sp_mlbam, inning, ts_chk, k_so_far, mu_rem, alpha_nb, mu_rem_u21, alpha_nb_u21) |>
     inner_join(mkts |> select(ticker, sp_mlbam, game_date, strike, y_out),
                by = c("sp_mlbam", "game_date"), relationship = "many-to-many")
 
@@ -547,7 +642,11 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
   quotes <- joined |>
     inner_join(snaps, by = c("ticker", "game_pk", "sp_mlbam", "inning")) |>
     mutate(
-      p_model = mlbr::live_count_prop_prob(k_so_far, mu_rem, strike, overdispersion = alpha_nb)
+      p_m4    = mlbr::live_count_prop_prob(k_so_far, mu_rem, strike, overdispersion = alpha_nb),
+      p_u21   = ifelse(is.finite(mu_rem_u21),
+                       mlbr::live_count_prop_prob(k_so_far, mu_rem_u21, strike, overdispersion = alpha_nb_u21),
+                       p_m4),
+      p_model = if (isTRUE(cfg$unified_v21)) 0.50 * p_m4 + 0.50 * p_u21 else p_m4
     )
 
   selected <- score_and_select_orders(quotes, cfg)

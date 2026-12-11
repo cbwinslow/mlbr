@@ -10,4 +10,3 @@ Every model spec in this directory must explicitly document:
 4. **Validation Strategy**: Strict chronological / temporal splitting to prevent look-ahead bias (e.g., train 2018-2023, validate 2024, test 2025-2026).
 5. **Baseline Comparison**: Simple empirical baseline (e.g., league average, linear logistic regression, naive Marcel).
 6. **Implementation Blueprint**: Target R scripts in `models/` and package functions in `pkg/mlbr/R/`.
-EOF

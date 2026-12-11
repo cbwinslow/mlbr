@@ -191,8 +191,16 @@ test_that("mlbr_calibrate_sim_probs applies temperature scaling, HFA, and hybrid
   )$simulate()
   expect_length(mlbr_calibrate_sim_probs(sim_res), 1L)
 
-  # Fail-fast validation on bad inputs
+  # Fail-fast validation on bad inputs & boundary clipping
+  p_ext <- mlbr_calibrate_sim_probs(c(0, 1), hfa_logit = 0.138, beta_temp = 0.725)
+  expect_true(all(is.finite(p_ext) & p_ext > 0 & p_ext < 1))
+  expect_equal(mlbr_calibrate_sim_probs(0.60, p_macro = 0.52, w_mc = 0), 0.52, tolerance = 1e-12)
+  expect_equal(mlbr_calibrate_sim_probs(0.60, p_macro = 0.52, w_mc = 1),
+               mlbr_calibrate_sim_probs(0.60), tolerance = 1e-12)
   expect_error(mlbr_calibrate_sim_probs(c(-0.1, 0.5)), "finite probabilities")
+  expect_error(mlbr_calibrate_sim_probs(NA_real_), "finite probabilities")
   expect_error(mlbr_calibrate_sim_probs(0.5, beta_temp = 0), "beta_temp")
   expect_error(mlbr_calibrate_sim_probs(c(0.5, 0.6), p_macro = 0.5), "matching")
+  expect_error(sim_total_probs(sim_res, NA_real_), "single finite")
+  expect_error(sim_k_ladder(sim_res, thresholds = numeric(0)), "non-empty finite")
 })

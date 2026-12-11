@@ -63,14 +63,6 @@ write_df <- function(df, path, partition_cols = NULL) {
   invisible(TRUE)
 }
 
-#' Check basic directory structure of baseball data lake
-#' @param lake_path Root path of the data lake
-#' @return Logical TRUE if valid, FALSE otherwise
-has_lake_dirs <- function(lake_path = default_lake()) {
-  expected <- c("data/raw", "data/processed")
-  all(dir.exists(file.path(lake_path, expected)))
-}
-
 #' Determine data lake root path from arguments, options, env, or defaults
 #' @param lake explicit path or NULL
 #' @return absolute or normalized directory path

@@ -78,6 +78,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-055](registry.json)** | 5 | PitchNet: Large-Scale Causal Pitch-Sequence Neural Network (4.96M Hawk-Eye Pitches) & Python -> R Feature Bus | `VALIDATED` | `pitchnet_gru`: h_t = LayerNorm(GRU(x_t, h_{t-1}) + MLP(x... | 2026-12-08 |
 | **[EXP-056](registry.json)** | 5 | Regularized PitchNet + M4 Blending & Multi-Season (2024-2025) Causal September Hook-Hazard Calibration | `REJECTED` | `sep_cal_inning`: mu_rem_cal = max(mu_rem * exp(shift_inn... | 2026-12-08 |
 | **[EXP-071](registry.json)** | 5 | PitchNet v2.1 Silver Live Telemetry + Native C99 GameSimulator v2 Priors on Real-Price 2026 Kalshi KXMLBKS Markets | `VALIDATED` | `k5_blend`: 0.50 * p_M4 + 0.50 * p_Unified_PN21_C99 | 2026-12-11 |
+| **[EXP-072](registry.json)** | 5 | K5_Blend50_M4_Unified Multi-Slippage (0c-3c), Monthly Rolling-Refit & Liquidity-Capped Production Stress Audit | `VALIDATED` | k5_roi_0c: 16.85 | 2026-12-11 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

@@ -282,6 +282,9 @@ sim_total_probs <- function(sim_res, line, f5 = FALSE) {
   if (!inherits(sim_res, "mlbr_sim_result")) {
     stop("sim_total_probs(): `sim_res` must be an `mlbr_sim_result` object.", call. = FALSE)
   }
+  if (!is.numeric(line) || length(line) != 1L || !is.finite(line)) {
+    stop("sim_total_probs(): `line` must be a single finite numeric value.", call. = FALSE)
+  }
   x <- if (isTRUE(f5)) sim_res$draws$f5_total else sim_res$draws$total_runs
   c(over = mean(x > line), under = mean(x < line), push = mean(x == line))
 }
@@ -296,6 +299,9 @@ sim_total_probs <- function(sim_res, line, f5 = FALSE) {
 sim_k_ladder <- function(sim_res, side = c("home", "away"), thresholds = 3:10) {
   if (!inherits(sim_res, "mlbr_sim_result")) {
     stop("sim_k_ladder(): `sim_res` must be an `mlbr_sim_result` object.", call. = FALSE)
+  }
+  if (!is.numeric(thresholds) || length(thresholds) == 0L || any(!is.finite(thresholds))) {
+    stop("sim_k_ladder(): `thresholds` must be a non-empty finite numeric/integer vector.", call. = FALSE)
   }
   side <- match.arg(side)
   ks <- if (side == "home") sim_res$draws$home_sp_k else sim_res$draws$away_sp_k

@@ -10,6 +10,9 @@ static inline double clamp_d(double x, double lo, double hi) {
 }
 
 static inline double log5_c(double p, double b, double l) {
+  p = clamp_d(p, 1e-6, 0.999999);
+  b = clamp_d(b, 1e-6, 0.999999);
+  l = clamp_d(l, 1e-6, 0.999999);
   double num = (p * b) / l;
   double den = num + ((1.0 - p) * (1.0 - b)) / (1.0 - l);
   return clamp_d(num / den, 1e-6, 0.999999);
@@ -53,26 +56,25 @@ static void build_lineup_cdf_c(
     double r2 = b_2b[i] * h_scale;
     double r3 = b_3b[i] * h_scale;
     double h_sum = r1 + r2 + r3;
-    if (h_sum > 0.90 * bip_prob) {
-      double sc = (0.90 * bip_prob) / h_sum;
+    double max_hit = 0.85 * bip_prob;
+    if (max_hit < 0.02) max_hit = 0.02;
+    if (h_sum > max_hit) {
+      double sc = max_hit / h_sum;
       r1 *= sc; r2 *= sc; r3 *= sc;
     }
 
     double sum_ne = k_p + bb_p + hr_p + r1 + r2 + r3;
     double out_p = 1.0 - sum_ne;
-    if (out_p < 0.01) {
-      double sc = 0.99 / sum_ne;
-      k_p *= sc; bb_p *= sc; hr_p *= sc;
-      r1  *= sc; r2   *= sc; r3   *= sc;
-    }
+    if (out_p < 1e-6) out_p = 1e-6;
+    double tot = sum_ne + out_p;
 
     double *row = cdf_out + i * 7;
-    row[0] = k_p;
-    row[1] = row[0] + bb_p;
-    row[2] = row[1] + hr_p;
-    row[3] = row[2] + r1;
-    row[4] = row[3] + r2;
-    row[5] = row[4] + r3;
+    row[0] = k_p / tot;
+    row[1] = row[0] + bb_p / tot;
+    row[2] = row[1] + hr_p / tot;
+    row[3] = row[2] + r1 / tot;
+    row[4] = row[3] + r2 / tot;
+    row[5] = row[4] + r3 / tot;
     row[6] = 1.0;
   }
 }
@@ -181,7 +183,32 @@ SEXP C_sim_mlb_games(
     SEXP s_hlu_hand, SEXP s_hlu_k, SEXP s_hlu_bb, SEXP s_hlu_hr, SEXP s_hlu_1b, SEXP s_hlu_2b, SEXP s_hlu_3b,
     SEXP s_cfg) {
 
+  if (LENGTH(s_n_sim) != 1 || INTEGER(s_n_sim)[0] < 1) {
+    error("C_sim_mlb_games: n_sim must be a single integer >= 1.");
+  }
   int n_sim = INTEGER(s_n_sim)[0];
+  if (LENGTH(s_hsp_hand) != 1 || LENGTH(s_asp_hand) != 1 ||
+      LENGTH(s_hsp_babip) != 1 || LENGTH(s_asp_babip) != 1) {
+    error("C_sim_mlb_games: starter hand/babip inputs must be scalars.");
+  }
+  int prop_unc = (LENGTH(s_hsp_k) > 1);
+  int exp_p_len = prop_unc ? n_sim : 1;
+  if (LENGTH(s_hsp_k) != exp_p_len || LENGTH(s_hsp_bb) != exp_p_len || LENGTH(s_hsp_hr) != exp_p_len ||
+      LENGTH(s_asp_k) != exp_p_len || LENGTH(s_asp_bb) != exp_p_len || LENGTH(s_asp_hr) != exp_p_len) {
+    error("C_sim_mlb_games: starter rate vectors must all have length 1 or n_sim.");
+  }
+  if (LENGTH(s_home_hooks) != n_sim || LENGTH(s_away_hooks) != n_sim) {
+    error("C_sim_mlb_games: home_hooks and away_hooks must have length n_sim.");
+  }
+  if (LENGTH(s_hbp_cdf) != 63 || LENGTH(s_abp_cdf) != 63) {
+    error("C_sim_mlb_games: bullpen CDF matrices must have length 63.");
+  }
+  if (LENGTH(s_alu_hand) != 9 || LENGTH(s_alu_k) != 9 || LENGTH(s_alu_bb) != 9 ||
+      LENGTH(s_alu_hr) != 9 || LENGTH(s_alu_1b) != 9 || LENGTH(s_alu_2b) != 9 || LENGTH(s_alu_3b) != 9 ||
+      LENGTH(s_hlu_hand) != 9 || LENGTH(s_hlu_k) != 9 || LENGTH(s_hlu_bb) != 9 ||
+      LENGTH(s_hlu_hr) != 9 || LENGTH(s_hlu_1b) != 9 || LENGTH(s_hlu_2b) != 9 || LENGTH(s_hlu_3b) != 9) {
+    error("C_sim_mlb_games: all lineup attribute vectors must have length 9.");
+  }
   int hsp_hand = INTEGER(s_hsp_hand)[0];
   int asp_hand = INTEGER(s_asp_hand)[0];
   double hsp_babip = REAL(s_hsp_babip)[0];
@@ -194,7 +221,6 @@ SEXP C_sim_mlb_games(
   const double *abb_arr = REAL(s_asp_bb);
   const double *ahr_arr = REAL(s_asp_hr);
 
-  int prop_unc = (LENGTH(s_hsp_k) > 1);
   const int *home_hooks = INTEGER(s_home_hooks);
   const int *away_hooks = INTEGER(s_away_hooks);
   const double *hbp_cdf = REAL(s_hbp_cdf);
