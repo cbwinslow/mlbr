@@ -347,6 +347,25 @@ lake_register_biomechanics <- function(con, lake = NULL) {
   invisible(TRUE)
 }
 
+# Internal helper to mount a Hive-partitioned Parquet directory as a DuckDB view.
+.register_hive_view <- function(con, lake, rel_parts, view_name, alias_name = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  target_dir <- do.call(file.path, as.list(c(lake, rel_parts)))
+  if (!dir.exists(target_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(target_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW %s AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    view_name,
+    target_dir
+  )
+  DBI::dbExecute(con, sql)
+  if (!is.null(alias_name)) {
+    DBI::dbExecute(con, sprintf("CREATE OR REPLACE VIEW %s AS SELECT * FROM %s;", alias_name, view_name))
+  }
+  invisible(TRUE)
+}
+
 #' Register Pitch-Level Silver PitchNet Causal Sequence View
 #'
 #' Mounts the materialized Silver Parquet lake (`data/features/statcast_pitchnet`)
@@ -367,18 +386,8 @@ lake_register_biomechanics <- function(con, lake = NULL) {
 #' lake_register_pitchnet(con)
 #' }
 lake_register_pitchnet <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  pn_dir <- file.path(lake, "data", "features", "statcast_pitchnet")
-  if (!dir.exists(pn_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(pn_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_statcast_pitchnet AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    pn_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet AS SELECT * FROM v_statcast_pitchnet;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "statcast_pitchnet"),
+                      "v_statcast_pitchnet", "statcast_pitchnet")
 }
 
 #' Register Silver PitchNet v2.1 (BIP Softmax + Next-Pitch Entropy) DuckDB View
@@ -395,18 +404,8 @@ lake_register_pitchnet <- function(con, lake = NULL) {
 #' @return Invisibly returns `TRUE` if mounted, `FALSE` if directory is absent.
 #' @export
 lake_register_pitchnet_v21 <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  pn_dir <- file.path(lake, "data", "features", "statcast_pitchnet_v21")
-  if (!dir.exists(pn_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(pn_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_statcast_pitchnet_v21 AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    pn_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet_v21 AS SELECT * FROM v_statcast_pitchnet_v21;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "statcast_pitchnet_v21"),
+                      "v_statcast_pitchnet_v21", "statcast_pitchnet_v21")
 }
 
 #' Register Multi-Season Silver PitchNet Feature Bus Checkpoints View
@@ -428,18 +427,8 @@ lake_register_pitchnet_v21 <- function(con, lake = NULL) {
 #' lake_register_pitchnet_checkpoints(con)
 #' }
 lake_register_pitchnet_checkpoints <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  ckpt_dir <- file.path(lake, "data", "silver", "feature_bus", "pitchnet_checkpoints")
-  if (!dir.exists(ckpt_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(ckpt_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_pitchnet_checkpoints AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    ckpt_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW pitchnet_checkpoints AS SELECT * FROM v_pitchnet_checkpoints;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "silver", "feature_bus", "pitchnet_checkpoints"),
+                      "v_pitchnet_checkpoints", "pitchnet_checkpoints")
 }
 
 #' Register Historical Game Spine View (Silver)
@@ -463,18 +452,8 @@ lake_register_pitchnet_checkpoints <- function(con, lake = NULL) {
 #' lake_register_game_spine(con)
 #' }
 lake_register_game_spine <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  spine_dir <- file.path(lake, "data", "features", "game_spine_history")
-  if (!dir.exists(spine_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(spine_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_game_spine_history AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    spine_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW game_spine_history AS SELECT * FROM v_game_spine_history;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "game_spine_history"),
+                      "v_game_spine_history", "game_spine_history")
 }
 
 #' Mount the materialized causal starter-form feature table
@@ -497,17 +476,8 @@ lake_register_game_spine <- function(con, lake = NULL) {
 #' lake_register_game_spine_form(con)
 #' }
 lake_register_game_spine_form <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  form_dir <- file.path(lake, "data", "features", "game_spine_form")
-  if (!dir.exists(form_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(form_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_game_spine_form AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    form_dir
-  )
-  DBI::dbExecute(con, sql)
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "game_spine_form"),
+                      "v_game_spine_form")
 }
 
 #' Mount the materialized confirmed-lineup wOBA / platoon feature table
@@ -530,17 +500,8 @@ lake_register_game_spine_form <- function(con, lake = NULL) {
 #' lake_register_game_spine_lineup(con)
 #' }
 lake_register_game_spine_lineup <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  lineup_dir <- file.path(lake, "data", "features", "game_spine_lineup")
-  if (!dir.exists(lineup_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(lineup_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_game_spine_lineup AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    lineup_dir
-  )
-  DBI::dbExecute(con, sql)
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "game_spine_lineup"),
+                      "v_game_spine_lineup")
 }
 
 #' Mount the materialized batter-vs-pitcher split-platoon feature table
@@ -565,15 +526,6 @@ lake_register_game_spine_lineup <- function(con, lake = NULL) {
 #' lake_register_game_spine_splits(con)
 #' }
 lake_register_game_spine_splits <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  splits_dir <- file.path(lake, "data", "features", "game_spine_splits")
-  if (!dir.exists(splits_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(splits_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_game_spine_splits AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    splits_dir
-  )
-  DBI::dbExecute(con, sql)
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "game_spine_splits"),
+                      "v_game_spine_splits")
 }

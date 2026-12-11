@@ -292,14 +292,18 @@ mean_finite <- function(x) {
 #'   example `"pmax(pitches_so_far - 85, 0)"`) added to all three stages
 #'   (hook, remaining batters faced, remaining strikeouts). Default none, which
 #'   reproduces the published M4 model exactly. Used by feature audits.
+#' @param stage2_extra_terms Optional character vector of extra formula terms
+#'   added ONLY to Stage 2 (`fit_k_rem`, remaining strikeouts), leaving Stage 1a
+#'   and Stage 1b unchanged. Used by unified neural/simulation priors (e.g.
+#'   `EXP-071` / `ADR-070` `pn21_*` + `c99_mu_k`).
 #' @param n_folds Integer number of contiguous date-blocked folds when
 #'   `cross_fit = TRUE` (default `5L`).
 #'
 #' @return A list with fitted models (`fit_hook`, `fit_rem_bf`, `fit_k_rem`),
 #'   `theta_rem`, `cross_fitted`, `used_bullpen`, `used_whiff`, `train_inns`,
-#'   `m_csw`, `m_k`, `m_whiff`, and scored `predictions` (tibble with
-#'   `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `whiff_post`, `mu_rem`,
-#'   `theta_rem`) for `newdata` (or `train_df` when `newdata` is `NULL`).
+#'   `m_csw`, `m_k`, `m_whiff`, `stage2_extra_terms`, and scored `predictions`
+#'   (tibble with `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `whiff_post`,
+#'   `mu_rem`, `theta_rem`) for `newdata` (or `train_df` when `newdata` is `NULL`).
 #' @export
 fit_live_hook_survival <- function(train_df,
                                    newdata = NULL,
@@ -308,7 +312,8 @@ fit_live_hook_survival <- function(train_df,
                                    m_whiff = 40.0,
                                    cross_fit = FALSE,
                                    n_folds = 5L,
-                                   extra_terms = character()) {
+                                   extra_terms = character(),
+                                   stage2_extra_terms = character()) {
   if (!requireNamespace("MASS", quietly = TRUE)) {
     stop("Package 'MASS' is required for fit_live_hook_survival().", call. = FALSE)
   }
@@ -446,13 +451,20 @@ fit_live_hook_survival <- function(train_df,
   }
   tr$log_e_rem_bf <- log(tr$e_rem_bf)
 
+  if (length(stage2_extra_terms) > 0L) {
+    if (!is.character(stage2_extra_terms) || anyNA(stage2_extra_terms)) {
+      stop("`stage2_extra_terms` must be a character vector of formula terms.", call. = FALSE)
+    }
+  }
+
   # Stage 2: Compound survival remaining-K NegBin model
   s2_terms <- c(
     "log_e_rem_bf", "p_hook_next", "log_mu_pre", "k_so_far", "csw_post",
     if (use_whiff) "whiff_post",
     if (use_next3) "next3_k_prior",
     "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift",
-    extra_terms
+    extra_terms,
+    stage2_extra_terms
   )
   f_k_rem <- stats::as.formula(paste("k_rem ~", paste(s2_terms, collapse = " + ")))
   fit_k_rem <- MASS::glm.nb(f_k_rem, data = tr)
@@ -469,7 +481,8 @@ fit_live_hook_survival <- function(train_df,
     train_inns = train_inns,
     m_csw = m_csw,
     m_k = m_k,
-    m_whiff = m_whiff
+    m_whiff = m_whiff,
+    stage2_extra_terms = as.character(stage2_extra_terms)
   )
 
   if (is.null(newdata)) {
@@ -1154,5 +1167,108 @@ score_live_pitchnet_checkpoints <- function(
     pn_whiff_p_cum   = as.numeric(out$pn_whiff_p_cum),
     pn_k_p_cum       = as.numeric(out$pn_k_p_cum),
     pn_csw_delta_inn = as.numeric(out$pn_csw_delta_inn)
+  )
+}
+
+#' Score Live MLB Pitch Telemetry with Pure-ONNX PitchNet v2.1
+#'
+#' Invokes `python/pitchnet/score_live_v21.py` (pure `onnxruntime` + `numpy`,
+#' zero PyTorch dependency) on live MLB Stats API or Statcast pitch rows to
+#' emit strictly causal end-of-inning cumulative checkpoints matching Silver
+#' `v_statcast_pitchnet_v21` (`EXP-071` / `ADR-070`).
+#'
+#' @param live_pitches_df Non-empty data.frame of pitch-level live telemetry.
+#' @param onnx_path Path to `models/pitchnet_v21.onnx`.
+#' @param meta_path Path to `models/pitchnet_v21_meta.json`.
+#' @param repo_root Repository root containing `python/pitchnet/score_live_v21.py`.
+#' @param python_bin Path or name of Python 3 executable (default `"python3"`).
+#' @param max_inning Maximum inning checkpoint to emit (default `5L`).
+#' @param batter_priors_path Optional path to a CSV of prior-season batter priors
+#'   (`batter_id`, `bat_speed_prior`, `swing_length_prior`, `ev_prior`, `hardhit_prior`).
+#'
+#' @return A `tibble::tibble` with columns `game_pk`, `pitcher_id`,
+#'   `half_inning`, `inning`, `pn21_n_cum`, `pn21_csw_cum`, `pn21_whiff_cum`,
+#'   `pn21_k_cum`, `pn21_ewoba_cum`, `pn21_ent_cum`, and `pn21_csw_delta_inn`.
+#' @export
+score_live_pitchnet_v21_checkpoints <- function(
+  live_pitches_df,
+  onnx_path = file.path(repo_root, "models", "pitchnet_v21.onnx"),
+  meta_path = file.path(repo_root, "models", "pitchnet_v21_meta.json"),
+  repo_root = default_lake(),
+  python_bin = "python3",
+  max_inning = 5L,
+  batter_priors_path = NULL
+) {
+  if (!is.data.frame(live_pitches_df) || nrow(live_pitches_df) == 0L) {
+    stop("score_live_pitchnet_v21_checkpoints(): live_pitches_df must be a non-empty data.frame.", call. = FALSE)
+  }
+  if (!file.exists(onnx_path)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): ONNX model not found at '%s'.", onnx_path), call. = FALSE)
+  }
+  if (!file.exists(meta_path)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): metadata JSON not found at '%s'.", meta_path), call. = FALSE)
+  }
+  onnx_abs <- normalizePath(onnx_path, mustWork = TRUE)
+  meta_abs <- normalizePath(meta_path, mustWork = TRUE)
+  scorer_py <- file.path(repo_root, "python", "pitchnet", "score_live_v21.py")
+  if (!file.exists(scorer_py)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): scorer module not found at '%s'.", scorer_py), call. = FALSE)
+  }
+
+  in_csv  <- tempfile(pattern = "pitchnet_v21_in_", fileext = ".csv")
+  out_csv <- tempfile(pattern = "pitchnet_v21_out_", fileext = ".csv")
+  on.exit({
+    if (file.exists(in_csv)) unlink(in_csv)
+    if (file.exists(out_csv)) unlink(out_csv)
+  }, add = TRUE)
+
+  utils::write.csv(live_pitches_df, in_csv, row.names = FALSE, na = "")
+
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
+  setwd(repo_root)
+
+  py_args <- c(
+    "-m", "python.pitchnet.score_live_v21",
+    "--input", in_csv,
+    "--output", out_csv,
+    "--onnx", onnx_abs,
+    "--meta", meta_abs,
+    "--max-inning", as.character(as.integer(max_inning))
+  )
+  if (!is.null(batter_priors_path)) {
+    if (!file.exists(batter_priors_path)) {
+      stop(sprintf("score_live_pitchnet_v21_checkpoints(): batter_priors_path not found at '%s'.", batter_priors_path), call. = FALSE)
+    }
+    py_args <- c(py_args, "--batter-priors", normalizePath(batter_priors_path, mustWork = TRUE))
+  }
+
+  res <- system2(
+    command = python_bin,
+    args = py_args,
+    stdout = TRUE,
+    stderr = TRUE
+  )
+  status <- attr(res, "status")
+  if (!is.null(status) && status != 0L) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): python scorer failed (exit %d): %s",
+                 status, paste(res, collapse = "\n")), call. = FALSE)
+  }
+  if (!file.exists(out_csv)) {
+    stop("score_live_pitchnet_v21_checkpoints(): scorer completed without writing output CSV.", call. = FALSE)
+  }
+  out <- utils::read.csv(out_csv, stringsAsFactors = FALSE)
+  tibble::tibble(
+    game_pk            = as.integer(out$game_pk),
+    pitcher_id         = as.integer(out$pitcher_id),
+    half_inning        = as.character(out$half_inning),
+    inning             = as.integer(out$inning),
+    pn21_n_cum         = as.integer(out$pn21_n_cum),
+    pn21_csw_cum       = as.numeric(out$pn21_csw_cum),
+    pn21_whiff_cum     = as.numeric(out$pn21_whiff_cum),
+    pn21_k_cum         = as.numeric(out$pn21_k_cum),
+    pn21_ewoba_cum     = as.numeric(out$pn21_ewoba_cum),
+    pn21_ent_cum       = as.numeric(out$pn21_ent_cum),
+    pn21_csw_delta_inn = as.numeric(out$pn21_csw_delta_inn)
   )
 }

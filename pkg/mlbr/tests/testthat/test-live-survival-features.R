@@ -508,3 +508,98 @@ test_that("lineup_zero_pitch_pa_gaps only fills gaps inside one half-inning", {
   expect_true(lineup_is_non_pa_event("pickoff_caught_stealing_2b"))
   expect_false(any(lineup_is_non_pa_event(c("strikeout", "intent_walk", NA))))
 })
+
+test_that("fit_live_hook_survival supports stage2_extra_terms without altering Stage 1", {
+  set.seed(73)
+  n <- 180L
+  df <- tibble::tibble(
+    game_date = as.Date("2026-04-01") + (seq_len(n) %% 30L),
+    mu_so = stats::runif(n, 4.0, 7.0),
+    dyn_csw = stats::runif(n, 0.24, 0.34),
+    dyn_k = stats::runif(n, 0.16, 0.30),
+    inning = sample(1:3, n, replace = TRUE),
+    pitches_so_far = sample(15:65, n, replace = TRUE),
+    bf_so_far = sample(4:15, n, replace = TRUE),
+    is_tto2p = as.integer(stats::runif(n) > 0.6),
+    k_so_far = sample(0:5, n, replace = TRUE),
+    bb_so_far = sample(0:3, n, replace = TRUE),
+    csw_so_far = sample(4:20, n, replace = TRUE),
+    runs_allowed_so_far = sample(0:4, n, replace = TRUE),
+    pitches_in_cur_inn = sample(10:25, n, replace = TRUE),
+    runs_in_cur_inn = sample(0:2, n, replace = TRUE),
+    bb_in_cur_inn = sample(0:2, n, replace = TRUE),
+    score_diff = sample(-3:3, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = stats::rnorm(n, 0, 0.5),
+    dv_ff_in_game = stats::rnorm(n, 0, 0.5),
+    dspin_ff = stats::rnorm(n, 0, 40),
+    dext_ff = stats::rnorm(n, 0, 0.1),
+    drel_drift = abs(stats::rnorm(n, 0.1, 0.05)),
+    pn21_csw_post = stats::runif(n, 0.25, 0.35),
+    c99_mu_k = stats::runif(n, 3.5, 7.5),
+    hooked_before_next = stats::rbinom(n, 1, 0.15),
+    rem_bf = stats::rpois(n, 10) + 1L,
+    k_rem = stats::rnbinom(n, mu = 3, size = 4)
+  )
+  tr <- df[1:140, ]
+  te <- df[141:180, ]
+
+  f_base <- fit_live_hook_survival(tr, newdata = te, cross_fit = FALSE)
+  f_s2   <- fit_live_hook_survival(tr, newdata = te, cross_fit = FALSE,
+                                   stage2_extra_terms = c("pn21_csw_post", "c99_mu_k"))
+
+  expect_equal(f_s2$stage2_extra_terms, c("pn21_csw_post", "c99_mu_k"))
+  expect_false("pn21_csw_post" %in% names(stats::coef(f_s2$fit_hook)))
+  expect_false("pn21_csw_post" %in% names(stats::coef(f_s2$fit_rem_bf)))
+  expect_true(all(c("pn21_csw_post", "c99_mu_k") %in% names(stats::coef(f_s2$fit_k_rem))))
+  expect_equal(f_s2$predictions$p_hook_next, f_base$predictions$p_hook_next, tolerance = 1e-12)
+  expect_equal(f_s2$predictions$e_rem_bf, f_base$predictions$e_rem_bf, tolerance = 1e-12)
+
+  p_te <- predict_live_hook_survival(f_s2, te)
+  expect_equal(p_te$mu_rem, f_s2$predictions$mu_rem, tolerance = 1e-12)
+  expect_error(fit_live_hook_survival(tr, stage2_extra_terms = NA_character_), "character vector")
+})
+
+test_that("score_live_pitchnet_v21_checkpoints validates inputs and runs pure-ONNX roundtrip", {
+  expect_error(score_live_pitchnet_v21_checkpoints(data.frame()), "non-empty")
+  expect_error(
+    score_live_pitchnet_v21_checkpoints(data.frame(game_pk = 1L), onnx_path = "/nonexistent/model.onnx"),
+    "ONNX model not found"
+  )
+  repo <- default_lake()
+  onnx_p <- file.path(repo, "models", "pitchnet_v21.onnx")
+  meta_p <- file.path(repo, "models", "pitchnet_v21_meta.json")
+  skip_if_not(file.exists(onnx_p) && file.exists(meta_p), "PitchNet v2.1 ONNX artifact not present")
+
+  df <- data.frame(
+    game_pk = rep(999002L, 6L),
+    pitcher_id = rep(605151L, 6L),
+    half_inning = rep("top", 6L),
+    inning = c(1L, 1L, 1L, 2L, 2L, 2L),
+    at_bat_index = c(1L, 1L, 2L, 3L, 3L, 4L),
+    pitch_number = c(1L, 2L, 1L, 1L, 2L, 1L),
+    call_code = c("S", "B", "C", "S", "B", "S"),
+    balls = c(0L, 1L, 0L, 0L, 1L, 0L),
+    strikes = c(1L, 1L, 1L, 1L, 1L, 1L),
+    outs_before = c(0L, 0L, 1L, 0L, 0L, 1L),
+    pitch_type = c("FF", "SL", "FF", "FF", "CH", "SL"),
+    p_throws = rep("R", 6L),
+    stand = c("R", "R", "L", "L", "L", "R"),
+    start_speed = c(95.0, 86.0, 96.0, 94.5, 84.0, 85.5),
+    spin_rate = rep(2350.0, 6L),
+    spin_direction = rep(200.0, 6L),
+    pfx_x = rep(-4.0, 6L),
+    pfx_z = rep(10.0, 6L),
+    rel_x = rep(-1.8, 6L),
+    rel_z = rep(5.9, 6L),
+    extension = rep(6.4, 6L),
+    plate_x = rep(0.1, 6L),
+    plate_z = rep(2.5, 6L),
+    sz_top = rep(3.4, 6L),
+    sz_bot = rep(1.6, 6L)
+  )
+  out <- score_live_pitchnet_v21_checkpoints(df, onnx_path = onnx_p, meta_path = meta_p, repo_root = repo)
+  expect_equal(nrow(out), 2L)
+  expect_true(all(c("pn21_n_cum", "pn21_csw_cum", "pn21_whiff_cum", "pn21_k_cum", "pn21_ewoba_cum", "pn21_ent_cum") %in% names(out)))
+  expect_equal(out$pn21_n_cum, c(3L, 6L))
+})

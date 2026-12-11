@@ -12,7 +12,8 @@ fit_live_hook_survival(
   m_whiff = 40,
   cross_fit = FALSE,
   n_folds = 5L,
-  extra_terms = character()
+  extra_terms = character(),
+  stage2_extra_terms = character()
 )
 }
 \arguments{
@@ -41,13 +42,18 @@ cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 example \code{"pmax(pitches_so_far - 85, 0)"}) added to all three stages
 (hook, remaining batters faced, remaining strikeouts). Default none, which
 reproduces the published M4 model exactly. Used by feature audits.}
+
+\item{stage2_extra_terms}{Optional character vector of extra formula terms
+added ONLY to Stage 2 (\code{fit_k_rem}, remaining strikeouts), leaving Stage 1a
+and Stage 1b unchanged. Used by unified neural/simulation priors (e.g.
+\code{EXP-071} / \code{ADR-070} \verb{pn21_*} + \code{c99_mu_k}).}
 }
 \value{
 A list with fitted models (\code{fit_hook}, \code{fit_rem_bf}, \code{fit_k_rem}),
 \code{theta_rem}, \code{cross_fitted}, \code{used_bullpen}, \code{used_whiff}, \code{train_inns},
-\code{m_csw}, \code{m_k}, \code{m_whiff}, and scored \code{predictions} (tibble with
-\code{p_hook_next}, \code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{whiff_post}, \code{mu_rem},
-\code{theta_rem}) for \code{newdata} (or \code{train_df} when \code{newdata} is \code{NULL}).
+\code{m_csw}, \code{m_k}, \code{m_whiff}, \code{stage2_extra_terms}, and scored \code{predictions}
+(tibble with \code{p_hook_next}, \code{e_rem_bf}, \code{csw_post}, \code{k_post}, \code{whiff_post},
+\code{mu_rem}, \code{theta_rem}) for \code{newdata} (or \code{train_df} when \code{newdata} is \code{NULL}).
 }
 \description{
 Fits a strictly causal two-stage live strikeout model on \code{train_df}:

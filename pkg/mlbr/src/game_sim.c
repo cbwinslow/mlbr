@@ -183,13 +183,19 @@ SEXP C_sim_mlb_games(
     SEXP s_hlu_hand, SEXP s_hlu_k, SEXP s_hlu_bb, SEXP s_hlu_hr, SEXP s_hlu_1b, SEXP s_hlu_2b, SEXP s_hlu_3b,
     SEXP s_cfg) {
 
-  if (LENGTH(s_n_sim) != 1 || INTEGER(s_n_sim)[0] < 1) {
+  if (!isInteger(s_n_sim) || LENGTH(s_n_sim) != 1 || INTEGER(s_n_sim)[0] < 1) {
     error("C_sim_mlb_games: n_sim must be a single integer >= 1.");
   }
   int n_sim = INTEGER(s_n_sim)[0];
-  if (LENGTH(s_hsp_hand) != 1 || LENGTH(s_asp_hand) != 1 ||
+  if (!isInteger(s_hsp_hand) || !isInteger(s_asp_hand) ||
+      !isReal(s_hsp_babip) || !isReal(s_asp_babip) ||
+      LENGTH(s_hsp_hand) != 1 || LENGTH(s_asp_hand) != 1 ||
       LENGTH(s_hsp_babip) != 1 || LENGTH(s_asp_babip) != 1) {
-    error("C_sim_mlb_games: starter hand/babip inputs must be scalars.");
+    error("C_sim_mlb_games: starter hand (integer) and babip (double) inputs must be scalars.");
+  }
+  if (!isReal(s_hsp_k) || !isReal(s_hsp_bb) || !isReal(s_hsp_hr) ||
+      !isReal(s_asp_k) || !isReal(s_asp_bb) || !isReal(s_asp_hr)) {
+    error("C_sim_mlb_games: starter rate vectors must be numeric (double).");
   }
   int prop_unc = (LENGTH(s_hsp_k) > 1);
   int exp_p_len = prop_unc ? n_sim : 1;
@@ -197,17 +203,24 @@ SEXP C_sim_mlb_games(
       LENGTH(s_asp_k) != exp_p_len || LENGTH(s_asp_bb) != exp_p_len || LENGTH(s_asp_hr) != exp_p_len) {
     error("C_sim_mlb_games: starter rate vectors must all have length 1 or n_sim.");
   }
-  if (LENGTH(s_home_hooks) != n_sim || LENGTH(s_away_hooks) != n_sim) {
-    error("C_sim_mlb_games: home_hooks and away_hooks must have length n_sim.");
+  if (!isInteger(s_home_hooks) || !isInteger(s_away_hooks) ||
+      LENGTH(s_home_hooks) != n_sim || LENGTH(s_away_hooks) != n_sim) {
+    error("C_sim_mlb_games: home_hooks and away_hooks must be integer vectors of length n_sim.");
   }
-  if (LENGTH(s_hbp_cdf) != 63 || LENGTH(s_abp_cdf) != 63) {
-    error("C_sim_mlb_games: bullpen CDF matrices must have length 63.");
+  if (!isReal(s_hbp_cdf) || !isReal(s_abp_cdf) ||
+      LENGTH(s_hbp_cdf) != 63 || LENGTH(s_abp_cdf) != 63) {
+    error("C_sim_mlb_games: bullpen CDF matrices must be numeric (double) of length 63.");
   }
-  if (LENGTH(s_alu_hand) != 9 || LENGTH(s_alu_k) != 9 || LENGTH(s_alu_bb) != 9 ||
+  if (!isInteger(s_alu_hand) || !isInteger(s_hlu_hand) ||
+      !isReal(s_alu_k) || !isReal(s_alu_bb) || !isReal(s_alu_hr) ||
+      !isReal(s_alu_1b) || !isReal(s_alu_2b) || !isReal(s_alu_3b) ||
+      !isReal(s_hlu_k) || !isReal(s_hlu_bb) || !isReal(s_hlu_hr) ||
+      !isReal(s_hlu_1b) || !isReal(s_hlu_2b) || !isReal(s_hlu_3b) ||
+      LENGTH(s_alu_hand) != 9 || LENGTH(s_alu_k) != 9 || LENGTH(s_alu_bb) != 9 ||
       LENGTH(s_alu_hr) != 9 || LENGTH(s_alu_1b) != 9 || LENGTH(s_alu_2b) != 9 || LENGTH(s_alu_3b) != 9 ||
       LENGTH(s_hlu_hand) != 9 || LENGTH(s_hlu_k) != 9 || LENGTH(s_hlu_bb) != 9 ||
       LENGTH(s_hlu_hr) != 9 || LENGTH(s_hlu_1b) != 9 || LENGTH(s_hlu_2b) != 9 || LENGTH(s_hlu_3b) != 9) {
-    error("C_sim_mlb_games: all lineup attribute vectors must have length 9.");
+    error("C_sim_mlb_games: all lineup attribute vectors must have valid types and length 9.");
   }
   int hsp_hand = INTEGER(s_hsp_hand)[0];
   int asp_hand = INTEGER(s_asp_hand)[0];
@@ -243,8 +256,8 @@ SEXP C_sim_mlb_games(
   const double *hlu_3b = REAL(s_hlu_3b);
 
   /* cfg vector: [pk_k, pk_hr, pk_hit, h_def, a_def, plat_k, plat_hr, lg_k, lg_bb, lg_hr, ghost, use_tto] */
-  if (LENGTH(s_cfg) != 12) {
-    error("C_sim_mlb_games: s_cfg must have length 12.");
+  if (!isReal(s_cfg) || LENGTH(s_cfg) != 12) {
+    error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12.");
   }
   const double *cfg = REAL(s_cfg);
   double pk_k = cfg[0], pk_hr = cfg[1], pk_hit = cfg[2];

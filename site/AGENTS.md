@@ -1,7 +1,7 @@
 # site — Multi-Page Quarto Documentation & Analysis Gallery (AGENTS.md)
 
 ## Purpose
-`site` contains the Quarto website source code, configuration, visual assets, and machine learning analysis gallery for the `mlbr` platform. It builds into `/mnt/storage/Rprojects/mlbr/docs` for publication on `cloudcurio.cc` and GitHub Pages.
+`site` contains the Quarto website source code, configuration, visual assets, and machine learning analysis gallery for the `mlbr` platform. It builds into `/mnt/storage/Rprojects/mlbr/site/docs` for publication on `cloudcurio.cc` and GitHub Pages.
 
 ## Ownership
 - Owned by `cbwinslow`.
@@ -9,7 +9,7 @@
 
 ## Local Contracts
 - **Build Engine:** Quarto (`/usr/local/bin/quarto` or `/usr/lib/rstudio-server/bin/quarto/bin/quarto`).
-- **Target Output Directory:** `../docs` (relative to `site/`).
+- **Target Output Directory:** `docs/` (relative to `site/`, i.e. `site/docs/`).
 - **Domain & CNAME:** `cloudcurio.cc`.
 - **Navigation & Layout:**
   - Left-docked, collapsible sidebar with structured category grouping.
@@ -25,8 +25,8 @@
   - `setup.qmd`: Installation and environment configuration (RStudio Server + local R).
   - `architecture.qmd`: Parquet partition layout, DuckDB zero-copy mounting, rate-limit safety rules.
   - `gallery.qmd`: Scikit-learn style card gallery of all studies.
-  - `analyses/*.qmd`: Machine learning & quantitative studies (`01` through `64`, plus 4 foundational tutorials: `pitch_clustering`, `pitch_classification`, `xwoba_surface`, `run_expectancy`). Authoritative study list and navigation live in `site/_quarto.yml` and `site/gallery.qmd` (verified mechanically by `R/generate_agent_manifest.R`).
-  - `workbooks/*.qmd`: Companion Student Work-Along Labs with strict 1:1 parity for every numbered Q-CRISP study (`lab01`–`lab64`, matching `workbooks/lab01`–`lab64_*.R`).
+  - `analyses/*.qmd`: Machine learning & quantitative studies (`01` through `72`, plus 4 foundational tutorials: `pitch_clustering`, `pitch_classification`, `xwoba_surface`, `run_expectancy`). Authoritative study list and navigation live in `site/_quarto.yml` and `site/gallery.qmd` (verified mechanically by `R/generate_agent_manifest.R`).
+  - `workbooks/*.qmd`: Companion Student Work-Along Labs with strict 1:1 parity for every numbered Q-CRISP study (`lab01`–`lab72`, matching `workbooks/lab01`–`lab72_*.R`).
 - Build command: `quarto render site/` from project root.
 
 ## Verification

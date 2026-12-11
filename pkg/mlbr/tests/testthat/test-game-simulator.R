@@ -204,3 +204,21 @@ test_that("mlbr_calibrate_sim_probs applies temperature scaling, HFA, and hybrid
   expect_error(sim_total_probs(sim_res, NA_real_), "single finite")
   expect_error(sim_k_ladder(sim_res, thresholds = numeric(0)), "non-empty finite")
 })
+
+test_that("C_sim_mlb_games enforces strict TYPEOF guards on direct .Call()", {
+  expect_error(
+    .Call(
+      "C_sim_mlb_games",
+      10.0, # double instead of integer
+      0L, 0.22, 0.08, 0.03, 0.295,
+      0L, 0.22, 0.08, 0.03, 0.295,
+      rep(22L, 10L), rep(22L, 10L),
+      rep(0.1, 63L), rep(0.1, 63L),
+      rep(0L, 9L), rep(0.22, 9L), rep(0.08, 9L), rep(0.03, 9L), rep(0.15, 9L), rep(0.05, 9L), rep(0.005, 9L),
+      rep(0L, 9L), rep(0.22, 9L), rep(0.08, 9L), rep(0.03, 9L), rep(0.15, 9L), rep(0.05, 9L), rep(0.005, 9L),
+      rep(1.0, 12L),
+      PACKAGE = "mlbr"
+    ),
+    "n_sim must be a single integer"
+  )
+})
