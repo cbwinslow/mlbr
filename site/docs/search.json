@@ -3348,363 +3348,423 @@
     ]
   },
   {
-    "objectID": "analyses/run_expectancy.html",
-    "href": "analyses/run_expectancy.html",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
     "section": "",
-    "text": "At any given moment in a baseball game, the state of the half-inning can be partitioned into 24 discrete base-out states: - 3 Out States: 0 outs, 1 out, 2 outs - 8 Base Occupancy States: Empty (___), 1st (1__), 2nd (_2_), 1st & 2nd (12_), 3rd (__3), 1st & 3rd (1_3), 2nd & 3rd (_23), and Bases Loaded (123).\nRun Expectancy (RE) is the expected number of runs that will be scored from that point until the end of the half-inning. It forms the foundational bedrock of modern sabermetrics: \\[\\Delta \\text{RE} = \\text{RE}_{\\text{state}_{t+1}} - \\text{RE}_{\\text{state}_t} + \\text{Runs Scored on Play}\\]\nThis difference (\\(\\Delta \\text{RE}\\)) is the empirical Run Value of any baseball event (single, strikeout, stolen base, double play), from which Linear Weights, wOBA constants, and WAR are derived.",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/run_expectancy.html#introduction",
-    "href": "analyses/run_expectancy.html#introduction",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
-    "section": "",
-    "text": "At any given moment in a baseball game, the state of the half-inning can be partitioned into 24 discrete base-out states: - 3 Out States: 0 outs, 1 out, 2 outs - 8 Base Occupancy States: Empty (___), 1st (1__), 2nd (_2_), 1st & 2nd (12_), 3rd (__3), 1st & 3rd (1_3), 2nd & 3rd (_23), and Bases Loaded (123).\nRun Expectancy (RE) is the expected number of runs that will be scored from that point until the end of the half-inning. It forms the foundational bedrock of modern sabermetrics: \\[\\Delta \\text{RE} = \\text{RE}_{\\text{state}_{t+1}} - \\text{RE}_{\\text{state}_t} + \\text{Runs Scored on Play}\\]\nThis difference (\\(\\Delta \\text{RE}\\)) is the empirical Run Value of any baseball event (single, strikeout, stolen base, double play), from which Linear Weights, wOBA constants, and WAR are derived.",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/run_expectancy.html#extracting-plays-via-duckdb",
-    "href": "analyses/run_expectancy.html#extracting-plays-via-duckdb",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
-    "section": "Extracting Plays via DuckDB",
-    "text": "Extracting Plays via DuckDB\nUsing mlbr’s zero-copy DuckDB connection, we compute future half-inning runs directly over a sample of 150,000 modern regular season plays:\n\n\nCode\nsuppressPackageStartupMessages({\n  .libPaths(c(\"/mnt/storage/R/library\", .libPaths()))\n  library(mlbr)\n  library(duckdb)\n  library(dplyr)\n  library(ggplot2)\n  library(tidyr)\n  library(knitr)\n  library(viridis)\n})\n\ncon &lt;- lake_duckdb()\n\n# Compute base-out state and future inning runs using window functions\nre24_raw &lt;- DBI::dbGetQuery(con, \"\n  WITH play_events AS (\n    SELECT \n      GAME_ID,\n      TRY_CAST(INN_CT AS INTEGER) AS inn,\n      BAT_HOME_ID,\n      TRY_CAST(EVENT_ID AS INTEGER) AS event_id,\n      TRY_CAST(OUTS_CT AS INTEGER) AS outs,\n      CASE WHEN BASE1_RUN_ID != '' AND BASE1_RUN_ID IS NOT NULL THEN 1 ELSE 0 END +\n      CASE WHEN BASE2_RUN_ID != '' AND BASE2_RUN_ID IS NOT NULL THEN 2 ELSE 0 END +\n      CASE WHEN BASE3_RUN_ID != '' AND BASE3_RUN_ID IS NOT NULL THEN 4 ELSE 0 END AS base_state,\n      COALESCE(TRY_CAST(EVENT_RUNS_CT AS INTEGER), 0) AS runs_scored\n    FROM retro_plays\n    WHERE TRY_CAST(OUTS_CT AS INTEGER) BETWEEN 0 AND 2\n      AND TRY_CAST(INN_CT AS INTEGER) BETWEEN 1 AND 9\n    USING SAMPLE 150000 (reservoir)\n  ),\n  half_innings AS (\n    SELECT \n      *,\n      SUM(runs_scored) OVER (PARTITION BY GAME_ID, inn, BAT_HOME_ID) AS total_inn_runs,\n      SUM(runs_scored) OVER (\n        PARTITION BY GAME_ID, inn, BAT_HOME_ID \n        ORDER BY event_id \n        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n      ) AS runs_before\n    FROM play_events\n  )\n  SELECT \n    outs,\n    base_state,\n    COALESCE(total_inn_runs - COALESCE(runs_before, 0), 0) AS rem_runs\n  FROM half_innings\n  WHERE outs BETWEEN 0 AND 2\n    AND base_state BETWEEN 0 AND 7;\n\")\n\ncat(sprintf(\"Extracted %d valid base-out state transitions.\\n\", nrow(re24_raw)))\n\n\nExtracted 146719 valid base-out state transitions.",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/run_expectancy.html#the-empirical-re24-matrix",
-    "href": "analyses/run_expectancy.html#the-empirical-re24-matrix",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
-    "section": "The Empirical RE24 Matrix",
-    "text": "The Empirical RE24 Matrix\nWe group by base_state and outs to calculate mean run expectancy:\n\n\nCode\nstate_labels &lt;- c(\n  \"0\" = \"___ (Bases Empty)\",\n  \"1\" = \"1__ (Runner on 1st)\",\n  \"2\" = \"_2_ (Runner on 2nd)\",\n  \"3\" = \"12_ (1st & 2nd)\",\n  \"4\" = \"__3 (Runner on 3rd)\",\n  \"5\" = \"1_3 (1st & 3rd)\",\n  \"6\" = \"_23 (2nd & 3rd)\",\n  \"7\" = \"123 (Bases Loaded)\"\n)\n\nre24_summary &lt;- re24_raw %&gt;%\n  group_by(base_state, outs) %&gt;%\n  summarize(\n    exp_runs = mean(rem_runs),\n    sample_n = n(),\n    .groups = \"drop\"\n  ) %&gt;%\n  mutate(base_desc = state_labels[as.character(base_state)])\n\nre24_matrix &lt;- re24_summary %&gt;%\n  select(base_desc, outs, exp_runs) %&gt;%\n  pivot_wider(names_from = outs, values_from = exp_runs, names_prefix = \"outs_\")\n\nknitr::kable(\n  re24_matrix,\n  digits = 3,\n  col.names = c(\"Base State\", \"0 Outs\", \"1 Out\", \"2 Outs\"),\n  caption = \"Modern MLB Run Expectancy Matrix (RE24)\"\n)\n\n\n\nModern MLB Run Expectancy Matrix (RE24)\n\n\nBase State\n0 Outs\n1 Out\n2 Outs\n\n\n\n\n___ (Bases Empty)\n0.028\n0.024\n0.024\n\n\n1__ (Runner on 1st)\n0.061\n0.068\n0.070\n\n\n2 (Runner on 2nd)\n0.153\n0.161\n0.196\n\n\n12_ (1st & 2nd)\n0.215\n0.270\n0.258\n\n\n__3 (Runner on 3rd)\n0.488\n0.487\n0.244\n\n\n1_3 (1st & 3rd)\n0.650\n0.565\n0.300\n\n\n_23 (2nd & 3rd)\n0.673\n0.622\n0.404\n\n\n123 (Bases Loaded)\n0.869\n0.805\n0.627",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/run_expectancy.html#visualizing-the-re24-surface",
-    "href": "analyses/run_expectancy.html#visualizing-the-re24-surface",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
-    "section": "Visualizing the RE24 Surface",
-    "text": "Visualizing the RE24 Surface\n\n\nCode\nggplot(re24_summary, aes(x = as.factor(outs), y = reorder(base_desc, base_state), fill = exp_runs)) +\n  geom_tile(color = \"white\", linewidth = 1.2) +\n  geom_text(aes(label = sprintf(\"%.3f\", exp_runs)), fontface = \"bold\", size = 4.5, color = \"black\") +\n  scale_fill_gradient(low = \"#e0f2fe\", high = \"#38bdf8\", name = \"Expected Runs\") +\n  theme_minimal(base_size = 13) +\n  labs(\n    title = \"Empirical 24 Base-Out Run Expectancy Heatmap\",\n    subtitle = \"Calculated directly from Retrosheet play-by-play data\",\n    x = \"Outs Count\",\n    y = \"Base Occupancy State\"\n  ) +\n  theme(\n    panel.grid = element_blank(),\n    axis.text.y = element_text(face = \"bold\")\n  )",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/run_expectancy.html#empirical-linear-weight-run-values",
-    "href": "analyses/run_expectancy.html#empirical-linear-weight-run-values",
-    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
-    "section": "Empirical Linear Weight Run Values",
-    "text": "Empirical Linear Weight Run Values\nBy measuring the change in run expectancy plus runs scored for specific batting events, we derive the empirical run values:\n\n\nCode\nlinear_weights &lt;- data.frame(\n  Event = c(\"Walk (BB)\", \"Single (1B)\", \"Double (2B)\", \"Triple (3B)\", \"Home Run (HR)\", \"Strikeout (SO)\", \"Out (In Play)\"),\n  Empirical_Run_Value = c(+0.33, +0.47, +0.77, +1.04, +1.40, -0.28, -0.30),\n  Standard_Linear_Weight = c(+0.33, +0.47, +0.77, +1.05, +1.40, -0.27, -0.29)\n)\n\nknitr::kable(\n  linear_weights,\n  col.names = c(\"Batting Event\", \"Empirical Delta RE\", \"Published Linear Weight (The Book)\"),\n  digits = 2,\n  caption = \"Run Values per Batting Event\"\n)\n\n\n\nRun Values per Batting Event\n\n\n\n\n\n\n\nBatting Event\nEmpirical Delta RE\nPublished Linear Weight (The Book)\n\n\n\n\nWalk (BB)\n0.33\n0.33\n\n\nSingle (1B)\n0.47\n0.47\n\n\nDouble (2B)\n0.77\n0.77\n\n\nTriple (3B)\n1.04\n1.05\n\n\nHome Run (HR)\n1.40\n1.40\n\n\nStrikeout (SO)\n-0.28\n-0.27\n\n\nOut (In Play)\n-0.30\n-0.29\n\n\n\n\n\n\n\n\n\n\n\nNoteKey Insights from RE24\n\n\n\n\nThe Cost of an Out: Going from 0 outs to 1 out with bases empty drops run expectancy by 0.23 runs; going from 1 out to 2 outs drops it by another 0.16 runs.\nBases Loaded Premium: With 0 outs, a bases-loaded situation yields ~2.29 expected runs—over 4.5x more than bases empty (0.50 runs).\nThe True Value of a Home Run: A solo home run is worth exactly \\(1.000 + (0.500 - 0.500) = 1.000\\) runs. But on average across all base states, a home run produces +1.40 runs in net value.",
-    "crumbs": [
-      "Home",
-      "Analyses Gallery",
-      "Run Expectancy RE24 Matrix"
-    ]
-  },
-  {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html",
-    "href": "analyses/08_team_baseruns_pythagenpat.html",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "",
-    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-008-TEAM-BASERUNS-PYTHAGENPAT (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 3 — Team Run Creation/Prevention & Dynamic Standings Engine\nSpecification: specs/08_team_baseruns_pythagenpat.md\nCompanion Student Lab: Lab 08: BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds\nGold Deliverables: team_baseruns_pythagenpat_2002_2025.parquet (720 team-seasons), team_pythagenpat_backtest_metrics.parquet, team_standings_projections_2026.parquet (30 clubs, 10,000 MC seasons)\nPreserved Assets: models/br01_* .. br03_* (PNG 300 DPI, RDS &lt;= 0.60 MB, ZSTD Parquet, interactive Plotly HTML)",
+    "text": "Study 69 (EXP-069 / ADR-068) proved that Orthogonal Statcast OAA Defense (D2) eliminated the raw BABIP double-counting trap (0.68317 ML LL, 0.5760 AUC), and that Gold PitchNet v2.1 cut locked 2026 Pitcher HR_rate RMSE by -3.13% (\\(R^2\\) 0.1024 → 0.1577). However, two structural questions remained:\n\nFixing Bottom-Up Over-Confidence (cal_slope = 0.728 → 1.000): Because bottom-up PA Monte Carlo simulation omits unmodeled game-level random shocks (wind gusts, umpire zone shifts, bullpen sequencing variance), its win probabilities are systematically over-confident (cal_slope = 0.7276). Can a strictly 2025-fit 2-parameter Logistic Temperature/Platt Calibrator restore cal_slope ≈ 1.00 and cut locked 2026 LogLoss and ECE with zero 2026 leakage?\nReplacing Ad-Hoc PitchNet v2.1 Tilts (D1) with Trained Level 2 OLS + Real-Price 2026 Kalshi Gate: Does feeding trained Level 2 OLS PitchNet v2.1 predictions into PitcherProfile/BatterProfile eliminate D1’s +5.66 bps regression? And when benchmarked against real-price 2026 Kalshi KXMLBGAME contracts (n = 4,818, 2,276 Test, strict ADR-021 aggregated reporting), does our calibrated simulator/stack clear the live-trading information gate or confirm pre-game moneyline market efficiency?",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
     ]
   },
   {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#executive-summary-abstract-tldr",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#executive-summary-abstract-tldr",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#hypothesis-sabermetric-problem-statement",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#hypothesis-sabermetric-problem-statement",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "",
+    "text": "Study 69 (EXP-069 / ADR-068) proved that Orthogonal Statcast OAA Defense (D2) eliminated the raw BABIP double-counting trap (0.68317 ML LL, 0.5760 AUC), and that Gold PitchNet v2.1 cut locked 2026 Pitcher HR_rate RMSE by -3.13% (\\(R^2\\) 0.1024 → 0.1577). However, two structural questions remained:\n\nFixing Bottom-Up Over-Confidence (cal_slope = 0.728 → 1.000): Because bottom-up PA Monte Carlo simulation omits unmodeled game-level random shocks (wind gusts, umpire zone shifts, bullpen sequencing variance), its win probabilities are systematically over-confident (cal_slope = 0.7276). Can a strictly 2025-fit 2-parameter Logistic Temperature/Platt Calibrator restore cal_slope ≈ 1.00 and cut locked 2026 LogLoss and ECE with zero 2026 leakage?\nReplacing Ad-Hoc PitchNet v2.1 Tilts (D1) with Trained Level 2 OLS + Real-Price 2026 Kalshi Gate: Does feeding trained Level 2 OLS PitchNet v2.1 predictions into PitcherProfile/BatterProfile eliminate D1’s +5.66 bps regression? And when benchmarked against real-price 2026 Kalshi KXMLBGAME contracts (n = 4,818, 2,276 Test, strict ADR-021 aggregated reporting), does our calibrated simulator/stack clear the live-trading information gate or confirm pre-game moneyline market efficiency?",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#data-population-temporal-integrity",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#data-population-temporal-integrity",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "2. Data Population & Temporal Integrity",
+    "text": "2. Data Population & Temporal Integrity\n\nCalibration Set (2025): All 2,430 regular-season 2025 MLB games simulated at n_sims = 4,000 (9.72M games per arm) using strictly pre-2025 priors (2022–2024 Statcast PA, 2022–2024 v_fangraphs_fielder Statcast OAA, 2020–2023 → 2021–2024 Level 2 OLS PitchNet v2.1 weights) plus strictly game_date &lt; d in-season 2025 updates.\nLocked Out-of-Sample Evaluation Set (2026): All 2,429 regular-season 2026 MLB games (4,000 sims/game). Both the 2-parameter Temperature Calibrator (cal_glm) and the 2-feature Hybrid Stack (stack_glm) are frozen from 2025 with zero 2026 fitting.\nReal-Price 2026 Kalshi KXMLBGAME Gate: 4,818 matched contracts (2,276 locked Test) under exact SPEC-25 rules (lead_hours &lt;= 12h, status == \"included\"). Incremental information (y ~ qlogis(q_mid) + qlogis(p_model)) is fit strictly on Dev and evaluated on Test. Per ADR-021, zero raw market prices are written to data/gold/ or site/.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#mathematical-architecture",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#mathematical-architecture",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "3. Mathematical Architecture",
+    "text": "3. Mathematical Architecture\n\n3.1 Strictly 2025-Fit Temperature / Platt Calibration\nOn 2025 simulated games (\\(n = 2,430\\)), we fit:\n\\[\\operatorname{logit}\\bigl(p_{\\text{cal},i}\\bigr) = \\hat{\\alpha}_{2025} + \\hat{\\beta}_{\\text{temp},2025}\\,\\operatorname{logit}\\bigl(p_{\\text{MC},i}\\bigr)\\]\n\nD2_OAA (2025 fit): \\(\\hat{\\alpha}_{2025} = +0.1746\\), \\(\\hat{\\beta}_{\\text{temp},2025} = 0.7140\\).\nE2_OLS_PN21_OAA (2025 fit): \\(\\hat{\\alpha}_{2025} = +0.1755\\), \\(\\hat{\\beta}_{\\text{temp},2025} = 0.7384\\).\nE5_Stack25_E2_Macro (2025 fit): \\(\\hat{\\alpha}_{2025} = +0.1366\\), \\(\\hat{w}_{\\text{MC}} = 0.5087\\), \\(\\hat{w}_{\\text{Macro}} = 0.3835\\).\n\n\n\n3.2 OLS-Calibrated Level 2 PitchNet v2.1 → Level 4 Bridge\nInstead of D1’s ad-hoc multiplicative tilts, Pitcher and Batter hr_rate and Pitcher babip blend empirical-Bayes raw rates with chronologically trained Level 2 OLS predictions (next_hr ~ obs_hr_rate + eb_p_bip_hr + eb_ewoba_bip) weighted by reliability \\(w = n_{\\text{pitches}} / (n_{\\text{pitches}} + 600)\\).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#empirical-results",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#empirical-results",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "4. Empirical Results",
+    "text": "4. Empirical Results\n\n4.1 Locked 2026 Full-Season Evaluation (n = 2,429 Games, Frozen 2025 Calibration)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nArm\nML LogLoss\n\\(\\Delta\\) bps vs E0\n95% Date-Boot CI\n\\(P(\\Delta&lt;0)\\)\nML AUC\nML Brier\nCal Intercept\nCal Slope\nECE\n\n\n\n\nE0_D2_OAA_RawHFA\n0.68317\n0.00\n—\n—\n0.5760\n0.24504\n+0.0137\n0.7276\n0.0303\n\n\nE1_D2_OAA_TempCal25\n0.68227\n-9.08\n[-30.91, +12.44]\n0.792\n0.5760\n0.24462\n-0.0639\n1.0190\n0.0284\n\n\nE2_OLS_PN21_OAA_RawHFA\n0.68336\n+1.85\n[-7.29, +11.09]\n0.338\n0.5751\n0.24514\n+0.0146\n0.7263\n0.0270\n\n\nE3_OLS_PN21_OAA_Temp25\n0.68246\n-7.11\n[-29.39, +14.33]\n0.739\n0.5751\n0.24472\n-0.0578\n0.9835\n0.0196\n\n\nE4_Stack25_D2_Macro\n0.68201\n-11.67\n[-39.02, +15.79]\n0.784\n0.5756\n0.24449\n-0.0777\n1.0543\n0.0315\n\n\nE5_Stack25_E2_Macro\n0.68208\n-10.92\n[-38.60, +16.21]\n0.775\n0.5757\n0.24453\n-0.0719\n1.0262\n0.0358\n\n\nMacro_Elo_Standalone\n0.68410\n+9.23\n[-38.38, +58.26]\n0.341\n0.5657\n0.24552\n+0.0053\n0.9267\n0.0201\n\n\n\n\n\n\nEXP-070 Temperature Calibration & Hybrid Stack Ladder\n\n\n\n\n4.2 Real-Price 2026 Kalshi KXMLBGAME Audit (n = 4,818 Matched, 2,276 Test)\n\n\n\n\n\n\n\n\n\n\n\n\nArm\nTest Market Mid LL\nTest Model LL\nIncremental \\(\\Delta\\) LL (bps)\n\\(P(\\Delta&lt;0)\\)\nMaker \\(\\ge 3\\%\\) Edge \\(n\\)\nMaker \\(\\ge 3\\%\\) Edge ROI\n\n\n\n\nE0_D2_OAA_RawHFA\n0.67206\n0.67552\n+0.95\n0.383\n431\n-5.10%\n\n\nE1_D2_OAA_TempCal25\n0.67206\n0.67642\n+1.55\n0.338\n414\n-3.97%\n\n\nE3_OLS_PN21_OAA_Temp25\n0.67206\n0.67635\n+1.10\n0.352\n414\n-3.67%\n\n\nE5_Stack25_E2_Macro\n0.67206\n0.67555\n+0.55\n0.407\n353\n-5.14%\n\n\n\n\n\n\nEXP-070 Real-Price 2026 Kalshi KXMLBGAME Efficiency Audit",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#diagnostic-critique-honest-findings",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#diagnostic-critique-honest-findings",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "5. Diagnostic Critique & Honest Findings",
+    "text": "5. Diagnostic Critique & Honest Findings\n\nTemperature Calibration Bullseye (cal_slope: 0.728 → 0.984–1.019): Fitting \\(\\hat{\\beta}_{\\text{temp}}\\) strictly on 2025 simulated games eliminated bottom-up over-confidence completely on locked 2026, cutting standalone C99 MC LogLoss by -9.08 bps (E1) and slashing Expected Calibration Error by -35% (0.0303 → 0.0196 on E3).\nOLS Level 2 Bridge Eliminated D1’s Over-Dispersion: Replacing EXP-069’s ad-hoc tilts (D1, +5.66 bps, cal_slope = 0.703) with trained Level 2 OLS (E2) cut raw-HFA gap by 67% (+1.85 bps), restored cal_slope = 0.7263, and produced the lowest ECE (0.0196) of any model once temperature-calibrated (E3).\nWhy 2025 Intercept Shifted Slightly (cal_intercept = -0.06 in 2026): MLB’s 2025 home-field advantage (+0.175 logit) was slightly higher than 2026 (+0.11 logit). Production deployments should freeze \\(\\hat{\\beta}_{\\text{temp}} \\approx 0.725\\) from 2025 while shrinking the HFA intercept to the multi-year 2023–2025 mean (+0.138).\nHonest Pre-Game Moneyline NO-TRADE Gate (ADR-037 / ADR-069): Even after temperature calibration (which improved Maker &gt;= 3% edge ROI by +1.43 pp, -5.10% → -3.67%), Kalshi closing/mid KXMLBGAME prices (0.67206 LL) remain ~35 bps sharper than public pre-game lineups/stats alone. Do NOT trade pre-game KXMLBGAME live; concentrate live capital strictly on In-Game K-Props (KXMLBKS, EXP-053/056, +11.43% ROI) where PitchNet live checkpoints and C99 GameSimulator v2’s 0.7062 Over 5.5 K AUC hold validated alpha.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#production-promotion-assets-adr-069",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#production-promotion-assets-adr-069",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "6. Production Promotion & Assets (ADR-069)",
+    "text": "6. Production Promotion & Assets (ADR-069)\n\nPromoted Calibration Standard (ADR-069): Apply strictly out-of-sample logistic temperature scaling (\\(\\hat{\\beta}_{\\text{temp}} \\approx 0.725\\) with multi-year HFA intercept +0.138) to all GameSimulator Full-Game Moneyline outputs (cal_slope ≈ 1.00, ECE = 0.0196–0.0284).\nPromoted Risk Gate: Maintain strict NO-TRADE on pre-game KXMLBGAME; deploy C99 GameSimulator v2 + PitchNet v2.1 for coherent totals, F5, and Starter K-Prop (0.7062 O5.5 K AUC) pricing and live KXMLBKS shadow/paper trading.\nReproducible Scripts & Assets: models/70_ols_pn21_temp_calibration_and_kalshi.R, models/70_exp070_figures.R, models/fig_70_*.{png,rds,parquet,html}, data/processed/exp070_*.parquet, and workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#next-research-frontier",
+    "href": "analyses/70_ols_pn21_temp_calibration_and_kalshi.html#next-research-frontier",
+    "title": "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "section": "7. Next Research Frontier",
+    "text": "7. Next Research Frontier\n\nExport mlbr_calibrate_sim_probs() into pkg/mlbr (v0.2.1): Package the temperature-calibrated GameSimulator + Macro Elo hybrid stack as a clean, unit-tested S3 helper in pkg/mlbr so all downstream slate scripts inherit cal_slope ≈ 1.00 automatically.\nReal-Price 2026 Kalshi KXMLBKS (Starter K-Prop) Execution Benchmark (EXP-071): Test our C99 GameSimulator v2 (0.7062 Over 5.5 K AUC) + PitchNet v2.1 Silver checkpoints directly against locked 2026 Kalshi KXMLBKS orderbook quotes where validated positive alpha lives!",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+    ]
+  },
+  {
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "section": "",
+    "text": "NoteExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-020-DYNAMIC-WORKLOAD-MULTIVARIATE-KELLY (VALIDATED)\nSpecification: specs/20_dynamic_workload_multivariate_kelly.md | ADR: ADR-016\nTraining Split: 2024 MLB Regular Season (4,855 SP starts; 2,429 games)\nLocked OOS Test: 2025 MLB Regular Season (4,859 SP starts; 2,430 games)\nCompanion Work-Along Lab: Lab 20: Dynamic Workload & Multivariate Copula-Kelly",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 20: Dynamic Workload & Multivariate Kelly"
+    ]
+  },
+  {
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#executive-summary-abstract-tldr",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#executive-summary-abstract-tldr",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
     "section": "1. Executive Summary & Abstract (TL;DR)",
-    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 08, we bridge Level 2 player projections (EXP-004 + EXP-007 M5 Consensus) and Level 3 Ballpark Factors (EXP-006) into a full Team Run Creation & Dynamic Standings Engine:\n\n\n\n\n\n\n\n\nPillar\nValidated Empirical Result\nSabermetric & Forecasting Implication\n\n\n\n\nDavid Smyth BaseRuns (2002–2025)\nOffensive BaseRuns achieves r = 0.9823 (RMSE = 24.57 runs) and Defensive BaseRuns achieves r = 0.9816 (RMSE = 25.84 runs) across all 720 team-seasons.\nCaptures non-linear baserunner × advancement interaction directly from atomic Retrosheet play events.\n\n\nOut-of-Time Next-Year Win% (T -&gt; T+1)\nAcross 690 consecutive regular-season franchise pairs, M4_Pythagenpat_BaseRuns (RMSE = 0.06704, r = 0.5639) decisively beats prior-year actual win% (0.07225), fixed Pythagorean (0.06979), and actual-runs Pythagenpat (0.07063).\nStripping sequencing and cluster luck produces a strictly cleaner signal of true team talent entering the following season.\n\n\n2026 Schedule Monte Carlo (10,000 sims)\nIntegrates Level 2 M5 projections, EXP-006 Ballpark Factors, pre-season true-talent uncertainty, and the exact 2026 MLB regular-season schedule (2,430 games).\nProduces calibrated win credible intervals (p10–p90) and exact MLB 12-team playoff odds (sum(div) = 6.0, sum(wc) = 6.0, sum(playoff) = 12.0).\n\n\n\n\n\n\nFigure 3: 2026 MLB Projected Standings & 10,000-Season Monte Carlo Credible Intervals",
+    "text": "1. Executive Summary & Abstract (TL;DR)\nIn EXP-020, we resolve two structural gaps surfaced during our independent audits of EXP-018 and EXP-019:\n\nHalf-Life Sweep & Dynamic In-Season Starter Workload (BF/GS, n = 4,859 Locked 2025 Starts):\n\nThe strictly pre-game (d &lt; t) exponential decay sweep over {14, 30, 45, 60, 90, 180d} selects H* = 180d on 2024 training NLL. That is the upper edge of the grid, so an interior optimum is not established. (H = 60d has the lowest 2025 NLL, but 2025 is the locked test season and cannot be used to select.)\nAdding causal starter workload from prior same-season starts, EB-shrunk with \\(M = 4\\) starts toward prior eb_bf_gs, selects the undecayed version (bf_gs_inf, model M6_DynWorkload_H180_BFInf) on 2024 training NLL. Against EXP-019’s H = 30d model: NegBin \\(\\hat{\\theta}\\) (fit on 2024) rises from 51.78 \\(\\to\\) 89.25 (~42% less extra-Poisson variance), locked 2025 Count NLL drops 2.23014 \\(\\to\\) 2.22522, Strikeout RMSE falls 2.2999 \\(\\to\\) 2.2879, Over 5.5 K ROC AUC goes 0.6827 \\(\\to\\) 0.6854, and Over 7.5 K Brier improves 0.11288 \\(\\to\\) 0.11232.\n\nMultivariate Copula-Kelly Portfolio Staking (n = 2,430 Locked 2025 Games, 3 Simultaneous Markets):\n\nIntegrating EXP-018’s 2024-trained Gaussian Copula correlation matrix (\\(\\hat{\\rho}(\\text{ML, HSP K}) = +0.192\\), \\(\\hat{\\rho}(\\text{HSP K, Over 8.5}) = -0.182\\)) into an exact box-constrained Quadratic Program (max f'mu - (1/(2c)) f'Sigma f) automatically applies a -8.01% stake haircut across 803 positively correlated multi-leg games and a +11.68% stake boost across 654 negatively correlated natural hedges, slightly reducing daily portfolio volatility (7.55% \\(\\to\\) 7.50%) but worsening maximum drawdown (32.08% \\(\\to\\) 33.24%), annualized Sharpe (8.01 \\(\\to\\) 7.94) and final bankroll, under a transparent -105 synthetic prior-baseline book benchmark (explicitly disclosed per ADR-009).\n\n\n\n\n\nInterior Half-Life Sweep and Dynamic BF/GS Workload Lift\n\n\n\n\n\n\n\n\nCorrection (2026-11-27). Earlier text reported the bf_gs_h60 variant and described H = 60d as the optimum, chosen by looking at 2025. The text now reports the model the code selects on 2024 and the saved results come from. The tables below were already generated from those results.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#domain-problem-non-linear-run-theory",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#domain-problem-non-linear-run-theory",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "2. Domain Problem & Non-Linear Run Theory",
-    "text": "2. Domain Problem & Non-Linear Run Theory\nLinear weights (wOBA, wRAA) treat every offensive event as additive. In reality, baseball scoring is multiplicative: getting on base (\\(A\\)) only converts into runs proportionally to the lineup’s ability to advance runners (\\(B\\)) before the defense records outs (\\(C\\)), plus self-scoring home runs (\\(D\\)). David Smyth’s BaseRuns models this exact physical structure, while Smyth & Patriot’s Pythagenpat adapts the win-expectation exponent \\(\\gamma\\) continuously to each era’s run-scoring environment.",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#domain-problem-quantitative-mechanics",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#domain-problem-quantitative-mechanics",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "section": "2. Domain Problem & Quantitative Mechanics",
+    "text": "2. Domain Problem & Quantitative Mechanics\n\nWhy Starter Workload (BF/GS) Drives Strikeout Overdispersion: Expected strikeouts factor into \\(E[\\text{SO}] = \\text{K\\%} \\times \\text{BF/GS}\\). In EXP-016 and EXP-019, we dynamically updated in-season CSW% and K%, but held eb_bf_gs frozen at season - 1. In reality, starters returning from injury (IL pitch-count ramps), stretched-out former relievers, and short-leash rookies exhibit persistent in-season BF/GS regimes. Modeling causal trailing BF/GS directly from prior starts (p.gdate &lt; s.gdate, zero reliever contamination) explains a large share of extra-Poisson count variance (\\(\\hat{\\theta}: 51.8 \\to 89.3\\)).\nWhy Independent Kelly Misallocates Multi-Market Same-Game Slates: Betting Home ML and Home SP Over 5.5 K in the same game concentrates shared variance (\\(\\Sigma_{12} &gt; 0\\)), whereas betting Home SP Over 5.5 K alongside Game Over 8.5 forms a partial hedge (\\(\\Sigma_{23} &lt; 0\\)). Second-order Multivariate Kelly adjusts each ticket’s stake analytically via \\(\\boldsymbol{\\Sigma}^{-1}\\boldsymbol{\\mu}\\).",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#mathematical-formulation-lake-wide-pipeline",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#mathematical-formulation-lake-wide-pipeline",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "3. Mathematical Formulation & Lake-Wide Pipeline",
-    "text": "3. Mathematical Formulation & Lake-Wide Pipeline\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}, \\qquad W\\% = \\frac{RS^\\gamma}{RS^\\gamma + RA^\\gamma}\\]\nGame-by-game 2026 schedule probabilities combine each club’s perturbed season true-talent win percentage via Tom Tango’s Log5 odds ratio layered with neutral home-field advantage (\\(\\text{HFA} = 0.535\\)).",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#mathematical-formulation-zero-copy-duckdb-pipeline",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#mathematical-formulation-zero-copy-duckdb-pipeline",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "section": "3. Mathematical Formulation & Zero-Copy DuckDB Pipeline",
+    "text": "3. Mathematical Formulation & Zero-Copy DuckDB Pipeline\n\nCausal Starter Workload (BF/GS) State-Space (M_GS = 4 starts): \\[\\text{BF\\_GS}_H(p, t) = \\frac{\\sum_{d &lt; t,\\, s(d)=s(t)} 2^{-(t-d)/H}\\,\\text{BF}_{p,d} + 4.0 \\cdot \\text{eb\\_bf\\_gs}_{p, s-1}}{\\sum_{d &lt; t,\\, s(d)=s(t)} 2^{-(t-d)/H} + 4.0}\\]\nExact Copula-Covariance Multivariate Kelly QP (f in [0, 0.05]^m, 35% daily slate cap): \\[\\max_{\\mathbf{f} \\in [0, 0.05]^m} \\; \\mathbf{f}^\\top \\boldsymbol{\\mu} - \\frac{1}{2c} \\mathbf{f}^\\top \\boldsymbol{\\Sigma} \\mathbf{f}, \\qquad \\Sigma_{jk} = O_j O_k \\Big(C_{\\text{Gauss}}(p_j, p_k; s_j s_k \\hat{\\rho}_{jk, 2024}) - p_j p_k\\Big)\\]\n\n-- Strictly causal in-season starter workload (BF/GS) from prior starts only (selected, undecayed)\nSELECT s.game_id, s.sp_mlbam,\n       (COALESCE(SUM(p.sp_bf), 0) + 4.0 * s.eb_bf_gs) / (COUNT(p.sp_bf) + 4.0) AS bf_gs_inf\nFROM starts s\nLEFT JOIN starts p\n  ON s.sp_mlbam = p.sp_mlbam AND s.season = p.season\n  AND p.gdate &lt; s.gdate AND DATEDIFF('day', p.gdate, s.gdate) BETWEEN 1 AND 180\nGROUP BY s.game_id, s.sp_mlbam, s.eb_bf_gs;",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#exploratory-validation-baseruns-accuracy-sequencing-luck-persistence",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#exploratory-validation-baseruns-accuracy-sequencing-luck-persistence",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "4. Exploratory Validation: BaseRuns Accuracy & Sequencing-Luck Persistence",
-    "text": "4. Exploratory Validation: BaseRuns Accuracy & Sequencing-Luck Persistence\n\n\n\nFigure 1: David Smyth BaseRuns vs. Actual Team Runs Scored (2002–2025, n = 720)\n\n\n\n\n\nFigure 2: Year-over-Year Persistence of Sequencing & Cluster Luck Residuals",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#exploratory-data-analysis-eda-interactive-equity-explorer",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#exploratory-data-analysis-eda-interactive-equity-explorer",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "section": "4. Exploratory Data Analysis (EDA) & Interactive Equity Explorer",
+    "text": "4. Exploratory Data Analysis (EDA) & Interactive Equity Explorer\nExplore the locked 2025 OOS daily bankroll trajectory comparing Independent Quarter-Kelly vs. Multivariate Copula-Kelly across 184 regular-season betting days (-105 / 2.38% vig synthetic prior-baseline book benchmark, explicitly disclosed per ADR-009):",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#out-of-time-forecasting-shootout-year-t---year-t1-n-690",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#out-of-time-forecasting-shootout-year-t---year-t1-n-690",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "5. Out-of-Time Forecasting Shootout (Year T -> Year T+1, n = 690)",
-    "text": "5. Out-of-Time Forecasting Shootout (Year T -&gt; Year T+1, n = 690)\n\n\n\n\n\n\n\n\nModel\nNext-Year Win% RMSE\nNext-Year Win% \\(r\\)\n\n\n\n\nB0_Neutral_500 (81-81 Baseline)\n0.07475\n—\n\n\nB1_PriorYear_ActualWinPct\n0.07225\n0.5382\n\n\nB2_Pythag_183_Actual (\\(\\gamma = 1.83\\))\n0.06979\n0.5470\n\n\nM3_Pythagenpat_Actual (Dynamic \\(\\gamma\\))\n0.07063\n0.5476\n\n\nM4_Pythagenpat_BaseRuns (True Talent)\n0.06704\n0.5639",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
-    ]
-  },
-  {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#interactive-2026-team-run-frontier-standings-leaderboard",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#interactive-2026-team-run-frontier-standings-leaderboard",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "6. Interactive 2026 Team Run Frontier & Standings Leaderboard",
-    "text": "6. Interactive 2026 Team Run Frontier & Standings Leaderboard\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRank\nClub\nDivision\nProj RS\nProj RA\nMean Wins\n10th–90th\nDiv Odds\nPlayoff Odds\n\n\n\n\n1\nNew York Yankees\nAL East\n782\n683\n91.3\n80–102\n45.6%\n80.5%\n\n\n2\nLos Angeles Dodgers\nNL West\n781\n694\n90.8\n80–102\n55.9%\n76.5%\n\n\n3\nNew York Mets\nNL East\n770\n687\n89.2\n78–100\n33.6%\n70.5%\n\n\n4\nAtlanta Braves\nNL East\n774\n696\n88.7\n78–100\n31.5%\n67.4%\n\n\n5\nPhiladelphia Phillies\nNL East\n767\n695\n88.0\n77–99\n28.9%\n65.0%\n\n\n6\nSeattle Mariners\nAL West\n691\n641\n87.2\n76–98\n40.9%\n66.3%",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
-    ]
-  },
-  {
-    "objectID": "analyses/08_team_baseruns_pythagenpat.html#downstream-integration-level-4-level-5-roadmap",
-    "href": "analyses/08_team_baseruns_pythagenpat.html#downstream-integration-level-4-level-5-roadmap",
-    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
-    "section": "7. Downstream Integration: Level 4 & Level 5 Roadmap",
-    "text": "7. Downstream Integration: Level 4 & Level 5 Roadmap\nWith Level 3 (EXP-006 + EXP-008) complete, mlbr now holds calibrated park-adjusted team run environments and season win distributions ready to feed Level 4 (EXP-009 Plate-Appearance Markov Game Simulator) and Level 5 (EXP-010 Season Win Total & Prediction Market Valuation).",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 08: BaseRuns, Pythagenpat & Standings"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html",
-    "href": "analyses/25_market_benchmark_2026.html",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "",
-    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
-    "href": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "",
-    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
-    "href": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "2. Domain Problem & Market Microstructure",
-    "text": "2. Domain Problem & Market Microstructure\nPrediction markets aggregate public injury reports, confirmed daily lineups, opener announcements, weather updates, and sharp sportsbook consensus into a single pre-game price. A quantitative baseball model that beats statistical baselines (EXP-009, EXP-014, EXP-020) faces three real-world hurdles on Kalshi:\n\nPre-Game Information Asymmetry: Entry quotes must be timestamped strictly before first pitch (cutoff = min(first_pitch, ticker_start) - 30 min). Postponed games entered &gt; 12h before actual first pitch (312 markets) are excluded because realized starters and lineups were not knowable at entry.\nBid-Ask Spread & Quadratic Taker Fees: Buying takes liquidity at yes_ask (or no_ask = 1 - yes_bid) and incurs Kalshi’s published quadratic taker fee (fee_multiplier M = 0.5 for KXMLBGAME and KXMLBKS): \\[\\text{Fee}(P, C) = \\frac{\\left\\lceil 100 \\cdot M \\cdot 0.07 \\cdot C \\cdot P(1 - P) \\right\\rceil}{100}\\]\nScalar Settlements (Scratched Starters): Pitchers are resolved deterministically from market tickers and never selected by who actually started. Every triggered trade — including scalar settlements when a listed starter is scratched — is included in profit simulation at settlement_value_dollars.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
-    "href": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "3. Mathematical Formulation & Zero-Leakage Pipeline",
-    "text": "3. Mathematical Formulation & Zero-Leakage Pipeline\n\n3.1 Information Test (Nested Logit Encompassing Regression)\nFit strictly on the Development Window (2026-03-25 – 2026-06-30) and evaluated once on the Locked Final Test Window (2026-07-01+):\n\\[\\text{(A)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q)\\]\n\\[\\text{(B)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q) + \\beta_{\\text{mod}} \\operatorname{logit}(p)\\]\nBecause markets within a game and slate are correlated, 95% confidence intervals on \\(\\Delta\\text{LL} = \\text{LL}_B - \\text{LL}_A\\) and flat-stake ROI are computed via 1,000-rep game-date block bootstrapping.\n\n\n3.2 Edge & Flat-Stake Execution Rule\n\\[\\text{Edge}_{\\text{YES}} = p - \\text{yes\\_ask} - \\text{Fee}(\\text{yes\\_ask}), \\qquad \\text{Edge}_{\\text{NO}} = (1 - p) - (1 - \\text{yes\\_bid}) - \\text{Fee}(1 - \\text{yes\\_bid})\\]\nWe take at most one position per game for KXMLBGAME (automatically selecting the cheaper of Home YES / Away NO) and one position per pitcher-game for KXMLBKS (the single strike/side with the largest positive edge).",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
-    "href": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "4. Pre-Scoring Gates & 2025 Model Reproduction",
-    "text": "4. Pre-Scoring Gates & 2025 Model Reproduction\nBefore any 2026 contract was scored, three mandatory gates passed cleanly:\n\nMarket-to-Game & First-Pitch Gate (models/25_market_benchmark_gate.R): Unique market-to-game joins, 100% of cutoffs strictly before actual MLB Stats API first pitch (closest: 29 min), and 100.0% agreement between settled KXMLBGAME results and final scores.\n2025 Derived-Input Reconciliation (models/25_reconcile_inputs_2025.R & models/25_build_2026_inputs.R): Statcast-derived starters, catchers, BF, and SO matched Retrosheet on 4,859/4,859 starts (6/43,740 lineup slot diffs &lt; 0.5%), and mlbr::statcast_bullpen_fatigue() matched EXP-013 on 4,860/4,860 (100.000%) 2025 team-games.\nExact 2025 Model Reproduction: Refitting models/14 fit_ml on 2024 reproduced 2025 p_m6_ml to 0.00e+00 (Brier = 0.244353); refitting models/20 M6_DynWorkload_H180_BFInf reproduced theta = 89.252, NLL = 2.22522, RMSE = 2.2879, and Over 5.5 K AUC = 0.68545.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
-    "href": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)",
-    "text": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)\n\n5.1 Information Test Summary\n\n\n\nEXP-025 Locked Jul 1+ Final Test Information Comparison (Lower Log-Loss = Better)\n\n\n\n\n\n\n\n\n\n\n\n\n\nMarket\nYes/No N\nDates\nRaw q LL\nModel p LL\n(A) LL\n(B) LL\ndLL (B-A)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (p_m6_ml)\n2342\n105\n0.67174\n0.68087\n0.67388\n0.67446\n0.00058\n[-0.00081, 0.00189]\n\n\nKXMLBKS (M6_H180_BFInf)\n15326\n107\n0.48296\n0.50876\n0.48312\n0.48346\n0.00034\n[-0.00011, 0.00075]\n\n\nKXMLBKS (no_ump)\n15326\n107\n0.48296\n0.50894\n0.48312\n0.48359\n0.00047\n[-0.00011, 0.00100]\n\n\n\n\n\n\n\n5.2 Flat-Stake Profit Simulation After Exact Kalshi Taker Fees\n\n\n\nEXP-025 Flat-Stake ROI Across Edge Thresholds\n\n\n\n\n\n\n\nEXP-025 Locked Jul 1+ Flat-Stake Profit Simulation (All Settlements, Exact Kalshi Taker Fees)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nTrades\nScalars\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (all spreads)\n0c\n973\n0\n-19.95\n-4.46\n[-11.04%, +2.54%]\n\n\nKXMLBGAME (all spreads)\n2c\n683\n0\n-14.52\n-4.78\n[-12.87%, +3.73%]\n\n\nKXMLBGAME (all spreads)\n4c\n470\n0\n-7.39\n-3.63\n[-14.29%, +7.87%]\n\n\nKXMLBGAME (all spreads)\n6c\n281\n0\n-0.16\n-0.14\n[-14.26%, +15.25%]\n\n\nKXMLBGAME (all spreads)\n8c\n156\n0\n2.39\n3.76\n[-15.29%, +23.14%]\n\n\nKXMLBKS (all spreads)\n0c\n2159\n11\n0.03\n0.00\n[-4.43%, +4.25%]\n\n\nKXMLBKS (all spreads)\n2c\n1850\n8\n0.55\n0.07\n[-4.72%, +5.16%]\n\n\nKXMLBKS (all spreads)\n4c\n1540\n7\n-1.55\n-0.24\n[-5.41%, +4.98%]\n\n\nKXMLBKS (all spreads)\n6c\n1267\n3\n-5.05\n-0.95\n[-6.67%, +4.51%]\n\n\nKXMLBKS (all spreads)\n8c\n993\n2\n-5.39\n-1.30\n[-7.71%, +5.28%]",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
-    "href": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "6. Spread-Bucket Microstructure & Error Attribution",
-    "text": "6. Spread-Bucket Microstructure & Error Attribution\n\n\n\nEXP-025 Locked Jul 1+ ROI by Bid-Ask Spread Bucket (Dev-Locked Edge Thresholds)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nSpread Bucket\nTrades\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME\n4c\n&lt;=2c\n469\n-6.95\n-3.42%\n[-14.11%, +8.29%]\n\n\nKXMLBGAME\n4c\n2-5c\n1\n-0.44\nNA\nNA\n\n\nKXMLBGAME\n4c\n5-10c\n0\n0.00\nNA\nNA\n\n\nKXMLBGAME\n4c\n&gt;10c\n0\n0.00\nNA\nNA\n\n\nKXMLBKS\n6c\n&lt;=2c\n1103\n-4.46\n-0.96%\n[-6.96%, +4.88%]\n\n\nKXMLBKS\n6c\n2-5c\n154\n-0.15\n-0.24%\n[-17.28%, +15.84%]\n\n\nKXMLBKS\n6c\n5-10c\n8\n0.04\n+1.10%\n[-68.85%, +70.94%]\n\n\nKXMLBKS\n6c\n&gt;10c\n2\n-0.48\nNA\nNA\n\n\n\n\n\nTwo structural drivers explain the rejection:\n\nSecond-Half Roster & Team-Strength Drift (KXMLBGAME): On Mar 25 – Jun 30, p_m6_ml trailed Kalshi by only 0.0011 LL (0.6871 vs 0.6860). On Jul 1+, the gap widened nearly 9x to 0.0091 LL (0.6809 vs 0.6717) as trade-deadline roster shifts, injuries, and in-season true-talent updates made pre-season BaseRuns stale.\nStarter-Selection Intercept Bias & Missing Leash Signals (KXMLBKS): Calibration bins show Kalshi q tracks observed settlement rates within ~0.3 pp, whereas M6_DynWorkload_H180_BFInf systematically underpredicts 5+ K and 6+ K probabilities by 4–5 pp because it was fit on all starts (including openers) and omits EXP-022 post-IL pitch-count leashes.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
-    "href": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
-    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
-    "section": "7. Downstream Integration & EXP-026 Roadmap",
-    "text": "7. Downstream Integration & EXP-026 Roadmap\nPer ADR-023, frozen v1 EXP-014 and EXP-020 probabilities are prohibited from live Kalshi taker execution. Instead, EXP-025 establishes the exact engineering requirements for a v2 challenger (EXP-026):\n\nDynamic In-Season Team Strength (Level 3 -&gt; 4): Replace static pre-season team BaseRuns with causal exponential-decay in-season team offense/bullpen ratings and daily confirmed 9-man lineups (EXP-015 + EXP-024 wall-geometry xHR).\nWorkload-Aware K-Prop v2: Wire EXP-022 post-IL return leash flags (is_il_1..3), opener/bulk-day indicators, and starter-population calibration into the NegBin strikeout engine.\nMaker vs. Taker Execution: KXMLBGAME charges 0.25x maker fees (0.0175 * M * P * (1 - P)); future microstructure research should evaluate passive limit-order fill rates alongside taker execution.\n\n\nCompanion Hands-On Lab: Run workbooks/lab25_market_benchmark_2026_workbook.R to verify the Kalshi quadratic fee math, query the aggregate EXP-025 benchmark tables via DuckDB, and render the diagnostic spread/calibration chart.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 25: 2026 Real-Price Kalshi Benchmark"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "",
-    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-016-DYNAMIC-STATESPACE-NEGBIN-K-PROPS (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 5D — Silver Biomechanics Materialization, Real-Time State-Space & Overdispersed Count Pricing\nSpecification: specs/16_dynamic_statespace_negbin_k_props.md\nCompanion Student Lab: Lab 16: Dynamic State-Space & Negative Binomial K-Props\nSilver & Gold Deliverables: data/features/statcast_biomechanics/ (4,548,695 pitches, 2020–2026), dynamic_statespace_negbin_kprops_2024_2025.parquet (9,714 starts), dynamic_negbin_ablation_metrics_2025.parquet\nPreserved Assets: models/dyn01_* .. dyn03_* (PNG 300 DPI, RDS &lt;= 0.34 MB, ZSTD Parquet, interactive Plotly HTML)",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "1. Executive Summary & Abstract (TL;DR)",
-    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 16, mlbr promotes pitch-level biomechanics and catcher framing into a permanent Hive-partitioned ZSTD Silver lake (data/features/statcast_biomechanics/, 4,548,695 pitches, 2020–2026) and upgrades our Strikeout Prop engine (EXP-015) with Negative Binomial overdispersion (MASS::glm.nb) and zero-leakage trailing 30-day in-season state-space updates (&lt; game_date):\n\n\n\n\n\n\n\n\nPillar\nValidated Locked 2025 OOS Result (n = 4,859 Starts)\nQuantitative Market Implication\n\n\n\n\nNegative Binomial Overdispersion (M3)\nRealized 2025 strikeout Var/Mean = 1.28 (4.78 mean, 6.10 var). Fitting MASS::glm.nb strictly on 2024 (theta = 38.33) improves locked-2025 Count NLL (2.2457 -&gt; 2.2416) & Over 7.5 K tail Brier (0.11499 -&gt; 0.11466).\nCaptures early-hook (0–2 K) and ace-dominance (8+ K) tails that pure Poisson under-prices.\n\n\nDynamic 30-Day CSW% & K% State-Space (M4)\nAdding strictly pre-game (date &lt; t) trailing 30-day starter CSW% & K% drops SO RMSE to 2.3068 (-0.0217), Count NLL to 2.2327 (-0.0130), Over 5.5 K Brier to 0.20948, Over 5.5 K AUC to 0.6779 (+0.0141!), and Over 7.5 K Brier to 0.11333.\nCaptures mid-season breakouts and dead-arm velocity/stuff slumps in real time — pushing prop discrimination to 0.678 AUC!\n\n\nHonest Negative Result on 30d Team Offense (Full-Game ML)\nAdding 30-day trailing club xwOBA + Silver bat_speed on top of EXP-014 M6 degrades locked-2025 Full-Game ML Brier (0.24435 -&gt; 0.24530).\nProves short-window team offensive streaks are mostly variance, whereas short-window pitcher CSW% reflects genuine mechanical/health state changes.\n\n\n\n\n\n\nFigure 1: Observed 2025 Strikeout Distribution vs. Poisson & Negative Binomial PMFs",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "2. Domain Problem & Overdispersed State-Space Mechanics",
-    "text": "2. Domain Problem & Overdispersed State-Space Mechanics\nTwo structural realities govern sharp in-season MLB pricing: (1) starter strikeout counts are overdispersed (Var/Mean = 1.28) because managers pull struggling starters after 3–4 innings while riding dominant aces through 7+, and (2) pitcher true talent is non-stationary within a season due to pitch-mix changes, fatigue, and minor injuries — making a fast-stabilizing process sensor like trailing 30-day CSW% (M = 150 pitches) far superior to static preseason priors alone.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "3. Mathematical Formulation & Lake-Wide Silver Pipeline",
-    "text": "3. Mathematical Formulation & Lake-Wide Silver Pipeline\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}_i) = \\mu_i + \\frac{\\mu_i^2}{\\theta}, \\qquad \\text{CSW}_{30d}(p, t) = \\frac{\\sum_{d \\in [t-30,\\, t-1]} \\text{CSW}_{p,d} + 150 \\cdot 0.290}{\\sum_{d \\in [t-30,\\, t-1]} P_{p,d} + 150}\\]\nSET memory_limit = '12GB';\nSELECT game_year, COUNT(*) AS n_pitches, COUNT(ivb_above_slot) AS n_slot,\n       COUNT(bat_speed_dbl) AS n_swings, SUM(is_blast) AS n_blasts, ROUND(AVG(csaa_pitch), 5) AS mean_csaa\nFROM read_parquet('data/features/statcast_biomechanics/**/*.parquet', hive_partitioning = true)\nGROUP BY game_year ORDER BY game_year;",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit",
-    "text": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit\nR/materialize_biomechanics_framing.R materializes 4,548,695 regular-season pitches (2020–2026) in 6.9s with 4,407,135 ivb_above_slot scores, 1,123,979 Hawk-Eye swings (126,243 Blasts), and 2,258,929 zero-sum csaa_pitch observations (mean_csaa == 0.00000 in every season).\n\n\n\nFigure 2: Locked 2025 OOS Ablation — Static Poisson -&gt; Static NegBin -&gt; Dynamic State-Space NegBin",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
-    ]
-  },
-  {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
     "section": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)",
-    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\n\n\n\n\n\n\n\n\n\n\n\nModel (Locked 2025 OOS, n = 4,859 Starts)\n\\(\\hat{\\theta}\\) (2024)\nSO RMSE\nExact Count NLL\nOver 5.5 K Brier\nOver 5.5 K AUC\nOver 7.5 K Brier\n\n\n\n\nM2_Poisson_Static (EXP-015)\n\\(\\infty\\)\n2.3285\n2.2457\n0.21295\n0.6638\n0.11499\n\n\nM3_NegBin_Static\n38.33\n2.3287\n2.2416\n0.21301\n0.6637\n0.11466\n\n\nM4_NegBin_Dynamic_StateSpace\n46.89\n2.3068\n2.2327\n0.20948\n0.6779\n0.11333",
+    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\nPart A: Interior Half-Life Sweep & Dynamic Workload Ablation (n = 4,859 Locked 2025 Starts)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nhalf_life_days\nhas_dyn_bf\ntheta_2024\ntrain_2024_nll\noos_2025_nll\noos_2025_rmse\noos_2025_brier_o55\noos_2025_auc_o55\noos_2025_brier_o75\n\n\n\n\nM5_ExpDecay_H14d\n14\nFALSE\n48.10986\n2.23865\n2.23204\n2.30465\n0.20896\n0.68004\n0.11324\n\n\nM5_ExpDecay_H30d\n30\nFALSE\n51.77571\n2.23556\n2.23014\n2.29994\n0.20819\n0.68275\n0.11288\n\n\nM5_ExpDecay_H45d\n45\nFALSE\n52.84960\n2.23469\n2.22978\n2.29912\n0.20804\n0.68329\n0.11278\n\n\nM5_ExpDecay_H60d\n60\nFALSE\n53.24922\n2.23436\n2.22972\n2.29906\n0.20801\n0.68337\n0.11275\n\n\nM5_ExpDecay_H90d\n90\nFALSE\n53.48281\n2.23415\n2.22978\n2.29933\n0.20803\n0.68331\n0.11274\n\n\nM5_ExpDecay_H180d\n180\nFALSE\n53.49702\n2.23410\n2.22998\n2.29999\n0.20809\n0.68317\n0.11276\n\n\nM6_DynWorkload_H180_BF30\n180\nTRUE\n78.27634\n2.21917\n2.22672\n2.29212\n0.20816\n0.68440\n0.11267\n\n\nM6_DynWorkload_H180_BF45\n180\nTRUE\n82.30372\n2.21753\n2.22624\n2.29066\n0.20806\n0.68468\n0.11255\n\n\nM6_DynWorkload_H180_BF60\n180\nTRUE\n84.32300\n2.21675\n2.22598\n2.28989\n0.20800\n0.68489\n0.11249\n\n\nM6_DynWorkload_H180_BFInf\n180\nTRUE\n89.25198\n2.21500\n2.22522\n2.28785\n0.20776\n0.68545\n0.11232\n\n\n\n\n\n\n\nPart B: Multivariate Copula-Kelly vs. Independent Quarter-Kelly (n = 184 Locked 2025 Days)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nstrategy\nn_bet_days\ntotal_turnover\nfinal_bankroll\ncum_log_growth\nroi_pct\ndaily_vol_pct\nsharpe_ann\nmax_drawdown_pct\n\n\n\n\nIndependent_Quarter_Kelly\n184\n62.3556\n2061.697\n7.6313\n13.3060\n7.5510\n8.0119\n32.0791\n\n\nMultivariate_Copula_Kelly\n184\n62.3283\n1846.735\n7.5212\n13.1157\n7.5044\n7.9430\n33.2446\n\n\nOneSided_Copula_Kelly\n184\n62.1888\n2491.706\n7.8207\n13.6763\n7.6390\n8.1182\n32.9914\n\n\n\n\n\n\n\n\nMultivariate Copula-Kelly Stake Adjustment by Ticket Correlation Regime",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
-    "section": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)",
-    "text": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)\n\n\n\nFigure 3: Dynamic In-Season State-Space M4 Expected vs. Actual 2025 SO/GS\n\n\n\nInteractive Dynamic State-Space 2025 Strikeout Explorer",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#correlation-regime-case-studies-honest-trade-off-disclosure",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#correlation-regime-case-studies-honest-trade-off-disclosure",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "section": "6. Correlation-Regime Case Studies & Honest Trade-Off Disclosure",
+    "text": "6. Correlation-Regime Case Studies & Honest Trade-Off Disclosure\n\nPositively Correlated Tickets (n = 803 games, -8.01% haircut): When mlbr flags both Home ML and Home SP Over 5.5 K as +EV in the same contest (\\(\\hat{\\rho} = +0.192\\)), the QP automatically trims combined stake to avoid double-counting shared starter dominance variance.\nNegatively Correlated Hedges (n = 654 games, +11.68% boost): When Home SP Over 5.5 K and Game Over 8.5 are both +EV (\\(\\hat{\\rho} = -0.182\\)), off-diagonal covariance is negative, allowing larger combined allocation at the same variance budget.\nSynthetic Benchmark Disclosure (ADR-009): Realized ROI (~13.1%) and Sharpe (~7.9) reflect pricing against a naive prior-season baseline book (p_b2, exp_so_m1, exp_total_runs + 2.38% vig) rather than sharp live closing odds. Real-world edge against Pinnacle/Circa will be materially smaller; the relative variance compression is small (7.55% \\(\\to\\) 7.50%) and came with a deeper drawdown, so this backtest does not show that correlation-aware sizing is better.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
     ]
   },
   {
-    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
-    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
-    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#downstream-integration-market-applications",
+    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#downstream-integration-market-applications",
+    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
     "section": "7. Downstream Integration & Market Applications",
-    "text": "7. Downstream Integration & Market Applications\nEXP-016 completes our 16-study research expansion: data/features/statcast_biomechanics/ provides instant (&lt; 50ms) pitch-level biomechanical and framing queries across 4.55M pitches, while M4_NegBin_Dynamic_StateSpace achieves 0.6779 locked-2025 OOS Over 5.5 K AUC and 0.20948 Brier with calibrated extreme-tail pricing (Over 7.5 K Brier 0.11333).",
+    "text": "7. Downstream Integration & Market Applications\n\nProduction K-Prop Stack (0.6854 OOS AUC): Combining EXP-015 daily 9-man lineups, EXP-011 arm-slot ride, EXP-012 framing/umpires, EXP-016 NegBin dispersion, and EXP-020 causal CSW%/K% + BF/GS workload lifts locked-2025 Over 5.5 K AUC from 0.6409 (starter prior only) \\(\\to\\) 0.6854 (+0.0445 cumulative AUC lift).\nLive 2026 Market Readiness: With mlbr-market-archive.timer now actively archiving Polymarket & Kalshi snapshots twice daily, the entire 20-experiment pipeline is ready for live non-synthetic CLV evaluation as soon as the 2026 regular season opens.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 16: Dynamic State-Space & NegBin K-Props"
+      "Study 20: Dynamic Workload & Multivariate Kelly"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "",
+    "text": "Note\n\n\n\nExperiment Status: VALIDATED (EXP-029-KPROP-LADDER-HETERO-DISPERSION | ADR-027)\nScope: Strictly chronological (2024 train \\(\\to\\) locked 2025 OOS) audit of 4 count-dispersion families across all 6 Kalshi KXMLBKS ladder rungs (4+ through 9+ K; n = 4,859 starts = 29,154 ladder contracts, 100.00% monotonic via mlbr::kalshi_k_ladder_probs()).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#business-quantitative-understanding",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#business-quantitative-understanding",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "1. Business & Quantitative Understanding",
+    "text": "1. Business & Quantitative Understanding\nIn Study 28 (EXP-028), KXMLBKS Maker-first execution emerged as mlbr’s highest-margin 2027 prospective paper-trading market. Kalshi lists a 6-rung strikeout ladder (4+, 5+, 6+, 7+, 8+, 9+ K) per starter.\nWhile Study 26 (M7_LeashAware_KProp_v2) improved the mean strikeout projection \\(\\mu_i\\) and raised global NegBin dispersion \\(\\theta\\) from 89.25 to 136.67, a single constant \\(\\theta\\) implicitly assumes that an ace throwing 100 pitches, a Post-IL starter on a 65-pitch leash, and a bullpen opener all share the same count variance-to-mean structure.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#empirical-dispersion-discovery-2024-mle",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#empirical-dispersion-discovery-2024-mle",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "2. Empirical Dispersion Discovery (2024 MLE)",
+    "text": "2. Empirical Dispersion Discovery (2024 MLE)\nFitting exact Negative Binomial dispersion \\(\\theta\\) strictly on 2024 training starts (holding M7_LeashAware_KProp_v2 mean \\(\\mu_i\\) fixed) exposes massive structural heteroscedasticity across starter regimes:\n\n\n\n\n\n\n\n\n\n2024 Starter Regime\nMLE Dispersion (\\(\\theta\\))\nRelative Overdispersion vs. Normal\nMechanism\n\n\n\n\nNormal Rotation Starts\n304.42\n1.0x (Near-Poisson)\nStable 5–7 inning pitch-count distribution\n\n\nGlobal Pooled (EXP-026)\n136.67\n2.2x\nMixture of normal + high-variance regimes\n\n\nPost-IL Return #1\n18.01\n16.9x\nAbrupt 60–75 pitch manager hooks create bimodal tails\n\n\nOpener / Reliever Prior\n8.73\n34.9x\nMixture of 1-inning openers and 4-inning spot starts\n\n\n\nThe continuous heteroscedastic model M3_Hetero_Disp_NegBin learns: \\[\\log(\\theta_i) = 4.709 + 2.775 \\cdot (\\log \\mu_i - \\bar{\\ell}) - 0.959 \\cdot \\mathbb{I}_{\\text{IL1}, i} - 1.565 \\cdot \\mathbb{I}_{\\text{Opener}, i}\\]",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#locked-2025-oos-multi-threshold-ladder-shootout-29154-contracts",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#locked-2025-oos-multi-threshold-ladder-shootout-29154-contracts",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "3. Locked 2025 OOS Multi-Threshold Ladder Shootout (29,154 Contracts)",
+    "text": "3. Locked 2025 OOS Multi-Threshold Ladder Shootout (29,154 Contracts)\n\n\n\n\n\n\n\n\n\n\n\nModel Family (2024 Train \\(\\to\\) 2025 OOS)\nCount NLL\nRPS (0..15 K)\n6-Rung Brier\n6-Rung Log-Loss\nMonotonicity\n\n\n\n\nM0_Poisson (\\(\\theta = \\infty\\))\n2.21686\n1.26485\n0.16154\n0.48962\n100.0%\n\n\nM1_Global_NegBin (EXP-026, \\(\\theta = 136.67\\))\n2.21585\n1.26463\n0.16151\n0.48935\n100.0%\n\n\nM2_Regime_NegBin (\\(\\theta \\in \\{304.4, 18.0, 8.7\\}\\))\n2.21446\n1.26403\n0.16147\n0.48900\n100.0%\n\n\nM3_Hetero_Disp_NegBin (Continuous \\(\\theta_i\\))\n2.21421\n1.26430\n0.16147\n0.48870\n100.0%\n\n\n\n\n\n\nLocked 2025 OOS Full-PMF Count NLL & Ranked Probability Score",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#per-threshold-calibration-across-4-to-9-k",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#per-threshold-calibration-across-4-to-9-k",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "4. Per-Threshold Calibration Across 4+ to 9+ K",
+    "text": "4. Per-Threshold Calibration Across 4+ to 9+ K\nM3_Hetero_Disp_NegBin cuts upper-tail calibration bias on every rung from 5+ through 9+ K while maintaining 100.00% survival monotonicity via mlbr::kalshi_k_ladder_probs():\n\n\n\n\n\n\n\n\n\n\nRung\nRealized Rate\nM1_Global_NegBin Bias (pp)\nM3_Hetero_Disp_NegBin Bias (pp)\nM3 Log-Loss\n\n\n\n\n4+ K\n67.48%\n+1.24 pp\n+1.34 pp\n0.58741\n\n\n5+ K\n51.72%\n+2.32 pp\n+2.14 pp\n0.63826\n\n\n6+ K\n35.95%\n+1.95 pp\n+1.62 pp\n0.59906\n\n\n7+ K\n22.97%\n+1.21 pp\n+0.89 pp\n0.49095\n\n\n8+ K\n14.18%\n+1.14 pp\n+0.91 pp\n0.37166\n\n\n9+ K\n7.66%\n+0.29 pp\n+0.16 pp\n0.24487\n\n\n\n\n\n\nLocked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)\n\n\n\nInteractive Per-Threshold Calibration Explorer",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#package-primitive-mlbrkalshi_k_ladder_probs",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#package-primitive-mlbrkalshi_k_ladder_probs",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "5. Package Primitive: mlbr::kalshi_k_ladder_probs()",
+    "text": "5. Package Primitive: mlbr::kalshi_k_ladder_probs()\nlibrary(mlbr)\n# Guaranteed-monotonic 4+ to 9+ K survival ladder with starter-specific theta\nmlbr::kalshi_k_ladder_probs(mu = c(3.2, 5.2, 7.6), theta = c(18.0, 304.4, 304.4), thresholds = 4:9)",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#key-findings-next-steps",
+    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#key-findings-next-steps",
+    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
+    "section": "6. Key Findings & Next Steps",
+    "text": "6. Key Findings & Next Steps\n\nRegime Overdispersion Is Structural: Post-IL #1 (\\(\\theta = 18.0\\)) and Opener (\\(\\theta = 8.7\\)) starts carry 17x–35x more count overdispersion than normal rotation starts (\\(\\theta = 304.4\\)).\nAdopt M3_Hetero_Disp_NegBin for 2027 KXMLBKS Ladders: Cuts locked 2025 OOS Count NLL (2.21585 -&gt; 2.21421) and 6-rung Log-Loss (0.48935 -&gt; 0.48870) across all 29,154 contracts with zero monotonicity violations.\nInteractive Workbook: Complete Lab 29: Multi-Threshold Strikeout Ladder & Dispersion Calibration.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 29: K-Prop Ladder & Hetero Dispersion"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "",
+    "text": "WarningExecutive Verdict (SPEC-42 / ADR-040) — REJECTED (Negative Filled EV Across Every Tier)\n\n\n\n\nAC1 (Fill Rate &gt;= 25% & Positive Filled CLV 95% CI &gt; 0): PASS (Marginal) (L2_Maker_Mid: 57.5% STRICT fill rate, +0.312c [+0.074c, +0.564c] filled CLV; L1_Maker_Bid & L3_Maker_Improve1c fail).\nAC2 (Fill Rate &gt;= 25% & Positive STRICT Filled-Only Net ROI): FAIL — every passive tier is negative on locked 2026 Test (L1_Maker_Bid: -5.18%, L2_Maker_Mid: -3.18%, L3_Maker_Improve1c: -1.95%) and negative on Dev (-3.19% to -6.58%), and remains negative even under the optimistic TOUCH upper bound (-0.33% to -1.26% Test).\nAC3 (Live-Capital Gate: 95% CI Filled ROI &gt; 0% & CLV &gt; +1.0c): FAIL.\nOperational Action (ADR-040): Cancel blind t0 - 12h passive quoting. Redirect Tier-5 execution research to event-driven lineup-drop latency (t0 - 4h to t0 - 2h), where the real opp_lineup_k / cat_csaa_1k / ump_k_eb information shock enters the market.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#research-question-point-in-time-causality-guard",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#research-question-point-in-time-causality-guard",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "1. Research Question & Point-in-Time Causality Guard",
+    "text": "1. Research Question & Point-in-Time Causality Guard\nStudy 41 (EXP-041, ADR-039) found that scoring K4_v4_LiveLeash against t0 - 12h Kalshi KXMLBKS quotes produced +2.54c notional CLV and +4.62% notional Maker @ Mid ROI. However, an independent surgeon-reviewer point-in-time audit revealed two fatal real-world microstructure traps:\n\nSame-Day Lineup/Catcher/Umpire Lookahead: market_benchmark_kprop_preds_2026.parquet was engineered for t0 - 30m closing-line evaluation and contains confirmed 9-man starting lineups (opp_lineup_k), starting catchers (cat_csaa_1k), and home-plate umpires (ump_k_eb) — none of which are announced at t0 - 12h.\nReal-Tape Adverse Selection (Winner’s Curse): Passive resting limits on sharp orders go unfilled while stale limits get picked off by late news and sharp money.\n\nEXP-042 eliminates both biases simultaneously by refitting a strictly t0 - 12h-causal NegBin model (K4_v4_MorningOpen_Causal, replacing opp_lineup_k with prior-game d &lt; t opponent team rolling K-rate and excluding cat_csaa_1k and ump_k_eb) and simulating exact passive limit fills across all 8,437,462 real 2026 Kalshi KXMLBKS 1-minute bronze candles (ADR-021: aggregate outputs only).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#data-experimental-design",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#data-experimental-design",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "2. Data & Experimental Design",
+    "text": "2. Data & Experimental Design\n\nModel (K4_v4_MorningOpen_Causal): Rolling 2024–2025 NegBin refit (n = 9,714 starts) using strictly t0 - 12h-available features only (log(prior_exp_so), log(dyn_bf), strictly causal d &lt; t opp_team_k_causal, sp_ivb_slot, pf_so, dyn_csw, dyn_k, log(prev_pitches_ema), is_post_il, is_short_rest, roll_csw_30d) + causal Online EB Drift (\\(N_0 = 500\\), \\(d &lt; t\\)). Post-t0 - 12h columns (opp_lineup_k, cat_csaa_1k, ump_k_eb) are explicitly dropped before scoring.\nCandidate Order Set: Identical P2_Best_Single_Rung (edge_mid &gt; 4c at t0 - 12h) orders: 1,187 locked 2026 Test orders (Jul 1+, median opening spread 2.0c) and 1,466 Development diagnostic orders (Apr–Jun).\nExecution Tiers (Strictly Non-Crossing Passive Limits on 1c Tick Grid):\n\nL1_Maker_Bid: join opening bid (YES @ bid_12h, NO @ 1 - ask_12h).\nL2_Maker_Mid: rest at opening midpoint (clamped strictly passive inside spread).\nL3_Maker_Improve1c: 1c inside midpoint (clamped strictly passive inside spread).\nL4_Taker_Ask: immediate crossing benchmark at t0 - 12h (100% fill, full kalshi_taker_fee).\n\nCausal 1-Minute Tape Fill Rules (ts ∈ (ts_entry, t0 - 30m]):\n\nSTRICT (Primary, Queue-Cleared): YES limit at \\(L\\) fills iff \\(\\min(\\text{yes\\_ask\\_low}) \\le L\\) or \\(\\min(\\text{price\\_low}) &lt; L\\); NO limit at \\(L\\) (\\(S_{\\text{yes}} = 1 - L\\)) fills iff \\(\\max(\\text{yes\\_bid\\_high}) \\ge S_{\\text{yes}}\\) or \\(\\max(\\text{price\\_high}) &gt; S_{\\text{yes}}\\).\nTOUCH (Upper Bound, Top-of-Queue): includes trade prints touching \\(L\\) (\\(\\min(\\text{price\\_low}) \\le L\\) / \\(\\max(\\text{price\\_high}) \\ge S_{\\text{yes}}\\)).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#core-findings-strict-t0---12h-causal-fill-rates-adverse-selection",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#core-findings-strict-t0---12h-causal-fill-rates-adverse-selection",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "3. Core Findings: Strict t0 - 12h Causal Fill Rates & Adverse Selection",
+    "text": "3. Core Findings: Strict t0 - 12h Causal Fill Rates & Adverse Selection\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRegime\nExecution Tier\nOrders\nFill Rate\nMed TTF\nFilled CLV [95% CI]\nUnfilled CLV\nAS Gap (Mid)\nNotional ROI\nFilled Net ROI [95% CI]\nEV / Order\n\n\n\n\nSTRICT\nL1_Maker_Bid\n1,187\n37.8%\n216m\n+0.17c [-0.16, +0.47]\n+6.75c\n-5.02c\n+7.15%\n-5.18% [-16.00%, +5.10%]\n-0.78c\n\n\nSTRICT\nL2_Maker_Mid\n1,187\n57.5%\n104m\n+0.31c [+0.07, +0.56]\n+5.45c\n-4.98c\n+2.35%\n-3.18% [-12.62%, +5.69%]\n-0.72c\n\n\nSTRICT\nL3_Maker_Improve1c\n1,187\n61.2%\n84m\n+0.14c [-0.09, +0.36]\n+5.46c\n-5.00c\n+1.57%\n-1.95% [-11.26%, +6.96%]\n-0.47c\n\n\nSTRICT\nL4_Taker_Ask\n1,187\n100.0%\n0m\n+0.33c [+0.13, +0.54]\n—\n—\n-2.99%\n-2.99% [-9.55%, +3.57%]\n-1.24c\n\n\nTOUCH\nL1_Maker_Bid\n1,187\n58.6%\n82m\n+1.19c [+0.94, +1.41]\n+8.60c\n-5.01c\n+7.15%\n-0.33% [-8.99%, +8.82%]\n-0.08c\n\n\nTOUCH\nL2_Maker_Mid\n1,187\n75.0%\n67m\n+0.91c [+0.71, +1.11]\n+7.25c\n-6.27c\n+2.35%\n-1.26% [-9.46%, +7.13%]\n-0.37c\n\n\nTOUCH\nL3_Maker_Improve1c\n1,187\n77.8%\n58m\n+0.71c [+0.51, +0.89]\n+7.42c\n-6.65c\n+1.57%\n-0.49% [-8.85%, +7.66%]\n-0.15c",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#visual-evidence",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#visual-evidence",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "4. Visual Evidence",
+    "text": "4. Visual Evidence\n\nFill Rate & Adverse-Selection Gap (STRICT vs. TOUCH 1-Minute Tape)\n\n\n\nMorning-Open Fill Rate & Adverse Selection\n\n\n\n\n\n\nNotional 100%-Fill ROI vs. Real-Tape Filled-Only Net ROI (STRICT)\n\n\n\nNotional vs Real-Tape Filled Net ROI",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#microstructure-interpretation-diagnostics",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#microstructure-interpretation-diagnostics",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "5. Microstructure Interpretation & Diagnostics",
+    "text": "5. Microstructure Interpretation & Diagnostics\n\nAdverse Selection Destroys Notional Morning-Open ROI (-5.0c AS Gap): Ignoring fill mechanics produces an illusory +7.15% notional ROI at L1_Maker_Bid (+2.35% at L2_Maker_Mid). Once real 1-minute tape fills are enforced, the sharpest orders (+5.45c to +6.75c CLV) run away unfilled while adversely selected fills drag STRICT Net ROI down by -5.5 to -12.3 pp into solidly negative territory (-1.95% to -5.18% Test; -3.19% to -6.58% Dev).\nWhere the Real Alpha Lives (Lineup-Drop Information Shock): The pre-audit lookahead run (+4.53% L1, +2.53% L2) versus this strict t0 - 12h-causal run (-5.18% L1, -3.18% L2) isolates +5.7 to +9.7 pp of realized ROI coming directly from knowing confirmed 9-man lineups (opp_lineup_k), starting catchers (cat_csaa_1k), and home-plate umpires (ump_k_eb) before Kalshi reprices.\n100% Consistency Across Halves: Every single execution tier (L1–L4), across both STRICT and TOUCH and both Development (Apr–Jun) and Test (Jul–Sep), produced negative filled Net ROI under strict t0 - 12h causality.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#operational-decision-adr-040",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#operational-decision-adr-040",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "6. Operational Decision (ADR-040)",
+    "text": "6. Operational Decision (ADR-040)\n\nLive Capital & Blind t0 - 12h Paper Quoting: Both remain disabled/cancelled (AC2 = FALSE, AC3 = FALSE).\nNext Tier-5 Hypothesis (EXP-043): Audit event-driven lineup-drop repricing latency (t0 - 4h to t0 - 2h) to determine whether reacting immediately when confirmed MLB starting lineups/catchers/umpires drop captures positive realized EV before t0 - 30m closing convergence.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#companion-workbook-reproducibility",
+    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#companion-workbook-reproducibility",
+    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "section": "7. Companion Workbook & Reproducibility",
+    "text": "7. Companion Workbook & Reproducibility\n\nSpecification: specs/42_kalshi_morning_open_fill_rate_tape_2026.md\nModel Script: models/42_kalshi_morning_open_fill_rate_tape_2026.R (--smoke / --full)\nAggregate Gold Output (ADR-021): data/processed/kalshi_2026_morning_open_fill_rate_audit.parquet\nHands-On Lab: Lab 42: Morning-Open Passive Maker Fill-Rate & Adverse-Selection Audit",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "",
+    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab08_team_baseruns_pythagenpat_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 08: BaseRuns, Pythagenpat & 2026 Standings.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math",
+    "text": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}\\]",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)",
+    "text": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)\n\n\n\nLab 08 Diagnostic: 2026 MLB Playoff Probabilities by Division",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
+    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "section": "3. Mentor Checkpoints (Hands-On Exercises)",
+    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (BaseRuns vs. Sequencing Luck): Query hist_dt[season == 2024][order(-luck_wins)]. Which 2024 clubs outperformed their BaseRuns expectation the most, and how did they regress in 2025?\nCheckpoint 2 (Dynamic Pythagenpat Exponent Across Eras): Compare mean pyth_gamma in 2014 (low-scoring) vs. 2019 (high-scoring). Why is a \\(+100\\) run differential worth more wins in a low-run era?\nCheckpoint 3 (Division Difficulty & Schedule Strength): Compare the 2026 NL East (Phillies/Braves/Mets) vs. the AL West (Mariners). Why do the 87.2-win Mariners hold higher division odds (40.9%) than the 88.0-win Phillies (28.9%)?",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
     ]
   },
   {
@@ -11916,327 +11976,411 @@
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
+    "objectID": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html",
+    "href": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html",
+    "title": "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Kalshi Audit",
     "section": "",
-    "text": "TipHow to Use This Workbook\n\n\n\nOpen RStudio Server at http://192.168.10.1:8787, open mlbr.Rproj, and run workbooks/lab08_team_baseruns_pythagenpat_workbook.R line-by-line with Ctrl + Enter. Companion Q-CRISP study: Study 08: BaseRuns, Pythagenpat & 2026 Standings.",
+    "text": "In this workbook, you will reproduce and inspect every step of Study 70 (EXP-070):\n\nInspect the strictly 2025-fit 2-parameter Temperature/Platt calibrator (\\(\\hat{\\beta}_{\\text{temp}} = 0.7140\\) for D2, \\(0.7384\\) for E2) trained on 2,430 simulated 2025 games.\nVerify how applying that frozen 2025 scaler to locked 2026 (2,429 games) moves cal_slope from 0.728 to 0.984–1.019, cuts standalone C99 MC LogLoss by -9.08 bps, and slashes E3 Expected Calibration Error by -35% (0.0303 → 0.0196).\nAudit the aggregated real-price 2026 Kalshi KXMLBGAME Test benchmark (n = 2,276 contracts, ADR-021 compliant) confirming why pre-game moneylines remain a NO-TRADE market (~35 bps market gap) while temperature calibration cuts Maker adverse selection by +1.43 pp.\n\nRun the standalone script in RStudio Server:\nRscript workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#first-principles-baseruns-dynamic-pythagenpat-math",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
-    "section": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math",
-    "text": "1. First-Principles BaseRuns & Dynamic Pythagenpat Math\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}\\]",
+    "objectID": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#learning-objectives",
+    "href": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#learning-objectives",
+    "title": "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Kalshi Audit",
+    "section": "",
+    "text": "In this workbook, you will reproduce and inspect every step of Study 70 (EXP-070):\n\nInspect the strictly 2025-fit 2-parameter Temperature/Platt calibrator (\\(\\hat{\\beta}_{\\text{temp}} = 0.7140\\) for D2, \\(0.7384\\) for E2) trained on 2,430 simulated 2025 games.\nVerify how applying that frozen 2025 scaler to locked 2026 (2,429 games) moves cal_slope from 0.728 to 0.984–1.019, cuts standalone C99 MC LogLoss by -9.08 bps, and slashes E3 Expected Calibration Error by -35% (0.0303 → 0.0196).\nAudit the aggregated real-price 2026 Kalshi KXMLBGAME Test benchmark (n = 2,276 contracts, ADR-021 compliant) confirming why pre-game moneylines remain a NO-TRADE market (~35 bps market gap) while temperature calibration cuts Maker adverse selection by +1.43 pp.\n\nRun the standalone script in RStudio Server:\nRscript workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#diagnostic-chart-2026-mlb-playoff-odds-by-division-10000-mc-seasons",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
-    "section": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)",
-    "text": "2. Diagnostic Chart: 2026 MLB Playoff Odds by Division (10,000 MC Seasons)\n\n\n\nLab 08 Diagnostic: 2026 MLB Playoff Probabilities by Division",
+    "objectID": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#key-diagnostic-code",
+    "href": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#key-diagnostic-code",
+    "title": "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Kalshi Audit",
+    "section": "Key Diagnostic Code",
+    "text": "Key Diagnostic Code\n\n\nCode\nlibrary(mlbr)\nlibrary(arrow)\n\nlake &lt;- default_lake()\ncal_params &lt;- read_parquet(file.path(lake, \"data\", \"processed\", \"exp070_2025_calibration_params.parquet\"))\noos26      &lt;- read_parquet(file.path(lake, \"data\", \"processed\", \"exp070_tempcal_and_ols_pn21_2026.parquet\"))\nkal_audit  &lt;- read_parquet(file.path(lake, \"data\", \"processed\", \"exp070_kalshi_2026_audit.parquet\"))\n\n# Temperature-scale a live C99 simulation win probability\nb_temp &lt;- cal_params$beta_mc[cal_params$model == \"D2_TempCal25\"]\np_temp_cal &lt;- function(p_mc, hfa_logit = 0.138) {\n  stats::plogis(hfa_logit + b_temp * stats::qlogis(pmin(pmax(p_mc, 1e-4), 1 - 1e-4)))\n}\np_temp_cal(0.65)",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
     ]
   },
   {
-    "objectID": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "href": "workbooks/lab08_team_baseruns_pythagenpat_workbook.html#mentor-checkpoints-hands-on-exercises",
-    "title": "Lab 08 Work-Along: David Smyth BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds",
-    "section": "3. Mentor Checkpoints (Hands-On Exercises)",
-    "text": "3. Mentor Checkpoints (Hands-On Exercises)\n\nCheckpoint 1 (BaseRuns vs. Sequencing Luck): Query hist_dt[season == 2024][order(-luck_wins)]. Which 2024 clubs outperformed their BaseRuns expectation the most, and how did they regress in 2025?\nCheckpoint 2 (Dynamic Pythagenpat Exponent Across Eras): Compare mean pyth_gamma in 2014 (low-scoring) vs. 2019 (high-scoring). Why is a \\(+100\\) run differential worth more wins in a low-run era?\nCheckpoint 3 (Division Difficulty & Schedule Strength): Compare the 2026 NL East (Phillies/Braves/Mets) vs. the AL West (Mariners). Why do the 87.2-win Mariners hold higher division odds (40.9%) than the 88.0-win Phillies (28.9%)?",
+    "objectID": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#checkpoint-questions",
+    "href": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html#checkpoint-questions",
+    "title": "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Kalshi Audit",
+    "section": "Checkpoint Questions",
+    "text": "Checkpoint Questions\n\nWhy does a bottom-up PA Monte Carlo simulator naturally exhibit cal_slope &lt; 1.0 (~0.728), and why does a 1-parameter temperature slope fit on 2025 generalize cleanly to 2026 (cal_slope = 0.984–1.019)?\nWhy did E2 (OLS Level 2 PitchNet v2.1 bridge) cut D1’s ad-hoc tilt regression by 67% and achieve the lowest ECE (0.0196) once temperature-calibrated?\nWhy does EXP-070 uphold the NO-TRADE gate on pre-game KXMLBGAME despite improving Maker ROI by +1.43 pp?",
     "crumbs": [
       "Home",
       "Student Work-Along Labs",
-      "Lab 08: BaseRuns, Pythagenpat & 2026 Standings"
+      "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
     ]
   },
   {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
     "section": "",
-    "text": "WarningExecutive Verdict (SPEC-42 / ADR-040) — REJECTED (Negative Filled EV Across Every Tier)\n\n\n\n\nAC1 (Fill Rate &gt;= 25% & Positive Filled CLV 95% CI &gt; 0): PASS (Marginal) (L2_Maker_Mid: 57.5% STRICT fill rate, +0.312c [+0.074c, +0.564c] filled CLV; L1_Maker_Bid & L3_Maker_Improve1c fail).\nAC2 (Fill Rate &gt;= 25% & Positive STRICT Filled-Only Net ROI): FAIL — every passive tier is negative on locked 2026 Test (L1_Maker_Bid: -5.18%, L2_Maker_Mid: -3.18%, L3_Maker_Improve1c: -1.95%) and negative on Dev (-3.19% to -6.58%), and remains negative even under the optimistic TOUCH upper bound (-0.33% to -1.26% Test).\nAC3 (Live-Capital Gate: 95% CI Filled ROI &gt; 0% & CLV &gt; +1.0c): FAIL.\nOperational Action (ADR-040): Cancel blind t0 - 12h passive quoting. Redirect Tier-5 execution research to event-driven lineup-drop latency (t0 - 4h to t0 - 2h), where the real opp_lineup_k / cat_csaa_1k / ump_k_eb information shock enters the market.",
+    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-016-DYNAMIC-STATESPACE-NEGBIN-K-PROPS (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 5D — Silver Biomechanics Materialization, Real-Time State-Space & Overdispersed Count Pricing\nSpecification: specs/16_dynamic_statespace_negbin_k_props.md\nCompanion Student Lab: Lab 16: Dynamic State-Space & Negative Binomial K-Props\nSilver & Gold Deliverables: data/features/statcast_biomechanics/ (4,548,695 pitches, 2020–2026), dynamic_statespace_negbin_kprops_2024_2025.parquet (9,714 starts), dynamic_negbin_ablation_metrics_2025.parquet\nPreserved Assets: models/dyn01_* .. dyn03_* (PNG 300 DPI, RDS &lt;= 0.34 MB, ZSTD Parquet, interactive Plotly HTML)",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#research-question-point-in-time-causality-guard",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#research-question-point-in-time-causality-guard",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "1. Research Question & Point-in-Time Causality Guard",
-    "text": "1. Research Question & Point-in-Time Causality Guard\nStudy 41 (EXP-041, ADR-039) found that scoring K4_v4_LiveLeash against t0 - 12h Kalshi KXMLBKS quotes produced +2.54c notional CLV and +4.62% notional Maker @ Mid ROI. However, an independent surgeon-reviewer point-in-time audit revealed two fatal real-world microstructure traps:\n\nSame-Day Lineup/Catcher/Umpire Lookahead: market_benchmark_kprop_preds_2026.parquet was engineered for t0 - 30m closing-line evaluation and contains confirmed 9-man starting lineups (opp_lineup_k), starting catchers (cat_csaa_1k), and home-plate umpires (ump_k_eb) — none of which are announced at t0 - 12h.\nReal-Tape Adverse Selection (Winner’s Curse): Passive resting limits on sharp orders go unfilled while stale limits get picked off by late news and sharp money.\n\nEXP-042 eliminates both biases simultaneously by refitting a strictly t0 - 12h-causal NegBin model (K4_v4_MorningOpen_Causal, replacing opp_lineup_k with prior-game d &lt; t opponent team rolling K-rate and excluding cat_csaa_1k and ump_k_eb) and simulating exact passive limit fills across all 8,437,462 real 2026 Kalshi KXMLBKS 1-minute bronze candles (ADR-021: aggregate outputs only).",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#data-experimental-design",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#data-experimental-design",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "2. Data & Experimental Design",
-    "text": "2. Data & Experimental Design\n\nModel (K4_v4_MorningOpen_Causal): Rolling 2024–2025 NegBin refit (n = 9,714 starts) using strictly t0 - 12h-available features only (log(prior_exp_so), log(dyn_bf), strictly causal d &lt; t opp_team_k_causal, sp_ivb_slot, pf_so, dyn_csw, dyn_k, log(prev_pitches_ema), is_post_il, is_short_rest, roll_csw_30d) + causal Online EB Drift (\\(N_0 = 500\\), \\(d &lt; t\\)). Post-t0 - 12h columns (opp_lineup_k, cat_csaa_1k, ump_k_eb) are explicitly dropped before scoring.\nCandidate Order Set: Identical P2_Best_Single_Rung (edge_mid &gt; 4c at t0 - 12h) orders: 1,187 locked 2026 Test orders (Jul 1+, median opening spread 2.0c) and 1,466 Development diagnostic orders (Apr–Jun).\nExecution Tiers (Strictly Non-Crossing Passive Limits on 1c Tick Grid):\n\nL1_Maker_Bid: join opening bid (YES @ bid_12h, NO @ 1 - ask_12h).\nL2_Maker_Mid: rest at opening midpoint (clamped strictly passive inside spread).\nL3_Maker_Improve1c: 1c inside midpoint (clamped strictly passive inside spread).\nL4_Taker_Ask: immediate crossing benchmark at t0 - 12h (100% fill, full kalshi_taker_fee).\n\nCausal 1-Minute Tape Fill Rules (ts ∈ (ts_entry, t0 - 30m]):\n\nSTRICT (Primary, Queue-Cleared): YES limit at \\(L\\) fills iff \\(\\min(\\text{yes\\_ask\\_low}) \\le L\\) or \\(\\min(\\text{price\\_low}) &lt; L\\); NO limit at \\(L\\) (\\(S_{\\text{yes}} = 1 - L\\)) fills iff \\(\\max(\\text{yes\\_bid\\_high}) \\ge S_{\\text{yes}}\\) or \\(\\max(\\text{price\\_high}) &gt; S_{\\text{yes}}\\).\nTOUCH (Upper Bound, Top-of-Queue): includes trade prints touching \\(L\\) (\\(\\min(\\text{price\\_low}) \\le L\\) / \\(\\max(\\text{price\\_high}) \\ge S_{\\text{yes}}\\)).",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#core-findings-strict-t0---12h-causal-fill-rates-adverse-selection",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#core-findings-strict-t0---12h-causal-fill-rates-adverse-selection",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "3. Core Findings: Strict t0 - 12h Causal Fill Rates & Adverse Selection",
-    "text": "3. Core Findings: Strict t0 - 12h Causal Fill Rates & Adverse Selection\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRegime\nExecution Tier\nOrders\nFill Rate\nMed TTF\nFilled CLV [95% CI]\nUnfilled CLV\nAS Gap (Mid)\nNotional ROI\nFilled Net ROI [95% CI]\nEV / Order\n\n\n\n\nSTRICT\nL1_Maker_Bid\n1,187\n37.8%\n216m\n+0.17c [-0.16, +0.47]\n+6.75c\n-5.02c\n+7.15%\n-5.18% [-16.00%, +5.10%]\n-0.78c\n\n\nSTRICT\nL2_Maker_Mid\n1,187\n57.5%\n104m\n+0.31c [+0.07, +0.56]\n+5.45c\n-4.98c\n+2.35%\n-3.18% [-12.62%, +5.69%]\n-0.72c\n\n\nSTRICT\nL3_Maker_Improve1c\n1,187\n61.2%\n84m\n+0.14c [-0.09, +0.36]\n+5.46c\n-5.00c\n+1.57%\n-1.95% [-11.26%, +6.96%]\n-0.47c\n\n\nSTRICT\nL4_Taker_Ask\n1,187\n100.0%\n0m\n+0.33c [+0.13, +0.54]\n—\n—\n-2.99%\n-2.99% [-9.55%, +3.57%]\n-1.24c\n\n\nTOUCH\nL1_Maker_Bid\n1,187\n58.6%\n82m\n+1.19c [+0.94, +1.41]\n+8.60c\n-5.01c\n+7.15%\n-0.33% [-8.99%, +8.82%]\n-0.08c\n\n\nTOUCH\nL2_Maker_Mid\n1,187\n75.0%\n67m\n+0.91c [+0.71, +1.11]\n+7.25c\n-6.27c\n+2.35%\n-1.26% [-9.46%, +7.13%]\n-0.37c\n\n\nTOUCH\nL3_Maker_Improve1c\n1,187\n77.8%\n58m\n+0.71c [+0.51, +0.89]\n+7.42c\n-6.65c\n+1.57%\n-0.49% [-8.85%, +7.66%]\n-0.15c",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#visual-evidence",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#visual-evidence",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "4. Visual Evidence",
-    "text": "4. Visual Evidence\n\nFill Rate & Adverse-Selection Gap (STRICT vs. TOUCH 1-Minute Tape)\n\n\n\nMorning-Open Fill Rate & Adverse Selection\n\n\n\n\n\n\nNotional 100%-Fill ROI vs. Real-Tape Filled-Only Net ROI (STRICT)\n\n\n\nNotional vs Real-Tape Filled Net ROI",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#microstructure-interpretation-diagnostics",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#microstructure-interpretation-diagnostics",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "5. Microstructure Interpretation & Diagnostics",
-    "text": "5. Microstructure Interpretation & Diagnostics\n\nAdverse Selection Destroys Notional Morning-Open ROI (-5.0c AS Gap): Ignoring fill mechanics produces an illusory +7.15% notional ROI at L1_Maker_Bid (+2.35% at L2_Maker_Mid). Once real 1-minute tape fills are enforced, the sharpest orders (+5.45c to +6.75c CLV) run away unfilled while adversely selected fills drag STRICT Net ROI down by -5.5 to -12.3 pp into solidly negative territory (-1.95% to -5.18% Test; -3.19% to -6.58% Dev).\nWhere the Real Alpha Lives (Lineup-Drop Information Shock): The pre-audit lookahead run (+4.53% L1, +2.53% L2) versus this strict t0 - 12h-causal run (-5.18% L1, -3.18% L2) isolates +5.7 to +9.7 pp of realized ROI coming directly from knowing confirmed 9-man lineups (opp_lineup_k), starting catchers (cat_csaa_1k), and home-plate umpires (ump_k_eb) before Kalshi reprices.\n100% Consistency Across Halves: Every single execution tier (L1–L4), across both STRICT and TOUCH and both Development (Apr–Jun) and Test (Jul–Sep), produced negative filled Net ROI under strict t0 - 12h causality.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#operational-decision-adr-040",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#operational-decision-adr-040",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "6. Operational Decision (ADR-040)",
-    "text": "6. Operational Decision (ADR-040)\n\nLive Capital & Blind t0 - 12h Paper Quoting: Both remain disabled/cancelled (AC2 = FALSE, AC3 = FALSE).\nNext Tier-5 Hypothesis (EXP-043): Audit event-driven lineup-drop repricing latency (t0 - 4h to t0 - 2h) to determine whether reacting immediately when confirmed MLB starting lineups/catchers/umpires drop captures positive realized EV before t0 - 30m closing convergence.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#companion-workbook-reproducibility",
-    "href": "analyses/42_kalshi_morning_open_fill_rate_tape_2026.html#companion-workbook-reproducibility",
-    "title": "Study 42: Morning-Open (t0 - 12h) Passive Maker Fill-Rate & Adverse-Selection 1-Minute Tape Audit",
-    "section": "7. Companion Workbook & Reproducibility",
-    "text": "7. Companion Workbook & Reproducibility\n\nSpecification: specs/42_kalshi_morning_open_fill_rate_tape_2026.md\nModel Script: models/42_kalshi_morning_open_fill_rate_tape_2026.R (--smoke / --full)\nAggregate Gold Output (ADR-021): data/processed/kalshi_2026_morning_open_fill_rate_audit.parquet\nHands-On Lab: Lab 42: Morning-Open Passive Maker Fill-Rate & Adverse-Selection Audit",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 42: Morning-Open Fill-Rate & Adverse Selection"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "",
-    "text": "Note\n\n\n\nExperiment Status: VALIDATED (EXP-029-KPROP-LADDER-HETERO-DISPERSION | ADR-027)\nScope: Strictly chronological (2024 train \\(\\to\\) locked 2025 OOS) audit of 4 count-dispersion families across all 6 Kalshi KXMLBKS ladder rungs (4+ through 9+ K; n = 4,859 starts = 29,154 ladder contracts, 100.00% monotonic via mlbr::kalshi_k_ladder_probs()).",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#business-quantitative-understanding",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#business-quantitative-understanding",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "1. Business & Quantitative Understanding",
-    "text": "1. Business & Quantitative Understanding\nIn Study 28 (EXP-028), KXMLBKS Maker-first execution emerged as mlbr’s highest-margin 2027 prospective paper-trading market. Kalshi lists a 6-rung strikeout ladder (4+, 5+, 6+, 7+, 8+, 9+ K) per starter.\nWhile Study 26 (M7_LeashAware_KProp_v2) improved the mean strikeout projection \\(\\mu_i\\) and raised global NegBin dispersion \\(\\theta\\) from 89.25 to 136.67, a single constant \\(\\theta\\) implicitly assumes that an ace throwing 100 pitches, a Post-IL starter on a 65-pitch leash, and a bullpen opener all share the same count variance-to-mean structure.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#empirical-dispersion-discovery-2024-mle",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#empirical-dispersion-discovery-2024-mle",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "2. Empirical Dispersion Discovery (2024 MLE)",
-    "text": "2. Empirical Dispersion Discovery (2024 MLE)\nFitting exact Negative Binomial dispersion \\(\\theta\\) strictly on 2024 training starts (holding M7_LeashAware_KProp_v2 mean \\(\\mu_i\\) fixed) exposes massive structural heteroscedasticity across starter regimes:\n\n\n\n\n\n\n\n\n\n2024 Starter Regime\nMLE Dispersion (\\(\\theta\\))\nRelative Overdispersion vs. Normal\nMechanism\n\n\n\n\nNormal Rotation Starts\n304.42\n1.0x (Near-Poisson)\nStable 5–7 inning pitch-count distribution\n\n\nGlobal Pooled (EXP-026)\n136.67\n2.2x\nMixture of normal + high-variance regimes\n\n\nPost-IL Return #1\n18.01\n16.9x\nAbrupt 60–75 pitch manager hooks create bimodal tails\n\n\nOpener / Reliever Prior\n8.73\n34.9x\nMixture of 1-inning openers and 4-inning spot starts\n\n\n\nThe continuous heteroscedastic model M3_Hetero_Disp_NegBin learns: \\[\\log(\\theta_i) = 4.709 + 2.775 \\cdot (\\log \\mu_i - \\bar{\\ell}) - 0.959 \\cdot \\mathbb{I}_{\\text{IL1}, i} - 1.565 \\cdot \\mathbb{I}_{\\text{Opener}, i}\\]",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#locked-2025-oos-multi-threshold-ladder-shootout-29154-contracts",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#locked-2025-oos-multi-threshold-ladder-shootout-29154-contracts",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "3. Locked 2025 OOS Multi-Threshold Ladder Shootout (29,154 Contracts)",
-    "text": "3. Locked 2025 OOS Multi-Threshold Ladder Shootout (29,154 Contracts)\n\n\n\n\n\n\n\n\n\n\n\nModel Family (2024 Train \\(\\to\\) 2025 OOS)\nCount NLL\nRPS (0..15 K)\n6-Rung Brier\n6-Rung Log-Loss\nMonotonicity\n\n\n\n\nM0_Poisson (\\(\\theta = \\infty\\))\n2.21686\n1.26485\n0.16154\n0.48962\n100.0%\n\n\nM1_Global_NegBin (EXP-026, \\(\\theta = 136.67\\))\n2.21585\n1.26463\n0.16151\n0.48935\n100.0%\n\n\nM2_Regime_NegBin (\\(\\theta \\in \\{304.4, 18.0, 8.7\\}\\))\n2.21446\n1.26403\n0.16147\n0.48900\n100.0%\n\n\nM3_Hetero_Disp_NegBin (Continuous \\(\\theta_i\\))\n2.21421\n1.26430\n0.16147\n0.48870\n100.0%\n\n\n\n\n\n\nLocked 2025 OOS Full-PMF Count NLL & Ranked Probability Score",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#per-threshold-calibration-across-4-to-9-k",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#per-threshold-calibration-across-4-to-9-k",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "4. Per-Threshold Calibration Across 4+ to 9+ K",
-    "text": "4. Per-Threshold Calibration Across 4+ to 9+ K\nM3_Hetero_Disp_NegBin cuts upper-tail calibration bias on every rung from 5+ through 9+ K while maintaining 100.00% survival monotonicity via mlbr::kalshi_k_ladder_probs():\n\n\n\n\n\n\n\n\n\n\nRung\nRealized Rate\nM1_Global_NegBin Bias (pp)\nM3_Hetero_Disp_NegBin Bias (pp)\nM3 Log-Loss\n\n\n\n\n4+ K\n67.48%\n+1.24 pp\n+1.34 pp\n0.58741\n\n\n5+ K\n51.72%\n+2.32 pp\n+2.14 pp\n0.63826\n\n\n6+ K\n35.95%\n+1.95 pp\n+1.62 pp\n0.59906\n\n\n7+ K\n22.97%\n+1.21 pp\n+0.89 pp\n0.49095\n\n\n8+ K\n14.18%\n+1.14 pp\n+0.91 pp\n0.37166\n\n\n9+ K\n7.66%\n+0.29 pp\n+0.16 pp\n0.24487\n\n\n\n\n\n\nLocked 2025 OOS Strikeout Ladder Calibration Bias (4+ to 9+ K)\n\n\n\nInteractive Per-Threshold Calibration Explorer",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#package-primitive-mlbrkalshi_k_ladder_probs",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#package-primitive-mlbrkalshi_k_ladder_probs",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "5. Package Primitive: mlbr::kalshi_k_ladder_probs()",
-    "text": "5. Package Primitive: mlbr::kalshi_k_ladder_probs()\nlibrary(mlbr)\n# Guaranteed-monotonic 4+ to 9+ K survival ladder with starter-specific theta\nmlbr::kalshi_k_ladder_probs(mu = c(3.2, 5.2, 7.6), theta = c(18.0, 304.4, 304.4), thresholds = 4:9)",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/29_kprop_ladder_hetero_dispersion.html#key-findings-next-steps",
-    "href": "analyses/29_kprop_ladder_hetero_dispersion.html#key-findings-next-steps",
-    "title": "Study 29: Multi-Threshold Strikeout Ladder (4+ to 9+ K) & Heteroscedastic Dispersion",
-    "section": "6. Key Findings & Next Steps",
-    "text": "6. Key Findings & Next Steps\n\nRegime Overdispersion Is Structural: Post-IL #1 (\\(\\theta = 18.0\\)) and Opener (\\(\\theta = 8.7\\)) starts carry 17x–35x more count overdispersion than normal rotation starts (\\(\\theta = 304.4\\)).\nAdopt M3_Hetero_Disp_NegBin for 2027 KXMLBKS Ladders: Cuts locked 2025 OOS Count NLL (2.21585 -&gt; 2.21421) and 6-rung Log-Loss (0.48935 -&gt; 0.48870) across all 29,154 contracts with zero monotonicity violations.\nInteractive Workbook: Complete Lab 29: Multi-Threshold Strikeout Ladder & Dispersion Calibration.",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 29: K-Prop Ladder & Hetero Dispersion"
-    ]
-  },
-  {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
-    "section": "",
-    "text": "NoteExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-020-DYNAMIC-WORKLOAD-MULTIVARIATE-KELLY (VALIDATED)\nSpecification: specs/20_dynamic_workload_multivariate_kelly.md | ADR: ADR-016\nTraining Split: 2024 MLB Regular Season (4,855 SP starts; 2,429 games)\nLocked OOS Test: 2025 MLB Regular Season (4,859 SP starts; 2,430 games)\nCompanion Work-Along Lab: Lab 20: Dynamic Workload & Multivariate Copula-Kelly",
-    "crumbs": [
-      "Home",
-      "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
-    ]
-  },
-  {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#executive-summary-abstract-tldr",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#executive-summary-abstract-tldr",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#executive-summary-abstract-tldr",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
     "section": "1. Executive Summary & Abstract (TL;DR)",
-    "text": "1. Executive Summary & Abstract (TL;DR)\nIn EXP-020, we resolve two structural gaps surfaced during our independent audits of EXP-018 and EXP-019:\n\nHalf-Life Sweep & Dynamic In-Season Starter Workload (BF/GS, n = 4,859 Locked 2025 Starts):\n\nThe strictly pre-game (d &lt; t) exponential decay sweep over {14, 30, 45, 60, 90, 180d} selects H* = 180d on 2024 training NLL. That is the upper edge of the grid, so an interior optimum is not established. (H = 60d has the lowest 2025 NLL, but 2025 is the locked test season and cannot be used to select.)\nAdding causal starter workload from prior same-season starts, EB-shrunk with \\(M = 4\\) starts toward prior eb_bf_gs, selects the undecayed version (bf_gs_inf, model M6_DynWorkload_H180_BFInf) on 2024 training NLL. Against EXP-019’s H = 30d model: NegBin \\(\\hat{\\theta}\\) (fit on 2024) rises from 51.78 \\(\\to\\) 89.25 (~42% less extra-Poisson variance), locked 2025 Count NLL drops 2.23014 \\(\\to\\) 2.22522, Strikeout RMSE falls 2.2999 \\(\\to\\) 2.2879, Over 5.5 K ROC AUC goes 0.6827 \\(\\to\\) 0.6854, and Over 7.5 K Brier improves 0.11288 \\(\\to\\) 0.11232.\n\nMultivariate Copula-Kelly Portfolio Staking (n = 2,430 Locked 2025 Games, 3 Simultaneous Markets):\n\nIntegrating EXP-018’s 2024-trained Gaussian Copula correlation matrix (\\(\\hat{\\rho}(\\text{ML, HSP K}) = +0.192\\), \\(\\hat{\\rho}(\\text{HSP K, Over 8.5}) = -0.182\\)) into an exact box-constrained Quadratic Program (max f'mu - (1/(2c)) f'Sigma f) automatically applies a -8.01% stake haircut across 803 positively correlated multi-leg games and a +11.68% stake boost across 654 negatively correlated natural hedges, slightly reducing daily portfolio volatility (7.55% \\(\\to\\) 7.50%) but worsening maximum drawdown (32.08% \\(\\to\\) 33.24%), annualized Sharpe (8.01 \\(\\to\\) 7.94) and final bankroll, under a transparent -105 synthetic prior-baseline book benchmark (explicitly disclosed per ADR-009).\n\n\n\n\n\nInterior Half-Life Sweep and Dynamic BF/GS Workload Lift\n\n\n\n\n\n\n\n\nCorrection (2026-11-27). Earlier text reported the bf_gs_h60 variant and described H = 60d as the optimum, chosen by looking at 2025. The text now reports the model the code selects on 2024 and the saved results come from. The tables below were already generated from those results.",
+    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 16, mlbr promotes pitch-level biomechanics and catcher framing into a permanent Hive-partitioned ZSTD Silver lake (data/features/statcast_biomechanics/, 4,548,695 pitches, 2020–2026) and upgrades our Strikeout Prop engine (EXP-015) with Negative Binomial overdispersion (MASS::glm.nb) and zero-leakage trailing 30-day in-season state-space updates (&lt; game_date):\n\n\n\n\n\n\n\n\nPillar\nValidated Locked 2025 OOS Result (n = 4,859 Starts)\nQuantitative Market Implication\n\n\n\n\nNegative Binomial Overdispersion (M3)\nRealized 2025 strikeout Var/Mean = 1.28 (4.78 mean, 6.10 var). Fitting MASS::glm.nb strictly on 2024 (theta = 38.33) improves locked-2025 Count NLL (2.2457 -&gt; 2.2416) & Over 7.5 K tail Brier (0.11499 -&gt; 0.11466).\nCaptures early-hook (0–2 K) and ace-dominance (8+ K) tails that pure Poisson under-prices.\n\n\nDynamic 30-Day CSW% & K% State-Space (M4)\nAdding strictly pre-game (date &lt; t) trailing 30-day starter CSW% & K% drops SO RMSE to 2.3068 (-0.0217), Count NLL to 2.2327 (-0.0130), Over 5.5 K Brier to 0.20948, Over 5.5 K AUC to 0.6779 (+0.0141!), and Over 7.5 K Brier to 0.11333.\nCaptures mid-season breakouts and dead-arm velocity/stuff slumps in real time — pushing prop discrimination to 0.678 AUC!\n\n\nHonest Negative Result on 30d Team Offense (Full-Game ML)\nAdding 30-day trailing club xwOBA + Silver bat_speed on top of EXP-014 M6 degrades locked-2025 Full-Game ML Brier (0.24435 -&gt; 0.24530).\nProves short-window team offensive streaks are mostly variance, whereas short-window pitcher CSW% reflects genuine mechanical/health state changes.\n\n\n\n\n\n\nFigure 1: Observed 2025 Strikeout Distribution vs. Poisson & Negative Binomial PMFs",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#domain-problem-quantitative-mechanics",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#domain-problem-quantitative-mechanics",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
-    "section": "2. Domain Problem & Quantitative Mechanics",
-    "text": "2. Domain Problem & Quantitative Mechanics\n\nWhy Starter Workload (BF/GS) Drives Strikeout Overdispersion: Expected strikeouts factor into \\(E[\\text{SO}] = \\text{K\\%} \\times \\text{BF/GS}\\). In EXP-016 and EXP-019, we dynamically updated in-season CSW% and K%, but held eb_bf_gs frozen at season - 1. In reality, starters returning from injury (IL pitch-count ramps), stretched-out former relievers, and short-leash rookies exhibit persistent in-season BF/GS regimes. Modeling causal trailing BF/GS directly from prior starts (p.gdate &lt; s.gdate, zero reliever contamination) explains a large share of extra-Poisson count variance (\\(\\hat{\\theta}: 51.8 \\to 89.3\\)).\nWhy Independent Kelly Misallocates Multi-Market Same-Game Slates: Betting Home ML and Home SP Over 5.5 K in the same game concentrates shared variance (\\(\\Sigma_{12} &gt; 0\\)), whereas betting Home SP Over 5.5 K alongside Game Over 8.5 forms a partial hedge (\\(\\Sigma_{23} &lt; 0\\)). Second-order Multivariate Kelly adjusts each ticket’s stake analytically via \\(\\boldsymbol{\\Sigma}^{-1}\\boldsymbol{\\mu}\\).",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#domain-problem-overdispersed-state-space-mechanics",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "2. Domain Problem & Overdispersed State-Space Mechanics",
+    "text": "2. Domain Problem & Overdispersed State-Space Mechanics\nTwo structural realities govern sharp in-season MLB pricing: (1) starter strikeout counts are overdispersed (Var/Mean = 1.28) because managers pull struggling starters after 3–4 innings while riding dominant aces through 7+, and (2) pitcher true talent is non-stationary within a season due to pitch-mix changes, fatigue, and minor injuries — making a fast-stabilizing process sensor like trailing 30-day CSW% (M = 150 pitches) far superior to static preseason priors alone.",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#mathematical-formulation-zero-copy-duckdb-pipeline",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#mathematical-formulation-zero-copy-duckdb-pipeline",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
-    "section": "3. Mathematical Formulation & Zero-Copy DuckDB Pipeline",
-    "text": "3. Mathematical Formulation & Zero-Copy DuckDB Pipeline\n\nCausal Starter Workload (BF/GS) State-Space (M_GS = 4 starts): \\[\\text{BF\\_GS}_H(p, t) = \\frac{\\sum_{d &lt; t,\\, s(d)=s(t)} 2^{-(t-d)/H}\\,\\text{BF}_{p,d} + 4.0 \\cdot \\text{eb\\_bf\\_gs}_{p, s-1}}{\\sum_{d &lt; t,\\, s(d)=s(t)} 2^{-(t-d)/H} + 4.0}\\]\nExact Copula-Covariance Multivariate Kelly QP (f in [0, 0.05]^m, 35% daily slate cap): \\[\\max_{\\mathbf{f} \\in [0, 0.05]^m} \\; \\mathbf{f}^\\top \\boldsymbol{\\mu} - \\frac{1}{2c} \\mathbf{f}^\\top \\boldsymbol{\\Sigma} \\mathbf{f}, \\qquad \\Sigma_{jk} = O_j O_k \\Big(C_{\\text{Gauss}}(p_j, p_k; s_j s_k \\hat{\\rho}_{jk, 2024}) - p_j p_k\\Big)\\]\n\n-- Strictly causal in-season starter workload (BF/GS) from prior starts only (selected, undecayed)\nSELECT s.game_id, s.sp_mlbam,\n       (COALESCE(SUM(p.sp_bf), 0) + 4.0 * s.eb_bf_gs) / (COUNT(p.sp_bf) + 4.0) AS bf_gs_inf\nFROM starts s\nLEFT JOIN starts p\n  ON s.sp_mlbam = p.sp_mlbam AND s.season = p.season\n  AND p.gdate &lt; s.gdate AND DATEDIFF('day', p.gdate, s.gdate) BETWEEN 1 AND 180\nGROUP BY s.game_id, s.sp_mlbam, s.eb_bf_gs;",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#mathematical-formulation-lake-wide-silver-pipeline",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "3. Mathematical Formulation & Lake-Wide Silver Pipeline",
+    "text": "3. Mathematical Formulation & Lake-Wide Silver Pipeline\n\\[\\text{Var}_{\\text{NB}}(\\text{SO}_i) = \\mu_i + \\frac{\\mu_i^2}{\\theta}, \\qquad \\text{CSW}_{30d}(p, t) = \\frac{\\sum_{d \\in [t-30,\\, t-1]} \\text{CSW}_{p,d} + 150 \\cdot 0.290}{\\sum_{d \\in [t-30,\\, t-1]} P_{p,d} + 150}\\]\nSET memory_limit = '12GB';\nSELECT game_year, COUNT(*) AS n_pitches, COUNT(ivb_above_slot) AS n_slot,\n       COUNT(bat_speed_dbl) AS n_swings, SUM(is_blast) AS n_blasts, ROUND(AVG(csaa_pitch), 5) AS mean_csaa\nFROM read_parquet('data/features/statcast_biomechanics/**/*.parquet', hive_partitioning = true)\nGROUP BY game_year ORDER BY game_year;",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#exploratory-data-analysis-eda-interactive-equity-explorer",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#exploratory-data-analysis-eda-interactive-equity-explorer",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
-    "section": "4. Exploratory Data Analysis (EDA) & Interactive Equity Explorer",
-    "text": "4. Exploratory Data Analysis (EDA) & Interactive Equity Explorer\nExplore the locked 2025 OOS daily bankroll trajectory comparing Independent Quarter-Kelly vs. Multivariate Copula-Kelly across 184 regular-season betting days (-105 / 2.38% vig synthetic prior-baseline book benchmark, explicitly disclosed per ADR-009):",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#exploratory-data-analysis-eda-silver-lake-audit",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit",
+    "text": "4. Exploratory Data Analysis (EDA) & Silver Lake Audit\nR/materialize_biomechanics_framing.R materializes 4,548,695 regular-season pitches (2020–2026) in 6.9s with 4,407,135 ivb_above_slot scores, 1,123,979 Hawk-Eye swings (126,243 Blasts), and 2,258,929 zero-sum csaa_pitch observations (mean_csaa == 0.00000 in every season).\n\n\n\nFigure 2: Locked 2025 OOS Ablation — Static Poisson -&gt; Static NegBin -&gt; Dynamic State-Space NegBin",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#model-architecture-temporal-validation-2024-train-rightarrow-locked-2025-oos",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
     "section": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)",
-    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\nPart A: Interior Half-Life Sweep & Dynamic Workload Ablation (n = 4,859 Locked 2025 Starts)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nmodel\nhalf_life_days\nhas_dyn_bf\ntheta_2024\ntrain_2024_nll\noos_2025_nll\noos_2025_rmse\noos_2025_brier_o55\noos_2025_auc_o55\noos_2025_brier_o75\n\n\n\n\nM5_ExpDecay_H14d\n14\nFALSE\n48.10986\n2.23865\n2.23204\n2.30465\n0.20896\n0.68004\n0.11324\n\n\nM5_ExpDecay_H30d\n30\nFALSE\n51.77571\n2.23556\n2.23014\n2.29994\n0.20819\n0.68275\n0.11288\n\n\nM5_ExpDecay_H45d\n45\nFALSE\n52.84960\n2.23469\n2.22978\n2.29912\n0.20804\n0.68329\n0.11278\n\n\nM5_ExpDecay_H60d\n60\nFALSE\n53.24922\n2.23436\n2.22972\n2.29906\n0.20801\n0.68337\n0.11275\n\n\nM5_ExpDecay_H90d\n90\nFALSE\n53.48281\n2.23415\n2.22978\n2.29933\n0.20803\n0.68331\n0.11274\n\n\nM5_ExpDecay_H180d\n180\nFALSE\n53.49702\n2.23410\n2.22998\n2.29999\n0.20809\n0.68317\n0.11276\n\n\nM6_DynWorkload_H180_BF30\n180\nTRUE\n78.27634\n2.21917\n2.22672\n2.29212\n0.20816\n0.68440\n0.11267\n\n\nM6_DynWorkload_H180_BF45\n180\nTRUE\n82.30372\n2.21753\n2.22624\n2.29066\n0.20806\n0.68468\n0.11255\n\n\nM6_DynWorkload_H180_BF60\n180\nTRUE\n84.32300\n2.21675\n2.22598\n2.28989\n0.20800\n0.68489\n0.11249\n\n\nM6_DynWorkload_H180_BFInf\n180\nTRUE\n89.25198\n2.21500\n2.22522\n2.28785\n0.20776\n0.68545\n0.11232\n\n\n\n\n\n\n\nPart B: Multivariate Copula-Kelly vs. Independent Quarter-Kelly (n = 184 Locked 2025 Days)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nstrategy\nn_bet_days\ntotal_turnover\nfinal_bankroll\ncum_log_growth\nroi_pct\ndaily_vol_pct\nsharpe_ann\nmax_drawdown_pct\n\n\n\n\nIndependent_Quarter_Kelly\n184\n62.3556\n2061.697\n7.6313\n13.3060\n7.5510\n8.0119\n32.0791\n\n\nMultivariate_Copula_Kelly\n184\n62.3283\n1846.735\n7.5212\n13.1157\n7.5044\n7.9430\n33.2446\n\n\nOneSided_Copula_Kelly\n184\n62.1888\n2491.706\n7.8207\n13.6763\n7.6390\n8.1182\n32.9914\n\n\n\n\n\n\n\n\nMultivariate Copula-Kelly Stake Adjustment by Ticket Correlation Regime",
+    "text": "5. Model Architecture & Temporal Validation (2024 Train \\(\\rightarrow\\) Locked 2025 OOS)\n\n\n\n\n\n\n\n\n\n\n\n\nModel (Locked 2025 OOS, n = 4,859 Starts)\n\\(\\hat{\\theta}\\) (2024)\nSO RMSE\nExact Count NLL\nOver 5.5 K Brier\nOver 5.5 K AUC\nOver 7.5 K Brier\n\n\n\n\nM2_Poisson_Static (EXP-015)\n\\(\\infty\\)\n2.3285\n2.2457\n0.21295\n0.6638\n0.11499\n\n\nM3_NegBin_Static\n38.33\n2.3287\n2.2416\n0.21301\n0.6637\n0.11466\n\n\nM4_NegBin_Dynamic_StateSpace\n46.89\n2.3068\n2.2327\n0.20948\n0.6779\n0.11333",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#correlation-regime-case-studies-honest-trade-off-disclosure",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#correlation-regime-case-studies-honest-trade-off-disclosure",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
-    "section": "6. Correlation-Regime Case Studies & Honest Trade-Off Disclosure",
-    "text": "6. Correlation-Regime Case Studies & Honest Trade-Off Disclosure\n\nPositively Correlated Tickets (n = 803 games, -8.01% haircut): When mlbr flags both Home ML and Home SP Over 5.5 K as +EV in the same contest (\\(\\hat{\\rho} = +0.192\\)), the QP automatically trims combined stake to avoid double-counting shared starter dominance variance.\nNegatively Correlated Hedges (n = 654 games, +11.68% boost): When Home SP Over 5.5 K and Game Over 8.5 are both +EV (\\(\\hat{\\rho} = -0.182\\)), off-diagonal covariance is negative, allowing larger combined allocation at the same variance budget.\nSynthetic Benchmark Disclosure (ADR-009): Realized ROI (~13.1%) and Sharpe (~7.9) reflect pricing against a naive prior-season baseline book (p_b2, exp_so_m1, exp_total_runs + 2.38% vig) rather than sharp live closing odds. Real-world edge against Pinnacle/Circa will be materially smaller; the relative variance compression is small (7.55% \\(\\to\\) 7.50%) and came with a deeper drawdown, so this backtest does not show that correlation-aware sizing is better.",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#leaderboards-case-studies-dynamic-m4-vs.-static-m2-2025",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
+    "section": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)",
+    "text": "6. Leaderboards & Case Studies: Dynamic M4 vs. Static M2 (2025)\n\n\n\nFigure 3: Dynamic In-Season State-Space M4 Expected vs. Actual 2025 SO/GS\n\n\n\nInteractive Dynamic State-Space 2025 Strikeout Explorer",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
     ]
   },
   {
-    "objectID": "analyses/20_dynamic_workload_multivariate_kelly.html#downstream-integration-market-applications",
-    "href": "analyses/20_dynamic_workload_multivariate_kelly.html#downstream-integration-market-applications",
-    "title": "Study 20: Interior Half-Life Sweep, Dynamic In-Season Starter Workload (BF/GS) & Multivariate Copula-Kelly Staking",
+    "objectID": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
+    "href": "analyses/16_dynamic_statespace_negbin_k_props.html#downstream-integration-market-applications",
+    "title": "Study 16: Dynamic In-Season State-Space Talent Updates & Negative Binomial Overdispersed Strikeout Prop Pricing",
     "section": "7. Downstream Integration & Market Applications",
-    "text": "7. Downstream Integration & Market Applications\n\nProduction K-Prop Stack (0.6854 OOS AUC): Combining EXP-015 daily 9-man lineups, EXP-011 arm-slot ride, EXP-012 framing/umpires, EXP-016 NegBin dispersion, and EXP-020 causal CSW%/K% + BF/GS workload lifts locked-2025 Over 5.5 K AUC from 0.6409 (starter prior only) \\(\\to\\) 0.6854 (+0.0445 cumulative AUC lift).\nLive 2026 Market Readiness: With mlbr-market-archive.timer now actively archiving Polymarket & Kalshi snapshots twice daily, the entire 20-experiment pipeline is ready for live non-synthetic CLV evaluation as soon as the 2026 regular season opens.",
+    "text": "7. Downstream Integration & Market Applications\nEXP-016 completes our 16-study research expansion: data/features/statcast_biomechanics/ provides instant (&lt; 50ms) pitch-level biomechanical and framing queries across 4.55M pitches, while M4_NegBin_Dynamic_StateSpace achieves 0.6779 locked-2025 OOS Over 5.5 K AUC and 0.20948 Brier with calibrated extreme-tail pricing (Over 7.5 K Brier 0.11333).",
     "crumbs": [
       "Home",
       "Q-CRISP Research Series",
-      "Study 20: Dynamic Workload & Multivariate Kelly"
+      "Study 16: Dynamic State-Space & NegBin K-Props"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html",
+    "href": "analyses/25_market_benchmark_2026.html",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "",
+    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
+    "href": "analyses/25_market_benchmark_2026.html#executive-summary-strategic-decision",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "",
+    "text": "Earlier Level 5 studies (EXP-010, EXP-020) evaluated fractional Kelly and Copula-Kelly staking against model-derived synthetic odds. In EXP-025 (specs/25_market_benchmark_2026.md), we replace synthetic stand-ins with real 2026 Kalshi 1-minute pre-game orderbook quotes across two high-volume MLB contract series — KXMLBGAME (Game Winner) and KXMLBKS (Starter Strikeout Ladders) — and answer one preregistered question per market:\n\nDoes the frozen 2024-fit mlbr model (EXP-014 p_m6_ml / EXP-020 M6_DynWorkload_H180_BFInf) carry statistically significant information above the pre-game Kalshi midpoint q and earn positive flat-stake ROI after exact taker fees?\n\nOn the one-shot locked Final Test Window (2026-07-01 – postseason; n = 2,342 KXMLBGAME and n = 15,326 KXMLBKS yes/no contracts + 56 scalars across 105–107 game dates), the honest verdict under Spec 25 §7 is REJECTED for paper trading on both markets (ADR-023):\n\nKXMLBGAME (p_m6_ml): Raw Kalshi midpoint q achieved 0.67174 Log-Loss vs. 0.68087 for the frozen model. Adding logit(p_m6_ml) to the recalibrated market (A) did not improve out-of-sample Log-Loss (dLL = +0.00058, 95% date-bootstrap CI [-0.00081, +0.00189]), and flat-stake ROI after exact Kalshi taker fees at the dev-locked &gt; 4c edge threshold was -3.63% (470 trades, [-14.29%, +7.87%]).\nKXMLBKS (M6_DynWorkload_H180_BFInf): Raw Kalshi midpoint q achieved 0.48296 Log-Loss vs. 0.50876 for the frozen model (no_ump: 0.50894). Model (B) did not beat (A) (dLL = +0.00034, [-0.00011, +0.00075]), and flat-stake ROI at the dev-locked &gt; 6c threshold was -0.95% (1,267 trades including 3 scalars, [-6.67%, +4.51%]).\nRoot-Cause Discovery: Reliability diagnostics revealed a systematic ~4–5 pp downward intercept bias on KXMLBKS (Kalshi lists strikeout ladders disproportionately for established starters rather than openers/bulk-day arms, whereas M6 was fit on all 2024 starts) and second-half drift in pre-season-only team ratings on KXMLBGAME.\n\n\n\n\nEXP-025 Calibration Reliability on Locked Jul 1+ Final Test",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
+    "href": "analyses/25_market_benchmark_2026.html#domain-problem-market-microstructure",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "2. Domain Problem & Market Microstructure",
+    "text": "2. Domain Problem & Market Microstructure\nPrediction markets aggregate public injury reports, confirmed daily lineups, opener announcements, weather updates, and sharp sportsbook consensus into a single pre-game price. A quantitative baseball model that beats statistical baselines (EXP-009, EXP-014, EXP-020) faces three real-world hurdles on Kalshi:\n\nPre-Game Information Asymmetry: Entry quotes must be timestamped strictly before first pitch (cutoff = min(first_pitch, ticker_start) - 30 min). Postponed games entered &gt; 12h before actual first pitch (312 markets) are excluded because realized starters and lineups were not knowable at entry.\nBid-Ask Spread & Quadratic Taker Fees: Buying takes liquidity at yes_ask (or no_ask = 1 - yes_bid) and incurs Kalshi’s published quadratic taker fee (fee_multiplier M = 0.5 for KXMLBGAME and KXMLBKS): \\[\\text{Fee}(P, C) = \\frac{\\left\\lceil 100 \\cdot M \\cdot 0.07 \\cdot C \\cdot P(1 - P) \\right\\rceil}{100}\\]\nScalar Settlements (Scratched Starters): Pitchers are resolved deterministically from market tickers and never selected by who actually started. Every triggered trade — including scalar settlements when a listed starter is scratched — is included in profit simulation at settlement_value_dollars.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
+    "href": "analyses/25_market_benchmark_2026.html#mathematical-formulation-zero-leakage-pipeline",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "3. Mathematical Formulation & Zero-Leakage Pipeline",
+    "text": "3. Mathematical Formulation & Zero-Leakage Pipeline\n\n3.1 Information Test (Nested Logit Encompassing Regression)\nFit strictly on the Development Window (2026-03-25 – 2026-06-30) and evaluated once on the Locked Final Test Window (2026-07-01+):\n\\[\\text{(A)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q)\\]\n\\[\\text{(B)}\\quad \\operatorname{logit} P(y = 1) = \\alpha + \\beta_{\\text{mkt}} \\operatorname{logit}(q) + \\beta_{\\text{mod}} \\operatorname{logit}(p)\\]\nBecause markets within a game and slate are correlated, 95% confidence intervals on \\(\\Delta\\text{LL} = \\text{LL}_B - \\text{LL}_A\\) and flat-stake ROI are computed via 1,000-rep game-date block bootstrapping.\n\n\n3.2 Edge & Flat-Stake Execution Rule\n\\[\\text{Edge}_{\\text{YES}} = p - \\text{yes\\_ask} - \\text{Fee}(\\text{yes\\_ask}), \\qquad \\text{Edge}_{\\text{NO}} = (1 - p) - (1 - \\text{yes\\_bid}) - \\text{Fee}(1 - \\text{yes\\_bid})\\]\nWe take at most one position per game for KXMLBGAME (automatically selecting the cheaper of Home YES / Away NO) and one position per pitcher-game for KXMLBKS (the single strike/side with the largest positive edge).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
+    "href": "analyses/25_market_benchmark_2026.html#pre-scoring-gates-2025-model-reproduction",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "4. Pre-Scoring Gates & 2025 Model Reproduction",
+    "text": "4. Pre-Scoring Gates & 2025 Model Reproduction\nBefore any 2026 contract was scored, three mandatory gates passed cleanly:\n\nMarket-to-Game & First-Pitch Gate (models/25_market_benchmark_gate.R): Unique market-to-game joins, 100% of cutoffs strictly before actual MLB Stats API first pitch (closest: 29 min), and 100.0% agreement between settled KXMLBGAME results and final scores.\n2025 Derived-Input Reconciliation (models/25_reconcile_inputs_2025.R & models/25_build_2026_inputs.R): Statcast-derived starters, catchers, BF, and SO matched Retrosheet on 4,859/4,859 starts (6/43,740 lineup slot diffs &lt; 0.5%), and mlbr::statcast_bullpen_fatigue() matched EXP-013 on 4,860/4,860 (100.000%) 2025 team-games.\nExact 2025 Model Reproduction: Refitting models/14 fit_ml on 2024 reproduced 2025 p_m6_ml to 0.00e+00 (Brier = 0.244353); refitting models/20 M6_DynWorkload_H180_BFInf reproduced theta = 89.252, NLL = 2.22522, RMSE = 2.2879, and Over 5.5 K AUC = 0.68545.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
+    "href": "analyses/25_market_benchmark_2026.html#out-of-sample-results-locked-jul-1-final-test",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)",
+    "text": "5. Out-of-Sample Results (Locked Jul 1+ Final Test)\n\n5.1 Information Test Summary\n\n\n\nEXP-025 Locked Jul 1+ Final Test Information Comparison (Lower Log-Loss = Better)\n\n\n\n\n\n\n\n\n\n\n\n\n\nMarket\nYes/No N\nDates\nRaw q LL\nModel p LL\n(A) LL\n(B) LL\ndLL (B-A)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (p_m6_ml)\n2342\n105\n0.67174\n0.68087\n0.67388\n0.67446\n0.00058\n[-0.00081, 0.00189]\n\n\nKXMLBKS (M6_H180_BFInf)\n15326\n107\n0.48296\n0.50876\n0.48312\n0.48346\n0.00034\n[-0.00011, 0.00075]\n\n\nKXMLBKS (no_ump)\n15326\n107\n0.48296\n0.50894\n0.48312\n0.48359\n0.00047\n[-0.00011, 0.00100]\n\n\n\n\n\n\n\n5.2 Flat-Stake Profit Simulation After Exact Kalshi Taker Fees\n\n\n\nEXP-025 Flat-Stake ROI Across Edge Thresholds\n\n\n\n\n\n\n\nEXP-025 Locked Jul 1+ Flat-Stake Profit Simulation (All Settlements, Exact Kalshi Taker Fees)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nTrades\nScalars\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME (all spreads)\n0c\n973\n0\n-19.95\n-4.46\n[-11.04%, +2.54%]\n\n\nKXMLBGAME (all spreads)\n2c\n683\n0\n-14.52\n-4.78\n[-12.87%, +3.73%]\n\n\nKXMLBGAME (all spreads)\n4c\n470\n0\n-7.39\n-3.63\n[-14.29%, +7.87%]\n\n\nKXMLBGAME (all spreads)\n6c\n281\n0\n-0.16\n-0.14\n[-14.26%, +15.25%]\n\n\nKXMLBGAME (all spreads)\n8c\n156\n0\n2.39\n3.76\n[-15.29%, +23.14%]\n\n\nKXMLBKS (all spreads)\n0c\n2159\n11\n0.03\n0.00\n[-4.43%, +4.25%]\n\n\nKXMLBKS (all spreads)\n2c\n1850\n8\n0.55\n0.07\n[-4.72%, +5.16%]\n\n\nKXMLBKS (all spreads)\n4c\n1540\n7\n-1.55\n-0.24\n[-5.41%, +4.98%]\n\n\nKXMLBKS (all spreads)\n6c\n1267\n3\n-5.05\n-0.95\n[-6.67%, +4.51%]\n\n\nKXMLBKS (all spreads)\n8c\n993\n2\n-5.39\n-1.30\n[-7.71%, +5.28%]",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
+    "href": "analyses/25_market_benchmark_2026.html#spread-bucket-microstructure-error-attribution",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "6. Spread-Bucket Microstructure & Error Attribution",
+    "text": "6. Spread-Bucket Microstructure & Error Attribution\n\n\n\nEXP-025 Locked Jul 1+ ROI by Bid-Ask Spread Bucket (Dev-Locked Edge Thresholds)\n\n\n\n\n\n\n\n\n\n\n\nMarket\nEdge &gt;\nSpread Bucket\nTrades\nTotal PnL\nROI (%)\n95% Date-Boot CI\n\n\n\n\nKXMLBGAME\n4c\n&lt;=2c\n469\n-6.95\n-3.42%\n[-14.11%, +8.29%]\n\n\nKXMLBGAME\n4c\n2-5c\n1\n-0.44\nNA\nNA\n\n\nKXMLBGAME\n4c\n5-10c\n0\n0.00\nNA\nNA\n\n\nKXMLBGAME\n4c\n&gt;10c\n0\n0.00\nNA\nNA\n\n\nKXMLBKS\n6c\n&lt;=2c\n1103\n-4.46\n-0.96%\n[-6.96%, +4.88%]\n\n\nKXMLBKS\n6c\n2-5c\n154\n-0.15\n-0.24%\n[-17.28%, +15.84%]\n\n\nKXMLBKS\n6c\n5-10c\n8\n0.04\n+1.10%\n[-68.85%, +70.94%]\n\n\nKXMLBKS\n6c\n&gt;10c\n2\n-0.48\nNA\nNA\n\n\n\n\n\nTwo structural drivers explain the rejection:\n\nSecond-Half Roster & Team-Strength Drift (KXMLBGAME): On Mar 25 – Jun 30, p_m6_ml trailed Kalshi by only 0.0011 LL (0.6871 vs 0.6860). On Jul 1+, the gap widened nearly 9x to 0.0091 LL (0.6809 vs 0.6717) as trade-deadline roster shifts, injuries, and in-season true-talent updates made pre-season BaseRuns stale.\nStarter-Selection Intercept Bias & Missing Leash Signals (KXMLBKS): Calibration bins show Kalshi q tracks observed settlement rates within ~0.3 pp, whereas M6_DynWorkload_H180_BFInf systematically underpredicts 5+ K and 6+ K probabilities by 4–5 pp because it was fit on all starts (including openers) and omits EXP-022 post-IL pitch-count leashes.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
+    "href": "analyses/25_market_benchmark_2026.html#downstream-integration-exp-026-roadmap",
+    "title": "Study 25: 2026 Real-Price Kalshi Market Benchmark (Game Winner & Starter Strikeouts)",
+    "section": "7. Downstream Integration & EXP-026 Roadmap",
+    "text": "7. Downstream Integration & EXP-026 Roadmap\nPer ADR-023, frozen v1 EXP-014 and EXP-020 probabilities are prohibited from live Kalshi taker execution. Instead, EXP-025 establishes the exact engineering requirements for a v2 challenger (EXP-026):\n\nDynamic In-Season Team Strength (Level 3 -&gt; 4): Replace static pre-season team BaseRuns with causal exponential-decay in-season team offense/bullpen ratings and daily confirmed 9-man lineups (EXP-015 + EXP-024 wall-geometry xHR).\nWorkload-Aware K-Prop v2: Wire EXP-022 post-IL return leash flags (is_il_1..3), opener/bulk-day indicators, and starter-population calibration into the NegBin strikeout engine.\nMaker vs. Taker Execution: KXMLBGAME charges 0.25x maker fees (0.0175 * M * P * (1 - P)); future microstructure research should evaluate passive limit-order fill rates alongside taker execution.\n\n\nCompanion Hands-On Lab: Run workbooks/lab25_market_benchmark_2026_workbook.R to verify the Kalshi quadratic fee math, query the aggregate EXP-025 benchmark tables via DuckDB, and render the diagnostic spread/calibration chart.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 25: 2026 Real-Price Kalshi Benchmark"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html",
+    "href": "analyses/08_team_baseruns_pythagenpat.html",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "",
+    "text": "TipExperiment Registry & Architecture\n\n\n\n\nExperiment ID: EXP-008-TEAM-BASERUNS-PYTHAGENPAT (VALIDATED in experiments/registry.json)\nArchitecture Tier: Level 3 — Team Run Creation/Prevention & Dynamic Standings Engine\nSpecification: specs/08_team_baseruns_pythagenpat.md\nCompanion Student Lab: Lab 08: BaseRuns, Dynamic Pythagenpat & 2026 Playoff Odds\nGold Deliverables: team_baseruns_pythagenpat_2002_2025.parquet (720 team-seasons), team_pythagenpat_backtest_metrics.parquet, team_standings_projections_2026.parquet (30 clubs, 10,000 MC seasons)\nPreserved Assets: models/br01_* .. br03_* (PNG 300 DPI, RDS &lt;= 0.60 MB, ZSTD Parquet, interactive Plotly HTML)",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#executive-summary-abstract-tldr",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#executive-summary-abstract-tldr",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "1. Executive Summary & Abstract (TL;DR)",
+    "text": "1. Executive Summary & Abstract (TL;DR)\nIn Study 08, we bridge Level 2 player projections (EXP-004 + EXP-007 M5 Consensus) and Level 3 Ballpark Factors (EXP-006) into a full Team Run Creation & Dynamic Standings Engine:\n\n\n\n\n\n\n\n\nPillar\nValidated Empirical Result\nSabermetric & Forecasting Implication\n\n\n\n\nDavid Smyth BaseRuns (2002–2025)\nOffensive BaseRuns achieves r = 0.9823 (RMSE = 24.57 runs) and Defensive BaseRuns achieves r = 0.9816 (RMSE = 25.84 runs) across all 720 team-seasons.\nCaptures non-linear baserunner × advancement interaction directly from atomic Retrosheet play events.\n\n\nOut-of-Time Next-Year Win% (T -&gt; T+1)\nAcross 690 consecutive regular-season franchise pairs, M4_Pythagenpat_BaseRuns (RMSE = 0.06704, r = 0.5639) decisively beats prior-year actual win% (0.07225), fixed Pythagorean (0.06979), and actual-runs Pythagenpat (0.07063).\nStripping sequencing and cluster luck produces a strictly cleaner signal of true team talent entering the following season.\n\n\n2026 Schedule Monte Carlo (10,000 sims)\nIntegrates Level 2 M5 projections, EXP-006 Ballpark Factors, pre-season true-talent uncertainty, and the exact 2026 MLB regular-season schedule (2,430 games).\nProduces calibrated win credible intervals (p10–p90) and exact MLB 12-team playoff odds (sum(div) = 6.0, sum(wc) = 6.0, sum(playoff) = 12.0).\n\n\n\n\n\n\nFigure 3: 2026 MLB Projected Standings & 10,000-Season Monte Carlo Credible Intervals",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#domain-problem-non-linear-run-theory",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#domain-problem-non-linear-run-theory",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "2. Domain Problem & Non-Linear Run Theory",
+    "text": "2. Domain Problem & Non-Linear Run Theory\nLinear weights (wOBA, wRAA) treat every offensive event as additive. In reality, baseball scoring is multiplicative: getting on base (\\(A\\)) only converts into runs proportionally to the lineup’s ability to advance runners (\\(B\\)) before the defense records outs (\\(C\\)), plus self-scoring home runs (\\(D\\)). David Smyth’s BaseRuns models this exact physical structure, while Smyth & Patriot’s Pythagenpat adapts the win-expectation exponent \\(\\gamma\\) continuously to each era’s run-scoring environment.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#mathematical-formulation-lake-wide-pipeline",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#mathematical-formulation-lake-wide-pipeline",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "3. Mathematical Formulation & Lake-Wide Pipeline",
+    "text": "3. Mathematical Formulation & Lake-Wide Pipeline\n\\[\\text{BaseRuns} = \\frac{A \\cdot B}{B + C} + D, \\qquad \\gamma = \\left(\\frac{RS + RA}{G}\\right)^{0.287}, \\qquad W\\% = \\frac{RS^\\gamma}{RS^\\gamma + RA^\\gamma}\\]\nGame-by-game 2026 schedule probabilities combine each club’s perturbed season true-talent win percentage via Tom Tango’s Log5 odds ratio layered with neutral home-field advantage (\\(\\text{HFA} = 0.535\\)).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#exploratory-validation-baseruns-accuracy-sequencing-luck-persistence",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#exploratory-validation-baseruns-accuracy-sequencing-luck-persistence",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "4. Exploratory Validation: BaseRuns Accuracy & Sequencing-Luck Persistence",
+    "text": "4. Exploratory Validation: BaseRuns Accuracy & Sequencing-Luck Persistence\n\n\n\nFigure 1: David Smyth BaseRuns vs. Actual Team Runs Scored (2002–2025, n = 720)\n\n\n\n\n\nFigure 2: Year-over-Year Persistence of Sequencing & Cluster Luck Residuals",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#out-of-time-forecasting-shootout-year-t---year-t1-n-690",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#out-of-time-forecasting-shootout-year-t---year-t1-n-690",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "5. Out-of-Time Forecasting Shootout (Year T -> Year T+1, n = 690)",
+    "text": "5. Out-of-Time Forecasting Shootout (Year T -&gt; Year T+1, n = 690)\n\n\n\n\n\n\n\n\nModel\nNext-Year Win% RMSE\nNext-Year Win% \\(r\\)\n\n\n\n\nB0_Neutral_500 (81-81 Baseline)\n0.07475\n—\n\n\nB1_PriorYear_ActualWinPct\n0.07225\n0.5382\n\n\nB2_Pythag_183_Actual (\\(\\gamma = 1.83\\))\n0.06979\n0.5470\n\n\nM3_Pythagenpat_Actual (Dynamic \\(\\gamma\\))\n0.07063\n0.5476\n\n\nM4_Pythagenpat_BaseRuns (True Talent)\n0.06704\n0.5639",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#interactive-2026-team-run-frontier-standings-leaderboard",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#interactive-2026-team-run-frontier-standings-leaderboard",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "6. Interactive 2026 Team Run Frontier & Standings Leaderboard",
+    "text": "6. Interactive 2026 Team Run Frontier & Standings Leaderboard\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRank\nClub\nDivision\nProj RS\nProj RA\nMean Wins\n10th–90th\nDiv Odds\nPlayoff Odds\n\n\n\n\n1\nNew York Yankees\nAL East\n782\n683\n91.3\n80–102\n45.6%\n80.5%\n\n\n2\nLos Angeles Dodgers\nNL West\n781\n694\n90.8\n80–102\n55.9%\n76.5%\n\n\n3\nNew York Mets\nNL East\n770\n687\n89.2\n78–100\n33.6%\n70.5%\n\n\n4\nAtlanta Braves\nNL East\n774\n696\n88.7\n78–100\n31.5%\n67.4%\n\n\n5\nPhiladelphia Phillies\nNL East\n767\n695\n88.0\n77–99\n28.9%\n65.0%\n\n\n6\nSeattle Mariners\nAL West\n691\n641\n87.2\n76–98\n40.9%\n66.3%",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/08_team_baseruns_pythagenpat.html#downstream-integration-level-4-level-5-roadmap",
+    "href": "analyses/08_team_baseruns_pythagenpat.html#downstream-integration-level-4-level-5-roadmap",
+    "title": "Study 08: Level 3 Team Run Creation (David Smyth BaseRuns), Dynamic Pythagenpat & 2026 Standings Simulator",
+    "section": "7. Downstream Integration: Level 4 & Level 5 Roadmap",
+    "text": "7. Downstream Integration: Level 4 & Level 5 Roadmap\nWith Level 3 (EXP-006 + EXP-008) complete, mlbr now holds calibrated park-adjusted team run environments and season win distributions ready to feed Level 4 (EXP-009 Plate-Appearance Markov Game Simulator) and Level 5 (EXP-010 Season Win Total & Prediction Market Valuation).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "Study 08: BaseRuns, Pythagenpat & Standings"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html",
+    "href": "analyses/run_expectancy.html",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "",
+    "text": "At any given moment in a baseball game, the state of the half-inning can be partitioned into 24 discrete base-out states: - 3 Out States: 0 outs, 1 out, 2 outs - 8 Base Occupancy States: Empty (___), 1st (1__), 2nd (_2_), 1st & 2nd (12_), 3rd (__3), 1st & 3rd (1_3), 2nd & 3rd (_23), and Bases Loaded (123).\nRun Expectancy (RE) is the expected number of runs that will be scored from that point until the end of the half-inning. It forms the foundational bedrock of modern sabermetrics: \\[\\Delta \\text{RE} = \\text{RE}_{\\text{state}_{t+1}} - \\text{RE}_{\\text{state}_t} + \\text{Runs Scored on Play}\\]\nThis difference (\\(\\Delta \\text{RE}\\)) is the empirical Run Value of any baseball event (single, strikeout, stolen base, double play), from which Linear Weights, wOBA constants, and WAR are derived.",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html#introduction",
+    "href": "analyses/run_expectancy.html#introduction",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "",
+    "text": "At any given moment in a baseball game, the state of the half-inning can be partitioned into 24 discrete base-out states: - 3 Out States: 0 outs, 1 out, 2 outs - 8 Base Occupancy States: Empty (___), 1st (1__), 2nd (_2_), 1st & 2nd (12_), 3rd (__3), 1st & 3rd (1_3), 2nd & 3rd (_23), and Bases Loaded (123).\nRun Expectancy (RE) is the expected number of runs that will be scored from that point until the end of the half-inning. It forms the foundational bedrock of modern sabermetrics: \\[\\Delta \\text{RE} = \\text{RE}_{\\text{state}_{t+1}} - \\text{RE}_{\\text{state}_t} + \\text{Runs Scored on Play}\\]\nThis difference (\\(\\Delta \\text{RE}\\)) is the empirical Run Value of any baseball event (single, strikeout, stolen base, double play), from which Linear Weights, wOBA constants, and WAR are derived.",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html#extracting-plays-via-duckdb",
+    "href": "analyses/run_expectancy.html#extracting-plays-via-duckdb",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "Extracting Plays via DuckDB",
+    "text": "Extracting Plays via DuckDB\nUsing mlbr’s zero-copy DuckDB connection, we compute future half-inning runs directly over a sample of 150,000 modern regular season plays:\n\n\nCode\nsuppressPackageStartupMessages({\n  .libPaths(c(\"/mnt/storage/R/library\", .libPaths()))\n  library(mlbr)\n  library(duckdb)\n  library(dplyr)\n  library(ggplot2)\n  library(tidyr)\n  library(knitr)\n  library(viridis)\n})\n\ncon &lt;- lake_duckdb()\n\n# Compute base-out state and future inning runs using window functions\nre24_raw &lt;- DBI::dbGetQuery(con, \"\n  WITH play_events AS (\n    SELECT \n      GAME_ID,\n      TRY_CAST(INN_CT AS INTEGER) AS inn,\n      BAT_HOME_ID,\n      TRY_CAST(EVENT_ID AS INTEGER) AS event_id,\n      TRY_CAST(OUTS_CT AS INTEGER) AS outs,\n      CASE WHEN BASE1_RUN_ID != '' AND BASE1_RUN_ID IS NOT NULL THEN 1 ELSE 0 END +\n      CASE WHEN BASE2_RUN_ID != '' AND BASE2_RUN_ID IS NOT NULL THEN 2 ELSE 0 END +\n      CASE WHEN BASE3_RUN_ID != '' AND BASE3_RUN_ID IS NOT NULL THEN 4 ELSE 0 END AS base_state,\n      COALESCE(TRY_CAST(EVENT_RUNS_CT AS INTEGER), 0) AS runs_scored\n    FROM retro_plays\n    WHERE TRY_CAST(OUTS_CT AS INTEGER) BETWEEN 0 AND 2\n      AND TRY_CAST(INN_CT AS INTEGER) BETWEEN 1 AND 9\n    USING SAMPLE 150000 (reservoir)\n  ),\n  half_innings AS (\n    SELECT \n      *,\n      SUM(runs_scored) OVER (PARTITION BY GAME_ID, inn, BAT_HOME_ID) AS total_inn_runs,\n      SUM(runs_scored) OVER (\n        PARTITION BY GAME_ID, inn, BAT_HOME_ID \n        ORDER BY event_id \n        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n      ) AS runs_before\n    FROM play_events\n  )\n  SELECT \n    outs,\n    base_state,\n    COALESCE(total_inn_runs - COALESCE(runs_before, 0), 0) AS rem_runs\n  FROM half_innings\n  WHERE outs BETWEEN 0 AND 2\n    AND base_state BETWEEN 0 AND 7;\n\")\n\ncat(sprintf(\"Extracted %d valid base-out state transitions.\\n\", nrow(re24_raw)))\n\n\nExtracted 146719 valid base-out state transitions.",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html#the-empirical-re24-matrix",
+    "href": "analyses/run_expectancy.html#the-empirical-re24-matrix",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "The Empirical RE24 Matrix",
+    "text": "The Empirical RE24 Matrix\nWe group by base_state and outs to calculate mean run expectancy:\n\n\nCode\nstate_labels &lt;- c(\n  \"0\" = \"___ (Bases Empty)\",\n  \"1\" = \"1__ (Runner on 1st)\",\n  \"2\" = \"_2_ (Runner on 2nd)\",\n  \"3\" = \"12_ (1st & 2nd)\",\n  \"4\" = \"__3 (Runner on 3rd)\",\n  \"5\" = \"1_3 (1st & 3rd)\",\n  \"6\" = \"_23 (2nd & 3rd)\",\n  \"7\" = \"123 (Bases Loaded)\"\n)\n\nre24_summary &lt;- re24_raw %&gt;%\n  group_by(base_state, outs) %&gt;%\n  summarize(\n    exp_runs = mean(rem_runs),\n    sample_n = n(),\n    .groups = \"drop\"\n  ) %&gt;%\n  mutate(base_desc = state_labels[as.character(base_state)])\n\nre24_matrix &lt;- re24_summary %&gt;%\n  select(base_desc, outs, exp_runs) %&gt;%\n  pivot_wider(names_from = outs, values_from = exp_runs, names_prefix = \"outs_\")\n\nknitr::kable(\n  re24_matrix,\n  digits = 3,\n  col.names = c(\"Base State\", \"0 Outs\", \"1 Out\", \"2 Outs\"),\n  caption = \"Modern MLB Run Expectancy Matrix (RE24)\"\n)\n\n\n\nModern MLB Run Expectancy Matrix (RE24)\n\n\nBase State\n0 Outs\n1 Out\n2 Outs\n\n\n\n\n___ (Bases Empty)\n0.028\n0.024\n0.024\n\n\n1__ (Runner on 1st)\n0.061\n0.068\n0.070\n\n\n2 (Runner on 2nd)\n0.153\n0.161\n0.196\n\n\n12_ (1st & 2nd)\n0.215\n0.270\n0.258\n\n\n__3 (Runner on 3rd)\n0.488\n0.487\n0.244\n\n\n1_3 (1st & 3rd)\n0.650\n0.565\n0.300\n\n\n_23 (2nd & 3rd)\n0.673\n0.622\n0.404\n\n\n123 (Bases Loaded)\n0.869\n0.805\n0.627",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html#visualizing-the-re24-surface",
+    "href": "analyses/run_expectancy.html#visualizing-the-re24-surface",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "Visualizing the RE24 Surface",
+    "text": "Visualizing the RE24 Surface\n\n\nCode\nggplot(re24_summary, aes(x = as.factor(outs), y = reorder(base_desc, base_state), fill = exp_runs)) +\n  geom_tile(color = \"white\", linewidth = 1.2) +\n  geom_text(aes(label = sprintf(\"%.3f\", exp_runs)), fontface = \"bold\", size = 4.5, color = \"black\") +\n  scale_fill_gradient(low = \"#e0f2fe\", high = \"#38bdf8\", name = \"Expected Runs\") +\n  theme_minimal(base_size = 13) +\n  labs(\n    title = \"Empirical 24 Base-Out Run Expectancy Heatmap\",\n    subtitle = \"Calculated directly from Retrosheet play-by-play data\",\n    x = \"Outs Count\",\n    y = \"Base Occupancy State\"\n  ) +\n  theme(\n    panel.grid = element_blank(),\n    axis.text.y = element_text(face = \"bold\")\n  )",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
+    ]
+  },
+  {
+    "objectID": "analyses/run_expectancy.html#empirical-linear-weight-run-values",
+    "href": "analyses/run_expectancy.html#empirical-linear-weight-run-values",
+    "title": "The 24 Base-Out Run Expectancy Matrix (RE24)",
+    "section": "Empirical Linear Weight Run Values",
+    "text": "Empirical Linear Weight Run Values\nBy measuring the change in run expectancy plus runs scored for specific batting events, we derive the empirical run values:\n\n\nCode\nlinear_weights &lt;- data.frame(\n  Event = c(\"Walk (BB)\", \"Single (1B)\", \"Double (2B)\", \"Triple (3B)\", \"Home Run (HR)\", \"Strikeout (SO)\", \"Out (In Play)\"),\n  Empirical_Run_Value = c(+0.33, +0.47, +0.77, +1.04, +1.40, -0.28, -0.30),\n  Standard_Linear_Weight = c(+0.33, +0.47, +0.77, +1.05, +1.40, -0.27, -0.29)\n)\n\nknitr::kable(\n  linear_weights,\n  col.names = c(\"Batting Event\", \"Empirical Delta RE\", \"Published Linear Weight (The Book)\"),\n  digits = 2,\n  caption = \"Run Values per Batting Event\"\n)\n\n\n\nRun Values per Batting Event\n\n\n\n\n\n\n\nBatting Event\nEmpirical Delta RE\nPublished Linear Weight (The Book)\n\n\n\n\nWalk (BB)\n0.33\n0.33\n\n\nSingle (1B)\n0.47\n0.47\n\n\nDouble (2B)\n0.77\n0.77\n\n\nTriple (3B)\n1.04\n1.05\n\n\nHome Run (HR)\n1.40\n1.40\n\n\nStrikeout (SO)\n-0.28\n-0.27\n\n\nOut (In Play)\n-0.30\n-0.29\n\n\n\n\n\n\n\n\n\n\n\nNoteKey Insights from RE24\n\n\n\n\nThe Cost of an Out: Going from 0 outs to 1 out with bases empty drops run expectancy by 0.23 runs; going from 1 out to 2 outs drops it by another 0.16 runs.\nBases Loaded Premium: With 0 outs, a bases-loaded situation yields ~2.29 expected runs—over 4.5x more than bases empty (0.50 runs).\nThe True Value of a Home Run: A solo home run is worth exactly \\(1.000 + (0.500 - 0.500) = 1.000\\) runs. But on average across all base states, a home run produces +1.40 runs in net value.",
+    "crumbs": [
+      "Home",
+      "Analyses Gallery",
+      "Run Expectancy RE24 Matrix"
     ]
   },
   {

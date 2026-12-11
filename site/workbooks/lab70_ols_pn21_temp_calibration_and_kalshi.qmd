@@ -1,0 +1,46 @@
+---
+title: "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Kalshi Audit"
+subtitle: "Companion Code-Along Workbook to Study 70 (EXP-070 / ADR-069)"
+date: "2026-12-11"
+categories: [Workbook, Temperature-Calibration, PitchNet, Monte-Carlo, Kalshi]
+---
+
+## Learning Objectives
+
+In this workbook, you will reproduce and inspect every step of **Study 70 (`EXP-070`)**:
+
+1. Inspect the **strictly `2025`-fit 2-parameter Temperature/Platt calibrator** ($\hat{\beta}_{\text{temp}} = 0.7140$ for `D2`, $0.7384$ for `E2`) trained on `2,430` simulated `2025` games.
+2. Verify how applying that frozen `2025` scaler to **locked `2026` (`2,429` games)** moves `cal_slope` from `0.728` to **`0.984–1.019`**, cuts standalone C99 MC LogLoss by **`-9.08 bps`**, and slashes `E3` Expected Calibration Error by **`-35%`** (`0.0303 → 0.0196`).
+3. Audit the aggregated **real-price `2026` Kalshi `KXMLBGAME` Test benchmark** (`n = 2,276` contracts, `ADR-021` compliant) confirming why pre-game moneylines remain a **NO-TRADE** market (`~35 bps` market gap) while temperature calibration cuts Maker adverse selection by `+1.43 pp`.
+
+Run the standalone script in RStudio Server:
+
+```bash
+Rscript workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R
+```
+
+## Key Diagnostic Code
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+
+lake <- default_lake()
+cal_params <- read_parquet(file.path(lake, "data", "processed", "exp070_2025_calibration_params.parquet"))
+oos26      <- read_parquet(file.path(lake, "data", "processed", "exp070_tempcal_and_ols_pn21_2026.parquet"))
+kal_audit  <- read_parquet(file.path(lake, "data", "processed", "exp070_kalshi_2026_audit.parquet"))
+
+# Temperature-scale a live C99 simulation win probability
+b_temp <- cal_params$beta_mc[cal_params$model == "D2_TempCal25"]
+p_temp_cal <- function(p_mc, hfa_logit = 0.138) {
+  stats::plogis(hfa_logit + b_temp * stats::qlogis(pmin(pmax(p_mc, 1e-4), 1 - 1e-4)))
+}
+p_temp_cal(0.65)
+```
+
+## Checkpoint Questions
+
+1. Why does a bottom-up PA Monte Carlo simulator naturally exhibit `cal_slope < 1.0` (`~0.728`), and why does a 1-parameter temperature slope fit on `2025` generalize cleanly to `2026` (`cal_slope = 0.984–1.019`)?
+2. Why did `E2` (OLS Level 2 `PitchNet v2.1` bridge) cut `D1`'s ad-hoc tilt regression by `67%` and achieve the lowest ECE (`0.0196`) once temperature-calibrated?
+3. Why does `EXP-070` uphold the **NO-TRADE** gate on pre-game `KXMLBGAME` despite improving Maker ROI by `+1.43 pp`?

@@ -121,7 +121,7 @@ pn21_pitcher_raw <- DBI::dbGetQuery(con, "
 pn21_batter_raw <- DBI::dbGetQuery(con, "
   SELECT
     p.game_year,
-    CAST(s.batter AS VARCHAR) AS batter_id,
+    CAST(CAST(s.batter AS BIGINT) AS VARCHAR) AS batter_id,
     COUNT(*) AS n_pitches,
     SUM(CASE WHEN s.events IS NOT NULL AND s.events <> '' THEN 1 ELSE 0 END) AS n_pa,
     SUM(CASE WHEN s.type = 'X' THEN 1 ELSE 0 END) AS n_bip,

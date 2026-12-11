@@ -1941,6 +1941,44 @@
     }
   },
   {
+    "id": "EXP-070",
+    "title": "Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-11 13:38:48 UTC",
+    "summary": "Fitting 2-parameter Logistic Temperature Calibration strictly on 2,430 simulated 2025 games (beta_temp=0.7140 for D2, 0.7384 for E2) restored locked 2026 cal_slope from 0.7276 to 0.9835-1.0190, cut standalone C99 MC ML LL by -9.08 bps (0.68317->0.68227), and slashed E3 ECE by -35% (0.0303->0.0196). Replacing D1 ad-hoc tilts with trained Level 2 OLS PitchNet v2.1 cut raw-HFA gap 67% (+5.66->+1.85 bps). 2025-fit Stack25 (E4) hit 0.68201 ML LL (-11.67 bps vs E0). Real-price 2026 Kalshi KXMLBGAME audit (2,276 Test contracts) confirmed ~35 bps market gap (0.67206 vs 0.67552-0.67642) and negative Maker ROI (-3.67% to -5.14%), upholding the pre-game KXMLBGAME NO-TRADE gate (ADR-069).",
+    "hypotheses": [
+      "Strictly 2025-fit 2-parameter Logistic Temperature Calibration restores locked 2026 cal_slope to ~1.00 and cuts ML LogLoss & ECE.",
+      "Trained Level 2 OLS PitchNet v2.1 priors eliminate D1 ad-hoc over-dispersion in C99 GameSimulator v2.",
+      "Real-price 2026 Kalshi KXMLBGAME audit determines whether calibrated C99 MC + Macro Stack clears the live-trading information gate."
+    ],
+    "formulas": {
+      "temp_calibration": "plogis(alpha_2025 + beta_temp_2025 * qlogis(p_mc))",
+      "stack_2025": "plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis(p_macro))"
+    },
+    "metrics": {
+      "e1_tempcal_ml_ll": 0.68227,
+      "e1_delta_bps_vs_e0": -9.08,
+      "e1_cal_slope": 1.019,
+      "e3_ols_temp_cal_slope": 0.9835,
+      "e3_ols_temp_ece": 0.0196,
+      "e4_stack25_ml_ll": 0.68201,
+      "kalshi_test_mkt_ll": 0.67206,
+      "kalshi_e3_maker_3pct_roi": -3.67
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/70_ols_pn21_temp_calibration_and_kalshi.R",
+      "figures": "models/70_exp070_figures.R",
+      "oos_table": "data/processed/exp070_tempcal_and_ols_pn21_2026.parquet",
+      "cal_params": "data/processed/exp070_2025_calibration_params.parquet",
+      "kalshi_audit": "data/processed/exp070_kalshi_2026_audit.parquet",
+      "study": "site/analyses/70_ols_pn21_temp_calibration_and_kalshi.qmd",
+      "workbook": "workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R"
+    }
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,

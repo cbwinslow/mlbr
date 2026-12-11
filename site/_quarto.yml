@@ -205,6 +205,8 @@ website:
               href: workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
             - text: "Lab 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
               href: workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.qmd
+            - text: "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+              href: workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -347,6 +349,8 @@ website:
               href: analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
             - text: "Study 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
               href: analyses/69_pitchnet_v21_gold_and_orthogonal_defense.qmd
+            - text: "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+              href: analyses/70_ols_pn21_temp_calibration_and_kalshi.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

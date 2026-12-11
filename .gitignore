@@ -48,3 +48,7 @@ data/paper_trading/
 
 # Local PyTorch model checkpoints (SPEC-55)
 models/*.pt
+
+# Compiled C/C++ shared objects in R package
+pkg/mlbr/src/*.o
+pkg/mlbr/src/*.so
