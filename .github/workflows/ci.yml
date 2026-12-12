@@ -42,6 +42,15 @@ jobs:
           R CMD build --no-build-vignettes pkg/mlbr
           R CMD check mlbr_*.tar.gz --no-manual --no-build-vignettes
 
+      - name: Run R script tests (no data lake; lake-only tests skip)
+        run: |
+          R CMD INSTALL mlbr_*.tar.gz
+          for t in tests/test_*.R; do
+            echo "::group::$t"
+            MLBR_LAKE_ROOT="$GITHUB_WORKSPACE" Rscript "$t"
+            echo "::endgroup::"
+          done
+
       - name: Syntax-parse all R scripts (models, workbooks, R)
         run: |
           Rscript -e '

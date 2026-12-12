@@ -70,6 +70,8 @@ test_that("size_and_settle_paper_orders enforces causal max-daily-risk cap and e
 })
 
 test_that("end-to-end historical replay is strictly causal and starter-only on Locked Test 2026-07-01..2026-07-05", {
+  skip_if_not(dir.exists(file.path(mlbr::default_lake(), "data/raw/mlbmeta/live_pitch_timestamps/season=2026")),
+              "needs the 2026 data lake")
   cfg <- parse_cli_args(c("--mode", "replay", "--start-date", "2026-07-01", "--end-date", "2026-07-05",
                           "--tier", "T5", "--kelly", "0.02", "--cap", "0.005", "--slippage-c", "1"))
   res <- run_historical_replay(cfg)

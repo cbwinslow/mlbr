@@ -2,7 +2,8 @@ library(testthat)
 library(dplyr)
 library(tibble)
 
-source(file.path(Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"), "R/ingest/ingest_live_timestamps_daily.R"))
+# Load the code from this checkout (not the lake), whether run from the repo root or tests/.
+source(file.path(if (dir.exists("R/ingest")) "." else "..", "R/ingest/ingest_live_timestamps_daily.R"))
 
 mock_game <- function(pk, type = "R", season = "2027", date = "2027-04-01",
                       abstract = "Final", detailed = "Final") {

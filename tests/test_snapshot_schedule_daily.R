@@ -1,6 +1,7 @@
 # Tests for R/ingest/snapshot_schedule_daily.R (no network: fetch_fn is mocked).
 suppressPackageStartupMessages(library(testthat))
-source(file.path(Sys.getenv("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr"), "R/ingest/snapshot_schedule_daily.R"))
+# Load the code from this checkout (not the lake), whether run from the repo root or tests/.
+source(file.path(if (dir.exists("R/ingest")) "." else "..", "R/ingest/snapshot_schedule_daily.R"))
 
 test_that("args default to today's season and parse --seasons", {
   cfg <- parse_schedule_snapshot_args(c("--date", "2027-02-10"))
