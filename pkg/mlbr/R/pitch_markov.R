@@ -192,6 +192,7 @@ mlbr_pitch_markov_fit <- function(data,
   new_mlbr_model(
     fit = fit,
     model_type = "hierarchical_pitch_markov",
+    task = "multiclass",
     target = target_col,
     features = c("pitcher", "platoon", "count", "prev_pitch"),
     metadata = list(

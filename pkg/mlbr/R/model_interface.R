@@ -51,12 +51,17 @@ new_mlbr_model <- function(fit,
 mlbr_linear_model <- function(fit,
                               target = NULL,
                               features = character(),
-                              task = c("binary", "continuous"),
+                              task = NULL,
                               metadata = list()) {
   if (!inherits(fit, c("glm", "lm"))) {
     stop("mlbr_linear_model(): `fit` must inherit from `glm` or `lm`.", call. = FALSE)
   }
-  task <- match.arg(task)
+  if (is.null(task)) {
+    is_binom <- inherits(fit, "glm") && identical(stats::family(fit)$family, "binomial")
+    task <- if (is_binom) "binary" else "continuous"
+  } else {
+    task <- match.arg(task, c("binary", "continuous"))
+  }
   if (length(features) == 0L) {
     trm <- stats::terms(fit)
     features <- attr(trm, "term.labels")
@@ -141,8 +146,16 @@ mlbr_evaluate.mlbr_model <- function(object, newdata, y, ...) {
       mae = mlbr_mae(y, preds),
       r2 = mlbr_r2(y, preds)
     )
+  } else if (object$task == "multiclass") {
+    tibble::tibble(
+      model_type = object$model_type,
+      task = object$task,
+      n = length(y),
+      logloss = mlbr_multiclass_logloss(y, preds),
+      brier = mlbr_multiclass_brier(y, preds)
+    )
   } else {
-    stop("mlbr_evaluate(): default method supports `binary` and `continuous` tasks.", call. = FALSE)
+    stop("mlbr_evaluate(): default method supports `binary`, `continuous`, and `multiclass` tasks.", call. = FALSE)
   }
 }
 

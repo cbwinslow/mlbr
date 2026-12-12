@@ -8,7 +8,7 @@ mlbr_linear_model(
   fit,
   target = NULL,
   features = character(),
-  task = c("binary", "continuous"),
+  task = NULL,
   metadata = list()
 )
 }

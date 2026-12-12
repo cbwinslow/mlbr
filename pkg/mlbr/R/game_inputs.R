@@ -107,17 +107,26 @@ statcast_starting_lineups <- function(con, seasons, game_types = c("R", "F", "D"
 #' (`g2.game_date < g1.game_date`), matching `EXP-013`.
 #'
 #' @inheritParams statcast_game_starts
+#' @param include_same_game_outcomes Logical (default `FALSE`). When `FALSE`,
+#'   returns ONLY strictly causal lagged features (`bp_pitches_1d`,
+#'   `bp_pitches_3d`, `bp_arm_apps_3d`) so same-game post-hoc reliever usage
+#'   can never leak into downstream feature screens. Set `TRUE` only for
+#'   post-game diagnostics to also include `bp_pitches_today` and `bp_arms_today`.
 #' @return One row per `(game_pk, team_statcast)` with `season`, `game_date`,
-#'   `bp_pitches_today`, `bp_arms_today`, `bp_pitches_1d`, `bp_pitches_3d`, and
-#'   `bp_arm_apps_3d`.
+#'   `bp_pitches_1d`, `bp_pitches_3d`, and `bp_arm_apps_3d` (plus same-game
+#'   post-hoc outcomes `bp_pitches_today`, `bp_arms_today` only when
+#'   `include_same_game_outcomes = TRUE`).
 #' @export
-statcast_bullpen_fatigue <- function(con, seasons, game_types = c("R", "F", "D", "L", "W")) {
+statcast_bullpen_fatigue <- function(con,
+                                     seasons,
+                                     game_types = c("R", "F", "D", "L", "W"),
+                                     include_same_game_outcomes = FALSE) {
   seasons <- suppressWarnings(as.integer(seasons))
   if (!length(seasons) || anyNA(seasons)) stop("seasons must be integers")
   if (!length(game_types) || !all(game_types %in% c("R", "F", "D", "L", "W", "S"))) {
     stop("game_types must be among R, F, D, L, W, S")
   }
-  DBI::dbGetQuery(con, sprintf("
+  out <- DBI::dbGetQuery(con, sprintf("
     WITH p_team AS (
       SELECT
         CAST(game_year AS INTEGER) AS season,
@@ -161,5 +170,9 @@ statcast_bullpen_fatigue <- function(con, seasons, game_types = c("R", "F", "D",
              g1.bp_pitches_today, g1.bp_arms_today
     ORDER BY g1.game_date, g1.game_pk, g1.team_statcast",
     paste(seasons, collapse = ", "), sql_list(game_types)))
+  if (!isTRUE(include_same_game_outcomes)) {
+    out <- out[, setdiff(names(out), c("bp_pitches_today", "bp_arms_today")), drop = FALSE]
+  }
+  out
 }
 

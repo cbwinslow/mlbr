@@ -99,9 +99,12 @@ test_that("statcast_bullpen_fatigue counts only strictly prior reliever pitches"
 
   bp <- statcast_bullpen_fatigue(con, 2025, game_types = "R")
   expect_equal(nrow(bp), 3L)
-  expect_equal(bp$bp_pitches_today, c(3L, 2L, 0L))
+  expect_false(any(c("bp_pitches_today", "bp_arms_today") %in% names(bp)))
   expect_equal(bp$bp_pitches_1d, c(0L, 3L, 0L))
   expect_equal(bp$bp_pitches_3d, c(0L, 3L, 2L))
   expect_equal(bp$bp_arm_apps_3d, c(0L, 1L, 1L))
+
+  bp_diag <- statcast_bullpen_fatigue(con, 2025, game_types = "R", include_same_game_outcomes = TRUE)
+  expect_equal(bp_diag$bp_pitches_today, c(3L, 2L, 0L))
 })
 

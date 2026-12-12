@@ -3,6 +3,7 @@
 S3method(mlbr_calibrate,mlbr_model)
 S3method(mlbr_evaluate,mlbr_model)
 S3method(mlbr_predict,mlbr_calibrated_model)
+S3method(mlbr_predict,mlbr_crossed_re)
 S3method(mlbr_predict,mlbr_linear_model)
 S3method(mlbr_predict,mlbr_model)
 S3method(mlbr_predict,mlbr_pitch_markov)

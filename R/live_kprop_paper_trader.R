@@ -1294,7 +1294,12 @@ run_live_paper_poll_cycle <- function(cfg,
   if (nrow(new_ord) > 0L) {
     dir.create(dirname(ledger_path), recursive = TRUE, showWarnings = FALSE)
     out_ledger <- if (nrow(existing_ledger) > 0L) bind_rows(existing_ledger, new_ord) else new_ord
-    write_parquet(out_ledger, ledger_path)
+    tmp_ledger <- sprintf("%s.tmp.%d", ledger_path, Sys.getpid())
+    write_parquet(out_ledger, tmp_ledger, compression = "zstd")
+    if (!file.rename(tmp_ledger, ledger_path)) {
+      unlink(tmp_ledger)
+      stop(sprintf("Atomic rename failed writing paper ledger: %s", ledger_path), call. = FALSE)
+    }
   }
 
   finish("OK", new_ord)

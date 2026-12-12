@@ -2,20 +2,24 @@
 % Please edit documentation in R/helpers.R
 \name{retry}
 \alias{retry}
-\title{Retry expression on failure}
+\title{Retry expression on failure
+Call as \code{retry(max_attempts, delay, expr)} (matches \verb{R/ingest/*.R} and every
+package caller). \code{expr} is lazily re-evaluated on each attempt.}
 \usage{
-retry(expr, max_attempts = 3, delay = 2, backoff = 2)
+retry(max_attempts = 3, delay = 2, expr, backoff = 2)
 }
 \arguments{
-\item{expr}{Expression to evaluate}
-
 \item{max_attempts}{Maximum attempts}
 
-\item{delay}{Initial delay}
+\item{delay}{Initial delay (seconds)}
+
+\item{expr}{Expression to evaluate}
 
 \item{backoff}{Exponential multiplier}
 }
 \description{
 Retry expression on failure
+Call as \code{retry(max_attempts, delay, expr)} (matches \verb{R/ingest/*.R} and every
+package caller). \code{expr} is lazily re-evaluated on each attempt.
 }
 \keyword{internal}

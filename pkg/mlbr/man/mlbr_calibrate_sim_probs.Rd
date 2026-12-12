@@ -8,9 +8,10 @@ mlbr_calibrate_sim_probs(
   p_mc,
   p_macro = NULL,
   hfa_logit = 0.138,
-  beta_temp = 0.725,
+  beta_temp = 0.714,
   w_mc = 0.55,
-  eps = 1e-04
+  eps = 1e-04,
+  expected_engine_version = NULL
 )
 }
 \arguments{
@@ -25,14 +26,19 @@ calibrated Monte Carlo probabilities only.}
 \item{hfa_logit}{Numeric scalar home-field advantage shift in log-odds
 (default \code{0.138}, causal 2023-2025 MLB prior).}
 
-\item{beta_temp}{Positive numeric scalar temperature slope (default \code{0.725},
-strictly 2025-fit \code{EXP-070} calibration slope).}
+\item{beta_temp}{Positive numeric scalar temperature slope (default \code{0.7140},
+exact 2025-fit \code{EXP-070} \code{D2_TempCal25} calibration slope).}
 
 \item{w_mc}{Numeric scalar in \verb{[0, 1]} giving the logit weight on calibrated
 Monte Carlo probabilities when \code{p_macro} is provided (default \code{0.55}).}
 
 \item{eps}{Small numeric clipping bound in \verb{(0, 0.1)} to avoid infinite
 log-odds at \code{0} or \code{1} (default \code{1e-4}).}
+
+\item{expected_engine_version}{Optional character scalar (e.g. \code{"c99-v2.3"}).
+When supplied and \code{p_mc} is an \code{mlbr_sim_result}, refuses mismatched
+simulator engine versions so stale calibration constants cannot silently
+score a changed C99 engine.}
 }
 \value{
 Numeric vector of calibrated home win probabilities in \verb{(0, 1)}.

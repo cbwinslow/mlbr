@@ -4,7 +4,12 @@
 \alias{statcast_bullpen_fatigue}
 \title{Zero-leakage rolling 1-day and 3-day bullpen pitch workload from Statcast}
 \usage{
-statcast_bullpen_fatigue(con, seasons, game_types = c("R", "F", "D", "L", "W"))
+statcast_bullpen_fatigue(
+  con,
+  seasons,
+  game_types = c("R", "F", "D", "L", "W"),
+  include_same_game_outcomes = FALSE
+)
 }
 \arguments{
 \item{con}{DuckDB connection with a \code{v_statcast} view.}
@@ -12,11 +17,18 @@ statcast_bullpen_fatigue(con, seasons, game_types = c("R", "F", "D", "L", "W"))
 \item{seasons}{Season years.}
 
 \item{game_types}{Statcast game types; regular season and postseason by default.}
+
+\item{include_same_game_outcomes}{Logical (default \code{FALSE}). When \code{FALSE},
+returns ONLY strictly causal lagged features (\code{bp_pitches_1d},
+\code{bp_pitches_3d}, \code{bp_arm_apps_3d}) so same-game post-hoc reliever usage
+can never leak into downstream feature screens. Set \code{TRUE} only for
+post-game diagnostics to also include \code{bp_pitches_today} and \code{bp_arms_today}.}
 }
 \value{
 One row per \verb{(game_pk, team_statcast)} with \code{season}, \code{game_date},
-\code{bp_pitches_today}, \code{bp_arms_today}, \code{bp_pitches_1d}, \code{bp_pitches_3d}, and
-\code{bp_arm_apps_3d}.
+\code{bp_pitches_1d}, \code{bp_pitches_3d}, and \code{bp_arm_apps_3d} (plus same-game
+post-hoc outcomes \code{bp_pitches_today}, \code{bp_arms_today} only when
+\code{include_same_game_outcomes = TRUE}).
 }
 \description{
 Identifies each club's starting pitcher strictly from Inning 1 (first pitch thrown

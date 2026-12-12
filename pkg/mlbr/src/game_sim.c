@@ -3,6 +3,28 @@
 #include <Rmath.h>
 #include <R_ext/Rdynload.h>
 
+#define MLBR_SIM_ENGINE_VERSION "c99-v2.3"
+
+static void check_finite_doubles(SEXP x, const char *label) {
+  const double *p = REAL(x);
+  R_xlen_t n = XLENGTH(x);
+  for (R_xlen_t i = 0; i < n; i++) {
+    if (!R_FINITE(p[i])) {
+      error("C_sim_mlb_games: `%s` contains non-finite value (NA/NaN/Inf).", label);
+    }
+  }
+}
+
+static void check_valid_ints(SEXP x, const char *label) {
+  const int *p = INTEGER(x);
+  R_xlen_t n = XLENGTH(x);
+  for (R_xlen_t i = 0; i < n; i++) {
+    if (p[i] == NA_INTEGER) {
+      error("C_sim_mlb_games: `%s` contains NA_INTEGER.", label);
+    }
+  }
+}
+
 static inline double clamp_d(double x, double lo, double hi) {
   if (x < lo) return lo;
   if (x > hi) return hi;
@@ -259,6 +281,24 @@ SEXP C_sim_mlb_games(
   if (!isReal(s_cfg) || LENGTH(s_cfg) != 12) {
     error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12.");
   }
+  check_valid_ints(s_hsp_hand, "s_hsp_hand");
+  check_valid_ints(s_asp_hand, "s_asp_hand");
+  check_valid_ints(s_home_hooks, "s_home_hooks");
+  check_valid_ints(s_away_hooks, "s_away_hooks");
+  check_valid_ints(s_alu_hand, "s_alu_hand");
+  check_valid_ints(s_hlu_hand, "s_hlu_hand");
+  check_finite_doubles(s_hsp_k, "s_hsp_k"); check_finite_doubles(s_hsp_bb, "s_hsp_bb");
+  check_finite_doubles(s_hsp_hr, "s_hsp_hr"); check_finite_doubles(s_hsp_babip, "s_hsp_babip");
+  check_finite_doubles(s_asp_k, "s_asp_k"); check_finite_doubles(s_asp_bb, "s_asp_bb");
+  check_finite_doubles(s_asp_hr, "s_asp_hr"); check_finite_doubles(s_asp_babip, "s_asp_babip");
+  check_finite_doubles(s_hbp_cdf, "s_hbp_cdf"); check_finite_doubles(s_abp_cdf, "s_abp_cdf");
+  check_finite_doubles(s_alu_k, "s_alu_k"); check_finite_doubles(s_alu_bb, "s_alu_bb");
+  check_finite_doubles(s_alu_hr, "s_alu_hr"); check_finite_doubles(s_alu_1b, "s_alu_1b");
+  check_finite_doubles(s_alu_2b, "s_alu_2b"); check_finite_doubles(s_alu_3b, "s_alu_3b");
+  check_finite_doubles(s_hlu_k, "s_hlu_k"); check_finite_doubles(s_hlu_bb, "s_hlu_bb");
+  check_finite_doubles(s_hlu_hr, "s_hlu_hr"); check_finite_doubles(s_hlu_1b, "s_hlu_1b");
+  check_finite_doubles(s_hlu_2b, "s_hlu_2b"); check_finite_doubles(s_hlu_3b, "s_hlu_3b");
+  check_finite_doubles(s_cfg, "s_cfg");
   const double *cfg = REAL(s_cfg);
   double pk_k = cfg[0], pk_hr = cfg[1], pk_hit = cfg[2];
   double h_def = cfg[3], a_def = cfg[4];
@@ -387,6 +427,7 @@ SEXP C_sim_mlb_games(
   SET_STRING_ELT(nms, 5, mkChar("home_sp_k"));
   SET_STRING_ELT(nms, 6, mkChar("innings"));
   setAttrib(out, R_NamesSymbol, nms);
+  setAttrib(out, install("sim_engine_version"), mkString(MLBR_SIM_ENGINE_VERSION));
 
   UNPROTECT(9);
   return out;

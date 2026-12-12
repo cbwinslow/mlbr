@@ -48,6 +48,15 @@ test_that("mlbr_crossed_re_fit recovers known ground-truth crossed variance comp
   idx_p <- as.integer(sub("^P", "", re_p$entity_id))
   expect_gt(stats::cor(re_p$blup, u_p[idx_p]), 0.90)
   expect_true(all(re_p$post_se > 0 & is.finite(re_p$post_se)))
+
+  # Polymorphic task = "continuous", mlbr_predict() and mlbr_evaluate()
+  expect_equal(mod$task, "continuous")
+  preds <- mlbr_predict(mod, df[1:20, ])
+  expect_length(preds, 20L)
+  expect_true(all(is.finite(preds)))
+  ev <- mlbr_evaluate(mod, df[1:100, ], df$y[1:100])
+  expect_true(all(c("rmse", "mae", "r2") %in% names(ev)))
+  expect_gt(ev$r2, 0.40)
 })
 
 test_that("mlbr_crossed_re_fit fails fast on invalid inputs", {

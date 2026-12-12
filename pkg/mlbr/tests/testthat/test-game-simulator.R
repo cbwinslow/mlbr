@@ -221,4 +221,33 @@ test_that("C_sim_mlb_games enforces strict TYPEOF guards on direct .Call()", {
     ),
     "n_sim must be a single integer"
   )
+
+  # NaN guard (review G-6 / G-7): NaN in cfg or rates must fail fast, never fall through to OUT
+  bad_cfg <- rep(1.0, 12L); bad_cfg[11] <- NaN
+  expect_error(
+    .Call(
+      "C_sim_mlb_games",
+      10L,
+      0L, 0.22, 0.08, 0.03, 0.295,
+      0L, 0.22, 0.08, 0.03, 0.295,
+      rep(22L, 10L), rep(22L, 10L),
+      rep(0.1, 63L), rep(0.1, 63L),
+      rep(0L, 9L), rep(0.22, 9L), rep(0.08, 9L), rep(0.03, 9L), rep(0.15, 9L), rep(0.05, 9L), rep(0.005, 9L),
+      rep(0L, 9L), rep(0.22, 9L), rep(0.08, 9L), rep(0.03, 9L), rep(0.15, 9L), rep(0.05, 9L), rep(0.005, 9L),
+      bad_cfg,
+      PACKAGE = "mlbr"
+    ),
+    "non-finite"
+  )
+
+  # Engine version guard (review A-01)
+  mk_lu <- function(tm) LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
+  sim_res <- GameSimulator$new(
+    away_sp = PitcherProfile(), home_sp = PitcherProfile(),
+    away_lineup = mk_lu("A"), home_lineup = mk_lu("H"),
+    config = SimConfig(n_sims = 50L, seed = 2L)
+  )$simulate()
+  expect_equal(sim_res$sim_engine_version, "c99-v2.3")
+  expect_length(mlbr_calibrate_sim_probs(sim_res, expected_engine_version = "c99-v2.3"), 1L)
+  expect_error(mlbr_calibrate_sim_probs(sim_res, expected_engine_version = "c99-v1.0"), "engine version mismatch")
 })

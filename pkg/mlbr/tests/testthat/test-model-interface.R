@@ -41,9 +41,10 @@ test_that("S3 mlbr_model polymorphic predict, evaluate, and calibrate work end-t
   expect_lt(mlbr_logloss(va_shifted_y, mlbr_predict(m_platt, va)), ll_raw)
   expect_error(mlbr_calibrate(m, va, c(NA, va_shifted_y[-1]), method = "intercept"), "finite")
 
-  # Continuous lm model polymorphism
+  # Continuous lm model polymorphism (automatic task inference when task omitted)
   lm_fit <- stats::lm(y ~ x1 + x2, data = data.frame(y = 2 * x1 - x2 + stats::rnorm(n, 0, 0.2), x1 = x1, x2 = x2))
-  m_reg <- mlbr_linear_model(lm_fit, target = "y", task = "continuous")
+  m_reg <- mlbr_linear_model(lm_fit, target = "y")
+  expect_equal(m_reg$task, "continuous")
   ev_reg <- mlbr_evaluate(m_reg, df, 2 * x1 - x2)
   expect_true(all(c("rmse", "mae", "r2") %in% names(ev_reg)))
   expect_gt(ev_reg$r2, 0.90)

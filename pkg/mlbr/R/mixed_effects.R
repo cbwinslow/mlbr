@@ -217,6 +217,7 @@ mlbr_crossed_re_fit <- function(data,
 
   fit <- list(
     fixed_effects = beta_hat,
+    fixed_formula = fixed_formula,
     variance_components = vc_tbl,
     random_effects = re_tbl,
     n_obs = n,
@@ -227,6 +228,7 @@ mlbr_crossed_re_fit <- function(data,
   new_mlbr_model(
     fit = fit,
     model_type = "crossed_re_reml_em",
+    task = "continuous",
     target = deparse1(fixed_formula[[2]]),
     features = c(colnames(X), random_groups),
     metadata = list(
@@ -237,4 +239,34 @@ mlbr_crossed_re_fit <- function(data,
     ),
     class = "mlbr_crossed_re"
   )
+}
+
+#' Predict from a Crossed Random-Effects Mixed Model
+#'
+#' Computes fixed-effect predictions `X %*% beta` plus empirical-Bayes random
+#' intercepts (`blup`) for each grouping factor, defaulting unseen levels to `0`.
+#'
+#' @param object An `"mlbr_crossed_re"` model returned by [mlbr_crossed_re_fit()].
+#' @param newdata Data frame of predictors containing fixed-effect and grouping columns.
+#' @param ... Unused.
+#' @return Numeric vector of predictions.
+#' @export
+mlbr_predict.mlbr_crossed_re <- function(object, newdata, ...) {
+  if (!is.data.frame(newdata)) {
+    stop("mlbr_predict.mlbr_crossed_re(): `newdata` must be a data.frame.", call. = FALSE)
+  }
+  rhs <- stats::delete.response(stats::terms(object$fit$fixed_formula))
+  X_new <- stats::model.matrix(rhs, data = newdata)
+  pred <- as.numeric(X_new %*% object$fit$fixed_effects)
+  re_tbl <- object$fit$random_effects
+  for (g in object$metadata$random_groups) {
+    if (g %in% names(newdata)) {
+      sub_re <- re_tbl[re_tbl$entity_type == g, , drop = FALSE]
+      lut <- stats::setNames(sub_re$blup, as.character(sub_re$entity_id))
+      add <- unname(lut[as.character(newdata[[g]])])
+      add[is.na(add)] <- 0.0
+      pred <- pred + add
+    }
+  }
+  pred
 }

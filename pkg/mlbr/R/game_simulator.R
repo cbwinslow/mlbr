@@ -234,6 +234,7 @@ GameSimulator <- R6::R6Class(
         list(
           n_sims = n_sim,
           seed = rng_seed,
+          sim_engine_version = attr(c_res, "sim_engine_version"),
           away_team = self$away_lineup@team,
           home_team = self$home_lineup@team,
           away_sp_name = self$away_sp@name,
@@ -434,21 +435,36 @@ mlbr_simulate_slate <- function(games,
 #'   calibrated Monte Carlo probabilities only.
 #' @param hfa_logit Numeric scalar home-field advantage shift in log-odds
 #'   (default `0.138`, causal 2023-2025 MLB prior).
-#' @param beta_temp Positive numeric scalar temperature slope (default `0.725`,
-#'   strictly 2025-fit `EXP-070` calibration slope).
+#' @param beta_temp Positive numeric scalar temperature slope (default `0.7140`,
+#'   exact 2025-fit `EXP-070` `D2_TempCal25` calibration slope).
 #' @param w_mc Numeric scalar in `[0, 1]` giving the logit weight on calibrated
 #'   Monte Carlo probabilities when `p_macro` is provided (default `0.55`).
 #' @param eps Small numeric clipping bound in `(0, 0.1)` to avoid infinite
 #'   log-odds at `0` or `1` (default `1e-4`).
+#' @param expected_engine_version Optional character scalar (e.g. `"c99-v2.3"`).
+#'   When supplied and `p_mc` is an `mlbr_sim_result`, refuses mismatched
+#'   simulator engine versions so stale calibration constants cannot silently
+#'   score a changed C99 engine.
 #' @return Numeric vector of calibrated home win probabilities in `(0, 1)`.
 #' @export
 mlbr_calibrate_sim_probs <- function(p_mc,
                                      p_macro = NULL,
                                      hfa_logit = 0.138,
-                                     beta_temp = 0.725,
+                                     beta_temp = 0.7140,
                                      w_mc = 0.55,
-                                     eps = 1e-4) {
+                                     eps = 1e-4,
+                                     expected_engine_version = NULL) {
   if (inherits(p_mc, "mlbr_sim_result")) {
+    if (!is.null(expected_engine_version)) {
+      got_ver <- p_mc$sim_engine_version
+      if (is.null(got_ver) || !identical(as.character(got_ver), as.character(expected_engine_version))) {
+        stop(sprintf(
+          "mlbr_calibrate_sim_probs(): engine version mismatch (expected '%s', got '%s'). Refit calibrator.",
+          as.character(expected_engine_version),
+          if (is.null(got_ver)) "NULL" else as.character(got_ver)
+        ), call. = FALSE)
+      }
+    }
     p_mc <- p_mc$p_home_win
   }
   if (!is.numeric(p_mc) || length(p_mc) == 0L || any(!is.finite(p_mc)) ||
