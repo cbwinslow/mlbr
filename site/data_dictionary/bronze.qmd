@@ -11,7 +11,7 @@ format:
 
 Raw Parquet under `data/raw/` with full column fidelity (append-only; never rewritten).
 
-Generated 2026-12-10T05:52:29+00:00. Tables with more than 200000 rows are profiled on a reservoir sample of 200000 rows (REPEATABLE 42; very large tables are pre-thinned with a system sample). approx_distinct is DuckDB's HyperLogLog approx_unique. total_rows, file_count and size_mb are exact.
+Generated 2026-12-12T23:31:09+00:00. Tables with more than 200000 rows are profiled on a reservoir sample of 200000 rows (REPEATABLE 42; very large tables are pre-thinned with a system sample). approx_distinct is DuckDB's HyperLogLog approx_unique. total_rows, file_count and size_mb are exact.
 
 Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. Add one to `data/manifest/column_descriptions.yaml` with the file it comes from.
 
@@ -86,8 +86,8 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `team_name` | `VARCHAR` | 0.0 | 141 |  |  | - - -, ABC, AC | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `Bats` | `VARCHAR` | 2.2 | 4 |  |  | B, L, R | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `xMLBAMID` | `INTEGER` | 7.4 | 18,818 | 110001 | 829272 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerNameRoute` | `VARCHAR` | 0.0 | 18,128 |  |  | (Unknown) Banks, (Unknown) Black, (Unknown) Bledsoe | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerName` | `VARCHAR` | 0.0 | 18,074 |  |  | (Unknown) Banks, (Unknown) Black, (Unknown) Bledsoe | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerNameRoute` | `VARCHAR` | 0.0 | 18,128 |  |  | (Unknown) Banks, (Unknown) Bennett, (Unknown) Black | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerName` | `VARCHAR` | 0.0 | 18,074 |  |  | (Unknown) Banks, (Unknown) Bennett, (Unknown) Black | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `playerid` | `INTEGER` | 0.0 | 20,442 | 1 | 1016864 |  | PRIMARY_FOREIGN_KEY | UNDOCUMENTED | UNDOCUMENTED |
 | `Age` | `INTEGER` | 1.5 | 38 | 15 | 58 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AgeRng` | `VARCHAR` | 1.5 | 43 |  |  | 15 - 15, 16 - 16, 17 - 17 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -544,10 +544,10 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
 | `Season` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `team_name` | `VARCHAR` | 0.0 | 141 |  |  | - - -, AB3, ANA | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `team_name` | `VARCHAR` | 0.0 | 141 |  |  | - - -, AB2, ABC | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `xMLBAMID` | `INTEGER` | 10.8 | 19,787 | 110001 | 829272 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerNameRoute` | `VARCHAR` | 0.0 | 20,117 |  |  | (Unknown) Anders, (Unknown) Anderson, (Unknown) Andrews | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerName` | `VARCHAR` | 0.0 | 20,050 |  |  | (Unknown) Anders, (Unknown) Anderson, (Unknown) Andrews | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerNameRoute` | `VARCHAR` | 0.0 | 20,117 |  |  | (Unknown) Blocker, (Unknown) Brown, (Unknown) Clark | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerName` | `VARCHAR` | 0.0 | 20,050 |  |  | (Unknown) Blocker, (Unknown) Brown, (Unknown) Clark | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `playerid` | `INTEGER` | 0.0 | 21,083 | 1 | 1016864 |  | PRIMARY_FOREIGN_KEY | UNDOCUMENTED | UNDOCUMENTED |
 | `SeasonMin` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `SeasonMax` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -637,14 +637,14 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
 | `Season` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `team_name` | `VARCHAR` | 0.0 | 141 |  |  | - - -, AB2, ABC | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `team_name` | `VARCHAR` | 0.0 | 141 |  |  | - - -, AB2, AB3 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `Throws` | `VARCHAR` | 1.0 | 4 |  |  | B, L, R | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `xMLBAMID` | `INTEGER` | 6.0 | 11,917 | 110003 | 829272 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerNameRoute` | `VARCHAR` | 0.0 | 10,791 |  |  | (Unknown) Andrews, (Unknown) Barlow, (Unknown) Bolden | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `PlayerName` | `VARCHAR` | 0.0 | 10,565 |  |  | (Unknown) Andrews, (Unknown) Barlow, (Unknown) Bolden | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerNameRoute` | `VARCHAR` | 0.0 | 10,791 |  |  | (Unknown) Allison, (Unknown) Anderson, (Unknown) Andrews | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `PlayerName` | `VARCHAR` | 0.0 | 10,565 |  |  | (Unknown) Allison, (Unknown) Anderson, (Unknown) Andrews | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `playerid` | `INTEGER` | 0.0 | 10,110 | 3 | 1016864 |  | PRIMARY_FOREIGN_KEY | UNDOCUMENTED | UNDOCUMENTED |
 | `Age` | `INTEGER` | 1.2 | 34 | 15 | 58 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `AgeRng` | `VARCHAR` | 1.2 | 36 |  |  | 17 - 17, 18 - 18, 19 - 19 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `AgeRng` | `VARCHAR` | 1.2 | 36 |  |  | 16 - 16, 17 - 17, 18 - 18 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `SeasonMin` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `SeasonMax` | `INTEGER` | 0.0 | 131 | 1901 | 2025 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `W` | `INTEGER` | 0.0 | 41 | 0 | 41 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1288,28 +1288,28 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
-| `date` | `VARCHAR` | 0.0 | 3,784 |  |  | 2008-02-26, 2008-02-27, 2008-02-28 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `date` | `VARCHAR` | 0.0 | 3,784 |  |  | 2010-03-02, 2010-03-03, 2010-03-04 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `total_items` | `INTEGER` | 0.0 | 21 | 1 | 21 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `total_events` | `INTEGER` | 0.0 | 1 | 0 | 0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `total_games` | `INTEGER` | 0.0 | 21 | 1 | 21 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `total_games_in_progress` | `INTEGER` | 0.0 | 1 | 0 | 0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `game_pk` | `INTEGER` | 0.0 | 49,823 | 233757 | 849851 |  | PRIMARY_FOREIGN_KEY | Statcast / MLB `game_pk` game identifier. With `at_bat_number` and `pitch_number` it forms the immutable composite key that links Silver feature rows to Bronze Statcast rows; Retrosheet `GAME_ID` translates to it via `crosswalk_game()`. | `AGENTS.md; data/manifest/lake_manifest.json (join_graph.game_resolution)` |
-| `game_guid` | `VARCHAR` | 0.0 | 54,777 |  |  | 0007370d-9de6-43df-8050-2610bfec961a, 00076e1b-2bdc-45ef-9be9-130b9e9ab23e, 0008a03e-1304-4848-a710-b7ea75294873 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `link` | `VARCHAR` | 0.0 | 57,966 |  |  | /api/v1.1/game/233757/feed/live, /api/v1.1/game/233758/feed/live, /api/v1.1/game/233759/feed/live | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `game_guid` | `VARCHAR` | 0.0 | 54,777 |  |  | 0006b13b-054e-4c86-80e2-15ae6949e059, 00076e1b-2bdc-45ef-9be9-130b9e9ab23e, 0008a03e-1304-4848-a710-b7ea75294873 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `link` | `VARCHAR` | 0.0 | 57,966 |  |  | /api/v1.1/game/263809/feed/live, /api/v1.1/game/263810/feed/live, /api/v1.1/game/263811/feed/live | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `game_type` | `VARCHAR` | 0.0 | 7 |  |  | A, D, E | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `season` | `VARCHAR` | 0.0 | 18 |  |  | 2008, 2009, 2011 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `game_date` | `VARCHAR` | 0.0 | 35,251 |  |  | 2008-02-26T17:00:00Z, 2008-02-26T18:05:00Z, 2008-02-26T20:05:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `official_date` | `VARCHAR` | 0.0 | 3,784 |  |  | 2008-02-26, 2008-02-27, 2008-02-28 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `season` | `VARCHAR` | 0.0 | 18 |  |  | 2010, 2012, 2013 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `game_date` | `VARCHAR` | 0.0 | 35,251 |  |  | 2010-03-02T17:05:00Z, 2010-03-02T18:05:00Z, 2010-03-02T18:10:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `official_date` | `VARCHAR` | 0.0 | 3,784 |  |  | 2010-03-02, 2010-03-03, 2010-03-04 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `is_tie` | `BOOLEAN` | 1.8 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `game_number` | `INTEGER` | 0.0 | 2 | 1 | 2 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `public_facing` | `BOOLEAN` | 0.0 | 1 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `double_header` | `VARCHAR` | 0.0 | 3 |  |  | N, S, Y | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `gameday_type` | `VARCHAR` | 0.0 | 5 |  |  | E, N, P | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `tiebreaker` | `VARCHAR` | 0.0 | 2 |  |  | N, Y | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `calendar_event_id` | `VARCHAR` | 0.0 | 48,861 |  |  | 14-233757-2008-03-25, 14-233758-2008-03-26, 14-233759-2008-03-30 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `season_display` | `VARCHAR` | 0.0 | 18 |  |  | 2008, 2009, 2011 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `calendar_event_id` | `VARCHAR` | 0.0 | 48,861 |  |  | 14-263809-2010-04-05, 14-263810-2010-04-05, 14-263811-2010-04-05 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `season_display` | `VARCHAR` | 0.0 | 18 |  |  | 2010, 2012, 2013 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `day_night` | `VARCHAR` | 0.0 | 2 |  |  | day, night | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `description` | `VARCHAR` | 93.4 | 1,230 |  |  | (DST begins), 79th All-Star Game, at Yankee Stadium, 80th All-Star Game, at Busch Stadium | EVENT_OUTCOME_GROUND_TRUTH | UNDOCUMENTED | UNDOCUMENTED |
+| `description` | `VARCHAR` | 93.4 | 1,230 |  |  | 'Legend Series' in Panama City, (FSN joined in progress), (Tape delay) | EVENT_OUTCOME_GROUND_TRUTH | UNDOCUMENTED | UNDOCUMENTED |
 | `scheduled_innings` | `INTEGER` | 0.0 | 6 | 5 | 10 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `reverse_home_away_status` | `BOOLEAN` | 0.0 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `inning_break_length` | `INTEGER` | 0.9 | 5 | 105 | 190 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1322,9 +1322,9 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `status_abstract_game_state` | `VARCHAR` | 0.0 | 1 |  |  | Final | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status_coded_game_state` | `VARCHAR` | 0.0 | 3 |  |  | C, D, F | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status_detailed_state` | `VARCHAR` | 0.0 | 4 |  |  | Cancelled, Completed Early, Final | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `status_status_code` | `VARCHAR` | 0.0 | 22 |  |  | CG, CI, CO | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `status_status_code` | `VARCHAR` | 0.0 | 22 |  |  | CA, CI, CO | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status_start_time_tbd` | `BOOLEAN` | 0.0 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `status_reason` | `VARCHAR` | 96.8 | 12 |  |  | COVID-19, Cold, Inclement Weather | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `status_reason` | `VARCHAR` | 96.8 | 12 |  |  | Cold, Inclement Weather, Rain | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status_abstract_game_code` | `VARCHAR` | 0.0 | 1 |  |  | F | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_score` | `INTEGER` | 1.8 | 29 | 0 | 29 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_split_squad` | `BOOLEAN` | 0.0 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1332,34 +1332,34 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `teams_away_is_winner` | `BOOLEAN` | 2.9 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_team_id` | `INTEGER` | 0.0 | 107 | 101 | 5434 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_team_name` | `VARCHAR` | 0.0 | 106 |  |  | American League All-Stars, Arizona Diamondbacks, Arizona State Sun Devils | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `teams_away_team_link` | `VARCHAR` | 0.0 | 94 |  |  | /api/v1/teams/101, /api/v1/teams/108, /api/v1/teams/109 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `teams_away_team_link` | `VARCHAR` | 0.0 | 94 |  |  | /api/v1/teams/101, /api/v1/teams/103, /api/v1/teams/105 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_league_record_wins` | `INTEGER` | 0.0 | 107 | 0 | 108 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_league_record_losses` | `INTEGER` | 0.0 | 121 | 0 | 121 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_away_league_record_ties` | `INTEGER` | 0.0 | 9 | 0 | 7 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `teams_away_league_record_pct` | `VARCHAR` | 0.0 | 560 |  |  | .000, .059, .067 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `teams_away_league_record_pct` | `VARCHAR` | 0.0 | 560 |  |  | .000, .083, .091 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_score` | `INTEGER` | 1.8 | 27 | 0 | 29 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_split_squad` | `BOOLEAN` | 0.0 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_series_number` | `INTEGER` | 0.3 | 54 | 0 | 58 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_is_winner` | `BOOLEAN` | 2.9 | 2 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_team_id` | `INTEGER` | 0.0 | 97 | 102 | 5434 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_team_name` | `VARCHAR` | 0.0 | 101 |  |  | Altoona Curve, American League All-Stars, Arizona Diamondbacks | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `teams_home_team_link` | `VARCHAR` | 0.0 | 87 |  |  | /api/v1/teams/102, /api/v1/teams/105, /api/v1/teams/108 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `teams_home_team_link` | `VARCHAR` | 0.0 | 87 |  |  | /api/v1/teams/102, /api/v1/teams/103, /api/v1/teams/105 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_league_record_wins` | `INTEGER` | 0.0 | 117 | 0 | 111 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_league_record_losses` | `INTEGER` | 0.0 | 117 | 0 | 120 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `teams_home_league_record_ties` | `INTEGER` | 0.0 | 10 | 0 | 8 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `teams_home_league_record_pct` | `VARCHAR` | 0.0 | 531 |  |  | .000, .063, .071 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `teams_home_league_record_pct` | `VARCHAR` | 0.0 | 531 |  |  | .000, .091, .100 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `venue_id` | `INTEGER` | 0.0 | 169 | 1 | 6130 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `venue_name` | `VARCHAR` | 0.0 | 168 |  |  | (BB&T) Coastal Federal Field, AT&T Bricktown Ballpark, AT&T Park | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `venue_name` | `VARCHAR` | 0.0 | 168 |  |  | AT&T Park, Alamodome, Angel Stadium | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `venue_link` | `VARCHAR` | 0.0 | 121 |  |  | /api/v1/venues/1, /api/v1/venues/10, /api/v1/venues/12 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `content_link` | `VARCHAR` | 0.0 | 65,711 |  |  | /api/v1/game/233757/content, /api/v1/game/233758/content, /api/v1/game/233759/content | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `reschedule_date` | `VARCHAR` | 98.6 | 798 |  |  | 2008-04-01T23:05:00Z, 2008-04-02T00:15:00Z, 2008-04-10T21:10:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `reschedule_game_date` | `VARCHAR` | 98.6 | 677 |  |  | 2008-04-01, 2008-04-10, 2008-04-24 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `rescheduled_from` | `VARCHAR` | 98.6 | 1,066 |  |  | 2008-03-31T17:05:00Z, 2008-03-31T20:15:00Z, 2008-04-03T07:33:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `rescheduled_from_date` | `VARCHAR` | 98.6 | 528 |  |  | 2008-03-31, 2008-04-03, 2008-04-04 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `resume_date` | `VARCHAR` | 99.9 | 57 |  |  | 2008-07-24T16:05:00Z, 2008-08-25T22:05:00Z, 2008-10-30T00:37:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `resume_game_date` | `VARCHAR` | 99.9 | 46 |  |  | 2008-07-24, 2008-08-25, 2008-10-29 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `resumed_from` | `VARCHAR` | 99.9 | 43 |  |  | 2008-04-28T18:05:00Z, 2008-07-23T23:05:00Z, 2008-10-28T00:00:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `resumed_from_date` | `VARCHAR` | 99.9 | 66 |  |  | 2008-04-28, 2008-07-23, 2008-10-27 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `content_link` | `VARCHAR` | 0.0 | 65,711 |  |  | /api/v1/game/263809/content, /api/v1/game/263810/content, /api/v1/game/263811/content | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `reschedule_date` | `VARCHAR` | 98.6 | 798 |  |  | 2010-03-22T17:05:00Z, 2010-03-25T01:05:00Z, 2010-04-24T21:15:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `reschedule_game_date` | `VARCHAR` | 98.6 | 677 |  |  | 2010-03-22, 2010-03-24, 2010-04-24 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `rescheduled_from` | `VARCHAR` | 98.6 | 1,066 |  |  | 2010-03-07T20:05:00Z, 2010-03-12T18:05:00Z, 2010-04-24T01:10:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `rescheduled_from_date` | `VARCHAR` | 98.6 | 528 |  |  | 2010-03-07, 2010-03-12, 2010-04-23 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `resume_date` | `VARCHAR` | 99.9 | 57 |  |  | 2010-04-17T23:10:00Z, 2010-05-26T21:05:00Z, 2013-04-17T21:30:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `resume_game_date` | `VARCHAR` | 99.9 | 46 |  |  | 2010-04-17, 2010-05-26, 2013-04-17 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `resumed_from` | `VARCHAR` | 99.9 | 43 |  |  | 2010-04-16T23:10:00Z, 2010-05-26T00:10:00Z, 2013-04-16T23:10:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `resumed_from_date` | `VARCHAR` | 99.9 | 66 |  |  | 2010-04-16, 2010-05-25, 2013-04-16 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `events` | `INTEGER[][]` | 0.0 | 1 |  |  |  | EVENT_OUTCOME_GROUND_TRUTH | UNDOCUMENTED | UNDOCUMENTED |
 
 ## v_ncaa_pbp {#t-v_ncaa_pbp}
@@ -1426,8 +1426,8 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
-| `GAME_ID` | `VARCHAR` | 0.0 | 163,044 |  |  | ACY192610050, ACY192710110, ALS196707110 | PRIMARY_FOREIGN_KEY | Unique 12-character Retrosheet game identifier (e.g. BOS202304150: team, year, month, day, game number). Translates to Statcast `game_pk` via `crosswalk_game()`. | `site/data_dictionary.qmd; data/manifest/lake_manifest.json (join_graph.game_resolution)` |
-| `GAME_DT` | `VARCHAR` | 0.0 | 20,569 |  |  | 19030915, 19031003, 19080414 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `GAME_ID` | `VARCHAR` | 0.0 | 163,044 |  |  | ACY192610050, ACY192710110, ALS196207100 | PRIMARY_FOREIGN_KEY | Unique 12-character Retrosheet game identifier (e.g. BOS202304150: team, year, month, day, game number). Translates to Statcast `game_pk` via `crosswalk_game()`. | `site/data_dictionary.qmd; data/manifest/lake_manifest.json (join_graph.game_resolution)` |
+| `GAME_DT` | `VARCHAR` | 0.0 | 20,569 |  |  | 19001017, 19030915, 19031002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `GAME_CT` | `VARCHAR` | 0.0 | 4 |  |  | 0, 1, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `GAME_DY` | `VARCHAR` | 0.0 | 7 |  |  | Friday, Monday, Saturday | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `START_GAME_TM` | `VARCHAR` | 0.0 | 793 |  |  | 0, 100, 1000 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1436,19 +1436,19 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `AWAY_TEAM_ID` | `VARCHAR` | 0.0 | 130 |  |  | ACY, ALS, ANA | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_TEAM_ID` | `VARCHAR` | 0.0 | 134 |  |  | ACY, ALS, ANA | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `PARK_ID` | `VARCHAR` | 0.0 | 272 |  |  | ACY01, ACY02, AKR01 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `AWAY_START_PIT_ID` | `VARCHAR` | 0.0 | 5,522 |  |  | aased001, abboa001, abboc001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `HOME_START_PIT_ID` | `VARCHAR` | 0.0 | 5,182 |  |  | aased001, abboa001, abboc001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `AWAY_START_PIT_ID` | `VARCHAR` | 0.0 | 5,522 |  |  | aased001, abboa001, abbog001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `HOME_START_PIT_ID` | `VARCHAR` | 0.0 | 5,182 |  |  | aased001, abboa001, abbog001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `BASE4_UMP_ID` | `VARCHAR` | 0.0 | 1,057 |  |  | , addir901, andeo901 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `BASE1_UMP_ID` | `VARCHAR` | 0.0 | 1,109 |  |  | , (none), addir901 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `BASE2_UMP_ID` | `VARCHAR` | 0.0 | 740 |  |  | , (none), addir901 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `BASE3_UMP_ID` | `VARCHAR` | 0.0 | 823 |  |  | , (none), addir901 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `LF_UMP_ID` | `VARCHAR` | 0.0 | 226 |  |  | , (none), addir901 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `RF_UMP_ID` | `VARCHAR` | 0.0 | 249 |  |  | , (none), bakej902 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `ATTEND_PARK_CT` | `VARCHAR` | 0.0 | 38,929 |  |  | 0, 1000, 10000 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `ATTEND_PARK_CT` | `VARCHAR` | 0.0 | 38,929 |  |  | 0, 100, 1000 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `SCORER_RECORD_ID` | `VARCHAR` | 0.0 | 13,666 |  |  | ,  ,   Astros | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `TRANSLATOR_RECORD_ID` | `VARCHAR` | 0.0 | 1,304 |  |  | , (Annis), 115 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `INPUTTER_RECORD_ID` | `VARCHAR` | 0.0 | 1,541 |  |  | , A. Braunstein, A. braunstein | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `INPUT_RECORD_TS` | `VARCHAR` | 0.0 | 109,290 |  |  | , 1980/01/01 5:28AM, 1980/01/03 10:11AM | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `INPUT_RECORD_TS` | `VARCHAR` | 0.0 | 109,290 |  |  | , 1980/01/01 5:28AM, 1980/01/04 2:32AM | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `EDIT_RECORD_TS` | `VARCHAR` | 0.0 | 1 |  |  |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `METHOD_RECORD_CD` | `VARCHAR` | 0.0 | 4 |  |  | 0, 1, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `PITCHES_RECORD_CD` | `VARCHAR` | 0.0 | 3 |  |  | 0, 1, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1474,7 +1474,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `GWRBI_BAT_ID` | `VARCHAR` | 0.0 | 1,604 |  |  | , aaroh101, adaij101 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP1_BAT_ID` | `VARCHAR` | 0.0 | 4,252 |  |  | aarot101, abbok002, aberb001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP1_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 10, 2, 3 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `AWAY_LINEUP2_BAT_ID` | `VARCHAR` | 0.0 | 5,202 |  |  | aaroh101, abboj002, abbok002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `AWAY_LINEUP2_BAT_ID` | `VARCHAR` | 0.0 | 5,202 |  |  | aaroh101, aarot101, abboj002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP2_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP3_BAT_ID` | `VARCHAR` | 0.0 | 4,190 |  |  | aaroh101, abbok002, aberc101 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP3_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1486,14 +1486,14 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `AWAY_LINEUP6_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP7_BAT_ID` | `VARCHAR` | 0.0 | 8,798 |  |  | aarot101, abboj002, abbok002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP7_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `AWAY_LINEUP8_BAT_ID` | `VARCHAR` | 0.0 | 7,337 |  |  | abada001, abboj002, abbok002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `AWAY_LINEUP8_BAT_ID` | `VARCHAR` | 0.0 | 7,337 |  |  | abboj002, abbok002, aberb001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP8_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP9_BAT_ID` | `VARCHAR` | 0.0 | 7,450 |  |  | abbok001, abera101, aberb001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_LINEUP9_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP1_BAT_ID` | `VARCHAR` | 0.0 | 3,931 |  |  | aarot101, aberb001, aberr001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP1_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 10, 2, 3 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP2_BAT_ID` | `VARCHAR` | 0.0 | 5,734 |  |  | aaroh101, aarot101, abbae101 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `HOME_LINEUP2_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 10, 2, 3 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `HOME_LINEUP2_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP3_BAT_ID` | `VARCHAR` | 0.0 | 4,563 |  |  | aaroh101, abboj002, abbok002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP3_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP4_BAT_ID` | `VARCHAR` | 0.0 | 3,259 |  |  | aaroh101, abbae101, abreb001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1506,7 +1506,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `HOME_LINEUP7_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP8_BAT_ID` | `VARCHAR` | 0.0 | 7,235 |  |  | abada001, abboj002, abbok002 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP8_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `HOME_LINEUP9_BAT_ID` | `VARCHAR` | 0.0 | 7,100 |  |  | abboj001, abbok001, abera101 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `HOME_LINEUP9_BAT_ID` | `VARCHAR` | 0.0 | 7,100 |  |  | abboj001, abbop001, aberb001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_LINEUP9_FLD_CD` | `VARCHAR` | 0.0 | 10 |  |  | 1, 10, 2 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `AWAY_FINISH_PIT_ID` | `VARCHAR` | 0.0 | 6,661 |  |  | , aardd001, aased001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `HOME_FINISH_PIT_ID` | `VARCHAR` | 0.0 | 6,767 |  |  | , aardd001, aased001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
@@ -1698,12 +1698,12 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
-| `player_id` | `VARCHAR` | 0.0 | 17,113 |  |  | aardd001, aaroh101, aased001 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `player_id` | `VARCHAR` | 0.0 | 17,113 |  |  | aardd001, aaroh101, aarot101 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `last` | `VARCHAR` | 0.0 | 11,126 |  |  | Aardsma, Aaron, Aase | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `first` | `VARCHAR` | 0.0 | 3,314 |  |  | , A.J., Aaron | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `first` | `VARCHAR` | 0.0 | 3,314 |  |  | , A.D., A.J. | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `bats` | `VARCHAR` | 0.0 | 5 |  |  | , ?, B | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `throws` | `VARCHAR` | 0.0 | 5 |  |  | , ?, B | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `team_id` | `VARCHAR` | 0.0 | 191 |  |  | AKR, ANA, ARI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `throws` | `VARCHAR` | 0.0 | 5 |  |  | ?, B, L | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `team_id` | `VARCHAR` | 0.0 | 191 |  |  | ACY, AKR, ANA | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `position` | `VARCHAR` | 0.0 | 15 |  |  | , 1B, 2B | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 
 ## v_retrosheet_subs {#t-v_retrosheet_subs}
@@ -1753,7 +1753,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 - **Files:** 158 | **Rows:** 14,643,543 | **Size:** 1991.84 MB
 - **Primary key:** `game_pk`, `at_bat_number`, `pitch_number` (source: `AGENTS.md; CLAUDE.md (Medallion Data Architecture)`)
 - **Upstream source:** Baseball Savant / Statcast
-- **Producing script:** `R/ingest/ingest_statcast.R` (detected by path search; other candidates: `python/pitchnet/materialize_silver.py`, `python/pitchnet/train_and_export.py`, `models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R`, `models/53_live_kprop_m4_full_h2_replay_platoon_and_stress.R`)
+- **Producing script:** `R/ingest/ingest_statcast.R` (detected by path search; other candidates: `python/pitchnet/materialize_silver.py`, `python/pitchnet/materialize_v21.py`, `python/pitchnet/train_and_export.py`, `models/52_live_kprop_lineup_pocket_and_maker_adverse_selection.R`)
 - **Description:** Optical/radar tracking metrics for every MLB pitch from March 25, 2008 through the 2026 season; raw Baseball Savant columns with 100% column fidelity. (source: `site/data_dictionary.qmd`)
 - **Statistics:** sampled (200,000 rows)
 
@@ -1875,7 +1875,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | `arm_angle` | `VARCHAR` | 70.1 | 1,181 |  |  | -0.4, -0.5, -0.7 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `attack_angle` | `VARCHAR` | 92.1 | 15,669 |  |  | -0.03755581944312736, -0.11110880866265044, -0.13304067720826654 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `attack_direction` | `VARCHAR` | 92.1 | 16,727 |  |  | -0.026048361253298884, -0.05398825841764387, -0.057135605365596136 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `swing_path_tilt` | `VARCHAR` | 92.1 | 14,334 |  |  | 12.951246056479546, 13.335421023117185, 13.595557359857068 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `swing_path_tilt` | `VARCHAR` | 92.1 | 14,334 |  |  | 12.951246056479546, 13.306144718881791, 13.335421023117185 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `intercept_ball_minus_batter_pos_x_inches` | `VARCHAR` | 92.2 | 12,729 |  |  | 15.6237103132137, 15.747748702822907, 17.287259691528625 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `intercept_ball_minus_batter_pos_y_inches` | `VARCHAR` | 92.2 | 17,160 |  |  | -2.5726744485573807, -4.693689604668515, -5.932594595499731 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 
@@ -3784,7 +3784,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 - **Kind:** Parquet dataset
 - **Storage:** `data/raw/markets/kalshi-*.parquet`
 - **Partition keys:** none
-- **Files:** 2 | **Rows:** 5,737 | **Size:** 0.05 MB
+- **Files:** 2 | **Rows:** 10,287 | **Size:** 0.07 MB
 - **Primary key:** not documented
 - **Upstream source:** Kalshi / Polymarket public snapshots
 - **Producing script:** `R/ingest/archive_market_snapshots.py` (detected by path search; other candidates: `models/10_market_edge_prediction_valuation.R`)
@@ -3793,21 +3793,21 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
 | `venue` | `VARCHAR` | 0.0 | 1 |  |  | kalshi | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `snapshot_ts_utc` | `VARCHAR` | 0.0 | 25 |  |  | 2026-11-18T04:50:00Z, 2026-11-22T07:22:40Z, 2026-11-22T16:30:36Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `event_id` | `VARCHAR` | 0.0 | 165 |  |  | KXABLGAME-26DEC100330PERADE, KXABLGAME-26DEC100330SYDBRI, KXABLGAME-26DEC110300SYDBRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `snapshot_ts_utc` | `VARCHAR` | 0.0 | 31 |  |  | 2026-11-18T04:50:00Z, 2026-11-22T07:22:40Z, 2026-11-22T16:30:36Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `event_id` | `VARCHAR` | 0.0 | 201 |  |  | KXABLGAME-26DEC100330PERADE, KXABLGAME-26DEC100330SYDBRI, KXABLGAME-26DEC110300SYDBRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `event_title` | `VARCHAR` | 0.0 | 508 |  |  | 2027 Pro Baseball All-Star Game to be played at Wrigley Fiel, Aaron Judge: 425+ Home Runs, Aaron Judge: 450+ Home Runs | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `market_id` | `VARCHAR` | 0.0 | 712 |  |  | KXABLGAME-26DEC100330PERADE-ADE, KXABLGAME-26DEC100330PERADE-PER, KXABLGAME-26DEC100330SYDBRI-BRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `ticker_or_slug` | `VARCHAR` | 0.0 | 712 |  |  | KXABLGAME-26DEC100330PERADE-ADE, KXABLGAME-26DEC100330PERADE-PER, KXABLGAME-26DEC100330SYDBRI-BRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `market_id` | `VARCHAR` | 0.0 | 734 |  |  | KXABLGAME-26DEC100330PERADE-ADE, KXABLGAME-26DEC100330PERADE-PER, KXABLGAME-26DEC100330SYDBRI-BRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `ticker_or_slug` | `VARCHAR` | 0.0 | 734 |  |  | KXABLGAME-26DEC100330PERADE-ADE, KXABLGAME-26DEC100330PERADE-PER, KXABLGAME-26DEC100330SYDBRI-BRI | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `question` | `VARCHAR` | 0.0 | 198 |  |  | $250 million or higher, $255 million or higher, $260 million or higher | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `outcomes_json` | `VARCHAR` | 0.0 | 1 |  |  | ["Yes", "No"] | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `outcome_prices_json` | `VARCHAR` | 0.0 | 132 |  |  | [0.005], [0.007], [0.008] | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `yes_bid` | `DOUBLE` | 0.0 | 118 | 0.0 | 0.98 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `yes_ask` | `DOUBLE` | 0.0 | 116 | 0.009 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `last_price` | `DOUBLE` | 0.0 | 117 | 0.0 | 0.98 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `spread` | `DOUBLE` | 0.0 | 164 | 0.000999999999999994 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `volume_24h` | `DOUBLE` | 0.0 | 246 | 0.0 | 14518.9 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `liquidity` | `DOUBLE` | 0.0 | 584 | 0.0 | 134966.72 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `end_date` | `VARCHAR` | 0.0 | 108 |  |  | 2026-10-01T03:59:00Z, 2026-11-01T04:59:00Z, 2026-11-08T15:00:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `outcome_prices_json` | `VARCHAR` | 0.0 | 156 |  |  | [0.004], [0.005], [0.007] | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `yes_bid` | `DOUBLE` | 0.0 | 137 | 0.0 | 0.99 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `yes_ask` | `DOUBLE` | 0.0 | 140 | 0.009 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `last_price` | `DOUBLE` | 0.0 | 143 | 0.0 | 0.99 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `spread` | `DOUBLE` | 0.0 | 257 | 0.000999999999999994 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `volume_24h` | `DOUBLE` | 0.0 | 677 | 0.0 | 26194.55 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `liquidity` | `DOUBLE` | 0.0 | 783 | 0.0 | 139412.15 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `end_date` | `VARCHAR` | 0.0 | 119 |  |  | 2026-10-01T03:59:00Z, 2026-11-01T04:59:00Z, 2026-11-08T15:00:00Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status` | `VARCHAR` | 0.0 | 2 |  |  | active, finalized | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 
 ## markets_polymarket {#t-markets_polymarket}
@@ -3815,7 +3815,7 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 - **Kind:** Parquet dataset
 - **Storage:** `data/raw/markets/polymarket-*.parquet`
 - **Partition keys:** none
-- **Files:** 2 | **Rows:** 3,474 | **Size:** 0.03 MB
+- **Files:** 2 | **Rows:** 4,098 | **Size:** 0.03 MB
 - **Primary key:** not documented
 - **Upstream source:** Kalshi / Polymarket public snapshots
 - **Producing script:** `R/ingest/archive_market_snapshots.py` (detected by path search; other candidates: `models/10_market_edge_prediction_valuation.R`)
@@ -3824,20 +3824,20 @@ Descriptions marked **UNDOCUMENTED** have no definition in the repository yet. A
 | Column | Type | Null % | ~Distinct | Min | Max | Examples | Category | Description | Source |
 |:--|:--|--:|--:|:--|:--|:--|:--|:--|:--|
 | `venue` | `VARCHAR` | 0.0 | 1 |  |  | polymarket | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `snapshot_ts_utc` | `VARCHAR` | 0.0 | 25 |  |  | 2026-11-18T04:50:00Z, 2026-11-22T07:22:40Z, 2026-11-22T16:30:36Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `snapshot_ts_utc` | `VARCHAR` | 0.0 | 31 |  |  | 2026-11-18T04:50:00Z, 2026-11-22T07:22:40Z, 2026-11-22T16:30:36Z | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `event_id` | `VARCHAR` | 0.0 | 9 |  |  | 1279759, 1308847, 1418509 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `event_title` | `VARCHAR` | 0.0 | 9 |  |  | MLB 2027 First Game Played By...?, MLB 2027 Opening Day by...?, MLB Playoffs: Team to advance to 2027 World Series | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `market_id` | `VARCHAR` | 0.0 | 169 |  |  | 2304441, 2304442, 2304443 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `ticker_or_slug` | `VARCHAR` | 0.0 | 151 |  |  | lmb-per-olm-2026-09-01, will-aaron-judge-be-on-the-cover-of-mlb-the-show-27, will-another-team-win-the-2027-world-series | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `question` | `VARCHAR` | 0.0 | 175 |  |  | Pericos de Puebla vs. Olmecas de Tabasco, Will Aaron Judge be on the cover of MLB The Show 27?, Will Arizona Diamondbacks advance to the World Series in the | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `outcomes_json` | `VARCHAR` | 0.0 | 3 |  |  | "[\"Pericos de Puebla\", \"Olmecas de Tabasco\"]", "[\"Yes\", \"No\"]", ["Yes", "No"] | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `outcome_prices_json` | `VARCHAR` | 0.0 | 233 |  |  | "[\"0.0225\", \"0.9775\"]", "[\"0.023\", \"0.977\"]", "[\"0.025\", \"0.975\"]" | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `yes_bid` | `DOUBLE` | 91.9 | 21 | 0.0 | 0.5 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `yes_ask` | `DOUBLE` | 0.0 | 129 | 0.04 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `last_price` | `DOUBLE` | 60.5 | 26 | 0.0 | 0.35 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `spread` | `DOUBLE` | 0.0 | 163 | 0.01 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `volume_24h` | `DOUBLE` | 92.0 | 7 | 4.0202 | 4375.504688 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
-| `liquidity` | `DOUBLE` | 16.6 | 85 | 1.8196 | 538705.50054 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `outcome_prices_json` | `VARCHAR` | 0.0 | 277 |  |  | "[\"0.0225\", \"0.9775\"]", "[\"0.023\", \"0.977\"]", "[\"0.025\", \"0.975\"]" | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `yes_bid` | `DOUBLE` | 83.2 | 27 | 0.0 | 0.5 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `yes_ask` | `DOUBLE` | 0.0 | 144 | 0.04 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `last_price` | `DOUBLE` | 59.8 | 26 | 0.0 | 0.35 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `spread` | `DOUBLE` | 0.0 | 169 | 0.01 | 1.0 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `volume_24h` | `DOUBLE` | 91.7 | 9 | 4.0202 | 4375.504688 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
+| `liquidity` | `DOUBLE` | 15.5 | 98 | 1.8196 | 538705.50054 |  | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `end_date` | `VARCHAR` | 0.0 | 13 |  |  | 2026-09-09, 2027-03-25, 2027-04-01 | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 | `status` | `VARCHAR` | 0.0 | 2 |  |  | active, closed | FEATURE_OR_METADATA | UNDOCUMENTED | UNDOCUMENTED |
 

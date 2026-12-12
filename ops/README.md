@@ -29,20 +29,9 @@ systemctl --user daemon-reload
 systemctl --user enable --now mlbr-live-kprop-settle.timer
 ```
 
-## Daily Pitch Telemetry Ingest (required by the paper trader)
+## Daily Pitch-Telemetry & Schedule Snapshot Ingest (Read-Only, required by paper trader)
 
-`ops/mlbr-live-pitch-ingest.service` & `.timer` run `R/ingest/ingest_live_pitches_daily.R` daily at `10:00 UTC`: it refreshes the current season's schedule file and ingests pitch telemetry for completed games. The paper daemon refuses to start when none of the previous day's games are in the lake.
-
-```bash
-cp ops/mlbr-live-pitch-ingest.service ~/.config/systemd/user/
-cp ops/mlbr-live-pitch-ingest.timer   ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now mlbr-live-pitch-ingest.timer
-```
-
-## Daily Pitch-Telemetry Ingest (Read-Only)
-
-`ops/mlbr-live-timestamps-ingest.service` & `.timer` run `R/ingest/ingest_live_timestamps_daily.R` daily at `09:30 UTC`. It appends finished regular-season and postseason games from the last 3 days to `data/raw/mlbmeta/live_pitch_timestamps/season=<season>/`, which the paper daemon trains on. Without it a new season has no telemetry. Games already in the lake are skipped; the unit fails if any game cannot be downloaded. The same unit then runs `R/ingest/snapshot_schedule_daily.R`, which stores a dated copy of this season's schedule at `data/raw/mlbmeta/schedule_snapshots/season=<season>/snapshot_date=<date>.parquet` (append-only). The paper daemon reads the newest snapshot instead of the never-refreshed `schedule-<season>.parquet`, so postponed-then-played and rescheduled games have the right status and date.
+`ops/mlbr-live-timestamps-ingest.service` & `.timer` run `R/ingest/ingest_live_timestamps_daily.R` daily at `09:30 UTC`. It appends finished regular-season and postseason games from the last 3 days to `data/raw/mlbmeta/live_pitch_timestamps/season=<season>/`, which the paper daemon trains on (the daemon refuses to start if none of the previous day's completed games are in the lake). Games already in the lake are skipped; the unit fails if any game cannot be downloaded. The same unit then runs `R/ingest/snapshot_schedule_daily.R`, which stores a dated copy of this season's schedule at `data/raw/mlbmeta/schedule_snapshots/season=<season>/snapshot_date=<date>.parquet` (append-only, keeping static `schedule-<season>.parquet` untouched for historical replay). The paper daemon reads the newest snapshot so postponed-then-played and rescheduled games have the right status and date.
 
 ```bash
 cp ops/mlbr-live-timestamps-ingest.service ~/.config/systemd/user/

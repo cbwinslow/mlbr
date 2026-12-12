@@ -521,7 +521,8 @@ compute_sp_pn21_priors <- function(chk_joined, latest_only = FALSE) {
         group_by(sp_mlbam) |>
         summarise(
           pn21_dyn_csw = (sum(csw_e) + 150 * 0.285) / (sum(p_e) + 150),
-          pn21_dyn_wh  = (sum(wh_e)  + 150 * 0.115) / (sum(p_e) + 150),
+          # pn21_whiff_cum is conditional P(whiff | swing) (mean ~0.389), not marginal SwStr%.
+          pn21_dyn_wh  = (sum(wh_e)  + 150 * 0.389) / (sum(p_e) + 150),
           pn21_dyn_ew  = (sum(ew_e)  + 150 * 0.315) / (sum(p_e) + 150),
           .groups = "drop"
         )
@@ -535,7 +536,7 @@ compute_sp_pn21_priors <- function(chk_joined, latest_only = FALSE) {
     mutate(
       cp = cumsum(p) - p, cc = cumsum(csw) - csw, cw = cumsum(wh) - wh, ce = cumsum(ew) - ew,
       pn21_dyn_csw = (cc + 150 * 0.285) / (cp + 150),
-      pn21_dyn_wh  = (cw + 150 * 0.115) / (cp + 150),
+      pn21_dyn_wh  = (cw + 150 * 0.389) / (cp + 150),
       pn21_dyn_ew  = (ce + 150 * 0.315) / (cp + 150)
     ) |>
     ungroup() |>
@@ -569,7 +570,7 @@ attach_unified_v21_features <- function(chk_df, pn21_inn, c99_k = NULL, sp_pn21_
     mutate(
       pn21_n       = coalesce(as.numeric(pn21_n_cum), 0.0),
       pn21_dyn_csw = coalesce(as.numeric(pn21_dyn_csw), 0.285),
-      pn21_dyn_wh  = coalesce(as.numeric(pn21_dyn_wh),  0.115),
+      pn21_dyn_wh  = coalesce(as.numeric(pn21_dyn_wh),  0.389),
       pn21_dyn_ew  = coalesce(as.numeric(pn21_dyn_ew),  0.315),
       pn21_csw_post = (pn21_n * coalesce(as.numeric(pn21_csw_cum),   pn21_dyn_csw) + 40 * pn21_dyn_csw) / (pn21_n + 40),
       pn21_wh_post  = (pn21_n * coalesce(as.numeric(pn21_whiff_cum), pn21_dyn_wh)  + 40 * pn21_dyn_wh)  / (pn21_n + 40),
@@ -1380,7 +1381,7 @@ check_live_inputs <- function(d_today, sched, live_ts, http_get = default_http_g
   }
   today <- api_games(d_today)
   if (!is.null(today) && nrow(today) > 0L && !any(today$game_pk %in% sched$game_pk)) {
-    stop("Lake schedule has none of today's games; run R/ingest/ingest_live_pitches_daily.R.", call. = FALSE)
+    stop("Lake schedule has none of today's games; run R/ingest/snapshot_schedule_daily.R.", call. = FALSE)
   }
   prior <- api_games(d_today - 1L)
   if (is.null(prior) || nrow(prior) == 0L) return(invisible(TRUE))
@@ -1388,7 +1389,7 @@ check_live_inputs <- function(d_today, sched, live_ts, http_get = default_http_g
     filter(abstract_state == "Final", !grepl("^(Postponed|Cancelled|Suspended)", detailed_state))
   n_missing <- sum(!(done$game_pk %in% live_ts$game_pk))
   if (n_missing == 0L) return(invisible(TRUE))
-  msg <- sprintf("Lake is missing pitch data for %d of %d games completed on %s; run R/ingest/ingest_live_pitches_daily.R.",
+  msg <- sprintf("Lake is missing pitch data for %d of %d games completed on %s; run R/ingest/ingest_live_timestamps_daily.R.",
                  n_missing, nrow(done), d_today - 1L)
   if (n_missing == nrow(done)) stop(msg, call. = FALSE)
   warning(msg, call. = FALSE)

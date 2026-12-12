@@ -35,3 +35,20 @@ test_that("unified v2.1 live CSW is taken from the scorer's marginal column", {
   expect_equal(out$half_inning, "top")
   expect_error(clean_pn21_live(select(raw, -pn21_csw_marginal_cum)), "pn21_csw_marginal_cum")
 })
+
+test_that("compute_sp_pn21_priors uses scale-matched priors for marginal CSW (0.285) and conditional whiff (0.389)", {
+  chk <- tibble(
+    sp_mlbam = 99L,
+    game_date = as.Date("2026-04-01"),
+    game_pk = 1001L,
+    inning = 1L,
+    pn21_n_cum = 15L,
+    pn21_csw_cum = 0.29,
+    pn21_whiff_cum = 0.39,
+    pn21_ewoba_cum = 0.32
+  )
+  pr <- compute_sp_pn21_priors(chk, latest_only = FALSE)
+  expect_equal(pr$pn21_dyn_csw, 0.285, tolerance = 1e-9)
+  expect_equal(pr$pn21_dyn_wh, 0.389, tolerance = 1e-9)
+  expect_equal(pr$pn21_dyn_ew, 0.315, tolerance = 1e-9)
+})
