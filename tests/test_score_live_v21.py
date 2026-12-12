@@ -196,6 +196,7 @@ def test_silver_v21_numerical_parity_on_real_2026_outing() -> None:
           COALESCE(b.ev_prior, 88.5) AS ev_prior,
           COALESCE(b.hardhit_prior, 0.38) AS hardhit_prior,
           p.pn21_p_cs + p.pn21_p_whiff AS silver_csw,
+          p.pn21_p_swing * p.pn21_p_whiff + (1.0 - p.pn21_p_swing) * p.pn21_p_cs AS silver_csw_marg,
           p.pn21_p_whiff AS silver_whiff,
           p.pn21_p_k AS silver_k,
           p.pn21_ewoba_bip AS silver_ewoba,
@@ -222,12 +223,15 @@ def test_silver_v21_numerical_parity_on_real_2026_outing() -> None:
     sub = [r for r in raw_rows if r["inning"] <= inn_cap]
     assert last_ckpt["pn21_n_cum"] == len(sub)
     silver_csw = sum(r["silver_csw"] for r in sub) / len(sub)
+    # ADR-074: the K-prop model reads the marginal, so live and Silver must agree on it.
+    silver_csw_m = sum(r["silver_csw_marg"] for r in sub) / len(sub)
     silver_wh = sum(r["silver_whiff"] for r in sub) / len(sub)
     silver_k = sum(r["silver_k"] for r in sub) / len(sub)
     silver_ew = sum(r["silver_ewoba"] for r in sub) / len(sub)
     silver_ent = sum(r["silver_ent"] for r in sub) / len(sub)
 
     assert abs(last_ckpt["pn21_csw_cum"] - silver_csw) < 1e-4
+    assert abs(last_ckpt["pn21_csw_marginal_cum"] - silver_csw_m) < 1e-4
     assert abs(last_ckpt["pn21_whiff_cum"] - silver_wh) < 1e-4
     assert abs(last_ckpt["pn21_k_cum"] - silver_k) < 1e-4
     assert abs(last_ckpt["pn21_ewoba_cum"] - silver_ew) < 1e-4
