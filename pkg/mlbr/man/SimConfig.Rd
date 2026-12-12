@@ -17,6 +17,7 @@ SimConfig(
   tto_fatigue = FALSE,
   home_def_factor = 1,
   away_def_factor = 1,
+  home_hfa_mult = 1,
   league_rates = mlbr_league_pa_rates()
 )
 }
@@ -45,6 +46,8 @@ SimConfig(
 \item{home_def_factor}{Home team defensive BABIP multiplier (\verb{< 1} = elite defense, default \code{1.0}).}
 
 \item{away_def_factor}{Away team defensive BABIP multiplier (\verb{< 1} = elite defense, default \code{1.0}).}
+
+\item{home_hfa_mult}{Optional in-engine home batting HR/hit multiplier (\code{1.0} = neutral, \code{~1.035} = ~53.4\% HFA, default \code{1.0}).}
 
 \item{league_rates}{Named 7-element league PA event rate vector summing to \code{1.0}.}
 }

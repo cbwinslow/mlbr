@@ -176,6 +176,7 @@ LineupSpec <- S7::new_class(
 #'   (TTO 1 / 2 / 3+, default `FALSE` for backwards compatibility).
 #' @param home_def_factor Home team defensive BABIP multiplier (`< 1` = elite defense, default `1.0`).
 #' @param away_def_factor Away team defensive BABIP multiplier (`< 1` = elite defense, default `1.0`).
+#' @param home_hfa_mult Optional in-engine home batting HR/hit multiplier (`1.0` = neutral, `~1.035` = ~53.4% HFA, default `1.0`).
 #' @param league_rates Named 7-element league PA event rate vector summing to `1.0`.
 #' @export
 SimConfig <- S7::new_class(
@@ -193,6 +194,7 @@ SimConfig <- S7::new_class(
     tto_fatigue = S7::new_property(S7::class_logical, default = FALSE),
     home_def_factor = S7::new_property(S7::class_numeric, default = 1.0),
     away_def_factor = S7::new_property(S7::class_numeric, default = 1.0),
+    home_hfa_mult = S7::new_property(S7::class_numeric, default = 1.0),
     league_rates = S7::new_property(S7::class_numeric, default = quote(mlbr_league_pa_rates()))
   ),
   validator = function(self) {
@@ -207,12 +209,12 @@ SimConfig <- S7::new_class(
       return("Platoon shifts must be single finite numbers.")
     }
     pf_vec <- c(self@park_hr_factor, self@park_k_factor, self@park_hit_factor,
-                self@home_def_factor, self@away_def_factor)
+                self@home_def_factor, self@away_def_factor, self@home_hfa_mult)
     if (length(self@park_hr_factor) != 1L || length(self@park_k_factor) != 1L ||
         length(self@park_hit_factor) != 1L || length(self@home_def_factor) != 1L ||
-        length(self@away_def_factor) != 1L ||
+        length(self@away_def_factor) != 1L || length(self@home_hfa_mult) != 1L ||
         any(!is.finite(pf_vec)) || any(pf_vec <= 0)) {
-      return("Park and defense factors must be single strictly positive finite numbers.")
+      return("Park, defense, and HFA factors must be single strictly positive finite numbers.")
     }
     req_names <- c("SO", "BB", "HR", "1B", "2B", "3B", "OUT")
     if (!identical(names(self@league_rates), req_names) ||

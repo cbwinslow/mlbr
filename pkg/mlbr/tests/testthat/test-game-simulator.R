@@ -247,7 +247,55 @@ test_that("C_sim_mlb_games enforces strict TYPEOF guards on direct .Call()", {
     away_lineup = mk_lu("A"), home_lineup = mk_lu("H"),
     config = SimConfig(n_sims = 50L, seed = 2L)
   )$simulate()
-  expect_equal(sim_res$sim_engine_version, "c99-v2.3")
-  expect_length(mlbr_calibrate_sim_probs(sim_res, expected_engine_version = "c99-v2.3"), 1L)
+  expect_equal(sim_res$sim_engine_version, "c99-v3.0")
+  expect_length(mlbr_calibrate_sim_probs(sim_res, expected_engine_version = "c99-v3.0"), 1L)
   expect_error(mlbr_calibrate_sim_probs(sim_res, expected_engine_version = "c99-v1.0"), "engine version mismatch")
+})
+
+test_that("C_build_lineup_cdf matches R .build_lineup_cdf_fast to 1e-12 (review A-07) and home_hfa_mult lifts HFA (A-04)", {
+  batters <- lapply(1:9, function(i) {
+    BatterProfile(
+      name = paste0("B", i),
+      hand = c("R", "L", "S")[(i %% 3L) + 1L],
+      k_rate = 0.16 + 0.015 * i, bb_rate = 0.07 + 0.005 * i, hr_rate = 0.02 + 0.004 * i,
+      single_rate = 0.145, double_rate = 0.045, triple_rate = 0.004
+    )
+  })
+  lu <- LineupSpec(team = "TST", batters = batters)
+  lu_df <- list(
+    hand = vapply(batters, function(b) b@hand, character(1)),
+    k_rate = vapply(batters, function(b) b@k_rate, numeric(1)),
+    bb_rate = vapply(batters, function(b) b@bb_rate, numeric(1)),
+    hr_rate = vapply(batters, function(b) b@hr_rate, numeric(1)),
+    single_rate = vapply(batters, function(b) b@single_rate, numeric(1)),
+    double_rate = vapply(batters, function(b) b@double_rate, numeric(1)),
+    triple_rate = vapply(batters, function(b) b@triple_rate, numeric(1))
+  )
+  lg <- mlbr_league_pa_rates()
+  cfg_vals <- list(
+    park_k_factor = 1.02, park_hr_factor = 1.05, park_hit_factor = 0.98 * 0.99,
+    platoon_k_shift = 0.015, platoon_hr_shift = 0.003,
+    lg_so = lg[["SO"]], lg_bb = lg[["BB"]], lg_hr = lg[["HR"]]
+  )
+  r_cdf <- mlbr:::.build_lineup_cdf_fast("L", 0.25, 0.075, 0.032, 0.290, lu_df, cfg_vals)
+  enc_h <- function(h) as.integer(match(h, c("R", "L", "S")) - 1L)
+  c_cdf_vec <- .Call(
+    "C_build_lineup_cdf",
+    enc_h("L"), as.numeric(c(0.25, 0.075, 0.032, 0.290)),
+    enc_h(lu_df$hand), as.numeric(lu_df$k_rate), as.numeric(lu_df$bb_rate),
+    as.numeric(lu_df$hr_rate), as.numeric(lu_df$single_rate), as.numeric(lu_df$double_rate), as.numeric(lu_df$triple_rate),
+    as.numeric(c(1.02, 1.05, 0.98, 0.99, 0.015, 0.003, lg[["SO"]], lg[["BB"]], lg[["HR"]], 1.0, 1.0, 1.0)),
+    PACKAGE = "mlbr"
+  )
+  c_cdf <- matrix(c_cdf_vec, nrow = 9L, ncol = 7L, byrow = TRUE)
+  expect_equal(c_cdf, unname(r_cdf), tolerance = 1e-12)
+
+  # In-engine HFA multiplier lifts both full-game ML and F5 on identical teams
+  sim_hfa <- GameSimulator$new(
+    away_sp = PitcherProfile(), home_sp = PitcherProfile(),
+    away_lineup = lu, home_lineup = lu,
+    config = SimConfig(n_sims = 4000L, seed = 74L, home_hfa_mult = 1.045, propagate_uncertainty = FALSE)
+  )$simulate()
+  expect_gt(sim_hfa$p_home_win, 0.515)
+  expect_gt(sim_hfa$p_home_f5, sim_hfa$p_away_f5)
 })

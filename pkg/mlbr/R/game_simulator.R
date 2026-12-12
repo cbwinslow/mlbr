@@ -164,7 +164,8 @@ GameSimulator <- R6::R6Class(
       cfg_vals_hdef <- cfg_vals
       cfg_vals_hdef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@home_def_factor
       cfg_vals_adef <- cfg_vals
-      cfg_vals_adef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@away_def_factor
+      cfg_vals_adef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@away_def_factor * self$config@home_hfa_mult
+      cfg_vals_adef$park_hr_factor  <- cfg_vals$park_hr_factor * self$config@home_hfa_mult
 
       cdf_home_bp <- .build_lineup_cdf_fast(
         self$home_bp@hand, self$home_bp@k_rate, self$home_bp@bb_rate,
@@ -199,7 +200,8 @@ GameSimulator <- R6::R6Class(
         cfg_vals$platoon_k_shift, cfg_vals$platoon_hr_shift,
         cfg_vals$lg_so, cfg_vals$lg_bb, cfg_vals$lg_hr,
         as.integer(isTRUE(self$config@extra_innings_ghost)),
-        as.integer(isTRUE(self$config@tto_fatigue))
+        as.integer(isTRUE(self$config@tto_fatigue)),
+        as.numeric(self$config@home_hfa_mult)
       ))
 
       c_res <- .Call(

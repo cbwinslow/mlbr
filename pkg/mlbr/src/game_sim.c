@@ -3,7 +3,7 @@
 #include <Rmath.h>
 #include <R_ext/Rdynload.h>
 
-#define MLBR_SIM_ENGINE_VERSION "c99-v2.3"
+#define MLBR_SIM_ENGINE_VERSION "c99-v3.0"
 
 static void check_finite_doubles(SEXP x, const char *label) {
   const double *p = REAL(x);
@@ -143,13 +143,30 @@ static int sim_half_inning_c(
       outs++;
       if (use_sp) sp_k++;
     } else if (ev == 6) {
-      outs++;
-      if (outs < 3) {
-        if (b3 && unif_rand() < 0.30) {
-          runs++; b3 = 0;
+      /* Empirical 2021-2025 Retrosheet BIP-out transitions (GIDP + productive outs) */
+      if (b1 && outs < 2 && unif_rand() < 0.2336) {
+        outs += 2;
+        b1 = 0;
+        if (outs < 3) {
+          if (b3 && unif_rand() < 0.55) {
+            runs++; b3 = 0;
+          }
+          if (b2 && !b3) {
+            b3 = 1; b2 = 0;
+          }
         }
-        if (b2 && !b3 && unif_rand() < 0.25) {
-          b3 = 1; b2 = 0;
+      } else {
+        outs++;
+        if (outs < 3) {
+          if (b3 && unif_rand() < 0.6164) {
+            runs++; b3 = 0;
+          }
+          if (b2 && !b3 && unif_rand() < 0.4619) {
+            b3 = 1; b2 = 0;
+          }
+          if (b1 && !b2 && unif_rand() < 0.1660) {
+            b2 = 1; b1 = 0;
+          }
         }
       }
     } else if (ev == 1) {
@@ -161,17 +178,29 @@ static int sim_half_inning_c(
       runs += 1 + b1 + b2 + b3;
       b1 = 0; b2 = 0; b3 = 0;
     } else if (ev == 3) {
-      runs += b3 + b2;
+      /* Empirical 2021-2025 Retrosheet out-dependent single advancement */
+      runs += b3;
       int nb3 = 0, nb2 = 0;
+      if (b2) {
+        double p_score_2b = (outs == 2) ? 0.7814 : 0.4813;
+        if (unif_rand() < p_score_2b) runs++; else nb3 = 1;
+      }
       if (b1) {
-        if (unif_rand() < 0.28) nb3 = 1; else nb2 = 1;
+        if (!nb3) {
+          double p_1b_3b = (outs == 2) ? 0.3636 : 0.2698;
+          if (unif_rand() < p_1b_3b) nb3 = 1; else nb2 = 1;
+        } else {
+          nb2 = 1;
+        }
       }
       b1 = 1; b2 = nb2; b3 = nb3;
     } else if (ev == 4) {
+      /* Empirical 2021-2025 Retrosheet out-dependent double advancement */
       runs += b3 + b2;
       int nb3 = 0;
       if (b1) {
-        if (unif_rand() < 0.42) runs++; else nb3 = 1;
+        double p_score_1b = (outs == 2) ? 0.5465 : 0.3065;
+        if (unif_rand() < p_score_1b) runs++; else nb3 = 1;
       }
       b1 = 0; b2 = 1; b3 = nb3;
     } else { /* ev == 5 (3B) */
@@ -277,9 +306,9 @@ SEXP C_sim_mlb_games(
   const double *hlu_2b = REAL(s_hlu_2b);
   const double *hlu_3b = REAL(s_hlu_3b);
 
-  /* cfg vector: [pk_k, pk_hr, pk_hit, h_def, a_def, plat_k, plat_hr, lg_k, lg_bb, lg_hr, ghost, use_tto] */
-  if (!isReal(s_cfg) || LENGTH(s_cfg) != 12) {
-    error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12.");
+  /* cfg vector: [pk_k, pk_hr, pk_hit, h_def, a_def, plat_k, plat_hr, lg_k, lg_bb, lg_hr, ghost, use_tto, (optional) home_hfa_mult] */
+  if (!isReal(s_cfg) || (LENGTH(s_cfg) != 12 && LENGTH(s_cfg) != 13)) {
+    error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12 or 13.");
   }
   check_valid_ints(s_hsp_hand, "s_hsp_hand");
   check_valid_ints(s_asp_hand, "s_asp_hand");
@@ -306,6 +335,8 @@ SEXP C_sim_mlb_games(
   double lg_k = cfg[7], lg_bb = cfg[8], lg_hr = cfg[9];
   int ghost   = (int)cfg[10];
   int use_tto = (int)cfg[11];
+  double home_hfa = (LENGTH(s_cfg) == 13) ? cfg[12] : 1.0;
+  if (home_hfa <= 0.0) error("C_sim_mlb_games: home_hfa_mult must be > 0.");
 
   const double tto_k[3]   = {1.04, 1.00, 0.92};
   const double tto_hr[3]  = {0.94, 1.00, 1.10};
@@ -343,7 +374,7 @@ SEXP C_sim_mlb_games(
                          lg_k, lg_bb, lg_hr, km, hrm, hitm, hsp_cdf_tto + t * 63);
       build_lineup_cdf_c(asp_hand, ak_arr[0], abb_arr[0], ahr_arr[0], asp_babip,
                          hlu_h, hlu_k, hlu_bb, hlu_hr, hlu_1b, hlu_2b, hlu_3b,
-                         pk_k, pk_hr, pk_hit, a_def, plat_k, plat_hr,
+                         pk_k, pk_hr * home_hfa, pk_hit * home_hfa, a_def, plat_k, plat_hr,
                          lg_k, lg_bb, lg_hr, km, hrm, hitm, asp_cdf_tto + t * 63);
     }
   }
@@ -361,7 +392,7 @@ SEXP C_sim_mlb_games(
                            lg_k, lg_bb, lg_hr, km, hrm, hitm, hsp_cdf_tto + t * 63);
         build_lineup_cdf_c(asp_hand, ak_arr[s], abb_arr[s], ahr_arr[s], asp_babip,
                            hlu_h, hlu_k, hlu_bb, hlu_hr, hlu_1b, hlu_2b, hlu_3b,
-                           pk_k, pk_hr, pk_hit, a_def, plat_k, plat_hr,
+                           pk_k, pk_hr * home_hfa, pk_hit * home_hfa, a_def, plat_k, plat_hr,
                            lg_k, lg_bb, lg_hr, km, hrm, hitm, asp_cdf_tto + t * 63);
       }
     }
@@ -433,8 +464,35 @@ SEXP C_sim_mlb_games(
   return out;
 }
 
+/* Diagnostic entry point for exact R-vs-C CDF parity testing (review A-07). */
+SEXP C_build_lineup_cdf(
+    SEXP s_p_hand, SEXP s_p_rates,
+    SEXP s_b_hand, SEXP s_b_k, SEXP s_b_bb, SEXP s_b_hr, SEXP s_b_1b, SEXP s_b_2b, SEXP s_b_3b,
+    SEXP s_params) {
+  if (!isInteger(s_p_hand) || LENGTH(s_p_hand) != 1 || !isReal(s_p_rates) || LENGTH(s_p_rates) != 4 ||
+      !isInteger(s_b_hand) || LENGTH(s_b_hand) != 9 ||
+      !isReal(s_b_k) || LENGTH(s_b_k) != 9 || !isReal(s_b_bb) || LENGTH(s_b_bb) != 9 ||
+      !isReal(s_b_hr) || LENGTH(s_b_hr) != 9 || !isReal(s_b_1b) || LENGTH(s_b_1b) != 9 ||
+      !isReal(s_b_2b) || LENGTH(s_b_2b) != 9 || !isReal(s_b_3b) || LENGTH(s_b_3b) != 9 ||
+      !isReal(s_params) || LENGTH(s_params) != 12) {
+    error("C_build_lineup_cdf: invalid argument types or lengths.");
+  }
+  const double *pr = REAL(s_p_rates);
+  const double *pa = REAL(s_params);
+  SEXP out = PROTECT(allocVector(REALSXP, 63));
+  build_lineup_cdf_c(
+    INTEGER(s_p_hand)[0], pr[0], pr[1], pr[2], pr[3],
+    INTEGER(s_b_hand), REAL(s_b_k), REAL(s_b_bb), REAL(s_b_hr), REAL(s_b_1b), REAL(s_b_2b), REAL(s_b_3b),
+    pa[0], pa[1], pa[2], pa[3], pa[4], pa[5], pa[6], pa[7], pa[8], pa[9], pa[10], pa[11],
+    REAL(out)
+  );
+  UNPROTECT(1);
+  return out;
+}
+
 static const R_CallMethodDef CallEntries[] = {
-  {"C_sim_mlb_games", (DL_FUNC) &C_sim_mlb_games, 30},
+  {"C_sim_mlb_games",    (DL_FUNC) &C_sim_mlb_games,    30},
+  {"C_build_lineup_cdf", (DL_FUNC) &C_build_lineup_cdf, 10},
   {NULL, NULL, 0}
 };
 
