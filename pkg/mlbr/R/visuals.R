@@ -105,9 +105,9 @@ save_plot_assets <- function(plot, name, data = NULL, width = 10, height = 6, dp
     res$png <- png_path
   }
 
-  # 2. Serialized Native R Object (.rds)
+  # 2. Serialized Native R Object (.rds) — strip heavy local closures automatically
   rds_path <- file.path(dir, paste0(name, ".rds"))
-  saveRDS(plot, file = rds_path)
+  saveRDS(mlbr_strip_plot_env(plot), file = rds_path)
   res$rds <- rds_path
 
   # 3. Underlying Audit Data (.parquet / .csv)

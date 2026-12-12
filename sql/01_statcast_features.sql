@@ -30,6 +30,7 @@ WITH flight AS (
     (pfx_x * 12.0) * (CASE WHEN stand = 'L' THEN -1.0 ELSE 1.0 END) AS hb_away_in,
     ROUND(plate_x * (CASE WHEN stand = 'L' THEN -1.0 ELSE 1.0 END), 3) AS plate_x_norm,
     CASE
+      WHEN plate_x IS NULL OR plate_z IS NULL THEN NULL
       WHEN abs(plate_x) <= 0.55 AND plate_z BETWEEN 1.83 AND 3.17 THEN 'Heart'
       WHEN abs(plate_x) <= 1.11 AND plate_z BETWEEN 1.25 AND 3.75 THEN 'Shadow'
       WHEN abs(plate_x) <= 1.66 AND plate_z BETWEEN 0.67 AND 4.33 THEN 'Chase'
@@ -45,6 +46,7 @@ WITH flight AS (
       WHEN zone BETWEEN 1 AND 9 THEN 1
       WHEN plate_x IS NOT NULL AND plate_z IS NOT NULL AND sz_top IS NOT NULL AND sz_bot IS NOT NULL
            AND ABS(plate_x) <= 0.8308 AND plate_z BETWEEN sz_bot AND sz_top THEN 1
+      WHEN zone IS NULL AND (plate_x IS NULL OR plate_z IS NULL) THEN NULL
       ELSE 0
     END AS is_in_zone,
     TRY_CAST(NULLIF(estimated_woba_using_speedangle, 'null') AS DOUBLE) AS xwoba,
@@ -66,7 +68,7 @@ WITH flight AS (
 terminal AS (
   SELECT
     *,
-    CASE WHEN is_swing = 1 AND is_in_zone = 0 THEN 1 ELSE 0 END AS is_chase,
+    CASE WHEN is_in_zone IS NULL THEN NULL WHEN is_swing = 1 AND is_in_zone = 0 THEN 1 ELSE 0 END AS is_chase,
     CASE WHEN vy_f IS NOT NULL AND ay IS NOT NULL AND ay != 0 THEN (vy_f - vy0) / ay ELSE NULL END AS t_flight
   FROM flight
 ),

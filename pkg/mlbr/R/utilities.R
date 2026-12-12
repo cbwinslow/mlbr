@@ -86,14 +86,12 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
     v_mlbmeta_schedule    = file.path(lake, "data/raw/mlbmeta/schedule-*.parquet")
   )
   
-  registered <- 0L
   for (vname in names(views)) {
     p <- views[[vname]]
     matching <- Sys.glob(p)
     if (length(matching) > 0) {
       sql <- sprintf("CREATE OR REPLACE VIEW %s AS SELECT * FROM read_parquet('%s', union_by_name = true);", vname, p)
       DBI::dbExecute(con, sql)
-      registered <- registered + 1L
     }
   }
 
@@ -129,16 +127,20 @@ lake_duckdb <- function(lake = NULL, dbdir = ":memory:", read_only = TRUE) {
   # Register derived Silver features and tunneling views if statcast is mounted (fail fast on errors)
   if ("v_statcast" %in% names(views) && length(Sys.glob(views[["v_statcast"]])) > 0) {
     lake_register_features(con, lake = lake)
-    registered <- registered + 1L
     lake_register_tunneling(con, lake = lake)
     lake_register_biomechanics(con, lake = lake)
     lake_register_pitchnet(con, lake = lake)
+    lake_register_pitchnet_v21(con, lake = lake)
     lake_register_pitchnet_checkpoints(con, lake = lake)
-    registered <- registered + 1L
   }
+  # Historical game spine depends on Retrosheet, not Statcast; mount independently.
+  lake_register_game_spine(con, lake = lake)
+  lake_register_game_spine_form(con, lake = lake)
+  lake_register_game_spine_lineup(con, lake = lake)
+  lake_register_game_spine_splits(con, lake = lake)
 
   mounted_v <- DBI::dbGetQuery(con, "SELECT table_name FROM information_schema.views WHERE table_name LIKE 'v_%'")$table_name
-  ordered_v <- c(names(views), "v_statcast_features", "v_statcast_tunneling", "v_statcast_biomechanics", "v_statcast_pitchnet", "v_pitchnet_checkpoints")
+  ordered_v <- c(names(views), "v_statcast_features", "v_statcast_tunneling", "v_statcast_biomechanics", "v_statcast_pitchnet", "v_statcast_pitchnet_v21", "v_pitchnet_checkpoints", "v_game_spine_history", "v_game_spine_form", "v_game_spine_lineup", "v_game_spine_splits")
   active_views <- ordered_v[ordered_v %in% mounted_v]
   message(sprintf("Mounted %d zero-copy DuckDB views over %s.", length(active_views), lake))
   message("Available views: ", paste(active_views, collapse = ", "))

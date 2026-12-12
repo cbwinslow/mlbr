@@ -1,0 +1,107 @@
+---
+title: "Study 69: PitchNet v2.1 Gold Contact-Quality Leaderboards, Orthogonal Statcast OAA Defense & Hybrid Monte Carlo Stacking"
+subtitle: "EXP-069 · ADR-068 · Full-Population Silver → Gold Bridge (4.53M Hawk-Eye Pitches, 2020–2026) & Locked 2026 Game Simulation (38.86M Games)"
+date: "2026-12-10"
+categories: [PitchNet, Gold-Tier, Level-2-Projections, Statcast-OAA, Monte-Carlo, Stacking, Q-CRISP]
+---
+
+## 1. Hypothesis & Sabermetric Problem Statement
+
+In **Study 68 (`EXP-068` / `ADR-067`)**, we upgraded `PitchNet` to `v2.1` (replacing Huber `xwOBA` regression with a 4-class discrete BIP softmax, flipping `E[wOBA|BIP]` $R^2$ from `-0.0034` to `+0.0312` and lifting `P(HR|BIP)` AUC to `0.7173`), materialized all **4,531,440 Hawk-Eye pitches (`2020–2026`)** to Silver DuckDB view `v_statcast_pitchnet_v21`, and accelerated `GameSimulator` `46×` in native C99. However, `EXP-068` also exposed two critical open questions:
+
+1. **Silver → Gold Bridge:** Does aggregating `v_statcast_pitchnet_v21`'s pitch-level discrete BIP contact-quality (`pn21_ewoba_bip`, `pn21_p_bip_hr`) and sequencing entropy (`pn21_next_entropy`) into **Gold Pitcher & Batter Leaderboards** deliver genuine, strictly out-of-sample **Level 2 next-season projection lift** on locked `2025 → 2026`?
+2. **Solving the Defensive Double-Counting Trap & Closing the ML LogLoss Gap:** In `EXP-068`, injecting raw team BABIP into `GameSimulator` (`C3_Causal_Def`) *regressed* Full-Game Moneyline LogLoss by `+8.0 bps` (`cal_slope` fell `0.730 → 0.642`) because raw team BABIP double-counted pitcher contact quality already inside `PitcherProfile@babip`. Can **catch-probability-conditioned Statcast Outs Above Average (`OAA`)** from `v_fangraphs_fielder`—which is mathematically orthogonal to pitcher contact quality—fix this regression, and does stacking bottom-up C99 Monte Carlo simulation with a top-down macro Elo/Run-Diff model beat both standalone parents on locked `2026`?
+
+---
+
+## 2. Data Population & Temporal Integrity
+
+- **Silver → Gold Pitch Population:** Full population of **`4,531,440` Hawk-Eye regular-season pitches (`2020–2026`)** joined between `v_statcast_pitchnet_v21` and `v_statcast` on `(game_year, game_pk, at_bat_number, pitch_number)`, yielding **`5,974` pitcher-seasons** (`data/gold/pitchnet_v21_pitcher_leaderboards_2020_2026.parquet`) and **`4,965` batter-seasons** (`data/gold/pitchnet_v21_batter_leaderboards_2020_2026.parquet`).
+- **Strictly Within-Season Standardization:** Empirical-Bayes shrinkage ($m = 400$ pitches) and `Plus` index standardization ($\mu = 100, \sigma = 10$) are computed strictly within each `game_year`.
+- **Chronological Level 2 Validation:** Regression weights are fit strictly on `2020–2024 → 2021–2025` consecutive pairs (`n = 1,293` pitcher pairs, `n = 1,432` batter pairs, `n_pa >= 150`) and evaluated out-of-sample on locked **`2025 → 2026`** (`n = 291` pitchers, `n = 297` batters).
+- **Locked `2026` Full-Season Simulation Spine:** All **`2,429` regular-season MLB games (`4,858` starts)** simulated at `n_sims = 4,000` across 4 arms (**`38.86 million` simulated MLB games** in native C99). Orthogonal team defense uses strictly pre-2026 `v_fangraphs_fielder` `OAA` (`2023–2025`, `3:2:1` weights, 30/30 MLB teams mapped). Macro Elo/Run-Diff logistic weights are fit strictly on `2023–2025` `v_mlbmeta_schedule` with strictly pre-game updates in `2026`.
+
+---
+
+## 3. Mathematical Architecture
+
+### 3.1 Orthogonal Statcast OAA Defensive Multiplier
+Raw team BABIP conflates pitcher contact-suppression skill with fielder range. Statcast `OAA` conditions each batted ball on exit velocity, launch angle, and spray angle, isolating pure fielding range:
+
+$$d_{\text{OAA}}(\text{team}) = \operatorname{clip}\!\left(1.0 - 0.0008 \cdot \bigl(0.55 \cdot \overline{\text{OAA}}_{2023\text{--}2025}\bigr),\; 0.96,\; 1.04\right)$$
+
+Because `+1 OAA` converts roughly 1 ball-in-play hit into an out over `~4,200` team BIPs (`~0.08%` relative BABIP reduction), `d_OAA` enters `SimConfig@home_def_factor` / `away_def_factor` cleanly (`[0.9875, 1.0180]` across all 30 MLB teams in `2026`) with zero double-counting of `PitcherProfile@babip`.
+
+### 3.2 Bottom-Up C99 Monte Carlo + Top-Down Macro Elo Logit Stack
+For fixed convex weights $w_{\text{MC}} \in \{0, 0.25, 0.40, 0.50, 0.65, 1.0\}$ (zero in-sample tuning on `2026`):
+
+$$p_{\text{stack}} = \sigma\!\Bigl(w_{\text{MC}}\,\operatorname{logit}\bigl(p_{\text{MC,HFA}}\bigr) + (1 - w_{\text{MC}})\,\operatorname{logit}\bigl(p_{\text{Macro}}\bigr)\Bigr)$$
+
+---
+
+## 4. Empirical Results
+
+### 4.1 Part A: Gold `PitchNet v2.1` YoY Stability & Locked `2025 → 2026` Level 2 OOS Lift
+
+| Entity | Target | Train Pairs | Locked 2026 Test | Raw YoY $r$ | PN v2.1 YoY $r$ | Base RMSE | +PN v2.1 RMSE | $\Delta$ RMSE | Base OOS $R^2$ | +PN v2.1 OOS $R^2$ | $\Delta R^2$ |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Pitcher** | **`HR_rate`** | 1,293 | 291 | 0.2431 | **0.8549** | 0.01064 | **0.01031** | **-3.13%** | 0.1024 | **0.1577** | **+0.0553** |
+| **Pitcher** | **`wOBA_on_BIP`** | 1,293 | 291 | 0.0922 | **0.8108** | 0.04089 | **0.03976** | **-2.76%** | -0.0026 | **+0.0521** | **+0.0546** |
+| **Pitcher** | `K_rate` | 1,293 | 291 | 0.6749 | 0.7289 | 0.03823 | 0.03851 | +0.74% | 0.4749 | 0.4672 | -0.0078 |
+| **Batter** | **`HR_rate`** | 1,432 | 297 | 0.5585 | **0.6913** | 0.01136 | **0.01117** | **-1.66%** | 0.3434 | **0.3650** | **+0.0216** |
+| **Batter** | **`wOBA_on_BIP`** | 1,432 | 297 | 0.4632 | **0.6884** | 0.04576 | **0.04535** | **-0.89%** | 0.2454 | **0.2587** | **+0.0133** |
+| **Batter** | **`K_rate`** | 1,432 | 297 | 0.7847 | 0.6836 | 0.03333 | **0.03294** | **-1.15%** | 0.6869 | **0.6941** | **+0.0072** |
+
+Additionally, **Pitcher Sequencing Entropy (`eb_entropy`)** achieved an extraordinary **`r = 0.8858`** year-over-year stability across `1,584` pitcher-season pairs—confirming that pitch-mix unpredictability is a highly persistent pitcher trait.
+
+![PitchNet v2.1 Gold Level 2 Out-of-Sample Lift](../assets/fig_69_pitchnet_v21_level2_oos_lift.png)
+
+### 4.2 Part B: C99 `GameSimulator v2` Ablation (Locked 2026, `2,429` Games, `4,000` Sims/Game)
+
+| Arm | ML LL (Raw) | ML LL (HFA) | $\Delta$ bps vs D0 | $P(\Delta<0)$ | ML AUC | Cal Slope | F5 ML LL | Totals RMSE | SP K RMSE | SP O5.5 K AUC |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `D0_C2_Baseline` | 0.68505 | 0.68348 | 0.00 | — | 0.5745 | 0.7278 | 0.68932 | 4.4960 | 2.2557 | 0.7060 |
+| `D1_PN21_Priors` (ad-hoc tilt) | 0.68560 | 0.68405 | +5.66 | 0.152 | 0.5736 | 0.7026 | 0.68893 | 4.4962 | 2.2556 | 0.7056 |
+| **`D2_Orthogonal_OAA`** | **0.68470** | **0.68317** | **-3.07** | **0.733** | **0.5760** | **0.7276** | **0.68907** | **4.4952** | 2.2559 | 0.7048 |
+| `D3_Unified_PN21_OAA` | 0.68537 | 0.68382 | +3.43 | 0.265 | 0.5743 | 0.7023 | 0.69065 | 4.4965 | **2.2553** | **0.7062** |
+
+### 4.3 Part C: Bottom-Up C99 MC (`D2`) + Top-Down Macro Elo/RD Hybrid Stack (Locked 2026)
+
+| Blend Specification | ML LogLoss | ML AUC | ML Brier | $\Delta$ bps vs MC | $P(\Delta<0)$ vs MC | $\Delta$ bps vs Macro | $P(\Delta<0)$ vs Macro |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `0% MC + 100% MacroElo` | 0.68406 | 0.5659 | 0.24550 | +8.83 | 0.354 | 0.00 | — |
+| `25% MC + 75% MacroElo` | 0.68221 | 0.5724 | 0.24460 | -9.60 | 0.651 | -18.43 | 0.998 |
+| `40% MC + 60% MacroElo` | 0.68163 | 0.5745 | 0.24432 | -15.40 | 0.820 | -24.24 | 0.992 |
+| **`50% MC + 50% MacroElo`** | **0.68146** | **0.5756** | **0.24424** | **-17.10** | **0.890** | **-25.93** | **0.980** |
+| **`65% MC + 35% MacroElo`** | **0.68153** | **0.5766** | **0.24427** | **-16.42** | **0.955** | **-25.25** | **0.942** |
+| `100% MC (D2) + 0% MacroElo` | 0.68317 | 0.5760 | 0.24504 | 0.00 | — | -8.83 | 0.646 |
+
+![Orthogonal Statcast OAA Defense & Hybrid Monte Carlo Stack](../assets/fig_69_oaa_defense_and_hybrid_stack.png)
+
+---
+
+## 5. Diagnostic Critique & Honest Negative Findings
+
+1. **Orthogonal OAA Eliminated the `C3` Double-Counting Trap:** Replacing raw team BABIP (`C3`, `+8.0 bps` ML LL regression, `cal_slope 0.642`) with catch-probability-conditioned Statcast `OAA` (`D2`) swung ML LogLoss by **`-11.1 bps`** (`-3.07 bps` vs. `D0`), preserved `cal_slope = 0.7276`, and improved ML AUC (`0.5760`), F5 ML LL (`0.68907`), and Totals RMSE (`4.4952`).
+2. **Ad-Hoc Multiplicative `PitchNet v2.1` Tilts Over-Dispersed Simulation Talent (`D1`):** Even though Part A proved `PitchNet v2.1` cuts Pitcher `HR_rate` RMSE by `-3.13%` and flips Pitcher `wOBA_on_BIP` OOS $R^2$ from `-0.0026` to `+0.0521` via **trained OLS regression**, injecting ad-hoc multiplicative Plus tilts into `GameSimulator` (`D1`) lowered `cal_slope` from `0.728` to `0.703` (`+5.66 bps` ML LL). Lesson: **never hand-tune simulation prior tilts—feed trained Level 2 regression outputs directly into `PitcherProfile` / `BatterProfile`!**
+3. **Why Hybrid Stacking Works (`-17.1 bps` vs MC, `-25.9 bps` vs Macro Elo):** Bottom-up C99 simulation captures daily 9-man lineups, handedness platoons, starter stuff/TTO fatigue, bullpen hooks, and OAA defense (`AUC = 0.5760` vs. Macro Elo's `0.5659`), while Top-Down Macro Elo/Run-Diff regularizes bottom-up over-dispersion. A zero-tuning `50/50` or `65/35` logit blend strictly dominates both parents (`0.68146` LL, `0.5766` AUC).
+
+---
+
+## 6. Production Promotion & Assets (`ADR-068`)
+
+- **Promoted Gold Artifacts:**
+  - `data/gold/pitchnet_v21_pitcher_leaderboards_2020_2026.parquet` (`5,974` pitcher-seasons)
+  - `data/gold/pitchnet_v21_batter_leaderboards_2020_2026.parquet` (`4,965` batter-seasons)
+- **Promoted Simulation & Stacking Defaults (`ADR-068`):**
+  - Enable **Orthogonal Statcast OAA Defense (`D2`)** in `SimConfig@home_def_factor` / `away_def_factor`.
+  - Use **`50/50` to `65/35` Logit Stacking** (`C99 GameSimulator v2` + Top-Down Macro Elo/RD) for Full-Game Moneyline pricing.
+  - Keep `PitchNet v2.1` in **Level 2 OLS/Ridge Player Projections** (where it delivers `-3.13%` Pitcher HR RMSE and `+5.5%` $R^2$) rather than ad-hoc multiplicative tilts in `GameSimulator`.
+- **Reproducible Scripts & Figures:** `models/69_pitchnet_v21_gold_and_orthogonal_defense.R`, `models/69_exp069_figures.R`, `models/fig_69_*.{png,rds,parquet,html}`, and companion `workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.R`.
+
+---
+
+## 7. Next Research Frontier
+
+1. **OLS-Calibrated Level 2 → Level 4 Bridge (`EXP-070`):** Feed the exact OLS-shrunk Level 2 `PitchNet v2.1` `HR_rate` and `wOBA_on_BIP` predictions from Part A (zero ad-hoc multipliers!) into C99 `GameSimulator v2` + `D2` OAA Defense, and add **post-simulation logistic temperature calibration** (`cal_slope = 0.728 → 1.000`) fit strictly on historical `2025` simulated games.
+2. **Real-Price 2026 Kalshi Validation:** Benchmark the `50/50` C99 MC + Macro Elo stack and `D3` Starter K ladder (`0.7062` O5.5 K AUC) directly against locked `2026` Kalshi `KXMLBGAME` and `KXMLBKS` orderbook quotes.

@@ -1,0 +1,41 @@
+---
+title: "Lab 71: PitchNet v2.1 Live KXMLBKS Benchmark & mlbr v0.2.1 Calibration"
+subtitle: "Companion Code-Along Workbook to Study 71 (EXP-071 / ADR-070)"
+date: "2026-12-11"
+categories: [Workbook, PitchNet, K-Props, Kalshi, Monte-Carlo]
+---
+
+## Learning Objectives
+
+In this workbook, you will reproduce and inspect every layer of **Study 71 (`EXP-071`)**:
+
+1. Inspect the locked H2 `2026` live `KXMLBKS` benchmark (`n = 50,710` real quotes) showing **`K5_Blend50_M4_Unified`** (`M4` + Silver `PitchNet v2.1` + C99 `GameSimulator v2` `c99_mu_k`) crushing `M4` by **`-59.07 bps` LogLoss (`P<0 = 1.000`)**, **`+16.81%` ROI**, **`+$26,716` Net PnL**, and **`-11.04%` Max Drawdown** at `1c` slippage.
+2. Inspect the pre-game `2026` `KXMLBKS` Over 5.5 K audit (`n = 2,070` locked Test contracts) where standalone C99 `GameSimulator v2` adds **`-1.26 bps` (`P<0 = 86.4%`)** incremental information on top of Kalshi market mid.
+3. Run the newly exported `mlbr::mlbr_calibrate_sim_probs()` helper (`pkg/mlbr v0.2.1`) for temperature-calibrated and hybrid-stacked `GameSimulator` pricing.
+
+Run the standalone script in RStudio Server:
+
+```bash
+Rscript workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R
+```
+
+## Key Diagnostic Code
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+
+lake <- default_lake()
+live_tbl <- read_parquet(file.path(lake, "data", "processed", "exp071_live_kxmlbks_h2_2026.parquet"))
+pre_tbl  <- read_parquet(file.path(lake, "data", "processed", "exp071_pregame_kxmlbks_o55_2026.parquet"))
+
+# pkg/mlbr v0.2.1 exported temperature calibration & hybrid stacking
+mlbr_calibrate_sim_probs(p_mc = 0.65, p_macro = 0.58, hfa_logit = 0.138, beta_temp = 0.725, w_mc = 0.55)
+```
+
+## Checkpoint Questions
+
+1. Why did adding C99 `GameSimulator v2`'s pre-game `c99_mu_k` (`K3`) cut live in-game `KXMLBKS` LogLoss by `-30.12 bps` (`P<0 = 92.4%`) over `M4`?
+2. Why did `PitchNet v2.1` (`K4`) cut Max Drawdown nearly in half (`-14.93% → -8.09%`) while lifting ROI by `+4.26 pp`?
+3. Why did the zero-tuning `50/50` blend (`K5`) beat both `K0` (`-59.07 bps`, `P<0 = 1.000`) and `K4` (`-42.5 bps`) on locked H2 `2026` LogLoss?

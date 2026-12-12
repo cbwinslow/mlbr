@@ -1,0 +1,63 @@
+---
+title: "Lab 58: Batter PitchNet+ Leaderboards, Level 2 Marcel Lift & Online Recalibration"
+subtitle: "Companion Code-Along Workbook for Study 58 (EXP-058 / ADR-057)"
+date: "2026-12-09"
+categories: [Workbook, Level 2, PitchNet, Marcel, Recalibration]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Query the full-population `2020–2026` Gold Batter `PitchNet+` leaderboard (`data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet`) and separate **batter contact skill** (`bat_pn_whiff_avoid_plus`) from **pitch quality faced** (`bat_pq_faced_plus`).
+2. Audit the locked **`2026` OOS** Level 2 projection benchmark comparing `M0_Marcel` against `M1_Marcel_Plus_PitchNet` across all 6 `(role × target)` pairs.
+3. Run the newly exported `mlbr::recalibrate_pitchnet_online()` package primitive (`ADR-056`) to verify strictly causal (`d < t`) daily logit-intercept convergence.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab58_batter_pitchnet_plus_and_level2_projections.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+
+# 1. Load 2026 Qualified Batter PitchNet+ Leaderboard
+bat_2026 <- arrow::read_parquet(
+  file.path(lake, "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet")
+) |> filter(game_year == 2026L, qualified)
+
+bat_2026 |>
+  arrange(desc(bat_pn_whiff_avoid_plus)) |>
+  select(player_name, n_pa, bat_pn_whiff_avoid_plus, bat_pn_csw_avoid_plus, bat_pq_faced_plus, actual_k_rate) |>
+  head(10)
+
+# 2. Apply strictly causal daily online logit-intercept recalibration (ADR-056)
+recal <- mlbr::recalibrate_pitchnet_online(
+  df         = sim_stream,
+  prob_col   = "pn_p_csw",
+  actual_col = "actual_csw",
+  season_col = "game_year",
+  n0         = 5000,
+  prior_rate = 0.290
+)
+```
+
+## Checkpoint Questions
+
+1. Why does `bat_pq_faced_plus` have a much lower YoY correlation (`r = 0.4461` OOS) than `bat_pn_whiff_avoid_plus` (`r = 0.8383` OOS), and why does that matter for projecting next-season `K%`?
+2. Why does adding `PitchNet+` to `Marcel` deliver `-5.32%` RMSE reduction on Pitcher `K%` (`R²: 0.402 → 0.464`) versus `-2.13%` on Batter `Whiff%` and neutral results on Batter `CSW%`?
+3. Inspect Day 1 (`2026-04-01`) of `mlbr::recalibrate_pitchnet_online()`: confirm that `pn_p_csw_delta_logit == 0` identically so zero same-day lookahead enters the shift.
+
+## Companion Study
+
+- [Study 58: Full-Population Batter PitchNet+ Leaderboards & Level 2 Projection Benchmark](../analyses/58_batter_pitchnet_plus_and_level2_projections.qmd)

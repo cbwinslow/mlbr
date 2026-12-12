@@ -1,0 +1,117 @@
+---
+title: "Study 58: Full-Population Batter PitchNet+ Leaderboards (2020–2026) & Level 2 Marcel+PitchNet Projection Benchmark"
+subtitle: "EXP-058 | Symmetric Neural Contact/Discipline Ratings & Cross-Tier Level 1 → Level 2 Forecast Validation (ADR-057)"
+date: "2026-12-09"
+categories: [Level 2, PitchNet, Batter Projections, Marcel, Cross-Tier, Q-CRISP]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-057` (`ADR-056`) proved that aggregating the `4,960,820`-pitch `v_statcast_pitchnet` Silver table by pitcher produces highly stable neural talent ratings (`pn_whiff_plus` YoY `r = 0.8750`, `pn_csw_plus` YoY `r = 0.7816`). `EXP-058` closes both remaining Level 2 gaps across **100% of the Hawk-Eye lake (`4,960,820` pitches, `9,269` batter-seasons, `2020–2026`)**:
+
+1. **Track A — Symmetric Batter `PitchNet+` Gold Layer (`AC1 = PASS` on YoY & `K%` lift):** Because `PitchNet` is strictly batter-agnostic, negated pitch-level residuals (`-pn_whiff_surprise`, `-pn_csw_surprise`) isolate true batter bat-to-ball contact (`bat_pn_whiff_avoid_plus`) and plate discipline (`bat_pn_csw_avoid_plus`) after controlling for exact pitch quality faced (`bat_pq_faced_plus`). On locked **`2025 → 2026` OOS** qualified batters (`n = 347`, `>= 500` pitches & `>= 100` PA), `bat_pn_whiff_avoid_plus` achieves **`r = 0.8383`** (`ALL 2020–2026`: `r = 0.8265`, `n = 1,960`), `bat_pn_csw_avoid_plus` achieves **`r = 0.7510`** (beating raw `CSW%` `0.7306`), while `bat_pq_faced_plus` regresses heavily (`r = 0.4461`). Adding batter `PitchNet+` to raw `2025` `K%` significantly improves `2026` `K%` prediction (**`p = 4.05e-4`** OOS; `4.34e-10` all seasons), while 1-year `actual_whiff` regression is collinear (`p = 0.713` OOS) until combined with 3-year Marcel shrinkage in Track B.
+2. **Track B — Level 1 → Level 2 Marcel Benchmark (`AC2 = PASS`):** On locked **`2026` OOS** (weights fit strictly on `2021–2024`, Marcel $N_0$ tuned on `2025` validation), `M1_Marcel_Plus_PitchNet` significantly beats the 3-year `5/4/3` `M0_Marcel` baseline on **4 of 6** `(role × target)` pairs with **zero** significant regressions:
+   - **Pitcher `K%` (`n = 345`):** **`-5.32%` RMSE** (`0.04068 → 0.03852`, 95% CI `[-0.00336, -0.00102]`, `p = 0.0000`, $R^2$: `0.4017 → 0.4637`).
+   - **Pitcher `Whiff%` (`n = 345`):** **`-4.64%` RMSE** (`0.01652 → 0.01575`, 95% CI `[-0.00127, -0.00026]`, `p = 0.0000`, $R^2$: `0.5609 → 0.6007`).
+   - **Pitcher `CSW%` (`n = 345`):** **`-3.55%` RMSE** (`0.02031 → 0.01959`, 95% CI `[-0.00136, -0.00011]`, `p = 0.0105`, $R^2$: `0.3471 → 0.3926`).
+   - **Batter `Whiff%` (`n = 347`):** **`-2.13%` RMSE** (`0.01727 → 0.01691`, 95% CI `[-0.00074, -0.00003]`, `p = 0.0175`, $R^2$: `0.7503 → 0.7608`).
+3. **Production Package Promotion:** Codified `ADR-056`'s validated daily causal logit-intercept shift as `mlbr::recalibrate_pitchnet_online()` and `mlbr::compute_pitchnet_daily_shifts()` in `pkg/mlbr` (`19/19` unit tests passing).
+
+![Locked 2026 OOS Level 2 Forecast Lift: Marcel + PitchNet+ vs Marcel Baseline](../assets/fig58_2_level2_marcel_vs_pitchnet_oos_2026.png)
+
+---
+
+## 2. Domain Problem & Theoretical Physics
+
+Raw batter strikeout and whiff rates confound **two opposing physical processes**:
+
+$$\text{Actual Whiff}_{b,i} = \underbrace{\mathbb{E}[\text{Whiff} \mid \text{Pitch Physics, Location, Count, Sequence}]}_{\text{Pitch Quality Faced } (\text{pn\_p\_whiff\_all})} + \underbrace{\varepsilon_{b,i}}_{\text{Batter Contact Residual } (\text{pn\_whiff\_surprise})}$$
+
+Because `PitchNet` (`EXP-055` / `ADR-053`) is trained strictly on pitch-level kinematics, release point, location, count, and within-PA pitch sequence **without batter identity**, its expected probabilities (`pn_p_csw`, `pn_p_whiff_all`) form an exact, batter-agnostic benchmark of pitch difficulty. Negating a batter's average residual (`-mean(pn_whiff_surprise)` and `-mean(pn_csw_surprise)`) therefore strips away schedule/pitch-difficulty noise and isolates pure bat-to-ball contact and zone-discipline skill.
+
+At Level 2 (`ADR-005`), classic `Marcel` (`5/4/3` multi-year weighted Empirical Bayes) is strong because it pools 3 seasons of observed rates—but it is **blind to pitch-level physics**. A pitcher whose `K%` lagged due to sequencing luck or a short-sample breakout with elite `pn_whiff_plus` will be under-projected by `Marcel`, while a batter facing unusually tough pitch sequencing (`bat_pq_faced_plus > 115`) will be over-penalized unless pitch difficulty is separated from contact skill.
+
+---
+
+## 3. Data Pipeline & Feature Engineering
+
+- **Full-Population Join:** `v_statcast_pitchnet` (`4,960,820` pitches, `2020–2026`) inner-joined on immutable composite key `(game_pk, at_bat_number, pitch_number)` to `v_statcast` (`batter`, `events`, `stand`) and `v_chadwick_register` (`key_mlbam`) inside DuckDB (`15.8s` end-to-end).
+- **Batter-Side `PitchNet+` Formulas** (standardized `100 + 10*z` within each season across qualified batters with `n_pitches >= 500` and `n_pa >= 100`):
+  - `bat_pn_whiff_avoid_plus` $= 100 + 10 \cdot z(-\overline{\text{pn\_whiff\_surprise}})$ (higher = better contact)
+  - `bat_pn_csw_avoid_plus` $= 100 + 10 \cdot z(-\overline{\text{pn\_csw\_surprise}})$ (higher = better plate discipline / CSW avoidance)
+  - `bat_pq_faced_plus` $= 100 + 10 \cdot z(\overline{\text{pn\_p\_csw}})$ (higher = tougher pitches faced)
+- **Strict Chronological Splits (Zero Leakage):**
+  - `M0_Marcel` uses strictly `{t-1, t-2, t-3}` weighted `5/4/3` + prior-year league mean $\bar{y}_{\text{lg}, t-1}$ with prior strength $N_0$ tuned strictly on `2025` validation (`800` PA for `K%`, `4000` pitches for `CSW%`, `2000` pitches for `Whiff%`).
+  - `M1_Marcel_Plus_PitchNet` fits linear weights on `2021–2024` using `marcel_pred` + explicitly prefixed `lag1_*` (`t-1`) `PitchNet+` ratings, validates on `2025`, and evaluates frozen on locked `2026` OOS.
+
+---
+
+## 4. Exploratory Data Analysis & 2026 Batter Landscape
+
+Across `2020–2026`, `EXP-058` materialized **`9,269` batter-seasons** (`2,960` qualified). The 2026 leaderboard aligns closely with known MLB bat-to-ball skill—led by **Steven Kwan (`124.2`)** and **Luis Arráez (`124.2`)**, while also revealing which hitters faced the nastiest pitch mixes (e.g., **Marcus Semien `134.5`**, **Otto Lopez `126.4`**, **Ernie Clement `123.0`** `bat_pq_faced_plus`).
+
+| Rank | 2026 Batter | Pitches | PA | Whiff-Avoid+ | CSW-Avoid+ | Pitch Quality Faced+ | Actual Whiff% | Actual K% |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | Steven Kwan | 3,043 | 730 | **124.2** | 102.6 | 98.9 | 2.79% | 9.59% |
+| 2 | Luis Arráez | 2,470 | 658 | **124.2** | 120.2 | 104.9 | 3.44% | 4.26% |
+| 3 | Geraldo Perdomo | 2,938 | 693 | **122.0** | 104.8 | 90.0 | 4.63% | 12.55% |
+| 4 | Isaac Paredes | 3,111 | 696 | **120.8** | 115.2 | 108.8 | 6.49% | 14.37% |
+| 5 | Mookie Betts | 2,262 | 598 | **120.5** | 114.2 | 116.1 | 5.31% | 10.87% |
+| 6 | Liam Hicks | 2,236 | 614 | **120.5** | 117.6 | 114.2 | 4.87% | 10.10% |
+| 7 | Sal Frelick | 1,789 | 467 | **120.4** | 109.2 | 96.6 | 4.42% | 10.28% |
+| 8 | Maikel García | 1,354 | 354 | **120.2** | 104.7 | 119.5 | 5.61% | 14.69% |
+| 9 | Nico Hoerner | 2,613 | 736 | **120.1** | 117.7 | 116.2 | 5.63% | 8.56% |
+| 10 | Gabriel Moreno | 2,502 | 578 | **119.6** | 103.5 | 106.7 | 6.31% | 14.71% |
+
+![2026 Qualified Batters: Neural Contact Skill vs Pitch Quality Faced](../assets/fig58_1_batter_pitchnet_plus_landscape.png)
+
+<iframe src="../assets/fig58_1_batter_pitchnet_plus_landscape.html" width="100%" height="560" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+### Track A: Year-over-Year Stability & Incremental OOS Predictive Lift
+
+| Pair Window | Qualified Pairs | `bat_pn_whiff_avoid_plus` YoY $r$ | Raw Whiff% YoY $r$ | `bat_pn_csw_avoid_plus` YoY $r$ | Raw CSW% YoY $r$ | `bat_pq_faced_plus` YoY $r$ | Joint Lift $p$ for Next-Yr `K%` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ALL_2020_2026` | 1,960 | **0.8265** | 0.8449 | **0.7381** | 0.7195 | 0.5246 | **`4.34e-10`** |
+| `OOS_2025_to_2026` | 347 | **0.8383** | 0.8619 | **0.7510** | 0.7306 | 0.4461 | **`4.05e-04`** |
+
+---
+
+## 5. Model Formulation & Locked 2026 Out-of-Sample Validation
+
+Every `M1_Marcel_Plus_PitchNet` model was fit strictly on `2021–2024`, validated on `2025`, and evaluated untouched on locked **`2026` OOS** with 2,000-resample paired bootstrap confidence intervals on `ΔRMSE = RMSE(M1) - RMSE(M0)`:
+
+| Role | Target | 2026 OOS $n$ | Marcel $N_0$ | `M0_Marcel` RMSE | `M1_Marcel+PitchNet` RMSE | ΔRMSE | RMSE Reduction | 95% Paired Bootstrap CI | $R^2$ (`M0 → M1`) | Sig (`CI < 0`) |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|:---:|
+| **Pitcher** | **K%** | 345 | 800 | 0.04068 | **0.03852** | `-0.00217` | **-5.32%** | `[-0.00336, -0.00102]` | `0.4017 → 0.4637` | **PASS** |
+| **Pitcher** | **CSW%** | 345 | 4000 | 0.02031 | **0.01959** | `-0.00072` | **-3.55%** | `[-0.00136, -0.00011]` | `0.3471 → 0.3926` | **PASS** |
+| **Pitcher** | **Whiff%** | 345 | 2000 | 0.01652 | **0.01575** | `-0.00077` | **-4.64%** | `[-0.00127, -0.00026]` | `0.5609 → 0.6007` | **PASS** |
+| **Batter** | **Whiff%** | 347 | 2000 | 0.01727 | **0.01691** | `-0.00037` | **-2.13%** | `[-0.00074, -0.00003]` | `0.7503 → 0.7608` | **PASS** |
+| **Batter** | **K%** | 347 | 800 | 0.03357 | **0.03316** | `-0.00041` | -1.23% | `[-0.00114, +0.00030]` | `0.6974 → 0.7048` | Neutral |
+| **Batter** | **CSW%** | 347 | 4000 | 0.01677 | 0.01696 | `+0.00018` | +1.10% | `[-0.00031, +0.00066]` | `0.6141 → 0.6055` | Neutral |
+
+<iframe src="../assets/fig58_2_level2_marcel_vs_pitchnet_oos_2026.html" width="100%" height="520" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+---
+
+## 6. Diagnostics, Limitations & Asymmetry Analysis
+
+- **Why Pitcher Lift (`-3.55%` to `-5.32%` RMSE) Exceeds Batter Lift (`-1.23%` to `-2.13%`):** `PitchNet` explicitly encodes the pitcher's ball-flight physics, release geometry, and sequential pitch-mix entropy—making pitcher `pn_whiff_plus` and `pn_csw_plus` direct, low-noise physical talent measurements that bypass batted-ball and umpire variance. For batters, `PitchNet+` operates as a residual contact/discipline filter; raw batter `Whiff%` already has high YoY reliability (`r = 0.862`), so the incremental edge is smaller (`-2.13%` RMSE on `Whiff%`, `p = 0.0175`) yet still statistically significant.
+- **Why Batter `CSW%` Is Neutral (`+1.10%`, CI overlaps 0):** Called strikes are jointly determined by batter take decisions, pitcher command, and the 2026 ABS challenge strike-zone compression (`EXP-049`). Without swing-biomechanics covariates (bat speed / swing length from `v_statcast_biomechanics`), batter `CSW%` projection gains remain flat.
+- **Sample Qualification Boundary:** Evaluation is scoped to returning qualified players (`>= 500` pitches & `>= 100` PA in both `t-1` and `t`). Rookies and low-volume call-ups still receive full Gold leaderboard rows (`qualified = FALSE`) and should receive stronger Empirical-Bayes shrinkage in Level 2 production pipelines.
+
+---
+
+## 7. Production Deployment & Reproducibility
+
+- **Reproducible Pipeline:** `Rscript models/58_batter_pitchnet_plus_and_level2_projections.R --full` (15.8s over all `4,960,820` pitches).
+- **Gold Artifacts (`data/gold/`):**
+  - `pitchnet_plus_batter_leaderboards_2020_2026.parquet` (`9,269` batter-seasons)
+  - `pitchnet_plus_batter_yoy_stability_2020_2026.parquet`
+  - `exp058_level2_pitchnet_projection_benchmark_2025_2026.parquet`
+- **Package Primitive:** `mlbr::recalibrate_pitchnet_online()` and `mlbr::compute_pitchnet_daily_shifts()` exported in `pkg/mlbr/R/pitchnet_recalibration.R` (`19/19` tests passing).
+- **Companion Lab:** [Lab 58: Batter PitchNet+ & Level 2 Marcel Benchmark](../workbooks/lab58_batter_pitchnet_plus_and_level2_projections.qmd) (`workbooks/lab58_batter_pitchnet_plus_and_level2_projections.R`).
+- **Governance:** Pre-registered in `specs/SPEC-58-batter-pitchnet-plus-and-level2-projections.md`, codified in `ADR-057`, logged as `EXP-058` (`VALIDATED`).

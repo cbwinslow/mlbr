@@ -8,17 +8,21 @@ throttle <- function(seconds = 1) {
 }
 
 #' Retry expression on failure
-#' @param expr Expression to evaluate
+#' Call as `retry(max_attempts, delay, expr)` (matches `R/ingest/*.R` and every
+#' package caller). `expr` is lazily re-evaluated on each attempt.
 #' @param max_attempts Maximum attempts
-#' @param delay Initial delay
+#' @param delay Initial delay (seconds)
+#' @param expr Expression to evaluate
 #' @param backoff Exponential multiplier
 #' @keywords internal
-retry <- function(expr, max_attempts = 3, delay = 2, backoff = 2) {
+retry <- function(max_attempts = 3, delay = 2, expr, backoff = 2) {
+  expr_q <- substitute(expr)
+  env <- parent.frame()
   attempt <- 1
   cur_delay <- delay
   while (attempt <= max_attempts) {
     res <- tryCatch(
-      list(val = expr, err = NULL),
+      list(val = eval(expr_q, env), err = NULL),
       error = function(e) list(val = NULL, err = e)
     )
     if (is.null(res$err)) return(res$val)
@@ -61,14 +65,6 @@ write_df <- function(df, path, partition_cols = NULL) {
   if (file.exists(path)) unlink(path, recursive = TRUE)
   file.rename(tmp, path)
   invisible(TRUE)
-}
-
-#' Check basic directory structure of baseball data lake
-#' @param lake_path Root path of the data lake
-#' @return Logical TRUE if valid, FALSE otherwise
-has_lake_dirs <- function(lake_path = default_lake()) {
-  expected <- c("data/raw", "data/processed")
-  all(dir.exists(file.path(lake_path, expected)))
 }
 
 #' Determine data lake root path from arguments, options, env, or defaults

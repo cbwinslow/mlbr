@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-10">
+
+<title>Study 62: Causal In-Season Starter Form for the Moneyline – mlbr</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-1d6f68ac07d6e45f311d12062c618a6a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-60eeab6e2dcd5db33e8cd92b07823bad.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">mlbr</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/experiment_registry.html"> 
+<span class="menu-text">Knowledge Base</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../analyses/01_pitch_quality_eda.html"> 
+<span class="menu-text">Q-CRISP Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../workbooks/lab01_aerodynamics_workbook.html"> 
+<span class="menu-text">Student Labs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../gallery.html"> 
+<span class="menu-text">Analyses Gallery</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../architecture.html"> 
+<span class="menu-text">Architecture</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../setup.html"> 
+<span class="menu-text">Setup &amp; API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../crosswalk.html"> 
+<span class="menu-text">ID Crosswalk</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../verification.html"> 
+<span class="menu-text">Data Proofs</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../agent_context.html"> 
+<span class="menu-text">AI Agent Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../data_dictionary.html"> 
+<span class="menu-text">Data Dictionary</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/cbwinslow/mlbr"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/62_causal_starter_form.html">Study 62: Causal In-Season Starter Form</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Getting Started</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Overview &amp; Dashboard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Installation &amp; Setup</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../crosswalk.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Universal ID Crosswalk</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Architecture &amp; Storage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../verification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Verification &amp; Proofs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../agent_context.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI Agent Data Manifest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Dictionary &amp; Schemas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary/bronze.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dictionary: Bronze Tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary/silver.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dictionary: Silver Tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary/gold.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dictionary: Gold Tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../data_dictionary/conventions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dictionary: Conventions &amp; Derived Features</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Student Work-Along Labs</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab01_aerodynamics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 01: Aerodynamics &amp; Trajectory Math</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab02_platoon_physics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 02: 4-Quadrant Platoon Physics &amp; PVI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab03_tunneling_stuff_plus_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 03: Pitch Tunneling &amp; Stuff+ / Loc+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab04_player_projections_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 04: Player Projections &amp; Delta Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab05_decomposed_pitching_decisions_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab06_ballpark_factors_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 06: Regressed Ballpark Factors &amp; Altitude</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab07_pecota_zips_ensemble_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 07: PECOTA Comps, ZiPS Aging &amp; Defense EDA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab08_team_baseruns_pythagenpat_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 08: BaseRuns, Pythagenpat &amp; 2026 Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab09_game_monte_carlo_simulator_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 09: Markov Game Simulator &amp; Win Expectancy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab10_market_edge_prediction_valuation_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 10: Market Edge, CLV &amp; Fractional Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab11_bat_tracking_arm_slot_biomechanics_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab12_weather_umpire_catcher_framing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab13_pitcher_stamina_bullpen_fatigue_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab14_unified_pro_game_f5_totals_bracket_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab15_daily_lineups_platoon_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab16_dynamic_statespace_negbin_k_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab17_batter_hr_total_bases_props_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab18_sgp_correlation_copula_pricing_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab19_ordered_tb_exp_decay_statespace_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab20_dynamic_workload_multivariate_kelly_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab21_pitch_sequencing_entropy_markov_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab22_rest_il_recovery_travel_jetlag_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab23_live_bayesian_win_prob_leverage_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab24_spray_angle_park_wall_xhr_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab25_market_benchmark_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab26_dynamic_inseason_team_kprop_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab27_maker_taker_execution_slate_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab28_paper_trading_settlement_markout_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab29_kprop_ladder_hetero_dispersion_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab30_kprop_ladder_portfolio_drift_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 30: Correlated K-Ladder Sizing &amp; Online Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab31_drawdown_guardrails_live_settlement_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 31: Drawdown Circuit-Breakers &amp; Live Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab32_batter_props_v2_pullair_battrack_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 32: Batter HR &amp; TB Props v2 (Pull-Air%)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab33_unified_slate_v31_sgp_copula_v2_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 33: Unified Slate v3.1 &amp; SGP Copula Refresh</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab34_f5_totals_v2_sgp1_resolution_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 34: F5 Home Win v2 &amp; SGP1 Matched-Generation Resolution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab35_totals_multiseason_stability_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 35: Multi-Season Totals v2 &amp; Second-Half Stability</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab36_totals_intercept_shrinkage_pooled_oos_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 36: Totals Intercept Confounder &amp; Pooled Power Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab37_totals_pure_online_eb_drift_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 37: Pure Causal Online EB Drift on Static Totals</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab38_kprop_v3_real_price_kalshi_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 38: Frozen v3 K-Prop Stack vs.&nbsp;Real 2026 Kalshi Prices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab39_ml_v2_real_price_kalshi_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 39: Dynamic ML v2 vs.&nbsp;Real 2026 Kalshi KXMLBGAME Prices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab40_kprop_v4_live_leash_rolling_refit_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 40: v4 K-Prop Stack (Live Leash &amp; 2024-25 Refit)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab41_kalshi_opening_vs_closing_clv_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 41: Opening vs.&nbsp;Closing CLV Audit (2026 Candles)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab42_kalshi_morning_open_fill_rate_tape_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 42: Morning-Open Fill-Rate &amp; Adverse Selection</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab43_kalshi_lineup_drop_repricing_audit_2026_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 43: Lineup-Drop Repricing Latency &amp; Tape Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab44_kalshi_totals_2026_efficiency_and_drift_audit_workbook.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 44: 2026 KXMLBTOTAL Efficiency &amp; Tape Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab45_kalshi_live_ingame_kprop_telemetry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 45: Live In-Game K-Prop Telemetry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab46_kalshi_live_hook_survival_taker.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 46: Live Hook-Hazard Survival &amp; Taker Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab47_kalshi_live_inn1to5_slippage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 47: Live Innings 1-5 Survival &amp; Slippage Stress</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab48_kalshi_batter_props_weather_battrack.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 48: Batter Props Weather &amp; Bat-Tracking Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab49_abs_regime_and_live_ha_era_f5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 49: ABS Regime &amp; Live Pitcher Props (HA/ERA/F5)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab50_live_kprop_abs_stuff_and_full_h2_replay.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 50: Live K-Prop ABS/Stuff Ablation &amp; Full-H2 Replay</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab51_live_inning_and_team_totals_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 51: Live Inning &amp; Team-Total Microstructure Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab52_live_kprop_lineup_pocket_and_maker_adverse_selection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 52: Live Lineup Pocket &amp; Maker Adverse Selection</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab53_m4_full_h2_replay_and_stress.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 53: M4 Full-H2 Replay &amp; Drawdown Stress Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab54_cross_tier_interoperability_and_drift.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 54: Cross-Tier Interoperability &amp; Concept-Drift Diagnostics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab55_pitchnet_causal_neural_pitch_model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 55: PitchNet Neural Pitch Modeling &amp; Feature Bus</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab56_pitchnet_blending_and_september_hook_hazard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 56: PitchNet Blending &amp; Sep Hook-Hazard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 57: PitchNet+ Leaderboards &amp; Causal Drift Recalibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab58_batter_pitchnet_plus_and_level2_projections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 58: Batter PitchNet+ &amp; Level 2 Marcel Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 59: PitchNet × Biomechanics &amp; ABS Framing Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab60_unified_level2_multimodal_ensemble.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 60: Unified Multi-Modal Ensemble &amp; 2027 Projections</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab61_historical_moneyline_multiseason.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 61: Historical Moneyline Spine &amp; Rolling-Origin Backtest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab62_causal_starter_form.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 62: Causal In-Season Starter Form</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab63_lineup_woba_platoon.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 63: Confirmed-Lineup wOBA &amp; Platoon Advantage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab64_split_platoon.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 64: Batter-vs-Pitcher Splits &amp; Relative Lineup</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab65_hierarchical_pitch_markov_and_inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 65: Hierarchical Pitch Markov &amp; Mixed-Effects Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab66_unified_monte_carlo_game_validation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 66: Unified Batting-Order &amp; Bullpen Monte Carlo Validation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch &amp; ONNX</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 68: PitchNet v2.1 BIP Softmax &amp; Native C99 GameSimulator v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA &amp; Hybrid Stack</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 &amp; Kalshi Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 71: PitchNet v2.1 Live KXMLBKS Benchmark &amp; mlbr v0.2.1</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 72: K5 Slippage, Rolling-Refit &amp; Liquidity Stress</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab73_2027_season_win_totals_playoff_bracket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 73: 2027 Season Win-Total &amp; Playoff Bracket Simulator</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Q-CRISP Research Series</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/experiment_registry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Knowledge Base &amp; Registry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/01_pitch_quality_eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 01: Aerodynamics &amp; Approach Angles</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/02_platoon_physics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 02: 4-Quadrant Platoon Physics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/03_tunneling_stuff_plus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 03: Pitch Tunneling &amp; Stuff+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/04_player_projections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 04: Player Projections &amp; Aging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/05_decomposed_pitching_decisions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 05: Decomposed Pitching+ &amp; Decisions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/06_ballpark_factors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 06: Empirical Ballpark Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/07_pecota_zips_ensemble.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 07: PECOTA k-NN, ZiPS &amp; Meta-Ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/08_team_baseruns_pythagenpat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 08: BaseRuns, Pythagenpat &amp; Standings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/09_game_monte_carlo_simulator.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 09: Markov Game Simulator &amp; WPA</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/10_market_edge_prediction_valuation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 10: Market Edge &amp; Prediction Markets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/11_bat_tracking_arm_slot_biomechanics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 11: Bat-Tracking &amp; Arm-Slot Biomechanics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/12_weather_umpire_catcher_framing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 12: Weather, Umpires &amp; Catcher Framing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/13_pitcher_stamina_bullpen_fatigue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 13: Pitcher Stamina &amp; Bullpen Fatigue</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/14_unified_pro_game_f5_totals_bracket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 14: Unified Pro Multi-Market &amp; 12-Team Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/15_daily_lineups_platoon_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 15: Daily Lineups &amp; Pitcher Strikeout Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/16_dynamic_statespace_negbin_k_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 16: Dynamic State-Space &amp; NegBin K-Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/17_batter_hr_total_bases_props.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 17: Batter HR &amp; Total Bases Props</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/18_sgp_correlation_copula_pricing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 18: SGP Correlation &amp; Copula Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/19_ordered_tb_exp_decay_statespace.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 19: Joint TB Ladder &amp; Exp-Decay State-Space</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/20_dynamic_workload_multivariate_kelly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 20: Dynamic Workload &amp; Multivariate Kelly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/21_pitch_sequencing_entropy_markov.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 21: Pitch Sequencing &amp; Shannon Entropy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/22_rest_il_recovery_travel_jetlag.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 22: Rest/IL Recovery &amp; Travel Jet-Lag</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/23_live_bayesian_win_prob_leverage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 23: Live Bayesian Win Prob &amp; Tango LI</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/24_spray_angle_park_wall_xhr.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 24: Spray-Angle &amp; Park-Wall xHR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/25_market_benchmark_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 25: 2026 Real-Price Kalshi Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/26_dynamic_inseason_team_kprop_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 26: Dynamic In-Season ML v2 &amp; K-Prop v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/27_maker_taker_execution_slate_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 27: Maker vs. Taker Execution &amp; Slate v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/28_paper_trading_settlement_markout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 28: Paper Settlement &amp; Markout Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/29_kprop_ladder_hetero_dispersion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 29: K-Prop Ladder &amp; Hetero Dispersion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/30_kprop_ladder_portfolio_drift.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 30: Correlated K-Ladder Sizing &amp; Online Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/31_drawdown_guardrails_live_settlement.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 31: Drawdown Circuit-Breakers &amp; Live Drift</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/32_batter_props_v2_pullair_battrack.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 32: Batter HR &amp; TB Props v2 (Pull-Air%)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/33_unified_slate_v31_sgp_copula_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 33: Unified Slate v3.1 &amp; SGP Copula Refresh</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/34_f5_totals_v2_sgp1_resolution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 34: F5 Home Win v2 &amp; SGP1 Matched-Generation Resolution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/35_totals_multiseason_stability.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 35: Multi-Season Totals v2 &amp; Second-Half Stability</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/36_totals_intercept_shrinkage_pooled_oos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 36: Totals Intercept Confounder &amp; Pooled Power Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/37_totals_pure_online_eb_drift.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 37: Pure Causal Online EB Drift on Static Totals</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/38_kprop_v3_real_price_kalshi_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 38: Frozen v3 K-Prop Stack vs.&nbsp;Real 2026 Kalshi Prices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/39_ml_v2_real_price_kalshi_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 39: Dynamic ML v2 vs.&nbsp;Real 2026 Kalshi KXMLBGAME Prices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/40_kprop_v4_live_leash_rolling_refit_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 40: v4 K-Prop Stack (Live Leash &amp; 2024-25 Refit)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/41_kalshi_opening_vs_closing_clv_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 41: Opening vs.&nbsp;Closing CLV Audit (2026 Candles)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/42_kalshi_morning_open_fill_rate_tape_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 42: Morning-Open Fill-Rate &amp; Adverse Selection</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/43_kalshi_lineup_drop_repricing_audit_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 43: Lineup-Drop Repricing Latency &amp; Tape Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/44_kalshi_totals_2026_efficiency_and_drift_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 44: 2026 KXMLBTOTAL Efficiency &amp; Tape Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/45_kalshi_live_ingame_kprop_telemetry_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">45. Live In-Game K-Prop Telemetry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/46_kalshi_live_hook_survival_and_taker_filters_2026.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">46. Live Hook-Hazard Survival &amp; Taker Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/47_kalshi_live_inn1to5_slippage_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">47. Live Innings 1-5 Survival, Bullpen &amp; Slippage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/48_kalshi_2026_batter_props_weather_battrack.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">48. Batter Props Weather &amp; Bat-Tracking Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/49_kalshi_2026_abs_and_live_ha_era_f5.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 49: ABS Regime &amp; Live Pitcher Props (HA/ERA/F5)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/50_kalshi_2026_live_kprop_abs_stuff_upgrade_and_full_h2_replay.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 50: Live K-Prop ABS/Stuff Ablation &amp; Full-H2 Paper Replay</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/51_kalshi_2026_live_inning_and_team_totals_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 51: Live Inning-Level &amp; Team-Total Markets Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/52_live_kprop_lineup_pocket_and_maker_adverse_selection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 52: Live Lineup Pocket &amp; Maker Adverse Selection</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/53_live_kprop_m4_full_h2_replay_platoon_and_stress.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 53: M4 Full-H2 Replay &amp; Drawdown Stress Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/54_kalshi_2026_cross_tier_interoperability_and_monthly_refit_audit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 54: Cross-Tier Interoperability &amp; Monthly Refit Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/55_pitchnet_causal_pitch_sequence_neural_network.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 55: PitchNet Causal Neural Pitch Model &amp; Feature Bus</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/56_pitchnet_blending_and_september_hook_hazard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 56: PitchNet Blending &amp; September Hook-Hazard Calibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 57: PitchNet+ Leaderboards &amp; Causal CSW Drift Recalibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/58_batter_pitchnet_plus_and_level2_projections.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 58: Batter PitchNet+ &amp; Level 2 Marcel Projection Benchmark</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/59_pitchnet_biomechanics_and_framing_residuals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 59: PitchNet × Biomechanics &amp; ABS Framing Residuals</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/60_unified_level2_multimodal_ensemble.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 60: Unified Multi-Modal Ensemble &amp; 2027 Projections</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/61_historical_moneyline_multiseason.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 61: Historical Moneyline Spine &amp; Rolling-Origin Backtest</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/62_causal_starter_form.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Study 62: Causal In-Season Starter Form</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/63_lineup_woba_platoon.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 63: Confirmed-Lineup wOBA &amp; Platoon Advantage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/64_split_platoon.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 64: Batter-vs-Pitcher Splits &amp; Relative Lineup</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/65_hierarchical_pitch_markov_and_inference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 65: Hierarchical Pitch Markov &amp; Mixed-Effects Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/66_unified_monte_carlo_game_validation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 66: Unified Batting-Order &amp; Bullpen Monte Carlo Validation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch &amp; ONNX</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 68: PitchNet v2.1 BIP Softmax &amp; Native C99 GameSimulator v2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/69_pitchnet_v21_gold_and_orthogonal_defense.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA &amp; Hybrid Stack</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/70_ols_pn21_temp_calibration_and_kalshi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 &amp; Kalshi Audit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 71: PitchNet v2.1 Live KXMLBKS Benchmark &amp; mlbr v0.2.1</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 72: K5 Slippage, Rolling-Refit &amp; Liquidity Stress</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/73_2027_season_win_totals_playoff_bracket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Study 73: 2027 Pre-Season Win-Total &amp; Playoff Bracket Simulator</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Analyses Gallery</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../gallery.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gallery Overview</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_clustering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Clustering (K-Means / GMM)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/pitch_classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pitch Classification (Random Forest)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/xwoba_surface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">xWOBA / Exit Velocity Surface</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/run_expectancy.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Run Expectancy RE24 Matrix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#executive-summary-abstract-tldr" id="toc-executive-summary-abstract-tldr" class="nav-link active" data-scroll-target="#executive-summary-abstract-tldr">1. Executive Summary &amp; Abstract (TL;DR)</a></li>
+  <li><a href="#why-starter-form-should-matter" id="toc-why-starter-form-should-matter" class="nav-link" data-scroll-target="#why-starter-form-should-matter">2. Why Starter Form Should Matter</a></li>
+  <li><a href="#data-contract-leakage-guard" id="toc-data-contract-leakage-guard" class="nav-link" data-scroll-target="#data-contract-leakage-guard">3. Data Contract &amp; Leakage Guard</a></li>
+  <li><a href="#features" id="toc-features" class="nav-link" data-scroll-target="#features">4. Features</a></li>
+  <li><a href="#rolling-origin-results-20162025-n-22763" id="toc-rolling-origin-results-20162025-n-22763" class="nav-link" data-scroll-target="#rolling-origin-results-20162025-n-22763">5. Rolling-Origin Results (<code>2016–2025</code>, <code>n = 22,763</code>)</a></li>
+  <li><a href="#calibration" id="toc-calibration" class="nav-link" data-scroll-target="#calibration">6. Calibration</a></li>
+  <li><a href="#diagnostics-where-the-gain-comes-from-and-where-it-doesnt" id="toc-diagnostics-where-the-gain-comes-from-and-where-it-doesnt" class="nav-link" data-scroll-target="#diagnostics-where-the-gain-comes-from-and-where-it-doesnt">7. Diagnostics: Where the Gain Comes From — and Where It Doesn’t</a></li>
+  <li><a href="#known-limitations" id="toc-known-limitations" class="nav-link" data-scroll-target="#known-limitations">8. Known Limitations</a></li>
+  <li><a href="#reproduction-artifacts" id="toc-reproduction-artifacts" class="nav-link" data-scroll-target="#reproduction-artifacts">9. Reproduction &amp; Artifacts</a></li>
+  <li><a href="#what-this-unlocks" id="toc-what-this-unlocks" class="nav-link" data-scroll-target="#what-this-unlocks">10. What This Unlocks</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../analyses/experiment_registry.html">Q-CRISP Research Series</a></li><li class="breadcrumb-item"><a href="../analyses/62_causal_starter_form.html">Study 62: Causal In-Season Starter Form</a></li></ol></nav>
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Study 62: Causal In-Season Starter Form for the Moneyline</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<p class="subtitle lead">EXP-062 | Prior-5-start EB runs allowed + rest cuts pooled 2016–2025 Log-Loss by 9.8 bps, while bullpen-load and team-rest features are null</p>
+  <div class="quarto-categories">
+    <div class="quarto-category">Level 4</div>
+    <div class="quarto-category">Moneyline</div>
+    <div class="quarto-category">Game Simulation</div>
+    <div class="quarto-category">Pitching</div>
+    <div class="quarto-category">Calibration</div>
+    <div class="quarto-category">Rolling Origin</div>
+    <div class="quarto-category">Q-CRISP</div>
+  </div>
+  </div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 10, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="executive-summary-abstract-tldr" class="level2">
+<h2 class="anchored" data-anchor-id="executive-summary-abstract-tldr">1. Executive Summary &amp; Abstract (TL;DR)</h2>
+<p><code>EXP-061</code> predicts the moneyline from <strong>prior-season</strong> starter FIP. It cannot see that a starter has allowed 20 runs over his last five starts, or that he is pitching on three days’ rest. <code>EXP-062</code> adds that signal and tests it against the frozen <code>EXP-061</code> GLM with a paired bootstrap:</p>
+<ul>
+<li><strong>Silver feature table:</strong> <code>R/materialize_game_spine_form.R</code> adds <strong>14 strictly causal columns</strong> to the 42,197-game spine, built from Retrosheet play-by-play (<code>v_retrosheet_plays</code>).</li>
+<li><strong>Primary challenger (frozen):</strong> the 33 <code>EXP-061</code> features plus 8 starter-form features (prior-5-start EB runs allowed, season-to-date runs per start, rest days, prior-start count).</li>
+<li><strong>Pooled OOS (<code>2016–2025</code>, <code>n = 22,763</code>):</strong> Log-Loss <code>0.67724 → 0.67626</code> (<strong><code>−9.80</code> bps</strong>, 95% bootstrap CI <code>[−17.00, −2.77]</code>), AUC <code>0.5941 → 0.5972</code>, calibration slope <code>1.0000 → 0.9806</code>.</li>
+<li><strong>Secondary families are null:</strong> bullpen load <code>+0.59</code> bps <code>[−0.33, +1.45]</code>, team rest <code>+0.98</code> bps <code>[−0.04, +1.99]</code>. Adding them to starter form makes the model <em>worse</em> (<code>−9.16</code> and <code>−8.29</code> bps), so they are <strong>not</strong> promoted.</li>
+<li><strong>Honest boundary 1:</strong> the observed <code>9.80</code> bps is just under the <code>10.21</code> bps MDE, so the pooled CI is the decisive evidence, not the point estimate.</li>
+<li><strong>Honest boundary 2:</strong> the gain is <strong>not uniform</strong> — 7 of 10 seasons improve, but 2017 (<code>+7.8</code>), 2023 (<code>+4.8</code>) and 2025 (<code>+6.2</code>) get slightly worse. The locked 2025 fold (<code>LL 0.68083</code>) does <strong>not</strong> beat the <code>EXP-061</code> baseline (<code>0.68020</code>) or M3 (<code>0.67860</code>).</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../assets/exp062_starter_form_ablation.png" class="img-fluid figure-img"></p>
+<figcaption>Feature-family ablation vs the frozen EXP-061 GLM</figcaption>
+</figure>
+</div>
+<iframe src="../assets/exp062_starter_form_season_ladder.html" width="100%" height="480" style="border:none; border-radius:8px; background:#090d16;">
+</iframe>
+<hr>
+</section>
+<section id="why-starter-form-should-matter" class="level2">
+<h2 class="anchored" data-anchor-id="why-starter-form-should-matter">2. Why Starter Form Should Matter</h2>
+<p>A season-long FIP is a prior-season estimate of talent. The moneyline is a forecast of <em>this game</em>, and the pitcher taking the mound is not a season average: he carries recent results, a pitch-count hangover, and a rest pattern. Three mechanisms motivate the features:</p>
+<ol type="1">
+<li><strong>Recent form vs talent.</strong> Five starts is ~<code>30</code> innings — noisy, but even a partial update to the prior-season FIP can shift the true-talent estimate by a few percent of run prevention, which is worth single-digit bps at the game level.</li>
+<li><strong>Rest and cadence.</strong> Short rest correlates with worse command and earlier hooks; long rest correlates with rust. The signal is small but observable before first pitch.</li>
+<li><strong>Workload.</strong> A starter who has been pushed deep repeatedly may be less available for length, shifting innings to the bullpen.</li>
+</ol>
+<p>The design choice is deliberately conservative: <strong>empirical-Bayes shrink every small-sample rate toward the league mean</strong> rather than trusting a five-start hot streak.</p>
+<hr>
+</section>
+<section id="data-contract-leakage-guard" class="level2">
+<h2 class="anchored" data-anchor-id="data-contract-leakage-guard">3. Data Contract &amp; Leakage Guard</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>View</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Play-by-play</td>
+<td><code>v_retrosheet_plays</code></td>
+<td><code>PIT_ID</code>, <code>FLD_TEAM_ID</code>, <code>EVENT_CD</code>, <code>EVENT_RUNS_CT</code></td>
+</tr>
+<tr class="even">
+<td>Game spine</td>
+<td><code>v_game_spine_history</code></td>
+<td>regular-season games, dates, starters, teams, <code>EXP-061</code> features</td>
+</tr>
+</tbody>
+</table>
+<p>Key implementation details:</p>
+<ul>
+<li><code>EVENT_RUNS_CT</code> is <code>VARCHAR</code> in the lake; it is <code>TRY_CAST(... AS INT)</code> before summing.</li>
+<li><strong>Team assignment uses <code>FLD_TEAM_ID</code>, never <code>home_sp</code>/<code>away_sp</code>.</strong> Inferring the team from the starter mislabels every non-home-starter as an away pitcher — a bug that silently zeroed the first bullpen build. The fielding team on a play is always the pitching team.</li>
+<li><strong>Causality:</strong> every value uses games strictly before the current <code>game_date</code>. A pitcher’s current-game line is never in his own prior history. Postseason starts are excluded from the prior-start window.</li>
+<li><strong>Coverage:</strong> prior-start history exists for <code>97.9%</code> of team-games (the remainder are first career starts or starters with no qualifying prior start); bullpen/rest join at <code>100%</code> after materialization, with explicit assembly guards that fail the build below <code>95%</code>/<code>99%</code>.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- pitcher-game line, 2006-2025 (two extra seasons seed the prior-start history)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> GAME_ID <span class="kw">AS</span> game_id, PIT_ID <span class="kw">AS</span> pitcher,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       ANY_VALUE(FLD_TEAM_ID) <span class="kw">AS</span> team,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(TRY_CAST(EVENT_RUNS_CT <span class="kw">AS</span> <span class="dt">INT</span>)) <span class="kw">AS</span> runs_allow,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> EVENT_CD <span class="kw">NOT</span> <span class="kw">IN</span> (<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>,<span class="dv">7</span>,<span class="dv">8</span>,<span class="dv">9</span>,<span class="dv">10</span>,<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> bf</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_retrosheet_plays</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="fu">CAST</span>(<span class="fu">SUBSTR</span>(GAME_ID, <span class="dv">4</span>, <span class="dv">4</span>) <span class="kw">AS</span> <span class="dt">INT</span>) <span class="kw">BETWEEN</span> <span class="dv">2006</span> <span class="kw">AND</span> <span class="dv">2025</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> <span class="dv">1</span>, <span class="dv">2</span>;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<hr>
+</section>
+<section id="features" class="level2">
+<h2 class="anchored" data-anchor-id="features">4. Features</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Definition</th>
+<th>Shrinkage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sp_form_ra5</code></td>
+<td>runs allowed per start over the prior 5 regular-season starts</td>
+<td><code>(ΣRA + 3·4.5)/(n + 3)</code></td>
+</tr>
+<tr class="even">
+<td><code>sp_form_ra_season</code></td>
+<td>season-to-date runs allowed per start</td>
+<td><code>(ΣRA_season + 4·4.5)/(starts + 4)</code></td>
+</tr>
+<tr class="odd">
+<td><code>sp_rest_days</code></td>
+<td>calendar days since prior start, clipped <code>[1, 15]</code>, default <code>5</code></td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td><code>sp_starts_prior</code></td>
+<td>prior regular-season starts in the lake window</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td><code>bp_bf_3d</code>, <code>bp_arms_3d</code></td>
+<td>relief batters faced / arms used in the prior 3 calendar days</td>
+<td>— (negative control)</td>
+</tr>
+<tr class="even">
+<td><code>team_rest</code></td>
+<td>days since the team’s previous game, clipped <code>[1, 10]</code></td>
+<td>— (negative control)</td>
+</tr>
+</tbody>
+</table>
+<p>Runs allowed are a <strong>form proxy</strong> (a pitcher’s line including inherited runners scored on his watch), not an earned-run line. Bullpen load is a three-day usage proxy; it cannot know who is actually available.</p>
+<hr>
+</section>
+<section id="rolling-origin-results-20162025-n-22763" class="level2">
+<h2 class="anchored" data-anchor-id="rolling-origin-results-20162025-n-22763">5. Rolling-Origin Results (<code>2016–2025</code>, <code>n = 22,763</code>)</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model</th>
+<th>Features</th>
+<th style="text-align: right;">Log-Loss</th>
+<th style="text-align: right;">Brier</th>
+<th style="text-align: right;">AUC</th>
+<th style="text-align: right;">Accuracy</th>
+<th style="text-align: right;">Cal. slope</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Constant</td>
+<td>—</td>
+<td style="text-align: right;">0.69110</td>
+<td style="text-align: right;">0.24898</td>
+<td style="text-align: right;">0.5000</td>
+<td style="text-align: right;">0.5327</td>
+<td style="text-align: right;">−0.622</td>
+</tr>
+<tr class="even">
+<td><strong>EXP-061 base</strong></td>
+<td>33</td>
+<td style="text-align: right;">0.67724</td>
+<td style="text-align: right;">0.24216</td>
+<td style="text-align: right;">0.5941</td>
+<td style="text-align: right;">0.5718</td>
+<td style="text-align: right;">1.0000</td>
+</tr>
+<tr class="odd">
+<td><strong>+ starter form</strong></td>
+<td>41</td>
+<td style="text-align: right;"><strong>0.67626</strong></td>
+<td style="text-align: right;"><strong>0.24169</strong></td>
+<td style="text-align: right;"><strong>0.5972</strong></td>
+<td style="text-align: right;">0.5720</td>
+<td style="text-align: right;"><strong>0.9806</strong></td>
+</tr>
+<tr class="even">
+<td>+ bullpen load</td>
+<td>37</td>
+<td style="text-align: right;">0.67730</td>
+<td style="text-align: right;">0.24219</td>
+<td style="text-align: right;">0.5940</td>
+<td style="text-align: right;">0.5715</td>
+<td style="text-align: right;">0.9999</td>
+</tr>
+<tr class="odd">
+<td>+ team rest</td>
+<td>35</td>
+<td style="text-align: right;">0.67734</td>
+<td style="text-align: right;">0.24221</td>
+<td style="text-align: right;">0.5937</td>
+<td style="text-align: right;">0.5716</td>
+<td style="text-align: right;">0.9955</td>
+</tr>
+<tr class="even">
+<td>starter form + bullpen</td>
+<td>45</td>
+<td style="text-align: right;">0.67632</td>
+<td style="text-align: right;">0.24172</td>
+<td style="text-align: right;">0.5970</td>
+<td style="text-align: right;">0.5727</td>
+<td style="text-align: right;">0.9801</td>
+</tr>
+<tr class="odd">
+<td>full (all 14)</td>
+<td>47</td>
+<td style="text-align: right;">0.67641</td>
+<td style="text-align: right;">0.24176</td>
+<td style="text-align: right;">0.5969</td>
+<td style="text-align: right;">0.5731</td>
+<td style="text-align: right;">0.9764</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ablation vs the frozen EXP-061 GLM</strong> (paired bootstrap, <code>2,000</code> replicates; negative = better):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 30%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Challenger</th>
+<th style="text-align: right;">Δ Log-Loss (bps)</th>
+<th>95% CI</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Starter form</strong></td>
+<td style="text-align: right;"><strong>−9.80</strong></td>
+<td><code>[−17.00, −2.77]</code></td>
+<td><strong>improves</strong></td>
+</tr>
+<tr class="even">
+<td>Bullpen load</td>
+<td style="text-align: right;">+0.59</td>
+<td><code>[−0.33, +1.45]</code></td>
+<td>null</td>
+</tr>
+<tr class="odd">
+<td>Team rest</td>
+<td style="text-align: right;">+0.98</td>
+<td><code>[−0.04, +1.99]</code></td>
+<td>null (slightly worse)</td>
+</tr>
+<tr class="even">
+<td>Starter form + bullpen</td>
+<td style="text-align: right;">−9.16</td>
+<td><code>[−16.58, −1.91]</code></td>
+<td>worse than SP-only</td>
+</tr>
+<tr class="odd">
+<td>Full (all 14)</td>
+<td style="text-align: right;">−8.29</td>
+<td><code>[−15.78, −0.83]</code></td>
+<td>worse than SP-only</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Hypothesis</th>
+<th>Claim</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>H1</strong></td>
+<td>Starter form improves pooled OOS Log-Loss</td>
+<td><strong>VALIDATED</strong> (<code>−9.80</code> bps, CI excludes 0)</td>
+</tr>
+<tr class="even">
+<td><strong>H2</strong></td>
+<td>Bullpen/rest add signal beyond starter form</td>
+<td><strong>REJECTED</strong> (<code>sp+bp</code> is worse than <code>sp</code>)</td>
+</tr>
+<tr class="odd">
+<td><strong>H3</strong></td>
+<td>Calibration preserved (slope ∈ <code>[0.90, 1.10]</code>)</td>
+<td><strong>VALIDATED</strong> (<code>0.9806</code>)</td>
+</tr>
+<tr class="even">
+<td><strong>H4</strong></td>
+<td>Beats M3 on locked 2025</td>
+<td><strong>NOT SUPPORTED</strong> (<code>0.68083</code> vs <code>0.67860</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+<section id="calibration" class="level2">
+<h2 class="anchored" data-anchor-id="calibration">6. Calibration</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../assets/exp062_starter_form_calibration.png" class="img-fluid figure-img"></p>
+<figcaption>Pooled 2016–2025 starter-form calibration</figcaption>
+</figure>
+</div>
+<p>The promoted model’s pooled slope is <code>0.9806</code> (slightly under-confident), still comfortably inside <code>[0.90, 1.10]</code>. It is marginally less well calibrated than the 33-feature base (<code>1.0000</code>), which is the expected cost of adding eight correlated features that shift predictions outward in the tails. The trade is a <code>9.8</code> bps Log-Loss gain for a <code>~2%</code> slope deviation, and both are estimated on the same pooled window.</p>
+<hr>
+</section>
+<section id="diagnostics-where-the-gain-comes-from-and-where-it-doesnt" class="level2">
+<h2 class="anchored" data-anchor-id="diagnostics-where-the-gain-comes-from-and-where-it-doesnt">7. Diagnostics: Where the Gain Comes From — and Where It Doesn’t</h2>
+<p>Per-season Δ Log-Loss (starter form − base, bps; negative = form better):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Season</th>
+<th style="text-align: right;">2016</th>
+<th style="text-align: right;">2017</th>
+<th style="text-align: right;">2018</th>
+<th style="text-align: right;">2019</th>
+<th style="text-align: right;">2020</th>
+<th style="text-align: right;">2021</th>
+<th style="text-align: right;">2022</th>
+<th style="text-align: right;">2023</th>
+<th style="text-align: right;">2024</th>
+<th style="text-align: right;">2025</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Δ bps</td>
+<td style="text-align: right;">−31.0</td>
+<td style="text-align: right;">+7.8</td>
+<td style="text-align: right;">−15.8</td>
+<td style="text-align: right;">−15.9</td>
+<td style="text-align: right;">−9.2</td>
+<td style="text-align: right;">−2.3</td>
+<td style="text-align: right;">−26.1</td>
+<td style="text-align: right;">+4.8</td>
+<td style="text-align: right;">−16.0</td>
+<td style="text-align: right;">+6.2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The pooled effect is real but front-loaded.</strong> Six of the seven improving seasons come from <code>2016–2022</code>; the three regressions are <code>2017</code>, <code>2023</code>, and <code>2025</code>.</li>
+<li><strong>The 2025 fold is the honest test and it fails.</strong> <code>LL 0.68083</code> vs base <code>0.68020</code> (<code>+6.2</code> bps) and M3 <code>0.67860</code>. Single-season MDE is <code>~92</code> bps, so this is a tie, not a defeat — but it is not a win either.</li>
+<li><strong>Why the ceiling is near.</strong> Prior-season FIP already encodes most of a starter’s talent; recent runs are a noisy increment. A <code>~10</code> bps pooled gain is consistent with that: real, small, and not sufficient to move a single season.</li>
+<li><strong>Why bullpen and rest fail.</strong> A three-day usage count is a weak proxy for availability; bullpen quality is already folded into the team’s prior-season RA and in-season EB rates, so the incremental feature is nearly collinear noise.</li>
+</ul>
+<hr>
+</section>
+<section id="known-limitations" class="level2">
+<h2 class="anchored" data-anchor-id="known-limitations">8. Known Limitations</h2>
+<ol type="1">
+<li>Runs allowed includes inherited runners scored; it is a form proxy, not an earned-run line.</li>
+<li>No pitch counts or innings depth — rest and starts are the only workload signals.</li>
+<li>Postseason starts are excluded from prior-start history.</li>
+<li>Bullpen load cannot observe who is actually available or who threw 30 pitches yesterday.</li>
+<li>No lineup, platoon, defense, or framing features; those are the next round.</li>
+<li>The effect is not uniform across seasons, and the 2025 fold does not improve.</li>
+</ol>
+<hr>
+</section>
+<section id="reproduction-artifacts" class="level2">
+<h2 class="anchored" data-anchor-id="reproduction-artifacts">9. Reproduction &amp; Artifacts</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> R/materialize_game_spine_form.R                     <span class="co"># 42,197-row Silver form table</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> models/62_causal_starter_form.R <span class="at">--full</span>              <span class="co"># ablation + backtest + EXP-062 log</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Artifact</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Materializer</td>
+<td><code>R/materialize_game_spine_form.R</code></td>
+</tr>
+<tr class="even">
+<td>Silver features</td>
+<td><code>data/features/game_spine_form/</code> (view <code>v_game_spine_form</code>)</td>
+</tr>
+<tr class="odd">
+<td>Backtest</td>
+<td><code>models/62_causal_starter_form.R</code></td>
+</tr>
+<tr class="even">
+<td>Metrics / predictions</td>
+<td><code>data/processed/starter_form_backtest_{metrics,preds}.parquet</code></td>
+</tr>
+<tr class="odd">
+<td>Ablation / calibration / ladder</td>
+<td><code>data/processed/starter_form_{ablation,calibration,calibration_bins,season_ladder}.parquet</code></td>
+</tr>
+<tr class="even">
+<td>Figures</td>
+<td><code>site/assets/exp062_starter_form_{calibration,season_ladder,ablation}.{png,rds,html}</code></td>
+</tr>
+<tr class="odd">
+<td>Governance</td>
+<td><code>specs/62_causal_starter_form.md</code>, <code>ADR-061</code>, <code>EXP-062-CAUSAL-STARTER-FORM</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Companion Lab:</strong> <a href="../workbooks/lab62_causal_starter_form.html">Lab 62: Causal Starter Form</a> (<code>workbooks/lab62_causal_starter_form.R</code>).</p>
+<hr>
+</section>
+<section id="what-this-unlocks" class="level2">
+<h2 class="anchored" data-anchor-id="what-this-unlocks">10. What This Unlocks</h2>
+<ul>
+<li>The <strong>promoted moneyline baseline is now the 41-feature <code>base + starter form</code> GLM</strong>, with a frozen evaluation harness (<code>gate_bootstrap</code> + <code>gate_mde</code>) that any challenger must beat.</li>
+<li>A <strong>repeatable ablation pattern</strong>: add one feature family, compare to the incumbent on the same 22,763 games, keep it only if the paired CI excludes zero <em>and</em> it does not degrade the simpler model.</li>
+<li>The <strong>next candidates</strong> are lineup wOBA/platoon, catcher framing/defense, and travel/rest — each gated the same way. Bullpen availability needs real bullpen roles, not a three-day usage count.</li>
+</ul>
+
+
+<!-- -->
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/cloudcurio\.cc");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Study 62: Causal In-Season Starter Form for the Moneyline"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "EXP-062 | Prior-5-start EB runs allowed + rest cuts pooled 2016–2025 Log-Loss by 9.8 bps, while bullpen-load and team-rest features are null"</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> "2026-12-10"</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="an">categories:</span><span class="co"> [Level 4, Moneyline, Game Simulation, Pitching, Calibration, Rolling Origin, Q-CRISP]</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Executive Summary &amp; Abstract (TL;DR)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="in">`EXP-061`</span> predicts the moneyline from **prior-season** starter FIP. It cannot see that a starter has allowed 20 runs over his last five starts, or that he is pitching on three days' rest. <span class="in">`EXP-062`</span> adds that signal and tests it against the frozen <span class="in">`EXP-061`</span> GLM with a paired bootstrap:</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Silver feature table:** `R/materialize_game_spine_form.R` adds **14 strictly causal columns** to the 42,197-game spine, built from Retrosheet play-by-play (<span class="in">`v_retrosheet_plays`</span>).</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Primary challenger (frozen):** the 33 <span class="in">`EXP-061`</span> features plus 8 starter-form features (prior-5-start EB runs allowed, season-to-date runs per start, rest days, prior-start count).</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pooled OOS (`2016–2025`, `n = 22,763`):** Log-Loss `0.67724 → 0.67626` (**`−9.80` bps**, 95% bootstrap CI <span class="in">`[−17.00, −2.77]`</span>), AUC <span class="in">`0.5941 → 0.5972`</span>, calibration slope <span class="in">`1.0000 → 0.9806`</span>.</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Secondary families are null:** bullpen load `+0.59` bps `[−0.33, +1.45]`, team rest `+0.98` bps `[−0.04, +1.99]`. Adding them to starter form makes the model *worse* (`−9.16` and `−8.29` bps), so they are **not** promoted.</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Honest boundary 1:** the observed <span class="in">`9.80`</span> bps is just under the <span class="in">`10.21`</span> bps MDE, so the pooled CI is the decisive evidence, not the point estimate.</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Honest boundary 2:** the gain is **not uniform** — 7 of 10 seasons improve, but 2017 (`+7.8`), 2023 (`+4.8`) and 2025 (`+6.2`) get slightly worse. The locked 2025 fold (`LL 0.68083`) does **not** beat the <span class="in">`EXP-061`</span> baseline (<span class="in">`0.68020`</span>) or M3 (<span class="in">`0.67860`</span>).</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="al">![Feature-family ablation vs the frozen EXP-061 GLM](../assets/exp062_starter_form_ablation.png)</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">iframe</span><span class="ot"> src</span><span class="op">=</span><span class="st">"../assets/exp062_starter_form_season_ladder.html"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"100%"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"480"</span><span class="ot"> style</span><span class="op">=</span><span class="st">"border:none; border-radius:8px; background:#090d16;"</span><span class="dt">&gt;&lt;/</span><span class="kw">iframe</span><span class="dt">&gt;</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Why Starter Form Should Matter</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>A season-long FIP is a prior-season estimate of talent. The moneyline is a forecast of *this game*, and the pitcher taking the mound is not a season average: he carries recent results, a pitch-count hangover, and a rest pattern. Three mechanisms motivate the features:</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Recent form vs talent.** Five starts is ~<span class="in">`30`</span> innings — noisy, but even a partial update to the prior-season FIP can shift the true-talent estimate by a few percent of run prevention, which is worth single-digit bps at the game level.</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Rest and cadence.** Short rest correlates with worse command and earlier hooks; long rest correlates with rust. The signal is small but observable before first pitch.</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Workload.** A starter who has been pushed deep repeatedly may be less available for length, shifting innings to the bullpen.</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>The design choice is deliberately conservative: **empirical-Bayes shrink every small-sample rate toward the league mean** rather than trusting a five-start hot streak.</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Data Contract &amp; Leakage Guard</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Source <span class="pp">|</span> View <span class="pp">|</span> Use <span class="pp">|</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Play-by-play <span class="pp">|</span> <span class="in">`v_retrosheet_plays`</span> <span class="pp">|</span> <span class="in">`PIT_ID`</span>, <span class="in">`FLD_TEAM_ID`</span>, <span class="in">`EVENT_CD`</span>, <span class="in">`EVENT_RUNS_CT`</span> <span class="pp">|</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Game spine <span class="pp">|</span> <span class="in">`v_game_spine_history`</span> <span class="pp">|</span> regular-season games, dates, starters, teams, <span class="in">`EXP-061`</span> features <span class="pp">|</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>Key implementation details:</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`EVENT_RUNS_CT`</span> is <span class="in">`VARCHAR`</span> in the lake; it is <span class="in">`TRY_CAST(... AS INT)`</span> before summing.</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Team assignment uses `FLD_TEAM_ID`, never `home_sp`/`away_sp`.** Inferring the team from the starter mislabels every non-home-starter as an away pitcher — a bug that silently zeroed the first bullpen build. The fielding team on a play is always the pitching team.</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Causality:** every value uses games strictly before the current <span class="in">`game_date`</span>. A pitcher's current-game line is never in his own prior history. Postseason starts are excluded from the prior-start window.</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Coverage:** prior-start history exists for <span class="in">`97.9%`</span> of team-games (the remainder are first career starts or starters with no qualifying prior start); bullpen/rest join at <span class="in">`100%`</span> after materialization, with explicit assembly guards that fail the build below <span class="in">`95%`</span>/<span class="in">`99%`</span>.</span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="in">```sql</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a><span class="co">-- pitcher-game line, 2006-2025 (two extra seasons seed the prior-start history)</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> GAME_ID <span class="kw">AS</span> game_id, PIT_ID <span class="kw">AS</span> pitcher,</span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>       ANY_VALUE(FLD_TEAM_ID) <span class="kw">AS</span> team,</span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(TRY_CAST(EVENT_RUNS_CT <span class="kw">AS</span> <span class="dt">INT</span>)) <span class="kw">AS</span> runs_allow,</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>       <span class="fu">SUM</span>(<span class="cf">CASE</span> <span class="cf">WHEN</span> EVENT_CD <span class="kw">NOT</span> <span class="kw">IN</span> (<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>,<span class="dv">7</span>,<span class="dv">8</span>,<span class="dv">9</span>,<span class="dv">10</span>,<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>)</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>                <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">ELSE</span> <span class="dv">0</span> <span class="cf">END</span>) <span class="kw">AS</span> bf</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_retrosheet_plays</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="fu">CAST</span>(SUBSTR(GAME_ID, <span class="dv">4</span>, <span class="dv">4</span>) <span class="kw">AS</span> <span class="dt">INT</span>) <span class="kw">BETWEEN</span> <span class="dv">2006</span> <span class="kw">AND</span> <span class="dv">2025</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> <span class="dv">1</span>, <span class="dv">2</span>;</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Features</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Feature <span class="pp">|</span> Definition <span class="pp">|</span> Shrinkage <span class="pp">|</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sp_form_ra5`</span> <span class="pp">|</span> runs allowed per start over the prior 5 regular-season starts <span class="pp">|</span> <span class="in">`(ΣRA + 3·4.5)/(n + 3)`</span> <span class="pp">|</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sp_form_ra_season`</span> <span class="pp">|</span> season-to-date runs allowed per start <span class="pp">|</span> <span class="in">`(ΣRA_season + 4·4.5)/(starts + 4)`</span> <span class="pp">|</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sp_rest_days`</span> <span class="pp">|</span> calendar days since prior start, clipped <span class="in">`[1, 15]`</span>, default <span class="in">`5`</span> <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`sp_starts_prior`</span> <span class="pp">|</span> prior regular-season starts in the lake window <span class="pp">|</span> — <span class="pp">|</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`bp_bf_3d`</span>, <span class="in">`bp_arms_3d`</span> <span class="pp">|</span> relief batters faced / arms used in the prior 3 calendar days <span class="pp">|</span> — (negative control) <span class="pp">|</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`team_rest`</span> <span class="pp">|</span> days since the team's previous game, clipped <span class="in">`[1, 10]`</span> <span class="pp">|</span> — (negative control) <span class="pp">|</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>Runs allowed are a **form proxy** (a pitcher's line including inherited runners scored on his watch), not an earned-run line. Bullpen load is a three-day usage proxy; it cannot know who is actually available.</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a><span class="fu">## 5. Rolling-Origin Results (`2016–2025`, `n = 22,763`)</span></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model <span class="pp">|</span> Features <span class="pp">|</span> Log-Loss <span class="pp">|</span> Brier <span class="pp">|</span> AUC <span class="pp">|</span> Accuracy <span class="pp">|</span> Cal. slope <span class="pp">|</span></span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---:|---:|---:|---:|---:|</span></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Constant <span class="pp">|</span> — <span class="pp">|</span> 0.69110 <span class="pp">|</span> 0.24898 <span class="pp">|</span> 0.5000 <span class="pp">|</span> 0.5327 <span class="pp">|</span> −0.622 <span class="pp">|</span></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **EXP-061 base** <span class="pp">|</span> 33 <span class="pp">|</span> 0.67724 <span class="pp">|</span> 0.24216 <span class="pp">|</span> 0.5941 <span class="pp">|</span> 0.5718 <span class="pp">|</span> 1.0000 <span class="pp">|</span></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **+ starter form** | 41 | **0.67626** | **0.24169** | **0.5972** | 0.5720 | **0.9806** <span class="pp">|</span></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> + bullpen load <span class="pp">|</span> 37 <span class="pp">|</span> 0.67730 <span class="pp">|</span> 0.24219 <span class="pp">|</span> 0.5940 <span class="pp">|</span> 0.5715 <span class="pp">|</span> 0.9999 <span class="pp">|</span></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> + team rest <span class="pp">|</span> 35 <span class="pp">|</span> 0.67734 <span class="pp">|</span> 0.24221 <span class="pp">|</span> 0.5937 <span class="pp">|</span> 0.5716 <span class="pp">|</span> 0.9955 <span class="pp">|</span></span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> starter form + bullpen <span class="pp">|</span> 45 <span class="pp">|</span> 0.67632 <span class="pp">|</span> 0.24172 <span class="pp">|</span> 0.5970 <span class="pp">|</span> 0.5727 <span class="pp">|</span> 0.9801 <span class="pp">|</span></span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> full (all 14) <span class="pp">|</span> 47 <span class="pp">|</span> 0.67641 <span class="pp">|</span> 0.24176 <span class="pp">|</span> 0.5969 <span class="pp">|</span> 0.5731 <span class="pp">|</span> 0.9764 <span class="pp">|</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>**Ablation vs the frozen EXP-061 GLM** (paired bootstrap, <span class="in">`2,000`</span> replicates; negative = better):</span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Challenger <span class="pp">|</span> Δ Log-Loss (bps) <span class="pp">|</span> 95% CI <span class="pp">|</span> Verdict <span class="pp">|</span></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---|---|</span></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Starter form** | **−9.80** | `[−17.00, −2.77]` | **improves** <span class="pp">|</span></span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Bullpen load <span class="pp">|</span> +0.59 <span class="pp">|</span> <span class="in">`[−0.33, +1.45]`</span> <span class="pp">|</span> null <span class="pp">|</span></span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Team rest <span class="pp">|</span> +0.98 <span class="pp">|</span> <span class="in">`[−0.04, +1.99]`</span> <span class="pp">|</span> null (slightly worse) <span class="pp">|</span></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Starter form + bullpen <span class="pp">|</span> −9.16 <span class="pp">|</span> <span class="in">`[−16.58, −1.91]`</span> <span class="pp">|</span> worse than SP-only <span class="pp">|</span></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Full (all 14) <span class="pp">|</span> −8.29 <span class="pp">|</span> <span class="in">`[−15.78, −0.83]`</span> <span class="pp">|</span> worse than SP-only <span class="pp">|</span></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Hypothesis <span class="pp">|</span> Claim <span class="pp">|</span> Verdict <span class="pp">|</span></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **H1** | Starter form improves pooled OOS Log-Loss | **VALIDATED** (<span class="in">`−9.80`</span> bps, CI excludes 0) <span class="pp">|</span></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **H2** | Bullpen/rest add signal beyond starter form | **REJECTED** (<span class="in">`sp+bp`</span> is worse than <span class="in">`sp`</span>) <span class="pp">|</span></span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **H3** | Calibration preserved (slope ∈ `[0.90, 1.10]`) | **VALIDATED** (<span class="in">`0.9806`</span>) <span class="pp">|</span></span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **H4** | Beats M3 on locked 2025 | **NOT SUPPORTED** (<span class="in">`0.68083`</span> vs <span class="in">`0.67860`</span>) <span class="pp">|</span></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a><span class="fu">## 6. Calibration</span></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a><span class="al">![Pooled 2016–2025 starter-form calibration](../assets/exp062_starter_form_calibration.png)</span></span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>The promoted model's pooled slope is <span class="in">`0.9806`</span> (slightly under-confident), still comfortably inside <span class="in">`[0.90, 1.10]`</span>. It is marginally less well calibrated than the 33-feature base (<span class="in">`1.0000`</span>), which is the expected cost of adding eight correlated features that shift predictions outward in the tails. The trade is a <span class="in">`9.8`</span> bps Log-Loss gain for a <span class="in">`~2%`</span> slope deviation, and both are estimated on the same pooled window.</span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Diagnostics: Where the Gain Comes From — and Where It Doesn't</span></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>Per-season Δ Log-Loss (starter form − base, bps; negative = form better):</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Season <span class="pp">|</span> 2016 <span class="pp">|</span> 2017 <span class="pp">|</span> 2018 <span class="pp">|</span> 2019 <span class="pp">|</span> 2020 <span class="pp">|</span> 2021 <span class="pp">|</span> 2022 <span class="pp">|</span> 2023 <span class="pp">|</span> 2024 <span class="pp">|</span> 2025 <span class="pp">|</span></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|</span></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Δ bps <span class="pp">|</span> −31.0 <span class="pp">|</span> +7.8 <span class="pp">|</span> −15.8 <span class="pp">|</span> −15.9 <span class="pp">|</span> −9.2 <span class="pp">|</span> −2.3 <span class="pp">|</span> −26.1 <span class="pp">|</span> +4.8 <span class="pp">|</span> −16.0 <span class="pp">|</span> +6.2 <span class="pp">|</span></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The pooled effect is real but front-loaded.** Six of the seven improving seasons come from <span class="in">`2016–2022`</span>; the three regressions are <span class="in">`2017`</span>, <span class="in">`2023`</span>, and <span class="in">`2025`</span>.</span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The 2025 fold is the honest test and it fails.** <span class="in">`LL 0.68083`</span> vs base <span class="in">`0.68020`</span> (<span class="in">`+6.2`</span> bps) and M3 <span class="in">`0.67860`</span>. Single-season MDE is <span class="in">`~92`</span> bps, so this is a tie, not a defeat — but it is not a win either.</span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why the ceiling is near.** Prior-season FIP already encodes most of a starter's talent; recent runs are a noisy increment. A <span class="in">`~10`</span> bps pooled gain is consistent with that: real, small, and not sufficient to move a single season.</span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why bullpen and rest fail.** A three-day usage count is a weak proxy for availability; bullpen quality is already folded into the team's prior-season RA and in-season EB rates, so the incremental feature is nearly collinear noise.</span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a><span class="fu">## 8. Known Limitations</span></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Runs allowed includes inherited runners scored; it is a form proxy, not an earned-run line.</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>No pitch counts or innings depth — rest and starts are the only workload signals.</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Postseason starts are excluded from prior-start history.</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Bullpen load cannot observe who is actually available or who threw 30 pitches yesterday.</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>No lineup, platoon, defense, or framing features; those are the next round.</span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>The effect is not uniform across seasons, and the 2025 fold does not improve.</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a><span class="fu">## 9. Reproduction &amp; Artifacts</span></span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> R/materialize_game_spine_form.R                     <span class="co"># 42,197-row Silver form table</span></span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> models/62_causal_starter_form.R <span class="at">--full</span>              <span class="co"># ablation + backtest + EXP-062 log</span></span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Artifact <span class="pp">|</span> Path <span class="pp">|</span></span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Materializer <span class="pp">|</span> <span class="in">`R/materialize_game_spine_form.R`</span> <span class="pp">|</span></span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Silver features <span class="pp">|</span> <span class="in">`data/features/game_spine_form/`</span> (view <span class="in">`v_game_spine_form`</span>) <span class="pp">|</span></span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Backtest <span class="pp">|</span> <span class="in">`models/62_causal_starter_form.R`</span> <span class="pp">|</span></span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Metrics / predictions <span class="pp">|</span> <span class="in">`data/processed/starter_form_backtest_{metrics,preds}.parquet`</span> <span class="pp">|</span></span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Ablation / calibration / ladder <span class="pp">|</span> <span class="in">`data/processed/starter_form_{ablation,calibration,calibration_bins,season_ladder}.parquet`</span> <span class="pp">|</span></span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Figures <span class="pp">|</span> <span class="in">`site/assets/exp062_starter_form_{calibration,season_ladder,ablation}.{png,rds,html}`</span> <span class="pp">|</span></span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Governance <span class="pp">|</span> <span class="in">`specs/62_causal_starter_form.md`</span>, <span class="in">`ADR-061`</span>, <span class="in">`EXP-062-CAUSAL-STARTER-FORM`</span> <span class="pp">|</span></span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>**Companion Lab:** <span class="co">[</span><span class="ot">Lab 62: Causal Starter Form</span><span class="co">](../workbooks/lab62_causal_starter_form.qmd)</span> (<span class="in">`workbooks/lab62_causal_starter_form.R`</span>).</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a><span class="fu">## 10. What This Unlocks</span></span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **promoted moneyline baseline is now the 41-feature `base + starter form` GLM**, with a frozen evaluation harness (<span class="in">`gate_bootstrap`</span> + <span class="in">`gate_mde`</span>) that any challenger must beat.</span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>A **repeatable ablation pattern**: add one feature family, compare to the incumbent on the same 22,763 games, keep it only if the paired CI excludes zero *and* it does not degrade the simpler model.</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **next candidates** are lineup wOBA/platoon, catcher framing/defense, and travel/rest — each gated the same way. Bullpen availability needs real bullpen roles, not a three-day usage count.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/cbwinslow/mlbr/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

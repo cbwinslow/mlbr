@@ -10,6 +10,94 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 ---
 
+## Flagship 2026–2027 Production Stack (`mlbr v0.2.2`, Studies 68–73)
+
+```{=html}
+<div class="gallery-grid">
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 73</span>
+    <span class="gallery-badge">2027 Season &amp; Bracket</span>
+    <h4><a href="analyses/73_2027_season_win_totals_playoff_bracket.html">2027 Pre-Season MLB Win-Total &amp; 12-Team Playoff Bracket Simulator</a></h4>
+    <p>Unites Gold PitchNet v2.1 leaderboards, orthogonal Statcast OAA defense, hardened C99 GameSimulator v2 (1.74M matchup games), and 2025-fit Temperature Calibration across 10,000 full 2027 seasons and exact 12-team postseason brackets.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">2026 OOS RMSE 7.06 W (R&sup2;=0.625) | LAD 98.1 W (23.6% WS) | SEA 11.1% WS</small>
+  </div>
+</div>
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 72</span>
+    <span class="gallery-badge">Live Stress Audit</span>
+    <h4><a href="analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.html">K5 Slippage, Monthly Refit &amp; Liquidity Stress + C99 Hardening</a></h4>
+    <p>3-track stress audit of K5_Blend50_Frozen across 0c&ndash;3c slippage, monthly expanding refits, and min_vol_20m liquidity filters on 50,710 locked H2 2026 KXMLBKS quotes, plus --unified-v21 pure-ONNX live paper-trader operationalization.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">3c Slippage +15.54% ROI | Max DD -9.96% | 0/0/0 R CMD check</small>
+  </div>
+</div>
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 71</span>
+    <span class="gallery-badge">Unified Live K-Props</span>
+    <h4><a href="analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html">Silver PitchNet v2.1 + C99 Priors on Real-Price Live KXMLBKS</a></h4>
+    <p>Unifies Silver PitchNet v2.1 live telemetry (BIP softmax eWOBA, sequencing entropy, whiff/CSW/K) and C99 GameSimulator v2 K priors with M4 hook survival across 50,710 locked H2 2026 Kalshi live quotes.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">-59.1 bps LL vs M4 (P&lt;0=1.000) | +16.81% 1c ROI | +$26,716 Net PnL</small>
+  </div>
+</div>
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 70</span>
+    <span class="gallery-badge">Calibration &amp; Gate</span>
+    <h4><a href="analyses/70_ols_pn21_temp_calibration_and_kalshi.html">2025-Fit Temperature Calibration, OLS PitchNet v2.1 &amp; Kalshi Audit</a></h4>
+    <p>Strictly causal 2025-fit Logistic Temperature Calibration (mlbr_calibrate_sim_probs), Level 2 OLS PitchNet v2.1 bridge (ECE -35% to 0.0196), and 4,818-contract real-price 2026 Kalshi KXMLBGAME NO-TRADE gate.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">cal_slope 0.9835 | ECE 0.0196 | Hybrid Stack 0.68201 ML LL</small>
+  </div>
+</div>
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 69</span>
+    <span class="gallery-badge">Gold PN21 &amp; OAA</span>
+    <h4><a href="analyses/69_pitchnet_v21_gold_and_orthogonal_defense.html">Gold PitchNet v2.1 Leaderboards, Orthogonal OAA &amp; Hybrid Stack</a></h4>
+    <p>Materializes 4.53M-pitch Gold PitchNet v2.1 pitcher/batter leaderboards (-3.13% HR RMSE OOS), introduces orthogonal Statcast OAA defense (-11.1 bps swing vs raw BABIP), and benchmarks Hybrid C99 MC + Macro Elo stacking.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">Hybrid 0.68146 ML LL | OAA -3.07 bps | Sequencing r=0.886</small>
+  </div>
+</div>
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 68</span>
+    <span class="gallery-badge">C99 &amp; ONNX Engine</span>
+    <h4><a href="analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.html">C99 GameSimulator v2 (276x) &amp; Silver PitchNet v2.1 ONNX Lake</a></h4>
+    <p>Compiles native C99 PA-level baseball Monte Carlo with S7/R6 domain contracts (276x faster than pure R) and materializes 4.53M Hawk-Eye pitches through pure-ONNX PitchNet v2.1 into Silver v_statcast_pitchnet_v21.</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">276x C99 Speedup | 4.53M ONNX Pitches | Zero PyTorch Inference</small>
+  </div>
+</div>
+
+</div>
+```
+
+---
+
 ## Machine Learning & Classification
 
 ```{=html}

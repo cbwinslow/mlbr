@@ -108,18 +108,26 @@ print(top_heat)
 
 ### 2. Lake Health & Verification
 
-Run the automated 28-point invariant proof suite:
+Run the automated 35-point invariant proof suite:
 
 ```r
 res <- proof_lake()
-# Output: 28 / 28 passed (100.0%) in ~4.3 seconds
+# Output: 35 / 35 passed (100.0%) in ~5 seconds
 ```
 
 ---
 
-## 5-Tier Q-CRISP Research Gallery (`33 / 33` Study–Lab Parity)
+## 5-Tier Q-CRISP Research Gallery (`73 / 73` Study–Lab Parity)
 
-Every numbered study in the `mlbr` platform follows the **Quantitative CRISP-DM (Q-CRISP)** lifecycle, enforces strict chronological out-of-sample validation, preserves 4-asset Dark Cyber figures, and ships with a matching runnable RStudio work-along lab (`workbooks/labXX_*.R`). Explore the complete [Experiment Registry](analyses/experiment_registry.html) or jump directly into any tier:
+Every numbered study in the `mlbr` platform follows the **Quantitative CRISP-DM (Q-CRISP)** lifecycle, enforces strict chronological out-of-sample validation, preserves 4-asset Dark Cyber figures, and ships with a matching runnable RStudio work-along lab (`workbooks/labXX_*.R`). Explore the complete [Experiment Registry](analyses/experiment_registry.html) or jump directly into our flagship recent releases and tiers:
+
+### Flagship 2026–2027 Production Stack (`mlbr v0.2.2`, Studies 65–73)
+- [**Study 73: 2027 Pre-Season Win-Total & 12-Team Playoff Bracket Simulator**](analyses/73_2027_season_win_totals_playoff_bracket.html) | [**Lab 73**](workbooks/lab73_2027_season_win_totals_playoff_bracket.html) — 1.74M C99 PA-level matchup games + 10,000 full 2027 seasons & 12-team brackets (`2026` OOS backtest `RMSE = 7.06 W`, `R² = 0.625`, `76.7%` 80% PI coverage; `LAD 98.1 W / 23.6% WS`, `SEA 87.5 W / 11.1% WS`).
+- [**Study 72: K5 Slippage, Rolling-Refit & Liquidity Stress (`ADR-071`)**](analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.html) | [**Lab 72**](workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.html) — Operationalized `--unified-v21` paper trader surviving `3c` adverse slippage (`+15.54%` ROI, `-9.96%` Max DD) across all `50,710` locked H2 2026 quotes & hardened C99 `game_sim.c`.
+- [**Study 71: PitchNet v2.1 Live `KXMLBKS` Benchmark & `mlbr v0.2.1` (`ADR-070`)**](analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html) | [**Lab 71**](workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html) — Unified `K5_Blend50` (`M4` + Silver `PitchNet v2.1` + C99 `c99_mu_k`) cuts live `KXMLBKS` LogLoss `-59.07 bps` (`P<0 = 1.000`, `-263.1 bps` vs market mid) at `+16.81%` 1c-slippage ROI.
+- [**Study 70: 2025-Fit Temperature Calibration, OLS `PitchNet v2.1` & Kalshi Audit (`ADR-069`)**](analyses/70_ols_pn21_temp_calibration_and_kalshi.html) | [**Lab 70**](workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.html) — Strictly causal temperature calibration (`cal_slope = 0.9835`, `ECE = 0.0196`, `-35%`) and real-price `KXMLBGAME` NO-TRADE gate.
+- [**Study 69: Gold `PitchNet v2.1` Leaderboards, Orthogonal Statcast `OAA` & Hybrid MC Stack (`ADR-068`)**](analyses/69_pitchnet_v21_gold_and_orthogonal_defense.html) | [**Lab 69**](workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.html) — 4.53M-pitch Gold leaderboards (`-3.13%` HR RMSE), orthogonal `OAA` (`-11.1 bps` swing vs raw BABIP), and `0.68146` Hybrid MC/Elo ML LogLoss.
+- [**Study 68: C99 `GameSimulator v2` & Silver `PitchNet v2.1` ONNX Materialization**](analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.html) | [**Lab 68**](workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.html) — `276x` C99 Monte Carlo speedup + zero-PyTorch ONNX Silver `v_statcast_pitchnet_v21`.
 
 ### Tier 1: Atomic Pitch Physics, Biomechanics & Plate-Discipline Microstructure
 - [**Study 01: Aerodynamics & Approach Angles**](analyses/01_pitch_quality_eda.html) | [**Lab 01**](workbooks/lab01_aerodynamics_workbook.html) — Full-population VAA/HAA trajectory physics across 14.64M pitches.

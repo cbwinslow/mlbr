@@ -336,12 +336,31 @@ proof_completeness <- function(lake = NULL) {
     list(name = "Chadwick Register", path = "data/raw/chadwick/register.parquet",
          min_cols = 35L, expected = c("key_person", "key_mlbam", "key_retro", "key_bbref", "key_fangraphs")),
     list(name = "NCAA Play-by-Play", path = "data/raw/ncaa/play_by_play.parquet",
-         min_cols = 30L, expected = c("contest_id", "inning", "score_home", "play_type", "is_hit"))
+         min_cols = 30L, expected = c("contest_id", "inning", "score_home", "play_type", "is_hit")),
+    list(name = "Gold PitchNet+ Pitcher Leaderboards", path = "data/gold/pitchnet_plus_pitcher_leaderboards_2020_2026.parquet",
+         min_cols = 10L, expected = c("game_year", "pitcher_id", "n_pitches", "pn_csw_plus", "pn_whiff_plus", "pn_exec_plus"), exact = TRUE),
+    list(name = "Gold PitchNet+ Batter Leaderboards", path = "data/gold/pitchnet_plus_batter_leaderboards_2020_2026.parquet",
+         min_cols = 14L, expected = c("game_year", "batter", "n_pitches", "n_pa", "bat_pn_whiff_avoid_plus", "bat_pn_csw_avoid_plus", "bat_pq_faced_plus"), exact = TRUE),
+    # Split/provenance tags: 2020-2025 PitchNet scores are in-sample (pn_split train/val).
+    list(name = "Silver PitchNet Pitches (split tags)", path = "data/features/statcast_pitchnet/game_year=2026/part-0.parquet",
+         min_cols = 19L, expected = c("game_pk", "at_bat_number", "pitch_number", "game_type", "pn_p_csw", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Silver PitchNet v2.1 Pitches (BIP Softmax + ONNX)", path = "data/features/statcast_pitchnet_v21/game_year=2026/part-0.parquet",
+         min_cols = 20L, expected = c("game_pk", "at_bat_number", "pitch_number", "pitcher", "pn21_p_in_play", "pn21_p_bip_hr", "pn21_ewoba_bip", "pn21_next_entropy", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Silver PitchNet Checkpoints (split tags)", path = "data/silver/feature_bus/pitchnet_checkpoints/game_year=2026/part-0.parquet",
+         min_cols = 13L, expected = c("game_pk", "pitcher_id", "game_type", "inning", "pn_csw_p_cum", "pn_split", "model_version", "model_sha256"), exact = TRUE),
+    list(name = "Gold 2027 Unified Pitcher Projections", path = "data/gold/projections_2027_pitchers_unified.parquet",
+         min_cols = 15L, expected = c("pitcher", "player_name", "age_2027", "proj_2027_k_marcel", "proj_2027_k_unified", "delta_k_unified"), exact = TRUE),
+    list(name = "Gold 2027 Unified Batter Projections", path = "data/gold/projections_2027_batters_unified.parquet",
+         min_cols = 15L, expected = c("batter", "player_name", "age_2027", "proj_2027_k_marcel", "proj_2027_k_unified", "delta_k_unified"), exact = TRUE)
   )
 
   for (chk in checks) {
     fp <- file.path(lake, chk$path)
     if (!file.exists(fp)) {
+      if (isTRUE(chk$exact)) {
+        res[[length(res) + 1L]] <- .record_check(chk$name, "Schema Completeness", FALSE, "File not found")
+        next
+      }
       # Try finding any file in folder if exact path doesn't exist
       dir_p <- dirname(fp)
       fs <- list.files(dir_p, pattern = "parquet$", full.names = TRUE)

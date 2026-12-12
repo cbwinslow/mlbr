@@ -1,0 +1,97 @@
+---
+title: "Study 72: K5_Blend50_M4_Unified Multi-Slippage, Monthly Rolling-Refit & Liquidity-Capped Production Stress Audit"
+subtitle: "EXP-072 · ADR-071 · Locked H2 2026 Live KXMLBKS (n = 50,710 Quotes) & Live Paper-Trader --unified-v21 Operationalization"
+date: "2026-12-11"
+categories: [K-Props, Kalshi, Stress-Testing, Slippage, Liquidity, Live-Trading, Q-CRISP]
+---
+
+## 1. Hypothesis & Sabermetric Problem Statement
+
+**Study 71 (`EXP-071` / `ADR-070`)** established **`K5_Blend50_M4_Unified`** (`50% M4` + `50% (M4 + Silver PitchNet v2.1 + C99 GameSimulator v2 c99_mu_k)`) as the new all-time `mlbr` live `KXMLBKS` champion (`0.42531` H2 LogLoss, `-59.07 bps` vs `M4` with `P<0 = 1.000`, `+16.81%` ROI, `+$26,716` Net PnL at `1c` slippage). Before promoting `K5` into production live paper trading (`R/live_kprop_paper_trader.R --unified-v21`), institutional risk discipline requires three hard stress tests on all `50,710` locked H2 `2026` live quotes:
+
+1. **Track A (Adverse Slippage Resilience):** Does `K5_Blend50_M4_Unified` remain strongly profitable and Pareto-superior to `M4` across **`0c`, `1c`, `2c`, and `3c`** adverse execution slippage?
+2. **Track B (Monthly Expanding-Window Rolling Refits & September Stability):** Does refitting `M4` + `K4` at the end of July and August improve September roster-expansion LogLoss and ROI over frozen H1 (`<= 2026-06-30`)?
+3. **Track C (Liquidity-Capped Execution Stress):** Does `K5` preserve positive net ROI when restricted strictly to active, high-volume markets (`min_vol_20m` $\in \{0, 10, 50, 100\}$ contracts)?
+
+---
+
+## 2. Data Population & Temporal Integrity
+
+- **Full Locked H2 `2026` Live Quote Spine:** **`50,710` clean live `KXMLBKS` first-quote candles across `1,158` games (`107` dates)** built via `source("R/live_kprop_research.R")`.
+- **Strictly Causal Expanding Windows (Track B):**
+  - `Jul` (`16,587` quotes): trained strictly on `<= 2026-06-30`.
+  - `Aug` (`18,924` quotes): trained strictly on `<= 2026-07-31`.
+  - `Sep+` (`15,199` quotes): trained strictly on `<= 2026-08-31`.
+- **Paper-Trader Operationalization & `ADR-021`:** Wired `--unified-v21` directly into `R/live_kprop_paper_trader.R` (verified via 7-day dry-run replay `2026-07-01..2026-07-07`: `137` orders, `+$1,387.31` Net PnL, `+23.80%` ROI). Zero raw Kalshi prices written to `data/gold/` or `site/`.
+
+---
+
+## 3. Codebase Hardening (`pkg/mlbr v0.2.1`)
+
+Alongside `EXP-072`, an independent codebase review hardened `pkg/mlbr/src/game_sim.c`:
+- Added explicit C99 SEXP length and scalar bounds guards on all 30 arguments of `C_sim_mlb_games` (zero out-of-bounds memory reads on direct `.Call()`).
+- Clamped `log5_c()` inputs to `[1e-6, 0.999999]` and aligned `build_lineup_cdf_c()` simplex hit-cap (`max(0.02, 0.85 * bip_prob)`) and `out_p` floor (`1e-6`) with S7 `domain_s7.R`.
+- Added scalar/vector input guards to `sim_total_probs()` and `sim_k_ladder()` (`46/46` `game-simulator` unit tests PASS).
+
+---
+
+## 4. Empirical Results
+
+### 4.1 Track A: Multi-Slippage Break-Even Sweep (`0c`–`3c`, `T5` NO-Only)
+
+| Arm | Slippage | Orders | Total Stake | Net PnL | Net ROI | End Bankroll | Max Drawdown |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `K0_M4_Frozen` | 0c | 2,271 | \$262,080 | +\$35,985 | +13.73% | \$45,985 | -14.17% |
+| **`K5_Blend50_Frozen`** | **0c** | **2,009** | **\$211,485** | **+\$35,642** | **+16.85%** | **\$45,642** | **-10.34%** |
+| `K0_M4_Frozen` | 1c | 2,076 | \$200,217 | +\$24,856 | +12.41% | \$34,856 | -14.93% |
+| **`K5_Blend50_Frozen`** | **1c** | **1,751** | **\$158,909** | **+\$26,716** | **+16.81%** | **\$36,716** | **-11.04%** |
+| `K0_M4_Frozen` | 2c | 1,883 | \$155,378 | +\$17,557 | +11.30% | \$27,557 | -15.90% |
+| **`K5_Blend50_Frozen`** | **2c** | **1,557** | **\$121,671** | **+\$19,811** | **+16.28%** | **\$29,811** | **-10.62%** |
+| `K0_M4_Frozen` | 3c | 1,715 | \$123,868 | +\$12,530 | +10.12% | \$22,530 | -16.23% |
+| **`K5_Blend50_Frozen`** | **3c** | **1,360** | **\$93,736** | **+\$14,565** | **+15.54%** | **\$24,565** | **-9.96%** |
+| `K4_Unified_Frozen` | 3c | 1,089 | \$73,099 | +\$11,396 | +15.59% | \$21,396 | -10.02% |
+| `K5_Blend50_MonthlyRoll` | 3c | 1,406 | \$95,891 | +\$13,489 | +14.07% | \$23,489 | -9.96% |
+
+![EXP-072 Multi-Slippage Stress Curve](../assets/fig_72_k5_slippage_stress_curve.png)
+
+### 4.2 Track B: Monthly Breakdown (`Jul` / `Aug` / `Sep+`) — Frozen H1 vs. Monthly Rolling Refit
+
+| Month | Quotes | Market LL | `K0` Frozen LL | `K5` Frozen LL | `K5` Rolling LL | $\Delta$ Roll vs Frz (bps) | `K5` Frz ROI (1c) | `K5` Rol ROI (1c) | `K5` Frz PnL (1c) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Jul** | 16,587 | 0.44685 | 0.41966 | **0.41328** | **0.41328** | 0.00 | **+22.44%** | +22.44% | +\$8,406 |
+| **Aug** | 18,924 | 0.44313 | 0.41514 | 0.40916 | **0.40896** | -1.99 | **+18.89%** | +17.47% | +\$6,446 |
+| **Sep+** | 15,199 | 0.46740 | 0.46383 | 0.45854 | **0.45843** | -1.13 | **+10.96%** | +9.93% | +\$2,105 |
+| **ALL H2** | **50,710** | **0.45162** | **0.43121** | **0.42531** | **0.42520** | **-1.08** | **+16.81%** | +15.82% | **+\$26,716** |
+
+### 4.3 Track C: Liquidity-Capped Execution Stress (`1c` Slippage, `K5_Blend50_Frozen`)
+
+| Volume Filter (`min_vol_20m`) | Orders | Total Stake | Net PnL | Net ROI | End Bankroll | Max Drawdown |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `>= 0` contracts (All) | 1,751 | \$158,909 | +\$26,716 | **+16.81%** | \$36,716 | -11.04% |
+| `>= 10` contracts | 320 | \$15,244 | +\$2,350 | **+15.41%** | \$12,350 | **-5.83%** |
+| `>= 50` contracts | 215 | \$9,562 | +\$692 | **+7.24%** | \$10,692 | **-5.47%** |
+| `>= 100` contracts | 161 | \$7,079 | +\$304 | **+4.30%** | \$10,304 | -6.72% |
+
+![EXP-072 Liquidity-Capped Execution Stress](../assets/fig_72_k5_liquidity_and_monthly_stress.png)
+
+---
+
+## 5. Diagnostic Critique & Production Decision
+
+1. **Break-Even Slippage Cushion Exceeds `3c`:** Even at `3c` adverse slippage, `K5_Blend50_Frozen` delivers **`+15.54%` ROI** (`+$14,565`, Max DD `-9.96%`), dominating `M4` (`+10.12%` ROI, `-16.23%` DD) by `+5.42 pp` ROI and `-6.27 pp` drawdown safety.
+2. **Frozen H1 Beats Monthly Rolling Refit on Realized Execution:** Although monthly expanding-window refits shaved `-1.08 bps` off overall H2 LogLoss (`0.42531 → 0.42520`), they added `56` marginal orders (`1,807` vs `1,751`) and reduced `1c` ROI by `-1.00 pp` (`+15.82%` vs `+16.81%`). **Decision (`ADR-071`):** Keep **Frozen H1 `K5_Blend50_Frozen`** as the production default—simpler, zero monthly refit churn, and strictly positive ROI in July (`+22.44%`), August (`+18.89%`), and September+ (`+10.96%`).
+3. **Alpha Survives Strict Liquidity Filtering:** Restricting exclusively to high-volume contracts (`min_vol_20m >= 10` → `+15.41%` ROI, `-5.83%` DD; `>= 100` → `+4.30%` ROI, `-6.72%` DD) confirms that `K5`'s edge is not an illiquid-book artifact.
+
+---
+
+## 6. Production Promotion & Assets (`ADR-071`)
+
+- **Production Runner:** `Rscript R/live_kprop_paper_trader.R --mode replay --side no_only --unified-v21` (with `K5_Blend50_Frozen`, `1c` slippage cushion, `0.02x` Kelly, `0.5%` trade cap, `25%` daily risk cap).
+- **Reproducible Scripts & Assets:** `models/72_k5_slippage_rolling_refit_and_liquidity_stress.R`, `models/72_exp072_figures.R`, `models/fig_72_*.{png,rds,parquet,html}`, `data/processed/exp072_*.parquet`, and `workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.R`.
+
+---
+
+## 7. Next Research Frontier
+
+1. **Real-Time ONNX Live Scorer (`python/pitchnet/score_live_v21.py`):** Wire pure `onnxruntime` live scoring of `models/pitchnet_v21.onnx` into `run_live_paper_poll_cycle()` so `--unified-v21` runs live during games with zero PyTorch overhead.
+2. **2027 Pre-Season Roster & Projection Pipeline:** Combine our Gold `PitchNet v2.1` Leaderboards (`EXP-069`), C99 `GameSimulator v2` (`ADR-067`/`068`), and `mlbr_calibrate_sim_probs()` (`pkg/mlbr v0.2.1`) into an automated 2027 season win-total & playoff-bracket simulator.

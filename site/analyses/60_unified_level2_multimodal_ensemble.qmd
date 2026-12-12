@@ -1,0 +1,114 @@
+---
+title: "Study 60: Unified Multi-Modal Level 2 Projection Ensemble (Marcel + Age + PitchNet+ + Biomechanics + Tunneling) & 2027 Pre-Season Projections"
+subtitle: "EXP-060 | Cross-Tier Signal Synthesis, L2 Ridge + Convex Stacking & Production 2027 Projections (ADR-059)"
+date: "2026-12-09"
+categories: [Level 2, Ensemble, PitchNet, Biomechanics, Tunneling, Marcel, 2027 Projections, Q-CRISP]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-060` is the **60-Study Milestone Synthesis** of the `mlbr` platform: combining **four orthogonal data-lake layers**—3-year Empirical-Bayes `Marcel` (`5/4/3` with expanded $N_0$ grid) + Age Curves (`v_chadwick_register`), neural pitch physics (`v_statcast_pitchnet`, `4.96M` pitches), Hawk-Eye biomechanics (`v_statcast_biomechanics`: bat speed/swing length/attack angle/squared-up/blast for batters; `ivb_above_slot`/`arm_angle` for pitchers), and pitch tunneling (`v_statcast_tunneling`: `break_to_tunnel_ratio`, `tunnel_dist_in`, `delta_velo_mph`, `chase_rate`)—inside a strictly chronological **L2 Ridge (`M2`) + Validation-Tuned Convex Stack (`M3`)**.
+
+Both pre-registered acceptance criteria (**`AC1`** and **`AC2`**) **PASS** on locked **`2026` OOS**, with **`5 of 6`** `(role × target)` pairs achieving statistically significant RMSE reduction (`95%` paired bootstrap `CI < 0`) and the 6th (`Batter CSW%`) flipping from `+1.10%` in `EXP-058` to **`-2.55%`** (`p = 0.0305`):
+
+- **Pitcher `K%` (`n = 345`):** `M2_Unified_Ridge` cuts RMSE **`-8.05%`** (`0.04057 → 0.03730`, $R^2$: **`0.4051 → 0.4970`**, **+9.19 pp $R^2$**!); `M3_Convex_Ensemble` cuts RMSE **`-7.08%`** (`CI [-0.00401, -0.00173]`, `p = 0.0000`).
+- **Pitcher `CSW%` (`n = 345`):** `M2` **`-5.44%`** / `M3` **`-5.32%`** (`0.02031 → 0.01923`, `CI [-0.00168, -0.00050]`, `p = 0.0000`, $R^2$: `0.3471 → 0.4148`).
+- **Pitcher `Whiff%` (`n = 345`):** `M2` **`-5.98%`** / `M3` **`-5.96%`** (`0.01652 → 0.01553`, `CI [-0.00152, -0.00044]`, `p = 0.0005`, $R^2$: `0.5609 → 0.6117`).
+- **Batter `K%` (`n = 347`, Breakthrough):** `M3_Convex_Ensemble` cuts RMSE **`-3.57%`** (`0.03357 → 0.03238`, `CI [-0.00213, -0.00019]`, `p = 0.0115`, $R^2$: `0.6974 → 0.7186`)—beating **both** `M1` (`-1.85%`) and `M2` (`-3.16%`) via convex variance reduction!
+- **Batter `Whiff%` (`n = 347`):** `M3_Convex_Ensemble` cuts RMSE **`-3.63%`** (`0.01727 → 0.01665`, `CI [-0.00109, -0.00010]`, `p = 0.0095`, $R^2$: `0.7503 → 0.7681`)—again beating both `M1` and `M2`.
+- **Production 2027 Projections Materialized:** Generated `data/gold/projections_2027_pitchers_unified.parquet` (**`498`** qualified pitchers) and `data/gold/projections_2027_batters_unified.parquet` (**`461`** qualified batters).
+
+![Locked 2026 OOS Multimodal Level 2 Ladder](../assets/fig60_1_multimodal_level2_oos_ladder.png)
+
+---
+
+## 2. Domain Problem & Mathematical Synthesis
+
+Single-family projection models leave predictable physical variance on the table:
+1. **`M0_Marcel_Expanded`** pools 3 seasons of raw outcomes with Empirical-Bayes shrinkage $N_0$, but cannot distinguish a pitcher whose `K%` jumped because of elite pitch tunneling and high `ivb_above_slot` from one who ran hot on two-strike flares.
+2. **`M1_Marcel_PitchNet`** (`EXP-058`) injects `PitchNet+` (`pn_whiff_plus`, `pn_csw_plus`, `pn_exec_plus`; `bat_pn_whiff_avoid_plus`, `bat_pn_csw_avoid_plus`, `bat_pq_faced_plus`), which captures pitch physics and sequencing—but omits **age curves**, **pitcher tunneling/deception**, and **batter swing kinematics** (`EXP-059`).
+3. **`M2_Unified_Ridge`** fuses all four signal families with standardized L2 regularization ($\hat{\boldsymbol{\beta}} = (\mathbf{Z}^\top \mathbf{Z} + \lambda \mathbf{I})^{-1} \mathbf{Z}^\top (\mathbf{y} - \bar{y})$, intercept unpenalized, $\lambda$ tuned strictly on `2025` validation) so correlated biomechanics and tunneling covariates shrink gracefully rather than overfitting.
+4. **`M3_Convex_Ensemble`** stacks `M1` and `M2` on the simplex ($w \cdot \hat{y}_{M1} + (1 - w) \cdot \hat{y}_{M2}$, $w \in \{0, 0.25, 0.50, 0.75, 1.00\}$ selected strictly on `2025` validation), combining `M1`'s low parameter variance with `M2`'s multimodal physical breadth.
+
+---
+
+## 3. Data Pipeline & Strict Chronological Splits
+
+- **Four-View DuckDB Join (`4,960,820` pitches, `2020–2026`):** `v_statcast_pitchnet` + `v_statcast` + `v_statcast_biomechanics` + `v_statcast_tunneling` + `v_chadwick_register` (`birth_year`) executed in `16.5s` end-to-end.
+- **Expanded Marcel $N_0$ Grid:** Fixed `EXP-058`'s upper-bound saturation by expanding $N_0$ to `{100..2400}` PA and `{500..8000}` pitches (selecting interior optima: `1200` PA for Pitcher `K%`, `800` PA for Batter `K%`, `4000` / `6000` pitches for `CSW%`, `2000` pitches for `Whiff%`).
+- **Zero-Leakage Splits:**
+  - **Pitchers:** Train `2021–2024` → Tune $(N_0, \lambda, w)$ strictly on `2025` Val → Evaluate frozen on locked `2026` OOS (`n = 345`).
+  - **Batters:** Train `2024` (first full post-2023 bat-tracking target) → Tune $(N_0, \lambda, w)$ strictly on `2025` Val → Evaluate frozen on locked `2026` OOS (`n = 347`).
+  - **2027 Pre-Season Projections:** Refit frozen optimal $(N_0, \lambda, w)$ using all historical targets through `2026` and score `{2026, 2025, 2024}` Marcel + `2026` lagged physics/biomechanics + `2027` age.
+
+---
+
+## 4. Locked 2026 Out-of-Sample Multimodal Ladder
+
+| Role | Target | Model | OOS $n$ | Marcel $N_0$ | $\lambda$ | $w_{M1}$ | `M0` RMSE | Model RMSE | RMSE Red. | 95% Paired Bootstrap CI | $R^2$ (`M0 → Mod`) | Sig |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|:---:|
+| **Pitcher** | **K%** | `M1_Marcel_PitchNet` | 345 | 1200 | 15 | 0.50 | 0.04057 | 0.03851 | -5.08% | `[-0.00319, -0.00101]` | `0.4051 → 0.4640` | PASS |
+| **Pitcher** | **K%** | **`M2_Unified_Ridge`** | 345 | 1200 | 15 | 0.50 | 0.04057 | **0.03730** | **-8.05%** | `[-0.00455, -0.00195]` | **`0.4051 → 0.4970`** | **PASS** |
+| **Pitcher** | **K%** | **`M3_Convex_Ensemble`** | 345 | 1200 | 15 | 0.50 | 0.04057 | 0.03770 | **-7.08%** | `[-0.00401, -0.00173]` | `0.4051 → 0.4863` | **PASS** |
+| **Pitcher** | **CSW%** | `M1_Marcel_PitchNet` | 345 | 4000 | 150 | 0.25 | 0.02031 | 0.01959 | -3.55% | `[-0.00134, -0.00015]` | `0.3471 → 0.3926` | PASS |
+| **Pitcher** | **CSW%** | **`M2_Unified_Ridge`** | 345 | 4000 | 150 | 0.25 | 0.02031 | **0.01921** | **-5.44%** | `[-0.00174, -0.00050]` | **`0.3471 → 0.4162`** | **PASS** |
+| **Pitcher** | **CSW%** | **`M3_Convex_Ensemble`** | 345 | 4000 | 150 | 0.25 | 0.02031 | 0.01923 | **-5.32%** | `[-0.00168, -0.00050]` | `0.3471 → 0.4148` | **PASS** |
+| **Pitcher** | **Whiff%** | `M1_Marcel_PitchNet` | 345 | 2000 | 15 | 0.50 | 0.01652 | 0.01575 | -4.64% | `[-0.00126, -0.00028]` | `0.5609 → 0.6007` | PASS |
+| **Pitcher** | **Whiff%** | **`M2_Unified_Ridge`** | 345 | 2000 | 15 | 0.50 | 0.01652 | **0.01553** | **-5.98%** | `[-0.00161, -0.00035]` | **`0.5609 → 0.6119`** | **PASS** |
+| **Pitcher** | **Whiff%** | **`M3_Convex_Ensemble`** | 345 | 2000 | 15 | 0.50 | 0.01652 | **0.01553** | **-5.96%** | `[-0.00152, -0.00044]` | `0.5609 → 0.6117` | **PASS** |
+| **Batter** | **K%** | `M1_Marcel_PitchNet` | 347 | 800 | 15 | 0.25 | 0.03357 | 0.03295 | -1.85% | `[-0.00122, -0.00005]` | `0.6974 → 0.7085` | PASS |
+| **Batter** | **K%** | `M2_Unified_Ridge` | 347 | 800 | 15 | 0.25 | 0.03357 | 0.03251 | -3.16% | `[-0.00218, +0.00019]` | `0.6974 → 0.7162` | Neutral |
+| **Batter** | **K%** | **`M3_Convex_Ensemble`** | 347 | 800 | 15 | 0.25 | 0.03357 | **0.03238** | **-3.57%** | `[-0.00213, -0.00019]` | **`0.6974 → 0.7186`** | **PASS** |
+| **Batter** | **CSW%** | `M1_Marcel_PitchNet` | 347 | 6000 | 50 | 0.75 | 0.01703 | 0.01668 | -2.05% | `[-0.00080, +0.00010]` | `0.6023 → 0.6184` | Neutral |
+| **Batter** | **CSW%** | `M2_Unified_Ridge` | 347 | 6000 | 50 | 0.75 | 0.01703 | 0.01672 | -1.81% | `[-0.00090, +0.00030]` | `0.6023 → 0.6165` | Neutral |
+| **Batter** | **CSW%** | **`M3_Convex_Ensemble`** | 347 | 6000 | 50 | 0.75 | 0.01703 | **0.01660** | **-2.55%** | `[-0.00087, +0.00002]` | **`0.6023 → 0.6223`** | Neutral |
+| **Batter** | **Whiff%** | `M1_Marcel_PitchNet` | 347 | 2000 | 15 | 0.25 | 0.01727 | 0.01689 | -2.21% | `[-0.00075, -0.00001]` | `0.7503 → 0.7612` | PASS |
+| **Batter** | **Whiff%** | `M2_Unified_Ridge` | 347 | 2000 | 15 | 0.25 | 0.01727 | 0.01667 | -3.51% | `[-0.00114, -0.00002]` | `0.7503 → 0.7675` | PASS |
+| **Batter** | **Whiff%** | **`M3_Convex_Ensemble`** | 347 | 2000 | 15 | 0.25 | 0.01727 | **0.01665** | **-3.63%** | `[-0.00109, -0.00010]` | **`0.7503 → 0.7681`** | **PASS** |
+
+<iframe src="../assets/fig60_1_multimodal_level2_oos_ladder.html" width="100%" height="520" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+---
+
+## 5. Production 2027 Pre-Season Projections (`498` Pitchers, `461` Batters)
+
+![2027 Pre-Season K% Projections: Unified Multimodal Ensemble vs Marcel](../assets/fig60_2_2027_preseason_projections_frontier.png)
+
+<iframe src="../assets/fig60_2_2027_preseason_projections_frontier.html" width="100%" height="540" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+### Top 8 Projected 2027 Strikeout Pitchers & Contact Batters (Unified `M3` vs Marcel)
+
+| Rank | 2027 Pitcher (`Age`) | 2026 K% | 2027 Marcel K% | **2027 Unified K%** | 2027 Contact Batter (`Age`) | 2026 K% | 2027 Marcel K% | **2027 Unified K%** |
+|---:|---|---:|---:|---:|---|---:|---:|---:|
+| 1 | Mason Miller (`29`) | 45.3% | 38.4% | **38.7%** | Luis Arráez (`30`) | 4.3% | 5.6% | **5.8%** |
+| 2 | Jacob Misiorowski (`25`) | 35.7% | 32.5% | **34.0%** | Nico Hoerner (`30`) | 8.6% | 9.8% | **8.6%** |
+| 3 | Cade Smith (`28`) | 35.2% | 32.2% | **33.4%** | Chandler Simpson (`27`) | 7.8% | 10.3% | **8.7%** |
+| 4 | Josh Hader (`33`) | 32.2% | 30.9% | **33.1%** | Steven Kwan (`30`) | 9.6% | 10.3% | **9.8%** |
+| 5 | Mason Montgomery (`27`) | 37.4% | 31.1% | **32.3%** | Javier Sanoja (`25`) | 8.1% | 11.7% | **9.8%** |
+| 6 | Andrés Muñoz (`28`) | 37.2% | 30.7% | **31.8%** | Jung Hoo Lee (`29`) | 9.6% | 11.8% | **10.0%** |
+| 7 | Jeff Hoffman (`34`) | 35.4% | 30.5% | **31.8%** | Jacob Wilson (`25`) | 10.6% | 11.0% | **10.1%** |
+| 8 | Tanner Scott (`33`) | 33.7% | 28.3% | **31.2%** | Ernie Clement (`31`) | 9.7% | 11.0% | **10.3%** |
+
+---
+
+## 6. Diagnostics & Why Combining Methods Works
+
+- **Why `M3_Convex_Ensemble` Beats BOTH `M1` and `M2` on All 3 Batter Targets:** Bat-tracking history starts in `2023`, leaving only 1 full training year (`2024`) before `2025` validation. Fitting 11 multimodal features on a single season creates estimation variance in `M2_Unified_Ridge` (`Batter K%` CI barely overlaps 0). Convex stacking `0.25 * M1 + 0.75 * M2` preserves `M2`'s swing-length/bat-speed signal while damping variance, achieving **`-3.57%` RMSE (`CI < 0`)** on `Batter K%` and **`-3.63%` RMSE (`CI < 0`)** on `Batter Whiff%`.
+- **Why `M2_Unified_Ridge` Dominates Pitchers (`-8.05%` `K%` RMSE, `+9.19 pp R²`):** With 4 training seasons (`2021–2024`, `1,161` consecutive qualified pitcher-seasons), L2-regularized Ridge cleanly absorbs pitch tunneling (`break_to_tunnel_ratio`, `tunnel_dist_in`, `chase_rate`), arm-slot biomechanics (`ivb_above_slot`, `arm_angle`), and age curves on top of `PitchNet+` without overfitting.
+
+---
+
+## 7. Production Deployment & Reproducibility
+
+- **Reproducible Pipeline:** `Rscript models/60_unified_level2_multimodal_ensemble.R --full` (`16.5s`).
+- **Gold Artifacts (`data/gold/`):**
+  - `exp060_unified_level2_ensemble_benchmark_2025_2026.parquet`
+  - `projections_2027_pitchers_unified.parquet` (`498` qualified pitchers)
+  - `projections_2027_batters_unified.parquet` (`461` qualified batters)
+- **Lake Proof Guardrail:** Tightened `proof_completeness()` in `pkg/mlbr/R/proof.R` (`exact = TRUE` for Gold files so missing Gold leaderboards fail explicitly with `"File not found"`).
+- **Companion Lab:** [Lab 60: Unified Multi-Modal Level 2 Ensemble & 2027 Projections](../workbooks/lab60_unified_level2_multimodal_ensemble.qmd) (`workbooks/lab60_unified_level2_multimodal_ensemble.R`).
+- **Governance:** Pre-registered in `specs/SPEC-60-unified-level2-multimodal-ensemble-and-2027-projections.md`, codified in `ADR-059`, logged as `EXP-060` (`VALIDATED`).

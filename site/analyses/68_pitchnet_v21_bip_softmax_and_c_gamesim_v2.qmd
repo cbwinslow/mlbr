@@ -1,0 +1,77 @@
+---
+title: "Study 68: PitchNet v2.1 (Discrete 4-Class BIP Softmax) & Native C99 GameSimulator v2 (TTO Fatigue & Defense)"
+subtitle: "Q-CRISP Study 68 (EXP-068) — Flipping E[wOBA|BIP] R² Positive (+0.0312), Lifting HR|BIP AUC to 0.7173 & 46× Faster C Simulation (29.88M Games)"
+date: "2026-12-10"
+categories: [Level 1, Level 4, Deep Learning, ONNX, C99, Monte Carlo]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Business & Sabermetric Understanding
+
+`EXP-067` (`PitchNet v2.0`) and `EXP-066` (`GameSimulator`) delivered strong locked-`2026` breakthroughs, while transparently exposing two concrete engineering and mathematical bottlenecks:
+
+1. **Huber Median Bias on Right-Skewed `xwOBA | BIP`:** In `EXP-067`, predicting continuous `xwOBA | in_play` via Huber loss yielded `R² = -0.0034` because Huber targets the conditional median rather than the right-skewed conditional mean. Replacing Huber with a **4-Class Discrete Ball-in-Play Softmax (`{OUT, 1B, XBH (2B/3B), HR}`)** plus strictly lagged prior-season batter exit velocity (`ev_prior`) and hard-hit rate (`hardhit_prior`) allows exact conditional mean derivation $\mathbb{E}[\text{wOBA} \mid \text{BIP}] = 0.89 P(1B) + 1.29 P(\text{XBH}) + 2.08 P(\text{HR})$.
+2. **Pure-R Monte Carlo Throughput & Missing Structural Physics:** Pure-R `GameSimulator` required `250.4s` for `n_sims = 300` across `2,429` games and lacked Times-Through-the-Order (`tto_fatigue`) starter fatigue and team defensive BABIP multipliers (`home_def_factor`, `away_def_factor`). Compiling the inner loop into standard C99 (`pkg/mlbr/src/game_sim.c`) eliminates MC sampling noise (`n_sims = 4,000`, `9.72M` games in `71.7s`) with zero external C++ dependencies.
+
+---
+
+## 2. Data & Strict Zero-Leakage Contract
+
+- **`PitchNet v2.1` (`4,531,440` Hawk-Eye Pitches, `2020–2026`):** Strictly lagged (`game_year + 1`) EB-shrunk batter `bat_speed_prior`, `swing_length_prior`, `ev_prior` ($M = 30$, prior `88.5 mph`), and `hardhit_prior` ($M = 30$, prior `0.38`) joined on `target_year = game_year`. Scaler fit strictly on `2020–2024`; epoch selected on `2025` (`Epoch 4`); locked test on `2026` (`714,073` pitches).
+- **Native C99 `GameSimulator v2` (`2,429` Locked `2026` Games / `4,858` Starts):** Strictly causal `2023–2025` priors + `season == 2025` `PitchNet+` & `EXP-065` posterior SEs + `d < game_date` in-season `2026` EB updates (including causal team defensive BABIP shrunk with $M = 1,200$ BIP).
+
+---
+
+## 3. Empirical Results — Part A: `PitchNet v2.0` vs. `PitchNet v2.1` (Locked `2026` OOS)
+
+| Head / Metric | Locked `2026` `n` | `PitchNet v2.0` (Huber) | **`PitchNet v2.1` (BIP Softmax + EV)** | Delta (`v2.1` vs `v2.0`) |
+| :--- | :---: | :---: | :---: | :---: |
+| `E[wOBA | BIP]` `R²` | `123,382` | `-0.0034` | **`+0.0312`** | **`+346 bps R²`** |
+| `E[wOBA | BIP]` `RMSE` | `123,382` | `0.38173` | **`0.37510`** | **`-66.3 bps RMSE`** |
+| `P(HR | in_play)` `ROC AUC` | `124,558` | `0.6911` | **`0.7173`** | **`+262 bps AUC`** |
+| `P(HR | in_play)` `LogLoss` | `124,558` | `0.17276` | **`0.16931`** | **`-34.5 bps LL`** |
+| `P(in_play | swing)` `ROC AUC` | `340,570` | `0.6965` | **`0.6998`** | **`+33 bps AUC`** |
+| `P(whiff | swing)` `ROC AUC` | `340,570` | `0.7812` | **`0.7820`** | **`+8 bps AUC`** |
+| `4-Class BIP` `LogLoss / Top-1` | `124,558` | — | **`0.88609 / 68.02%`** | NEW |
+| `Next-Pitch 10-Class` `LogLoss` | `693,278` | `1.43220` | **`1.41823`** | **`-139.7 bps LL`** |
+| `Next-Pitch 10-Class` `Top-1 / Top-2` | `693,278` | `41.00% / 67.18%` | **`41.54% / 67.95%`** | **`+54 / +77 bps`** |
+| `ONNX` Size / Max Parity Drift | dynamic | `957.1 KB` / `7.63e-06` | **`992.1 KB` / `6.68e-06`** | **`< 1e-5` Verified** |
+
+![PitchNet v2.0 vs v2.1 Locked 2026 Comparison](../assets/fig_68_pitchnet_v21_bip_softmax.png)
+
+---
+
+## 4. Empirical Results — Part B: Native C99 `GameSimulator v2` (`29.88M` Simulated Games)
+
+| Model Variant | `n_sims` / Game | Wall Time (`2,429` Games) | ML HFA LL | ML AUC | Cal Slope | Tot RMSE | SP K RMSE | SP K O5.5 LL | SP K O5.5 AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `C0: A4 (300 sims)` | `300` | `93.2s` | `0.68331` | `0.5755` | `0.712` | `4.4966` | `2.2582` | `0.5866` | `0.7041` |
+| **`C1: A4 (4,000 sims C)`** | **`4,000`** | **`71.7s`** (`135.5k/s`) | `0.68353` | `0.5737` | `0.725` | `4.4969` | **`2.2540`** | **`0.5849`** | `0.7053` |
+| **`C2: +TTO Fatigue (4k)`** | **`4,000`** | `94.5s` | **`0.68349`** | `0.5739` | **`0.730`** | `4.4970` | `2.2556` | `0.5852` | `0.7049` |
+| `C3: +Team BABIP Def (4k)` | `4,000` | `88.5s` | `0.68434` | **`0.5770`** | `0.642` | `4.5128` | `2.2554` | `0.5849` | **`0.7057`** |
+
+- **46× Net Throughput Gain:** `C1` simulated `9,716,000` full 9-inning MLB games in `71.7s` (`135,509` games/sec) vs. `250.4s` for `728,700` games in pure R (`EXP-066`).
+- **New `mlbr` Starter K Record:** `SP K RMSE = 2.2540`, `Over 5.5 K AUC = 0.7053–0.7057`, `LL = 0.5849`.
+- **Honest Team-Defense Finding (`C3`):** Raw team defensive BABIP lifted ML AUC (`0.5739 → 0.5770`), but double-counted pitcher BABIP and widened dispersion (`cal_slope 0.730 → 0.642`, `+8.0 bps` LL, 95% CI `[-16.2, +31.1]`, neutral). Orthogonal OAA/DRS residuals (not raw team BABIP) are required for production defense multipliers.
+
+![Native C99 GameSimulator v2 Benchmark](../assets/fig_68_c_gamesim_v2_ablation.png)
+
+---
+
+## 5. Limitations & Guardrails
+- `C3` raw team BABIP is **not** promoted for Moneyline LogLoss (neutral `+8.0 bps` CI crossing zero); `home_def_factor` / `away_def_factor` remain cleanly available in `SimConfig` (default `1.0`) for future orthogonal OAA/DRS inputs.
+- `PitchNet v2.1` was trained for 5 CPU epochs (best `val_composite` at Epoch 4); GPU training for 10+ epochs remains an easy future upside.
+
+---
+
+## 6. Architectural Decisions & Assets (`ADR-067`)
+- Shipped native C99 engine `pkg/mlbr/src/game_sim.c` (`-Wall -pedantic` clean, `31/31` tests passing) + `tto_fatigue`, `home_def_factor`, `away_def_factor` in `SimConfig`.
+- Promoted `PitchNet v2.1` (`python/pitchnet/model_v21.py`, `models/pitchnet_v21.onnx`, `992.1 KB`, `6.68e-06` ORT parity) over `v2.0` as the canonical multi-task pitch physics & BIP model.
+
+---
+
+## 7. Companion Lab & Next Steps
+- **Interactive Code-Along Lab:** [Lab 68 Walkthrough](../workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd) (`workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.R`).

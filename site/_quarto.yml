@@ -57,6 +57,14 @@ website:
               href: agent_context.qmd
             - text: "Data Dictionary & Schemas"
               href: data_dictionary.qmd
+            - text: "Dictionary: Bronze Tables"
+              href: data_dictionary/bronze.qmd
+            - text: "Dictionary: Silver Tables"
+              href: data_dictionary/silver.qmd
+            - text: "Dictionary: Gold Tables"
+              href: data_dictionary/gold.qmd
+            - text: "Dictionary: Conventions & Derived Features"
+              href: data_dictionary/conventions.qmd
         - section: "Student Work-Along Labs"
           contents:
             - text: "Lab 01: Aerodynamics & Trajectory Math"
@@ -173,6 +181,38 @@ website:
               href: workbooks/lab56_pitchnet_blending_and_september_hook_hazard.qmd
             - text: "Lab 57: PitchNet+ Leaderboards & Causal Drift Recalibration"
               href: workbooks/lab57_pitchnet_plus_leaderboards_and_drift_recalibration.qmd
+            - text: "Lab 58: Batter PitchNet+ & Level 2 Marcel Benchmark"
+              href: workbooks/lab58_batter_pitchnet_plus_and_level2_projections.qmd
+            - text: "Lab 59: PitchNet × Biomechanics & ABS Framing Audit"
+              href: workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.qmd
+            - text: "Lab 60: Unified Multi-Modal Ensemble & 2027 Projections"
+              href: workbooks/lab60_unified_level2_multimodal_ensemble.qmd
+            - text: "Lab 61: Historical Moneyline Spine & Rolling-Origin Backtest"
+              href: workbooks/lab61_historical_moneyline_multiseason.qmd
+            - text: "Lab 62: Causal In-Season Starter Form"
+              href: workbooks/lab62_causal_starter_form.qmd
+            - text: "Lab 63: Confirmed-Lineup wOBA & Platoon Advantage"
+              href: workbooks/lab63_lineup_woba_platoon.qmd
+            - text: "Lab 64: Batter-vs-Pitcher Splits & Relative Lineup"
+              href: workbooks/lab64_split_platoon.qmd
+            - text: "Lab 65: Hierarchical Pitch Markov & Mixed-Effects Inference"
+              href: workbooks/lab65_hierarchical_pitch_markov_and_inference.qmd
+            - text: "Lab 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
+              href: workbooks/lab66_unified_monte_carlo_game_validation.qmd
+            - text: "Lab 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
+              href: workbooks/lab67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
+            - text: "Lab 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
+              href: workbooks/lab68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
+            - text: "Lab 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
+              href: workbooks/lab69_pitchnet_v21_gold_and_orthogonal_defense.qmd
+            - text: "Lab 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+              href: workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.qmd
+            - text: "Lab 71: PitchNet v2.1 Live KXMLBKS Benchmark & mlbr v0.2.1"
+              href: workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd
+            - text: "Lab 72: K5 Slippage, Rolling-Refit & Liquidity Stress"
+              href: workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.qmd
+            - text: "Lab 73: 2027 Season Win-Total & Playoff Bracket Simulator"
+              href: workbooks/lab73_2027_season_win_totals_playoff_bracket.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -291,6 +331,38 @@ website:
               href: analyses/56_pitchnet_blending_and_september_hook_hazard.qmd
             - text: "Study 57: PitchNet+ Leaderboards & Causal CSW Drift Recalibration"
               href: analyses/57_pitchnet_plus_leaderboards_and_causal_drift_recalibration.qmd
+            - text: "Study 58: Batter PitchNet+ & Level 2 Marcel Projection Benchmark"
+              href: analyses/58_batter_pitchnet_plus_and_level2_projections.qmd
+            - text: "Study 59: PitchNet × Biomechanics & ABS Framing Residuals"
+              href: analyses/59_pitchnet_biomechanics_and_framing_residuals.qmd
+            - text: "Study 60: Unified Multi-Modal Ensemble & 2027 Projections"
+              href: analyses/60_unified_level2_multimodal_ensemble.qmd
+            - text: "Study 61: Historical Moneyline Spine & Rolling-Origin Backtest"
+              href: analyses/61_historical_moneyline_multiseason.qmd
+            - text: "Study 62: Causal In-Season Starter Form"
+              href: analyses/62_causal_starter_form.qmd
+            - text: "Study 63: Confirmed-Lineup wOBA & Platoon Advantage"
+              href: analyses/63_lineup_woba_platoon.qmd
+            - text: "Study 64: Batter-vs-Pitcher Splits & Relative Lineup"
+              href: analyses/64_split_platoon.qmd
+            - text: "Study 65: Hierarchical Pitch Markov & Mixed-Effects Inference"
+              href: analyses/65_hierarchical_pitch_markov_and_inference.qmd
+            - text: "Study 66: Unified Batting-Order & Bullpen Monte Carlo Validation"
+              href: analyses/66_unified_monte_carlo_game_validation.qmd
+            - text: "Study 67: PitchNet v2 Multi-Task Run-Value, Next-Pitch & ONNX"
+              href: analyses/67_pitchnet_v2_multitask_runvalue_nextpitch_onnx.qmd
+            - text: "Study 68: PitchNet v2.1 BIP Softmax & Native C99 GameSimulator v2"
+              href: analyses/68_pitchnet_v21_bip_softmax_and_c_gamesim_v2.qmd
+            - text: "Study 69: PitchNet v2.1 Gold Leaderboards, Orthogonal OAA & Hybrid Stack"
+              href: analyses/69_pitchnet_v21_gold_and_orthogonal_defense.qmd
+            - text: "Study 70: 2025-Fit Temperature Calibration, OLS PitchNet v2.1 & Kalshi Audit"
+              href: analyses/70_ols_pn21_temp_calibration_and_kalshi.qmd
+            - text: "Study 71: PitchNet v2.1 Live KXMLBKS Benchmark & mlbr v0.2.1"
+              href: analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd
+            - text: "Study 72: K5 Slippage, Rolling-Refit & Liquidity Stress"
+              href: analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.qmd
+            - text: "Study 73: 2027 Pre-Season Win-Total & Playoff Bracket Simulator"
+              href: analyses/73_2027_season_win_totals_playoff_bracket.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

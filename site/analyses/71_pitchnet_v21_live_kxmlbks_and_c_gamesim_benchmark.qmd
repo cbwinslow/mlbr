@@ -1,0 +1,87 @@
+---
+title: "Study 71: PitchNet v2.1 Silver Telemetry & C99 GameSimulator v2 Priors on Real-Price 2026 Kalshi KXMLBKS Markets"
+subtitle: "EXP-071 · ADR-070 · pkg/mlbr v0.2.1 · Locked H2 2026 Live Quotes (n = 50,710) & T5 1c-Slippage Paper Replay"
+date: "2026-12-11"
+categories: [PitchNet, K-Props, Kalshi, Monte-Carlo, Live-Trading, Q-CRISP]
+---
+
+## 1. Hypothesis & Sabermetric Problem Statement
+
+**Study 70 (`EXP-070` / `ADR-069`)** confirmed that pre-game Kalshi `KXMLBGAME` moneylines are efficient (`~35 bps` sharper than public pre-game models) and upheld the strict pre-game moneyline **NO-TRADE** gate. By contrast, `mlbr`'s validated live-trading alpha lives in **Live In-Game Starter Strikeout Props (`KXMLBKS`)**, where `EXP-053` (`M4`) and `EXP-056` (`PitchNet v1` blend) previously beat live Kalshi quotes by `-204 bps` LogLoss and `+12.4%`–`+14.1%` ROI.
+
+In **Study 71 (`EXP-071`)**, we test the ultimate cross-tier integration of our newly built engines—joining **Silver `v_statcast_pitchnet_v21`** (discrete 4-class BIP softmax contact quality `pn21_ewoba_bip` + next-pitch sequencing entropy `pn21_next_entropy` + whiff/CSW/K heads) AND **native C99 `GameSimulator v2` (`D2_Orthogonal_OAA`) pre-game starter K expectations** (`c99_mu_k`) directly into our canonical live `KXMLBKS` hook-survival engine (`R/live_kprop_research.R`):
+
+1. **Part A (Live In-Game H2 `2026` `KXMLBKS`, `n = 50,710` real quotes):** Does uniting `M4` + `PitchNet v2.1` Silver telemetry + C99 `GameSimulator v2` pre-game K priors beat `M4` (`K0`) and `M4 + PitchNet v1` (`K1`) on locked H2 `2026` LogLoss AND `T5` NO-only `1c`-slippage paper-trading ROI & Max Drawdown?
+2. **Part B (Pre-Game `2026` `KXMLBKS` Over 5.5 K, `n = 2,070` locked Test contracts):** Does standalone C99 `GameSimulator v2` (`D2`) add positive out-of-sample incremental information on top of Kalshi's pre-game Over 5.5 K market mid?
+3. **Package Release (`pkg/mlbr v0.2.1`):** Export and unit-test `mlbr_calibrate_sim_probs()` (`ADR-069`) for temperature-calibrated and hybrid-stacked `GameSimulator` pricing.
+
+---
+
+## 2. Data Population & Temporal Integrity
+
+- **Canonical Checkpoint Spine:** Built via `source("R/live_kprop_research.R")` (`build_live_kprop_checkpoints()`), yielding **`21,530` end-of-inning (`1–5`) starter checkpoints** across `2,468` `2026` games (`H1 Train <= 2026-06-30`: `11,303` rows; `H2 Locked Test >= 2026-07-01`: `10,227` rows).
+- **Strictly Causal Feature Alignment:**
+  - Silver `v_statcast_pitchnet_v21` features are aggregated strictly up to the end of inning $I \in \{1..5\}$ (`SUM(...) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning)`), and rolling in-season pitcher priors use strictly `game_date < d`.
+  - C99 `GameSimulator v2` pre-game starter K expectations (`c99_mu_k`) come strictly from pre-game `D2_Orthogonal_OAA` simulations (`exp069_arm_preds_2026.parquet`, zero in-game or future leakage).
+- **Real-Price H2 `2026` Live Kalshi Quotes:** Matched via `kxmlbks_first_quotes(..., from_date = "2026-07-01", window_sec = 300L)` -> **`50,710` clean live quotes across `1,158` games (`107` dates)**. Execution replays use `replay_paper_strategy(tier = "T5", side = "no_only", slippage_c = 1)` (`$10,000` starting bankroll, `2%` fractional Kelly, `0.5%` single-order cap, `1c` adverse slippage). Per **`ADR-021`**, zero raw market prices are written to `data/gold/` or `site/`.
+
+---
+
+## 3. Mathematical Architecture
+
+All live arms share the exact H1-trained Stage-1 hook-survival model (`mlbr::fit_live_hook_survival(tr_df, cross_fit = TRUE)`) and extend Stage-2 Negative Binomial remaining-strikeouts (`MASS::glm.nb`) strictly on `H1`:
+
+- **`K0_M4_Baseline`:** Canonical `EXP-053` `M4` (biomechanics, bullpen workload, lineup pocket, `dyn_k * 22` prior).
+- **`K1_M4_plus_PN1`:** `M4` + `PitchNet v1` (`pn1_csw_post`, `pn1_wh_post`, `pn1_k_p`, `pn1_csw_delta`).
+- **`K2_M4_plus_PN21`:** `M4` + Silver `PitchNet v2.1` (`pn21_csw_post`, `pn21_wh_post`, `pn21_k_p`, `pn21_ew_post`, `pn21_ent_post`).
+- **`K3_M4_plus_C99Prior`:** `M4` + C99 `GameSimulator v2` pre-game `c99_mu_k` and `c99_mu_k - mu_so`.
+- **`K4_Unified_PN21_C99`:** `M4` + Silver `PitchNet v2.1` + C99 `GameSimulator v2` `c99_mu_k`.
+- **`K5_Blend50_M4_Unified`:** Zero-tuning `50/50` probability blend $p_{K5} = 0.5\,p_{K0} + 0.5\,p_{K4}$.
+
+---
+
+## 4. Empirical Results
+
+### 4.1 Part A: Locked H2 `2026` Live `KXMLBKS` Benchmark (`n = 50,710` Real Quotes, `T5` NO-Only `1c` Slippage)
+
+| Arm | H2 Model LL | $\Delta$ bps vs M4 | $P(\Delta<0)$ vs M4 | $\Delta$ bps vs Mkt (`0.45162`) | T5 Orders | Total Stake | Net PnL | Net ROI | Max Drawdown |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `K0_M4_Baseline` | 0.43121 | 0.00 | — | -204.07 | 2,076 | \$200,217 | +\$24,856 | +12.41% | -14.93% |
+| `K1_M4_plus_PN1` | 0.43309 | +18.76 | 0.042 | -185.31 | 2,076 | \$201,791 | +\$28,402 | +14.08% | -14.63% |
+| `K2_M4_plus_PN21` | 0.43366 | +24.52 | 0.146 | -179.55 | 1,555 | \$138,994 | +\$21,466 | +15.44% | -10.22% |
+| **`K3_M4_plus_C99Prior`** | **0.42820** | **-30.12** | **0.924** | **-234.20** | 2,005 | \$186,707 | +\$24,232 | +12.98% | -10.54% |
+| **`K4_Unified_PN21_C99`** | **0.42956** | **-16.55** | **0.709** | **-220.62** | 1,460 | \$123,848 | +\$20,644 | **+16.67%** | **-8.09%** |
+| **`K5_Blend50_M4_Unified`** | **0.42531** | **-59.07** | **1.000** | **-263.14** | 1,751 | \$158,909 | **+\$26,716** | **+16.81%** | **-11.04%** |
+
+![EXP-071 Live H2 2026 KXMLBKS LogLoss Ladder](../assets/fig_71_live_kxmlbks_logloss_ladder.png)
+
+![EXP-071 Live H2 2026 KXMLBKS Risk-Return Pareto Frontier](../assets/fig_71_live_kxmlbks_roi_drawdown_frontier.png)
+
+### 4.2 Part B: Pre-Game `2026` Kalshi `KXMLBKS` Over 5.5 K Audit (`n = 4,317` Total, `2,070` Locked Test)
+
+| Market | Total Contracts | Locked Test $n$ | Test Market Mid LL | Test C99 LL | Test C99 AUC | Test Market AUC | Incremental $\Delta$ LL (bps) | $P(\Delta<0)$ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `PreGame_KXMLBKS_O55_Test` | 4,317 | 2,070 | 0.58297 | 0.60274 | 0.6924 | 0.7200 | **-1.26** | **0.864** |
+
+---
+
+## 5. Diagnostic Critique & Mechanism Analysis
+
+1. **Why C99 `GameSimulator v2` (`K3`) Slashed Live LogLoss by `-30.12 bps` (`P<0 = 92.4%`):** Standard `M4` uses a coarse pre-game K prior (`dyn_k * 22`) that ignores opponent 9-man lineup strikeout rates, platoon handedness, ballpark K factors, and starter hook variance. Injecting `c99_mu_k` from our native C99 simulator injects full lineup/platoon/park physics into every live inning checkpoint!
+2. **Why `PitchNet v2.1` (`K2`/`K4`) Cut Drawdown Nearly in Half (`-14.93% → -8.09%`) and Lifted ROI `+4.26 pp`:** Adding `pn21_ewoba_bip` (contact quality) and `pn21_next_entropy` (sequencing deception) acts as a surgical adverse-selection filter—dropping `~550` low-conviction noisy NO bets (`2,076 → 1,460` orders) while boosting net ROI from `+12.41%` to `+16.67%` and slashing Max Drawdown from `-14.93%` to `-8.09%`.
+3. **Why `K5_Blend50_M4_Unified` Is the New All-Time `mlbr` Live `KXMLBKS` Champion (`-59.07 bps`, `P<0 = 1.000`):** Blending `50% M4` + `50% K4_Unified_PN21_C99` combines variance reduction (eliminating `glm.nb` overfitting on 6 extra covariates) with both C99 lineup physics and `PitchNet v2.1` contact/entropy filtering—achieving **`0.42531` LogLoss** (`-263.14 bps` vs live Kalshi market mid!), **`+$26,716` Net PnL**, **`+16.81%` ROI**, and **`-11.04%` Max Drawdown** on locked H2 `2026`!
+
+---
+
+## 6. Production Promotion & Assets (`ADR-070`)
+
+- **New Live `KXMLBKS` Champion (`ADR-070`):** Promote **`K5_Blend50_M4_Unified`** (`50% M4` + `50% (M4 + Silver PitchNet v2.1 + C99 GameSimulator v2 c99_mu_k)`) as the canonical live `KXMLBKS` pricing engine (`0.42531` H2 LL, `-59.07 bps` vs `M4`, `P<0 = 1.000`, `+16.81%` ROI, `+$26,716` Net PnL at `1c` slippage).
+- **Package Upgrade (`pkg/mlbr v0.2.1`):** Exported `mlbr_calibrate_sim_probs()` (`pkg/mlbr/R/game_simulator.R`) with `40/40` `game-simulator` unit tests passing and `0/0/0` `R CMD check`.
+- **Reproducible Scripts & Assets:** `models/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R`, `models/71_exp071_figures.R`, `models/fig_71_*.{png,rds,parquet,html}`, `data/processed/exp071_*.parquet`, and `workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R`.
+
+---
+
+## 7. Next Research Frontier
+
+1. **Wire `K5_Blend50_M4_Unified` into `R/live_kprop_paper_trader.R`:** Add a `--unified-v21` production mode to `R/live_kprop_paper_trader.R` that loads `v_statcast_pitchnet_v21` + C99 `GameSimulator v2` `c99_mu_k` priors automatically for live shadow/paper trading.
+2. **Walk-Forward Monthly Rolling Refit + Multi-Slippage Stress (`0c`, `1c`, `2c`, `3c`):** Stress-test `K5_Blend50_M4_Unified` across `0c–3c` slippage and September roster-expansion windows (`EXP-072`) to verify break-even slippage tolerance above `2c`.

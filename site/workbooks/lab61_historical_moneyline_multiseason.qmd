@@ -1,0 +1,65 @@
+---
+title: "Lab 61: Multi-Season Historical Moneyline Spine & Rolling-Origin Backtest"
+subtitle: "Companion Code-Along Workbook for Study 61 (EXP-061 / ADR-060)"
+date: "2026-12-09"
+categories: [Workbook, Level 4, Moneyline, Elo, Calibration, Rolling Origin]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Audit the `42,197`-game Silver spine (`v_game_spine_history`) and verify the causal invariants that make multi-season training safe.
+2. Reproduce the pooled `2016–2025` out-of-sample metrics from the stored artifacts.
+3. Refit the `2025` fold from scratch and check its calibration slope.
+4. Place the result against the incumbent M3 `Log5` and the market midpoint.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab61_historical_moneyline_multiseason.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(DBI)
+library(data.table)
+
+lake <- mlbr::default_lake()
+con  <- mlbr::lake_duckdb(lake)
+
+# 1. The spine, one row per completed regular-season game
+spine <- as.data.table(DBI::dbGetQuery(con, "
+  SELECT * FROM v_game_spine_history ORDER BY season, game_date
+"))
+spine[, .(games = .N, home_win = round(mean(home_win), 4)), by = season]
+
+# 2. Causal invariant: first game of a season carries zero in-season history
+spine[order(season, game_date)][, .SD[1], by = season][
+  , .(season, game_date, home_wpct_eb, away_wpct_eb)
+]
+
+# 3. Rolling origin, 2025 fold: train < 2025, predict 2025
+train <- spine[season < 2025L]
+test  <- spine[season == 2025L]
+fit <- glm(home_win ~ elo_diff + sp_fip_diff + prior_wpct_diff + wpct_diff,
+           data = train, family = binomial())
+p <- predict(fit, newdata = test, type = "response")
+coef(glm(test$home_win ~ qlogis(p), family = binomial()))  # calibration slope
+```
+
+## Checkpoint Questions
+
+1. Why is `GAME_CT` unusable as a postseason flag in this lake, and what replaces it?
+2. The pooled calibration slope is `1.000` while the two-season incumbent sits at `0.79–0.91`. What does that difference mean for a bettor pricing a `0.62` favorite?
+3. The `2025` fold is `16` bps worse than M3 but the pooled AUC is `0.015` higher. Why is neither fact sufficient to declare a winner?
+4. XGBoost loses on identical features. What does that imply about the functional form of team strength in log-odds, and what would you change before trying trees again?
+
+## Companion Study
+
+- [Study 61: Multi-Season Historical Moneyline Spine & Rolling-Origin Backtest](../analyses/61_historical_moneyline_multiseason.qmd)

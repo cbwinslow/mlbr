@@ -288,14 +288,22 @@ mean_finite <- function(x) {
 #' @param cross_fit Logical; if `TRUE`, use date-blocked K-fold
 #'   cross-fitting for Stage 1 predictions when fitting Stage 2. Requires
 #'   `game_date` in `train_df`.
+#' @param extra_terms Optional character vector of extra formula terms (for
+#'   example `"pmax(pitches_so_far - 85, 0)"`) added to all three stages
+#'   (hook, remaining batters faced, remaining strikeouts). Default none, which
+#'   reproduces the published M4 model exactly. Used by feature audits.
+#' @param stage2_extra_terms Optional character vector of extra formula terms
+#'   added ONLY to Stage 2 (`fit_k_rem`, remaining strikeouts), leaving Stage 1a
+#'   and Stage 1b unchanged. Used by unified neural/simulation priors (e.g.
+#'   `EXP-071` / `ADR-070` `pn21_*` + `c99_mu_k`).
 #' @param n_folds Integer number of contiguous date-blocked folds when
 #'   `cross_fit = TRUE` (default `5L`).
 #'
 #' @return A list with fitted models (`fit_hook`, `fit_rem_bf`, `fit_k_rem`),
 #'   `theta_rem`, `cross_fitted`, `used_bullpen`, `used_whiff`, `train_inns`,
-#'   `m_csw`, `m_k`, `m_whiff`, and scored `predictions` (tibble with
-#'   `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `whiff_post`, `mu_rem`,
-#'   `theta_rem`) for `newdata` (or `train_df` when `newdata` is `NULL`).
+#'   `m_csw`, `m_k`, `m_whiff`, `stage2_extra_terms`, and scored `predictions`
+#'   (tibble with `p_hook_next`, `e_rem_bf`, `csw_post`, `k_post`, `whiff_post`,
+#'   `mu_rem`, `theta_rem`) for `newdata` (or `train_df` when `newdata` is `NULL`).
 #' @export
 fit_live_hook_survival <- function(train_df,
                                    newdata = NULL,
@@ -303,7 +311,9 @@ fit_live_hook_survival <- function(train_df,
                                    m_k = 20.0,
                                    m_whiff = 40.0,
                                    cross_fit = FALSE,
-                                   n_folds = 5L) {
+                                   n_folds = 5L,
+                                   extra_terms = character(),
+                                   stage2_extra_terms = character()) {
   if (!requireNamespace("MASS", quietly = TRUE)) {
     stop("Package 'MASS' is required for fit_live_hook_survival().", call. = FALSE)
   }
@@ -388,6 +398,15 @@ fit_live_hook_survival <- function(train_df,
       dv_ff + dv_ff_in_game + drel_drift + p_hook_next
   }
 
+  if (length(extra_terms) > 0L) {
+    if (!is.character(extra_terms) || anyNA(extra_terms)) {
+      stop("`extra_terms` must be a character vector of formula terms.", call. = FALSE)
+    }
+    add_terms <- function(f) stats::update(f, stats::as.formula(paste(". ~ . +", paste(extra_terms, collapse = " + "))))
+    f_hook <- add_terms(f_hook)
+    f_rem_bf <- add_terms(f_rem_bf)
+  }
+
   # Fit full-sample Stage 1a and Stage 1b for out-of-sample scoring
   fit_hook <- stats::glm(f_hook, data = tr, family = stats::binomial())
   tr_full_s1 <- tr
@@ -432,12 +451,20 @@ fit_live_hook_survival <- function(train_df,
   }
   tr$log_e_rem_bf <- log(tr$e_rem_bf)
 
+  if (length(stage2_extra_terms) > 0L) {
+    if (!is.character(stage2_extra_terms) || anyNA(stage2_extra_terms)) {
+      stop("`stage2_extra_terms` must be a character vector of formula terms.", call. = FALSE)
+    }
+  }
+
   # Stage 2: Compound survival remaining-K NegBin model
   s2_terms <- c(
     "log_e_rem_bf", "p_hook_next", "log_mu_pre", "k_so_far", "csw_post",
     if (use_whiff) "whiff_post",
     if (use_next3) "next3_k_prior",
-    "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift"
+    "k_post", "inn_f", "dv_ff", "dv_ff_in_game", "dspin_ff", "dext_ff", "drel_drift",
+    extra_terms,
+    stage2_extra_terms
   )
   f_k_rem <- stats::as.formula(paste("k_rem ~", paste(s2_terms, collapse = " + ")))
   fit_k_rem <- MASS::glm.nb(f_k_rem, data = tr)
@@ -454,7 +481,8 @@ fit_live_hook_survival <- function(train_df,
     train_inns = train_inns,
     m_csw = m_csw,
     m_k = m_k,
-    m_whiff = m_whiff
+    m_whiff = m_whiff,
+    stage2_extra_terms = as.character(stage2_extra_terms)
   )
 
   if (is.null(newdata)) {
@@ -697,6 +725,45 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 }
 
 
+# Inning-ending baserunning plays get their own at_bat_index in the MLB feed, but the
+# batter's plate appearance continues next inning, so they must not advance the lineup.
+lineup_is_non_pa_event <- function(pa_event_type) {
+  grepl("^(caught_stealing|pickoff|stolen_base|wild_pitch|passed_ball|balk|other_advance|defensive_indiff)",
+        if (is.null(pa_event_type)) character() else pa_event_type)
+}
+
+# Zero-pitch plate appearances (automatic intentional walks) are missing from pitch
+# telemetry. Each game's at_bat_index counts every play, so a gap with the same
+# (inning, half_inning) on both sides is a missing PA in that half. Gaps at a
+# half-inning boundary are skipped: they are as often a zero-pitch inning-ending
+# pickoff (not a PA) as a leadoff intentional walk.
+# `last_pa_rows`: one row per PA-ending pitch with game_pk, game_date, half_inning,
+# inning, at_bat_index. Returns one row per missing PA, at_bat_index = the missing index.
+lineup_zero_pitch_pa_gaps <- function(last_pa_rows) {
+  empty <- data.frame(game_pk = integer(), game_date = as.Date(character()), half_inning = character(),
+                      inning = integer(), at_bat_index = numeric(), stringsAsFactors = FALSE)
+  if (nrow(last_pa_rows) == 0L) return(empty)
+  x <- last_pa_rows[, c("game_pk", "game_date", "half_inning", "inning", "at_bat_index"), drop = FALSE]
+  x$at_bat_index <- as.numeric(x$at_bat_index)
+  x <- x[!duplicated(x[, c("game_pk", "at_bat_index")]), , drop = FALSE]
+  x <- x[order(x$game_pk, x$at_bat_index), , drop = FALSE]
+  n <- nrow(x)
+  if (n < 2L) return(empty)
+  prev <- seq_len(n - 1L)
+  nxt <- prev + 1L
+  gap <- x$at_bat_index[nxt] - x$at_bat_index[prev] - 1
+  keep <- x$game_pk[nxt] == x$game_pk[prev] & gap >= 1 &
+    x$inning[nxt] == x$inning[prev] & x$half_inning[nxt] == x$half_inning[prev]
+  if (!any(keep)) return(empty)
+  idx <- nxt[keep]
+  reps <- as.integer(gap[keep])
+  out <- x[rep(idx, reps), , drop = FALSE]
+  # Place each missing PA at its own index, before the PA that follows the gap.
+  out$at_bat_index <- out$at_bat_index - unlist(lapply(reps, function(r) rev(seq_len(r))))
+  rownames(out) <- NULL
+  out
+}
+
 #' Compute Strictly Causal Upcoming-3-Batters Lineup Pocket K-Rate Features
 #'
 #' Computes strictly causal (`d < t`) Empirical-Bayes batter strikeout-rate
@@ -708,12 +775,11 @@ bullpen_workload_features <- function(pitches_df, schedule_df) {
 #'
 #' @param pitches_df Data frame of pitch-level live telemetry with `game_pk`,
 #'   `game_date`, `half_inning`, `inning`, `at_bat_index`, `pitch_number`,
-#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`. Pass every
-#'   play of a half-inning: a missing `at_bat_index` between two plays of the
-#'   same half-inning is read as a zero-pitch intentional walk and uses up one
-#'   lineup slot. When the optional `pa_event_type` column is present, plays
-#'   ended by a baserunning event (e.g. an inning-ending caught stealing) are
-#'   not counted as plate appearances.
+#'   `batter_id`, `is_last_pitch_of_pa`, and `is_strikeout_pa`. Optional
+#'   `pa_event_type`: inning-ending baserunning outs (caught stealing, pickoff)
+#'   are then not counted as plate appearances. Zero-pitch intentional walks,
+#'   absent from pitch telemetry, are inferred from gaps in `at_bat_index`
+#'   within a half-inning and advance the lineup.
 #' @param batter_seed_df Optional prior-season seed data frame with `batter_id`,
 #'   `pa_seed`, and `k_seed` (e.g., 2025 Statcast totals).
 #' @param batting_order_df Optional data.frame with columns `game_pk`,
@@ -758,7 +824,12 @@ lineup_pocket_k_features <- function(pitches_df,
   )
   if (nrow(pitches_df) == 0L) return(empty_out)
 
-  p <- as.data.frame(pitches_df[, intersect(c(req_cols, "pa_event_type"), names(pitches_df)), drop = FALSE])
+  p <- as.data.frame(pitches_df[, req_cols, drop = FALSE])
+  p$pa_event_type <- if ("pa_event_type" %in% names(pitches_df)) {
+    as.character(pitches_df$pa_event_type)
+  } else {
+    NA_character_
+  }
   p$game_pk <- as.integer(p$game_pk)
   p$game_date <- as.Date(p$game_date)
   p$half_inning <- tolower(as.character(p$half_inning))
@@ -767,24 +838,12 @@ lineup_pocket_k_features <- function(pitches_df,
   p <- p[isTRUE_vec(p$is_last_pitch_of_pa) & !is.na(p$batter_id) & !is.na(p$game_date), , drop = FALSE]
   if (nrow(p) == 0L) return(empty_out)
 
-  # Batting-order position of each play within its team's game. Automatic
-  # intentional walks have no pitches, so they appear only as a skipped
-  # at_bat_index mid-inning. Gaps between half-innings are the other team's
-  # plays. A play ended on the bases does not use up the batter's turn.
-  p <- p[order(p$game_pk, p$half_inning, p$at_bat_index), , drop = FALSE]
-  n_p <- nrow(p)
-  team <- paste(p$game_pk, p$half_inning, sep = "_")
-  half <- paste(team, p$inning, sep = "_")
-  skipped <- c(0, diff(p$at_bat_index) - 1)
-  skipped[c(TRUE, half[-1L] != half[-n_p])] <- 0
-  is_pa <- if ("pa_event_type" %in% names(p)) {
-    !grepl("^(caught_stealing|pickoff|stolen_base|other_out|wild_pitch|passed_ball|balk)",
-           p$pa_event_type)
-  } else {
-    rep(TRUE, n_p)
-  }
-  p$lineup_pos <- stats::ave(pmax(skipped, 0) + is_pa, team, FUN = cumsum)
-  p <- p[is_pa, , drop = FALSE]
+  # Zero-pitch PAs (automatic intentional walks) have no telemetry row; they show up as
+  # gaps in the game-wide at_bat_index. Inning-ending baserunning outs (caught stealing,
+  # pickoff) do have a row but are not PAs: the batter bats again next inning. Both
+  # would otherwise shift every later lineup slot (4.6% -> 1.3% wrong next batter, 2026).
+  phantom <- lineup_zero_pitch_pa_gaps(p)
+  p <- p[!lineup_is_non_pa_event(p$pa_event_type), , drop = FALSE]
   if (nrow(p) == 0L) return(empty_out)
 
   # Strictly causal d < t batter K-rate prior
@@ -833,6 +892,15 @@ lineup_pocket_k_features <- function(pitches_df,
     by = c("batter_id", "game_date")
   )
   p_sub$batter_k_prior <- ifelse(is.finite(p_sub$batter_k_prior), p_sub$batter_k_prior, league_k)
+  p_sub$is_phantom <- FALSE
+  phantom <- phantom[phantom$inning <= max(innings_int), , drop = FALSE]
+  if (nrow(phantom) > 0L) {
+    p_sub <- dplyr::bind_rows(p_sub, data.frame(
+      game_pk = phantom$game_pk, game_date = phantom$game_date, half_inning = phantom$half_inning,
+      inning = phantom$inning, at_bat_index = phantom$at_bat_index, pitch_number = 0L,
+      batter_k_prior = NA_real_, is_phantom = TRUE, stringsAsFactors = FALSE
+    ))
+  }
   p_sub <- p_sub[order(p_sub$game_pk, p_sub$half_inning, p_sub$at_bat_index, p_sub$pitch_number), , drop = FALSE]
 
   # Build optional pre-game batting-order slot map with strictly causal d < game_date priors
@@ -907,12 +975,12 @@ lineup_pocket_k_features <- function(pitches_df,
   }
 
   key_vec <- paste(p_sub$game_pk, p_sub$half_inning, sep = "_")
-  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior", "lineup_pos"), drop = FALSE], key_vec)
+  sp_list <- split(p_sub[, c("game_pk", "half_inning", "inning", "batter_k_prior", "is_phantom"), drop = FALSE], key_vec)
 
   out_list <- lapply(names(sp_list), function(k_nm) {
     sub <- sp_list[[k_nm]]
     n_rows <- nrow(sub)
-    slots <- ((sub$lineup_pos - 1) %% 9) + 1
+    slots <- ((seq_len(n_rows) - 1L) %% 9L) + 1L
     inns <- sort(unique(sub$inning))
     res_i <- vector("list", length(inns))
     slot_k <- rep(NA_real_, 9L)
@@ -924,10 +992,15 @@ lineup_pocket_k_features <- function(pitches_df,
     for (j in seq_along(inns)) {
       inn_cur <- inns[j]
       while (ptr <= n_rows && sub$inning[ptr] <= inn_cur) {
-        slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
+        if (!sub$is_phantom[ptr]) {
+          slot_k[slots[ptr]] <- sub$batter_k_prior[ptr]
+        } else if (!is.finite(slot_k[slots[ptr]])) {
+          # Unknown intentionally walked batter on the first time through: league rate.
+          slot_k[slots[ptr]] <- league_k
+        }
         ptr <- ptr + 1L
       }
-      n_obs <- if (ptr > 1L) sub$lineup_pos[ptr - 1L] else 0
+      n_obs <- ptr - 1L
       vk <- slot_k[is.finite(slot_k)]
       lu_k <- if (length(vk) > 0L) mean(vk) else league_k
       if (all(is.finite(slot_k))) {
@@ -1094,5 +1167,108 @@ score_live_pitchnet_checkpoints <- function(
     pn_whiff_p_cum   = as.numeric(out$pn_whiff_p_cum),
     pn_k_p_cum       = as.numeric(out$pn_k_p_cum),
     pn_csw_delta_inn = as.numeric(out$pn_csw_delta_inn)
+  )
+}
+
+#' Score Live MLB Pitch Telemetry with Pure-ONNX PitchNet v2.1
+#'
+#' Invokes `python/pitchnet/score_live_v21.py` (pure `onnxruntime` + `numpy`,
+#' zero PyTorch dependency) on live MLB Stats API or Statcast pitch rows to
+#' emit strictly causal end-of-inning cumulative checkpoints matching Silver
+#' `v_statcast_pitchnet_v21` (`EXP-071` / `ADR-070`).
+#'
+#' @param live_pitches_df Non-empty data.frame of pitch-level live telemetry.
+#' @param onnx_path Path to `models/pitchnet_v21.onnx`.
+#' @param meta_path Path to `models/pitchnet_v21_meta.json`.
+#' @param repo_root Repository root containing `python/pitchnet/score_live_v21.py`.
+#' @param python_bin Path or name of Python 3 executable (default `"python3"`).
+#' @param max_inning Maximum inning checkpoint to emit (default `5L`).
+#' @param batter_priors_path Optional path to a CSV of prior-season batter priors
+#'   (`batter_id`, `bat_speed_prior`, `swing_length_prior`, `ev_prior`, `hardhit_prior`).
+#'
+#' @return A `tibble::tibble` with columns `game_pk`, `pitcher_id`,
+#'   `half_inning`, `inning`, `pn21_n_cum`, `pn21_csw_cum`, `pn21_whiff_cum`,
+#'   `pn21_k_cum`, `pn21_ewoba_cum`, `pn21_ent_cum`, and `pn21_csw_delta_inn`.
+#' @export
+score_live_pitchnet_v21_checkpoints <- function(
+  live_pitches_df,
+  onnx_path = file.path(repo_root, "models", "pitchnet_v21.onnx"),
+  meta_path = file.path(repo_root, "models", "pitchnet_v21_meta.json"),
+  repo_root = default_lake(),
+  python_bin = "python3",
+  max_inning = 5L,
+  batter_priors_path = NULL
+) {
+  if (!is.data.frame(live_pitches_df) || nrow(live_pitches_df) == 0L) {
+    stop("score_live_pitchnet_v21_checkpoints(): live_pitches_df must be a non-empty data.frame.", call. = FALSE)
+  }
+  if (!file.exists(onnx_path)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): ONNX model not found at '%s'.", onnx_path), call. = FALSE)
+  }
+  if (!file.exists(meta_path)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): metadata JSON not found at '%s'.", meta_path), call. = FALSE)
+  }
+  onnx_abs <- normalizePath(onnx_path, mustWork = TRUE)
+  meta_abs <- normalizePath(meta_path, mustWork = TRUE)
+  scorer_py <- file.path(repo_root, "python", "pitchnet", "score_live_v21.py")
+  if (!file.exists(scorer_py)) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): scorer module not found at '%s'.", scorer_py), call. = FALSE)
+  }
+
+  in_csv  <- tempfile(pattern = "pitchnet_v21_in_", fileext = ".csv")
+  out_csv <- tempfile(pattern = "pitchnet_v21_out_", fileext = ".csv")
+  on.exit({
+    if (file.exists(in_csv)) unlink(in_csv)
+    if (file.exists(out_csv)) unlink(out_csv)
+  }, add = TRUE)
+
+  utils::write.csv(live_pitches_df, in_csv, row.names = FALSE, na = "")
+
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
+  setwd(repo_root)
+
+  py_args <- c(
+    "-m", "python.pitchnet.score_live_v21",
+    "--input", in_csv,
+    "--output", out_csv,
+    "--onnx", onnx_abs,
+    "--meta", meta_abs,
+    "--max-inning", as.character(as.integer(max_inning))
+  )
+  if (!is.null(batter_priors_path)) {
+    if (!file.exists(batter_priors_path)) {
+      stop(sprintf("score_live_pitchnet_v21_checkpoints(): batter_priors_path not found at '%s'.", batter_priors_path), call. = FALSE)
+    }
+    py_args <- c(py_args, "--batter-priors", normalizePath(batter_priors_path, mustWork = TRUE))
+  }
+
+  res <- system2(
+    command = python_bin,
+    args = py_args,
+    stdout = TRUE,
+    stderr = TRUE
+  )
+  status <- attr(res, "status")
+  if (!is.null(status) && status != 0L) {
+    stop(sprintf("score_live_pitchnet_v21_checkpoints(): python scorer failed (exit %d): %s",
+                 status, paste(res, collapse = "\n")), call. = FALSE)
+  }
+  if (!file.exists(out_csv)) {
+    stop("score_live_pitchnet_v21_checkpoints(): scorer completed without writing output CSV.", call. = FALSE)
+  }
+  out <- utils::read.csv(out_csv, stringsAsFactors = FALSE)
+  tibble::tibble(
+    game_pk            = as.integer(out$game_pk),
+    pitcher_id         = as.integer(out$pitcher_id),
+    half_inning        = as.character(out$half_inning),
+    inning             = as.integer(out$inning),
+    pn21_n_cum         = as.integer(out$pn21_n_cum),
+    pn21_csw_cum       = as.numeric(out$pn21_csw_cum),
+    pn21_whiff_cum     = as.numeric(out$pn21_whiff_cum),
+    pn21_k_cum         = as.numeric(out$pn21_k_cum),
+    pn21_ewoba_cum     = as.numeric(out$pn21_ewoba_cum),
+    pn21_ent_cum       = as.numeric(out$pn21_ent_cum),
+    pn21_csw_delta_inn = as.numeric(out$pn21_csw_delta_inn)
   )
 }

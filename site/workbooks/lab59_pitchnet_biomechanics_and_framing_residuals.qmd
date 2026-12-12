@@ -1,0 +1,59 @@
+---
+title: "Lab 59: PitchNet × Bat-Tracking Biomechanics & 2026 ABS Framing Attenuation"
+subtitle: "Companion Code-Along Workbook for Study 59 (EXP-059 / ADR-058)"
+date: "2026-12-09"
+categories: [Workbook, Biomechanics, PitchNet, Framing, ABS]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Audit the per-season strictly causal catcher framing logit slope (`2020–2026`, `2.26M` taken pitches) and observe the **`-37.5%` drop in `2026`** under the ABS challenge system (`15.00 → 9.38`).
+2. Inspect the `2023–2026` Gold Batter Biomechanics × `PitchNet+` profiles (`data/gold/pitchnet_biomechanics_batter_profiles_2023_2026.parquet`) and visualize the relationship between **swing length** and **`bat_pn_whiff_avoid_plus`**.
+3. Understand why raw pitch-level `csaa_pitch` causes target leakage and why strictly causal prior-date window aggregation (`d < t`, $N_0 = 1,000$) is mandatory.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab59_pitchnet_biomechanics_and_framing_residuals.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+
+# 1. Load 2020-2026 Causal Framing Slopes
+slopes <- arrow::read_parquet(
+  file.path(lake, "data/gold/exp059_framing_slope_by_season_2020_2026.parquet")
+)
+slopes |> select(game_year, n_takes, csaa_logit_slope, csaa_slope_z)
+
+# 2. Load 2026 Qualified Batter Biomechanics x PitchNet+
+bp26 <- arrow::read_parquet(
+  file.path(lake, "data/gold/pitchnet_biomechanics_batter_profiles_2023_2026.parquet")
+) |> filter(game_year == 2026L, qualified, n_tracked_swings >= 150L)
+
+bp26 |>
+  arrange(avg_swing_length) |>
+  select(player_name, avg_swing_length, avg_bat_speed, bat_pn_whiff_avoid_plus, actual_k_rate) |>
+  head(8)
+```
+
+## Checkpoint Questions
+
+1. Why did using raw pitch-level `csaa_pitch` cause complete separation, and how does `catcher_csaa_prior` (`ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`) eliminate target leakage?
+2. Why does a pre-ABS (`2020–2024`) framing model slightly degrade `2026` OOS LogLoss (`+0.22 bps` vs intercept, `+1.60 bps` vs raw) even though `2026` framing still has `z = 7.46`?
+3. Explain the physical difference between Track A (`-168.8 bps` post-swing diagnostic lift) and Track C (`p = 3.15e-6`, `+2.71 pp R²` lagged pre-season predictive lift for `2026` `K%`).
+
+## Companion Study
+
+- [Study 59: PitchNet × Bat-Tracking Biomechanics & Catcher Framing Residual Decomposition](../analyses/59_pitchnet_biomechanics_and_framing_residuals.qmd)

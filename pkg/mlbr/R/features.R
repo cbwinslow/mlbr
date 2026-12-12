@@ -68,6 +68,7 @@ lake_register_features <- function(con, lake = NULL, force_dynamic = FALSE) {
 
         -- Statcast 4-tier concentric attack zones
         CASE
+          WHEN plate_x IS NULL OR plate_z IS NULL THEN NULL
           WHEN abs(plate_x) <= 0.55 AND plate_z BETWEEN 1.83 AND 3.17 THEN 'Heart'
           WHEN abs(plate_x) <= 1.11 AND plate_z BETWEEN 1.25 AND 3.75 THEN 'Shadow'
           WHEN abs(plate_x) <= 1.66 AND plate_z BETWEEN 0.67 AND 4.33 THEN 'Chase'
@@ -85,6 +86,7 @@ lake_register_features <- function(con, lake = NULL, force_dynamic = FALSE) {
           WHEN zone BETWEEN 1 AND 9 THEN 1
           WHEN plate_x IS NOT NULL AND plate_z IS NOT NULL AND sz_top IS NOT NULL AND sz_bot IS NOT NULL
                AND ABS(plate_x) <= 0.8308 AND plate_z BETWEEN sz_bot AND sz_top THEN 1
+          WHEN zone IS NULL AND (plate_x IS NULL OR plate_z IS NULL) THEN NULL
           ELSE 0
         END AS is_in_zone,
 
@@ -114,7 +116,7 @@ lake_register_features <- function(con, lake = NULL, force_dynamic = FALSE) {
     terminal AS (
       SELECT
         *,
-        CASE WHEN is_swing = 1 AND is_in_zone = 0 THEN 1 ELSE 0 END AS is_chase,
+        CASE WHEN is_in_zone IS NULL THEN NULL WHEN is_swing = 1 AND is_in_zone = 0 THEN 1 ELSE 0 END AS is_chase,
         CASE WHEN vy_f IS NOT NULL AND ay IS NOT NULL AND ay != 0 THEN (vy_f - vy0) / ay ELSE NULL END AS t_flight
       FROM flight
     ),
@@ -347,6 +349,25 @@ lake_register_biomechanics <- function(con, lake = NULL) {
   invisible(TRUE)
 }
 
+# Internal helper to mount a Hive-partitioned Parquet directory as a DuckDB view.
+.register_hive_view <- function(con, lake, rel_parts, view_name, alias_name = NULL) {
+  if (is.null(lake)) lake <- default_lake()
+  target_dir <- do.call(file.path, as.list(c(lake, rel_parts)))
+  if (!dir.exists(target_dir)) return(invisible(FALSE))
+  parq_files <- Sys.glob(file.path(target_dir, "*", "*.parquet"))
+  if (length(parq_files) == 0L) return(invisible(FALSE))
+  sql <- sprintf(
+    "CREATE OR REPLACE VIEW %s AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
+    view_name,
+    target_dir
+  )
+  DBI::dbExecute(con, sql)
+  if (!is.null(alias_name)) {
+    DBI::dbExecute(con, sprintf("CREATE OR REPLACE VIEW %s AS SELECT * FROM %s;", alias_name, view_name))
+  }
+  invisible(TRUE)
+}
+
 #' Register Pitch-Level Silver PitchNet Causal Sequence View
 #'
 #' Mounts the materialized Silver Parquet lake (`data/features/statcast_pitchnet`)
@@ -367,18 +388,26 @@ lake_register_biomechanics <- function(con, lake = NULL) {
 #' lake_register_pitchnet(con)
 #' }
 lake_register_pitchnet <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  pn_dir <- file.path(lake, "data", "features", "statcast_pitchnet")
-  if (!dir.exists(pn_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(pn_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_statcast_pitchnet AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    pn_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW statcast_pitchnet AS SELECT * FROM v_statcast_pitchnet;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "features", "statcast_pitchnet"),
+                      "v_statcast_pitchnet", "statcast_pitchnet")
+}
+
+#' Register Silver PitchNet v2.1 (BIP Softmax + Next-Pitch Entropy) DuckDB View
+#'
+#' Mounts the ONNX-materialized Silver Parquet lake
+#' (`data/features/statcast_pitchnet_v21`) as `v_statcast_pitchnet_v21` (and
+#' alias `statcast_pitchnet_v21`) in an active DuckDB connection, exposing
+#' per-pitch swing/whiff/CS/K, 4-class BIP softmax (`pn21_p_bip_*`), analytical
+#' `pn21_ewoba_bip`, and neural next-pitch entropy (`pn21_next_entropy`) across
+#' all Hawk-Eye seasons (`2020-2026`).
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if directory is absent.
+#' @export
+lake_register_pitchnet_v21 <- function(con, lake = NULL) {
+  .register_hive_view(con, lake, c("data", "features", "statcast_pitchnet_v21"),
+                      "v_statcast_pitchnet_v21", "statcast_pitchnet_v21")
 }
 
 #' Register Multi-Season Silver PitchNet Feature Bus Checkpoints View
@@ -400,16 +429,105 @@ lake_register_pitchnet <- function(con, lake = NULL) {
 #' lake_register_pitchnet_checkpoints(con)
 #' }
 lake_register_pitchnet_checkpoints <- function(con, lake = NULL) {
-  if (is.null(lake)) lake <- default_lake()
-  ckpt_dir <- file.path(lake, "data", "silver", "feature_bus", "pitchnet_checkpoints")
-  if (!dir.exists(ckpt_dir)) return(invisible(FALSE))
-  parq_files <- Sys.glob(file.path(ckpt_dir, "*", "*.parquet"))
-  if (length(parq_files) == 0L) return(invisible(FALSE))
-  sql <- sprintf(
-    "CREATE OR REPLACE VIEW v_pitchnet_checkpoints AS SELECT * FROM read_parquet('%s/*/*.parquet', hive_partitioning = true);",
-    ckpt_dir
-  )
-  DBI::dbExecute(con, sql)
-  DBI::dbExecute(con, "CREATE OR REPLACE VIEW pitchnet_checkpoints AS SELECT * FROM v_pitchnet_checkpoints;")
-  invisible(TRUE)
+  .register_hive_view(con, lake, c("data", "silver", "feature_bus", "pitchnet_checkpoints"),
+                      "v_pitchnet_checkpoints", "pitchnet_checkpoints")
+}
+
+#' Register Historical Game Spine View (Silver)
+#'
+#' Mounts the materialized multi-season historical game spine
+#' (`data/features/game_spine_history`, partitioned by `season`) as
+#' `v_game_spine_history` (and alias `game_spine_history`) in an active DuckDB
+#' connection. One row per completed regular-season game (`2008-2025`) with a
+#' strictly causal feature contract (`EXP-061` / `ADR-060`): prior-season team
+#' W%/Pythagorean/RS/RA, in-season empirical-Bayes team rates (`d < t`),
+#' prior-season starter FIP (IP-shrunk), park run factor, game-time
+#' temperature/wind/day-night, and pre-game Elo.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine(con)
+#' }
+lake_register_game_spine <- function(con, lake = NULL) {
+  .register_hive_view(con, lake, c("data", "features", "game_spine_history"),
+                      "v_game_spine_history", "game_spine_history")
+}
+
+#' Mount the materialized causal starter-form feature table
+#'
+#' Mounts `data/features/game_spine_form` (partitioned by `season`) as
+#' `v_game_spine_form` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with strictly causal
+#' in-season starting-pitcher form (`EXP-062`): EB runs allowed over the prior 5
+#' starts, season-to-date runs per start, days of rest, and prior-start count.
+#' Negative-control bullpen-load and team-rest columns are included but are not
+#' part of the promoted moneyline model.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_form(con)
+#' }
+lake_register_game_spine_form <- function(con, lake = NULL) {
+  .register_hive_view(con, lake, c("data", "features", "game_spine_form"),
+                      "v_game_spine_form")
+}
+
+#' Mount the materialized confirmed-lineup wOBA / platoon feature table
+#'
+#' Mounts `data/features/game_spine_lineup` (partitioned by `season`) as
+#' `v_game_spine_lineup` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with strictly pre-game
+#' offensive context (`EXP-063`): the mean prior-season empirical-Bayes wOBA of
+#' the nine confirmed starters and the share of those starters holding the
+#' handedness edge over the opposing starting pitcher. Only the *starting* nine
+#' are used; substitutions and current-season hitting data are excluded.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_lineup(con)
+#' }
+lake_register_game_spine_lineup <- function(con, lake = NULL) {
+  .register_hive_view(con, lake, c("data", "features", "game_spine_lineup"),
+                      "v_game_spine_lineup")
+}
+
+#' Mount the materialized batter-vs-pitcher split-platoon feature table
+#'
+#' Mounts `data/features/game_spine_splits` (partitioned by `season`) as
+#' `v_game_spine_splits` in an active DuckDB connection. One row per
+#' regular-season game (`2008-2025`), keyed by `game_id`, with split-level
+#' offensive context (`EXP-064`): each confirmed starter's prior-season wOBA
+#' against the opposing starter's throwing hand (from Retrosheet play-by-play,
+#' shrunk toward his overall prior-season wOBA), the split increment over the
+#' overall lineup wOBA, and relative lineup strength vs the team's expanding
+#' season-to-date lineup average. `EXP-064` found these features null at the
+#' game level; the table is retained as a documented negative result.
+#'
+#' @param con Active DBI/DuckDB connection from [lake_duckdb()].
+#' @param lake Optional path to lake root. Defaults to [default_lake()].
+#' @return Invisibly returns `TRUE` if mounted, `FALSE` if the directory is absent.
+#' @export
+#' @examples
+#' \dontrun{
+#' con <- lake_duckdb()
+#' lake_register_game_spine_splits(con)
+#' }
+lake_register_game_spine_splits <- function(con, lake = NULL) {
+  .register_hive_view(con, lake, c("data", "features", "game_spine_splits"),
+                      "v_game_spine_splits")
 }

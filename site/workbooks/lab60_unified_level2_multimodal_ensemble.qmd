@@ -1,0 +1,59 @@
+---
+title: "Lab 60: Unified Multi-Modal Level 2 Ensemble & 2027 Pre-Season Projections"
+subtitle: "Companion Code-Along Workbook for Study 60 (EXP-060 / ADR-059)"
+date: "2026-12-09"
+categories: [Workbook, Level 2, Ensemble, PitchNet, Biomechanics, Tunneling, 2027 Projections]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Compare all four Level 2 projection architectures (`M0_Marcel_Expanded`, `M1_Marcel_PitchNet`, `M2_Unified_Ridge`, `M3_Convex_Ensemble`) on locked `2026` OOS (`data/gold/exp060_unified_level2_ensemble_benchmark_2025_2026.parquet`).
+2. Query the production **`2027` Pre-Season Projection Tables** (`projections_2027_pitchers_unified.parquet` and `projections_2027_batters_unified.parquet`) to identify the biggest multimodal breakout and contact-skill upgrades over `Marcel`.
+3. Understand why convex stacking (`w * M1 + (1 - w) * M2`) outperforms both individual models on batters (`-3.57%` `K%` RMSE, `-3.63%` `Whiff%` RMSE).
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab60_unified_level2_multimodal_ensemble.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+
+# 1. Inspect Production 2027 Unified Pitcher & Batter Projections
+pit27 <- arrow::read_parquet(file.path(lake, "data/gold/projections_2027_pitchers_unified.parquet"))
+bat27 <- arrow::read_parquet(file.path(lake, "data/gold/projections_2027_batters_unified.parquet"))
+
+# Biggest Pitcher K% upgrades from PitchNet+ / Tunneling / Arm-Slot Biomechanics
+pit27 |>
+  arrange(desc(delta_k_unified)) |>
+  select(player_name, age_2027, k_2026, proj_2027_k_marcel, proj_2027_k_unified, delta_k_unified) |>
+  head(8)
+
+# Biggest Batter K% contact upgrades from PitchNet+ / Compact Swing Mechanics
+bat27 |>
+  arrange(delta_k_unified) |>
+  select(player_name, age_2027, k_2026, proj_2027_k_marcel, proj_2027_k_unified, delta_k_unified) |>
+  head(8)
+```
+
+## Checkpoint Questions
+
+1. Why did `M2_Unified_Ridge` cut Pitcher `K%` OOS RMSE by **`-8.05%`** (`R² 0.405 → 0.497`), beating `M1_Marcel_PitchNet` (`-5.08%`) by nearly 3 percentage points?
+2. Why did `M3_Convex_Ensemble` (`w * M1 + (1 - w) * M2`, with `w = 0.25` for `K%`/`Whiff%` and `w = 0.75` for `CSW%`) beat BOTH `M1` and `M2` on all three Batter targets (`K%`, `CSW%`, `Whiff%`)?
+3. Inspect the top 5 pitcher and batter divergences in `fig60_2_2027_preseason_projections_frontier.html`: what physical traits explain why the Unified Ensemble disagrees with 3-year `Marcel`?
+
+## Companion Study
+
+- [Study 60: Unified Multi-Modal Level 2 Projection Ensemble & 2027 Pre-Season Projections](../analyses/60_unified_level2_multimodal_ensemble.qmd)

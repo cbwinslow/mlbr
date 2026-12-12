@@ -1,0 +1,87 @@
+---
+title: "Study 66: Unified Level 2 → Level 4 Batting-Order & Bullpen Monte Carlo Game Validation (Locked 2026 OOS)"
+subtitle: "Q-CRISP Study 66 (EXP-066) — 5-Layer Ablation Across 2,429 Locked 2026 Games (4,858 Starts, 3.64M Simulated Games)"
+date: "2026-12-10"
+categories: [Level 4, Monte Carlo, Game Simulator, K-Props, Epistemic Uncertainty]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Business & Sabermetric Understanding
+
+Legacy Level 4 pricing in `mlbr` (`EXP-009`, `models/09_game_monte_carlo_simulator.R`) used a static 24-base-out analytical Markov solver fed prior-year team averages; it scored worse than simple Log5 (`M3`) on Moneylines and could not coherently price 9-man batting-order rotations, starter-to-bullpen hook transitions, or starting pitcher strikeout ladders.
+
+In Phase 1 we built the polymorphic `S7` + `R6` `mlbr::GameSimulator` and parallel deterministic `mlbr::mlbr_simulate_slate()`. In `EXP-066`, we wire all upstream Level 1–2 assets into `GameSimulator` and run a **strictly chronological 5-layer ablation** across the entire locked **`2026` MLB regular season (`n = 2,429` games, `4,858` starting pitcher outings, `3.64M` full 9-inning simulated games)** to measure the exact out-of-sample lift of:
+
+1. Exact 9-man daily starting batting orders with platoon handedness (`A1`).
+2. Causal starter leash (`mean_bf`, `hook_sd`), team-specific bullpens, and `EXP-006` ballpark factors (`A2`).
+3. Strictly causal (`d < game_date`) in-season `2026` Empirical-Bayes updates + `2025` `PitchNet+` prior shrinkage (`A3`).
+4. Empirical-Bayes epistemic uncertainty propagation (`propagate_uncertainty = TRUE`) using strictly `season == 2025` posterior SEs from `EXP-065` (`A4`).
+
+---
+
+## 2. Data & Strict Zero-Leakage Contract
+
+- **PA History (`2023–2026`):** `734,564` regular-season Statcast plate appearances (`v_statcast`) joined to `2,429` official scored `2026` games (`v_mlbmeta_schedule`).
+- **Pre-Season Priors (`2023–2025` weighted `3/2/1`):** Shrunk toward `2023–2025` league PA rates (`SO = 22.39%`, `BB = 9.43%`, `HR = 3.07%`, `1B = 14.20%`, `2B = 4.27%`, `3B = 0.36%`, `OUT = 46.27%`).
+- **Neural & Epistemic Priors (Zero `2026` Peeking):** `PitchNet+` leaderboards (`pitchnet_plus_*_leaderboards_2020_2026.parquet`) and `EXP-065` empirical-Bayes posterior SEs (`exp065_lme4_posterior_se.parquet`) are filtered strictly to **`season == 2025`**.
+- **In-Season `2026` Updates:** Strictly prior-date cumulative stats (`lag(cumsum(...))` grouped by `game_date`) so even doubleheaders carry zero same-day leakage.
+- **Privacy (`ADR-021`):** Zero raw Kalshi/Polymarket prices are stored in Gold Parquet or site pages; incumbent Kalshi comparisons reference aggregate published `EXP-039` audit benchmarks only.
+
+---
+
+## 3. Simulation Engine Architecture
+
+`mlbr::GameSimulator` simulates full 9-inning (+ MLB Rule 7.01(g)(3) bottom-9th/extra-inning walk-off termination and ghost-runner extra innings) MLB games at plate-appearance granularity:
+- **S7 Domain Validation:** `PitcherProfile`, `BatterProfile`, `LineupSpec`, `SimConfig`, and `matchup_event_probs()` enforce strict probability bounds at the API boundary.
+- **Vectorized Hot Loop:** `.build_lineup_cdf_fast()` matches S7 `matchup_event_probs()` to `< 1e-12` while executing `3.64M` full games across `24` deadlock-free PSOCK workers (`parallel::makePSOCKcluster()`).
+- **Home Field Advantage:** Neutral-field simulation probabilities (`p_home_win`) are reported alongside pre-registered `ADR-007` MLB Home Field Advantage (`p_hw_hfa = plogis(qlogis(p_home_win) + 0.1402)`, corresponding to `53.5%` league HFA).
+
+---
+
+## 4. Empirical Results (Locked 2026 OOS — `2,429` Games / `4,858` Starts)
+
+### 4.1 Five-Layer Ablation Ladder
+
+| Model | ML LL (Neutral) | ML LL (HFA) | ML Brier | ML AUC | Cal Slope | F5 LL | F5 AUC | Tot RMSE | SP K RMSE | SP K O5.5 LL | SP K O5.5 AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `A0: Team-Avg Static` | 0.69593 | 0.69406 | 0.25035 | 0.5396 | 0.416 | 0.70324 | 0.5317 | 4.6269 | 2.5987 | 0.67988 | 0.6446 |
+| `A1: +9-Man Lineup Order` | 0.69423 | 0.69241 | 0.24954 | 0.5459 | 0.469 | 0.69931 | 0.5420 | 4.5419 | 2.4872 | 0.64458 | 0.6579 |
+| `A2: +Hook/Bullpen/Park` | 0.69095 | 0.68936 | 0.24809 | 0.5564 | 0.553 | 0.70092 | 0.5358 | 4.5324 | 2.3744 | 0.61464 | 0.6620 |
+| `A3: +In-Season EB & PitchNet+` | 0.68914 | 0.68754 | 0.24716 | 0.5637 | 0.600 | 0.69209 | 0.5584 | **4.5057** | 2.2578 | 0.58698 | 0.7029 |
+| **`A4: Full Epistemic MC`** | **0.68598** | **0.68438** | **0.24561** | **0.5730** | **0.682** | **0.69100** | **0.5629** | 4.5082 | **2.2575** | **0.58595** | **0.7034** |
+
+- **Date-Clustered Bootstrap (`B = 1,000`):**
+  - `A4 vs A0` Full-Game Moneyline `ΔLL`: **`-99.5 bps`** (`-0.00995`, 95% CI `[-0.01688, -0.00380]`, **`P(<0) = 1.0000`**).
+  - `A4 vs A0` Starter Strikeout `ΔMSE`: **`-1.6569`** (`95% CI [-1.8215, -1.5025]`, **`P(<0) = 1.0000`**; RMSE cut `-13.1%` from `2.5987` to **`2.2575`**).
+- **Epistemic Uncertainty Propagation (`A4 vs A3`):** Enabling `EXP-065` `season == 2025` posterior SEs cut Moneyline LogLoss by **`-31.6 bps`** (`0.68754 → 0.68438`), lifted ML AUC (`0.5637 → 0.5730`), and improved calibration slope (`0.600 → 0.682`) — proving that propagating talent uncertainty directly mitigates simulator overconfidence.
+- **State-of-the-Art Coherent Starter K-Props:** From the exact same game simulation, `A4` achieves **`SP K RMSE = 2.2575`** and **`Over 5.5 K ROC AUC = 0.7034`** (`LL = 0.58595`) across all `4,858` locked `2026` starts — surpassing prior standalone Negative Binomial K-prop benchmarks (`EXP-016` `2.307` / `0.678`, `EXP-020` `2.288` / `0.685`).
+
+![Locked 2026 Unified Monte Carlo Ablation Ladder](../assets/fig_66_mc_ablation_ladder.png)
+
+### 4.2 Honest Incumbent & Market Comparison
+- **Locked H2 Moneyline (`n = 1,148` games, once in-season EB stabilizes):** Raw `A4` achieves **`0.67842` LL** (H1-Platt calibrated `0.67876`), matching `EXP-061`/`M3` (`~0.678–0.680`).
+- **Full-Season Moneyline Gap vs. Dedicated GLM & Market:** Across all `2,429` games, raw `A4` (`0.68438` HFA LL) still trails the dedicated multi-season GLM (`G2_v2 = 0.67674`) and Kalshi `2026` closing prices (`0.67174` in `EXP-039`) because PA-only simulation omits team defense, baserunning, and multi-season win-loss priors while carrying `n_sims = 300` Monte Carlo variance (`~15 bps`). We do **not** claim Moneyline superiority over Kalshi; rather, `GameSimulator` serves as a coherent multi-market structural engine and state-of-the-art K-prop simulator.
+
+![A4 Monte Carlo Calibration Reliability Curves](../assets/fig_66_mc_calibration_reliability.png)
+
+---
+
+## 5. Limitations & Engineering Notes
+- **POSIX `fork()` + DuckDB/Arrow Hazard:** After DuckDB/Arrow C++ thread pools initialize, `parallel::mclapply` can deadlock on glibc allocator mutexes. Production batch runs must use `parallel::makePSOCKcluster()` passing `mlbr::mlbr_simulate_slate` directly as `FUN` (avoiding `globalenv()` closure serialization).
+- **Monte Carlo Noise Floor:** At `n_sims = 300`, per-game win-probability MC SE is `~0.029`. Production single-slate pricing (`~15` games/day) should run `n_sims = 4000L` (`MC SE < 0.008`, `< 3s` per slate).
+- **Missing Structural Layers for Moneyline Parity:** Adding team defensive runs saved (OAA/DRS), baserunning aggressiveness, and times-through-the-order (TTO) fatigue curves inside `GameSimulator` are the highest-leverage next upgrades to close the Moneyline gap vs. `G2_v2`.
+
+---
+
+## 6. Architectural Decisions & Assets (`ADR-065`)
+- Exported `mlbr::mlbr_simulate_slate()` in `pkg/mlbr/R/game_simulator.R` (verified bit-for-bit deterministic across sequential & parallel cores).
+- Materialized Gold Parquet outputs: `exp066_mc_ablation_summary.parquet` and `exp066_mc_game_predictions_2026.parquet`.
+
+---
+
+## 7. Companion Lab & Next Steps
+- **Interactive Code-Along Lab:** [Lab 66 Walkthrough](../workbooks/lab66_unified_monte_carlo_game_validation.qmd) (`workbooks/lab66_unified_monte_carlo_game_validation.R`).
+- **Next:** Phase 4 (`EXP-067`) upgrades `PitchNet` to `v2` (8 multi-task heads including `P(in_play|swing)`, `E[xwOBA|in_play]`, `P(HR|in_play)`, and a neural Next-Pitch head benchmarked directly against `EXP-065`'s `1.6579` LogLoss, plus ONNX export).

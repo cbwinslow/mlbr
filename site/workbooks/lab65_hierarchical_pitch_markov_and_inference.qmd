@@ -1,0 +1,30 @@
+---
+title: "Lab 65: Hierarchical Pitch-Predicting Markov Chain, Mixed-Effects & AIPW Counterfactuals"
+subtitle: "Interactive Code-Along Companion to Study 65 (EXP-065)"
+date: "2026-12-10"
+categories: [Workbook, Markov Chains, Mixed-Effects, Causal Inference]
+format:
+  html:
+    toc: true
+---
+
+## Overview
+
+This interactive lab accompanies [Study 65](../analyses/65_hierarchical_pitch_markov_and_inference.qmd). You will inspect the locked `2026` out-of-sample Next-Pitch Markov benchmarks, fit a live `mlbr::mlbr_pitch_markov_fit()` S3 model, verify the 2026 ABS catcher-framing variance collapse from `mlbr::mlbr_crossed_re_fit()`, and audit the Doubly-Robust AIPW 2-strike secondary pitch counterfactuals.
+
+Run the script directly on `cbwdellr720`:
+
+```bash
+MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr Rscript workbooks/lab65_hierarchical_pitch_markov_and_inference.R
+```
+
+## Checkpoints
+
+1. **Checkpoint 1 — Locked 2026 Next-Pitch Ladder:** Verify `M4` (`LL = 1.6579`, `Top-1 = 40.4%`, `Top-2 = 65.9%`) beats `M3` (`-477.4 bps`, `P<0 = 1.0000`) and inspect the top counts (`1-0`, `0-1`, `1-1`, `0-2`).
+2. **Checkpoint 2 — Live Arsenal-Modulated S3 Markov Fit:** Call `mlbr_pitch_markov_fit()` and `mlbr_predict()` on known repertoire pitchers and an unseen rookie to confirm strict row-sum `1.0`, arsenal masking, and smooth Empirical-Bayes fallback.
+3. **Checkpoint 3 — 2026 ABS Catcher Variance Collapse:** Inspect `exp065_lme4_variance_components.parquet` confirming catcher shadow-take ICC dropped `-76.5%` from `2024` (`0.287%`) to `2026` (`0.067%`).
+4. **Checkpoint 4 — Doubly-Robust AIPW 2-Strike Policy:** Verify `+4.77 pp` whiff lift and `+0.374 RV/100` pitcher run prevention overall (`+0.757 RV/100` on `2-2` counts).
+
+## Source Script
+
+- [`workbooks/lab65_hierarchical_pitch_markov_and_inference.R`](https://github.com/cbwinslow/mlbr/blob/main/workbooks/lab65_hierarchical_pitch_markov_and_inference.R)

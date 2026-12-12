@@ -104,6 +104,16 @@ test_that("fit_live_hook_survival fits two-stage survival + Bayesian rate model 
   expect_true(all(fit$predictions$p_hook_next > 0 & fit$predictions$p_hook_next < 1))
   expect_true(all(fit$predictions$mu_rem > 0))
   expect_true(all(fit$predictions$e_rem_bf > 0))
+
+  # extra_terms reach all three stages; the default leaves the published model unchanged.
+  fit_x <- fit_live_hook_survival(df[1:220, ], newdata = df[221:300, ],
+                                  extra_terms = "pmax(pitches_so_far - 40, 0)")
+  for (m in c("fit_hook", "fit_rem_bf", "fit_k_rem")) {
+    expect_true("pmax(pitches_so_far - 40, 0)" %in% attr(stats::terms(fit_x[[m]]), "term.labels"))
+    expect_false("pmax(pitches_so_far - 40, 0)" %in% attr(stats::terms(fit[[m]]), "term.labels"))
+  }
+  expect_equal(nrow(fit_x$predictions), 80L)
+  expect_error(fit_live_hook_survival(df[1:220, ], extra_terms = 1), "character vector")
 })
 
 test_that("fit_live_hook_survival fails fast on unseen inning levels in newdata", {
@@ -496,4 +506,142 @@ test_that("at_bat_index gaps between half-innings do not move the lineup", {
   )
   out <- lineup_pocket_k_features(p, lineup_slot_seed, lineup_slot_order, innings = 1:2)
   expect_equal(out$next3_k_prior, c(lineup_next3(4:6), lineup_next3(7:9)))
+})
+
+test_that("lineup_pocket_k_features skips inning-ending baserunning outs and counts zero-pitch IBBs", {
+  seed_df <- tibble::tibble(batter_id = 1:9, pa_seed = rep(1000.0, 9L),
+                            k_seed = c(rep(400.0, 3L), rep(200.0, 3L), rep(100.0, 3L)))
+  exp_456 <- (200.0 + 100.0 * 0.224) / 1100.0
+  mk <- function(inning, idx, batter, evt) tibble::tibble(
+    game_pk = 1001L, game_date = as.Date("2026-04-01"), half_inning = "top", inning = inning,
+    at_bat_index = idx, pitch_number = 1L, batter_id = batter, is_last_pitch_of_pa = TRUE,
+    is_strikeout_pa = FALSE, pa_event_type = evt)
+
+  # Inning 2 ends on a caught stealing with batter 9 up; batter 9 leads off inning 3.
+  cs <- mk(c(rep(1L, 4L), rep(2L, 5L), rep(3L, 4L)), 1:13, c(1:9, 9L, 1:3),
+           c(rep("field_out", 8L), "caught_stealing_2b", rep("field_out", 4L)))
+  pk_cs <- lineup_pocket_k_features(cs, batter_seed_df = seed_df, innings = 3L)
+  expect_equal(pk_cs$known_next3, 1L)
+  expect_equal(pk_cs$next3_k_prior, exp_456, tolerance = 1e-9)
+  # The caught-stealing row is not a PA for batter 9's K prior either.
+  expect_equal(pk_cs$lineup_k_prior, lineup_pocket_k_features(cs[-9, ], batter_seed_df = seed_df, innings = 3L)$lineup_k_prior)
+
+  # Batter 1 is intentionally walked without a pitch in inning 3: at_bat_index 10 is missing.
+  ibb <- mk(c(rep(1L, 4L), rep(2L, 4L), rep(3L, 3L)), c(1:9, 11L, 12L), c(1:9, 2L, 3L), "field_out")
+  pk_ibb <- lineup_pocket_k_features(ibb, batter_seed_df = seed_df, innings = 3L)
+  expect_equal(pk_ibb$next3_k_prior, exp_456, tolerance = 1e-9)
+
+  # Without pa_event_type the function still runs (old telemetry), and gaps are still used.
+  expect_equal(lineup_pocket_k_features(ibb[, setdiff(names(ibb), "pa_event_type")],
+                                        batter_seed_df = seed_df, innings = 3L)$next3_k_prior,
+               exp_456, tolerance = 1e-9)
+})
+
+test_that("lineup_zero_pitch_pa_gaps only fills gaps inside one half-inning", {
+  x <- data.frame(game_pk = c(1L, 1L, 1L, 1L, 2L, 2L), game_date = as.Date("2026-04-01"),
+                  half_inning = c("top", "top", "bottom", "bottom", "top", "top"),
+                  inning = c(1L, 1L, 1L, 1L, 1L, 1L), at_bat_index = c(0, 3, 5, 6, 0, 1))
+  g <- lineup_zero_pitch_pa_gaps(x)
+  # Game 1: indexes 1-2 are missing inside the top half -> 2 PAs; index 4 is at the
+  # top/bottom boundary -> ignored. Game 2 has no gap, and games never bridge.
+  expect_equal(g$at_bat_index, c(1, 2))
+  expect_true(all(g$half_inning == "top" & g$game_pk == 1L))
+  expect_equal(nrow(lineup_zero_pitch_pa_gaps(x[0, ])), 0L)
+  expect_true(lineup_is_non_pa_event("pickoff_caught_stealing_2b"))
+  expect_false(any(lineup_is_non_pa_event(c("strikeout", "intent_walk", NA))))
+})
+
+test_that("fit_live_hook_survival supports stage2_extra_terms without altering Stage 1", {
+  set.seed(73)
+  n <- 180L
+  df <- tibble::tibble(
+    game_date = as.Date("2026-04-01") + (seq_len(n) %% 30L),
+    mu_so = stats::runif(n, 4.0, 7.0),
+    dyn_csw = stats::runif(n, 0.24, 0.34),
+    dyn_k = stats::runif(n, 0.16, 0.30),
+    inning = sample(1:3, n, replace = TRUE),
+    pitches_so_far = sample(15:65, n, replace = TRUE),
+    bf_so_far = sample(4:15, n, replace = TRUE),
+    is_tto2p = as.integer(stats::runif(n) > 0.6),
+    k_so_far = sample(0:5, n, replace = TRUE),
+    bb_so_far = sample(0:3, n, replace = TRUE),
+    csw_so_far = sample(4:20, n, replace = TRUE),
+    runs_allowed_so_far = sample(0:4, n, replace = TRUE),
+    pitches_in_cur_inn = sample(10:25, n, replace = TRUE),
+    runs_in_cur_inn = sample(0:2, n, replace = TRUE),
+    bb_in_cur_inn = sample(0:2, n, replace = TRUE),
+    score_diff = sample(-3:3, n, replace = TRUE),
+    abs_score_diff = abs(score_diff),
+    dv_ff = stats::rnorm(n, 0, 0.5),
+    dv_ff_in_game = stats::rnorm(n, 0, 0.5),
+    dspin_ff = stats::rnorm(n, 0, 40),
+    dext_ff = stats::rnorm(n, 0, 0.1),
+    drel_drift = abs(stats::rnorm(n, 0.1, 0.05)),
+    pn21_csw_post = stats::runif(n, 0.25, 0.35),
+    c99_mu_k = stats::runif(n, 3.5, 7.5),
+    hooked_before_next = stats::rbinom(n, 1, 0.15),
+    rem_bf = stats::rpois(n, 10) + 1L,
+    k_rem = stats::rnbinom(n, mu = 3, size = 4)
+  )
+  tr <- df[1:140, ]
+  te <- df[141:180, ]
+
+  f_base <- fit_live_hook_survival(tr, newdata = te, cross_fit = FALSE)
+  f_s2   <- fit_live_hook_survival(tr, newdata = te, cross_fit = FALSE,
+                                   stage2_extra_terms = c("pn21_csw_post", "c99_mu_k"))
+
+  expect_equal(f_s2$stage2_extra_terms, c("pn21_csw_post", "c99_mu_k"))
+  expect_false("pn21_csw_post" %in% names(stats::coef(f_s2$fit_hook)))
+  expect_false("pn21_csw_post" %in% names(stats::coef(f_s2$fit_rem_bf)))
+  expect_true(all(c("pn21_csw_post", "c99_mu_k") %in% names(stats::coef(f_s2$fit_k_rem))))
+  expect_equal(f_s2$predictions$p_hook_next, f_base$predictions$p_hook_next, tolerance = 1e-12)
+  expect_equal(f_s2$predictions$e_rem_bf, f_base$predictions$e_rem_bf, tolerance = 1e-12)
+
+  p_te <- predict_live_hook_survival(f_s2, te)
+  expect_equal(p_te$mu_rem, f_s2$predictions$mu_rem, tolerance = 1e-12)
+  expect_error(fit_live_hook_survival(tr, stage2_extra_terms = NA_character_), "character vector")
+})
+
+test_that("score_live_pitchnet_v21_checkpoints validates inputs and runs pure-ONNX roundtrip", {
+  expect_error(score_live_pitchnet_v21_checkpoints(data.frame()), "non-empty")
+  expect_error(
+    score_live_pitchnet_v21_checkpoints(data.frame(game_pk = 1L), onnx_path = "/nonexistent/model.onnx"),
+    "ONNX model not found"
+  )
+  repo <- default_lake()
+  onnx_p <- file.path(repo, "models", "pitchnet_v21.onnx")
+  meta_p <- file.path(repo, "models", "pitchnet_v21_meta.json")
+  skip_if_not(file.exists(onnx_p) && file.exists(meta_p), "PitchNet v2.1 ONNX artifact not present")
+
+  df <- data.frame(
+    game_pk = rep(999002L, 6L),
+    pitcher_id = rep(605151L, 6L),
+    half_inning = rep("top", 6L),
+    inning = c(1L, 1L, 1L, 2L, 2L, 2L),
+    at_bat_index = c(1L, 1L, 2L, 3L, 3L, 4L),
+    pitch_number = c(1L, 2L, 1L, 1L, 2L, 1L),
+    call_code = c("S", "B", "C", "S", "B", "S"),
+    balls = c(0L, 1L, 0L, 0L, 1L, 0L),
+    strikes = c(1L, 1L, 1L, 1L, 1L, 1L),
+    outs_before = c(0L, 0L, 1L, 0L, 0L, 1L),
+    pitch_type = c("FF", "SL", "FF", "FF", "CH", "SL"),
+    p_throws = rep("R", 6L),
+    stand = c("R", "R", "L", "L", "L", "R"),
+    start_speed = c(95.0, 86.0, 96.0, 94.5, 84.0, 85.5),
+    spin_rate = rep(2350.0, 6L),
+    spin_direction = rep(200.0, 6L),
+    pfx_x = rep(-4.0, 6L),
+    pfx_z = rep(10.0, 6L),
+    rel_x = rep(-1.8, 6L),
+    rel_z = rep(5.9, 6L),
+    extension = rep(6.4, 6L),
+    plate_x = rep(0.1, 6L),
+    plate_z = rep(2.5, 6L),
+    sz_top = rep(3.4, 6L),
+    sz_bot = rep(1.6, 6L)
+  )
+  out <- score_live_pitchnet_v21_checkpoints(df, onnx_path = onnx_p, meta_path = meta_p, repo_root = repo)
+  expect_equal(nrow(out), 2L)
+  expect_true(all(c("pn21_n_cum", "pn21_csw_cum", "pn21_whiff_cum", "pn21_k_cum", "pn21_ewoba_cum", "pn21_ent_cum") %in% names(out)))
+  expect_equal(out$pn21_n_cum, c(3L, 6L))
 })

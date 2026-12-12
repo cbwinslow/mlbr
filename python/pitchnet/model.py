@@ -18,6 +18,22 @@ PITCH_TYPES = [
 ]
 PT_MAP = {pt: i + 1 for i, pt in enumerate(PITCH_TYPES)}  # 0 = unknown/other
 
+# Season split used by `train_and_export.py` for pitchnet_v1: fit on <= TRAIN_MAX_YEAR,
+# epoch selected on VAL_YEAR, later seasons untouched. Scores for train/val seasons are
+# in-sample; only "test" rows are out-of-sample.
+TRAIN_MAX_YEAR = 2024
+VAL_YEAR = 2025
+
+
+def pitchnet_split(year: int) -> str:
+    """Return the pitchnet_v1 training role of a season: 'train', 'val' or 'test'."""
+    year = int(year)
+    if year <= TRAIN_MAX_YEAR:
+        return "train"
+    if year == VAL_YEAR:
+        return "val"
+    return "test"
+
 NUM_FEATURES = [
     "release_speed",
     "release_spin_rate",

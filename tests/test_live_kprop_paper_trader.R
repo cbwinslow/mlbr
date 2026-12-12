@@ -831,3 +831,144 @@ test_that("fee multiplier defaults to the series value and can be stressed", {
   expect_equal(hi$order_fee, mlbr::kalshi_taker_fee(hi$p_eff_side, 1.0, hi$contracts, TRUE))
   expect_lt(hi$edge, base$edge)
 })
+
+test_that("season resolution follows the dates, pools last season live, and never double-counts the seed", {
+  lake <- tempfile("lake_"); ts_root <- file.path(lake, "data/raw/mlbmeta/live_pitch_timestamps")
+  dir.create(file.path(ts_root, "season=2026"), recursive = TRUE)
+
+  # 2026 replay: unchanged from the old hardcoded behavior.
+  r26 <- resolve_trader_seasons(lake, "2026-07-01", "2026-07-05")
+  expect_equal(r26$ts_seasons, 2026L); expect_equal(r26$seed_season, 2025L); expect_equal(r26$ticker_yy, "26")
+
+  # 2027 Opening Day, before any 2027 telemetry: train on 2026, seed 2025, schedule covers 2027.
+  r27 <- resolve_trader_seasons(lake, "2027-03-26", pool_prior = TRUE)
+  expect_equal(r27$ts_seasons, 2026L); expect_equal(r27$seed_season, 2025L)
+  expect_equal(r27$sched_seasons, c(2026L, 2027L)); expect_equal(r27$ticker_yy, "27")
+
+  # Mid-2027 with 2027 telemetry: pool both seasons, seed stays 2025.
+  dir.create(file.path(ts_root, "season=2027"))
+  r27b <- resolve_trader_seasons(lake, "2027-06-01", pool_prior = TRUE)
+  expect_equal(r27b$ts_seasons, c(2026L, 2027L)); expect_equal(r27b$seed_season, 2025L)
+
+  # Replay spanning a year boundary matches both ticker years.
+  expect_equal(resolve_trader_seasons(lake, "2026-10-01", "2027-04-01")$ticker_yy, c("26", "27"))
+  expect_equal(kalshi_ticker_year_sql(c("26", "27")), "(ticker LIKE '%-26%' OR ticker LIKE '%-27%')")
+
+  expect_error(resolve_trader_seasons(lake, "2030-05-01"), "No live_pitch_timestamps partition")
+  expect_error(load_trader_schedule(lake, 2027L), "Missing schedule file")
+
+  # Live mode prefers the newest dated snapshot; replay keeps the static schedule file.
+  mk <- function(path, date) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    arrow::write_parquet(data.frame(game_pk = 1L, official_date = date,
+                                    teams_home_team_id = 1L, teams_away_team_id = 2L), path)
+  }
+  mk(file.path(lake, "data/raw/mlbmeta/schedule-2027.parquet"), "2027-04-01")
+  expect_equal(load_trader_schedule(lake, 2027L, use_snapshots = TRUE)$game_date, as.Date("2027-04-01"))
+  snaps <- file.path(lake, "data/raw/mlbmeta/schedule_snapshots/season=2027")
+  mk(file.path(snaps, "snapshot_date=2027-03-01.parquet"), "2027-04-02")
+  mk(file.path(snaps, "snapshot_date=2027-04-05.parquet"), "2027-05-20")
+  expect_equal(load_trader_schedule(lake, 2027L, use_snapshots = TRUE)$game_date, as.Date("2027-05-20"))
+  expect_equal(load_trader_schedule(lake, 2027L)$game_date, as.Date("2027-04-01"))
+  expect_warning(expect_null(load_prior_season_batter_seed(lake, 2025L)), "No Statcast files")
+})
+
+test_that("--unified-v21 live poll cycle blends M4 + Pure-ONNX PitchNet v2.1 and falls back cleanly on error", {
+  set.seed(74)
+  n <- 220L
+  tr <- tibble(
+    game_date = as.Date("2026-04-01") + (seq_len(n) %% 40L),
+    mu_so = runif(n, 4.0, 7.0), dyn_csw = runif(n, 0.24, 0.34),
+    dyn_k = runif(n, 0.16, 0.30), dyn_whiff = runif(n, 0.08, 0.18),
+    inning = sample(1:3, n, replace = TRUE),
+    pitches_so_far = sample(15:60, n, replace = TRUE), bf_so_far = sample(4:15, n, replace = TRUE),
+    is_tto2p = as.integer(runif(n) > 0.6), k_so_far = sample(0:4, n, replace = TRUE),
+    bb_so_far = sample(0:3, n, replace = TRUE), csw_so_far = sample(4:18, n, replace = TRUE),
+    whiff_so_far = sample(1:9, n, replace = TRUE), runs_allowed_so_far = sample(0:3, n, replace = TRUE),
+    pitches_in_cur_inn = sample(10:22, n, replace = TRUE), runs_in_cur_inn = sample(0:2, n, replace = TRUE),
+    bb_in_cur_inn = sample(0:2, n, replace = TRUE), score_diff = sample(-3:3, n, replace = TRUE),
+    abs_score_diff = abs(score_diff), dv_ff = rnorm(n, 0, 0.5), dv_ff_in_game = rnorm(n, 0, 0.5),
+    dspin_ff = rnorm(n, 0, 40), dext_ff = rnorm(n, 0, 0.1), drel_drift = abs(rnorm(n, 0.1, 0.05)),
+    bp_pitches_3d = runif(n, 40, 140), bp_pitches_7d = runif(n, 100, 300),
+    pn21_csw_post = runif(n, 0.25, 0.40), pn21_wh_post = runif(n, 0.10, 0.25),
+    pn21_k_p = runif(n, 0.04, 0.12), pn21_ew_post = runif(n, 0.25, 0.42),
+    pn21_ent_post = runif(n, 1.0, 1.8), c99_mu_k = runif(n, 3.5, 7.5),
+    hooked_before_next = rbinom(n, 1, 0.15), rem_bf = rpois(n, 10) + 1L,
+    k_rem = rnbinom(n, mu = 3, size = 4)
+  )
+  fit_m4  <- mlbr::fit_live_hook_survival(tr, cross_fit = FALSE)
+  fit_u21 <- mlbr::fit_live_hook_survival(tr, cross_fit = FALSE, stage2_extra_terms = UNIFIED_V21_TERMS)
+
+  now_ts <- as.numeric(as.POSIXct("2026-07-15T23:31:00Z", tz = "UTC"))
+  mock_http <- function(url) {
+    if (grepl("/schedule", url)) {
+      return(list(dates = list(list(games = list(list(
+        gamePk = 990003L, status = list(abstractGameState = "Live", detailedState = "In Progress"),
+        teams = list(home = list(team = list(id = 147L)), away = list(team = list(id = 111L)))
+      ))))))
+    }
+    if (grepl("/feed/live", url)) {
+      mk_play <- function(ab, outs_after, ts) list(
+        about = list(atBatIndex = ab, inning = 1L, halfInning = "top", endTime = ts),
+        matchup = list(pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+                       batter = list(id = 600000L + ab), pitchHand = list(code = "R"), batSide = list(code = "R")),
+        result = list(eventType = "field_out", rbi = 0L, awayScore = 0L, homeScore = 0L),
+        count = list(outs = outs_after, balls = 0L, strikes = 1L),
+        playEvents = list(list(
+          isPitch = TRUE, pitchNumber = 1L, startTime = ts, endTime = ts,
+          details = list(call = list(code = "X"), type = list(code = "FF"), isStrike = TRUE, isInPlay = TRUE),
+          pitchData = list(startSpeed = 96.0, extension = 6.5,
+                           coordinates = list(x0 = -1.5, z0 = 6.0, pfxX = -5.0, pfxZ = 10.0, pX = 0.1, pZ = 2.5),
+                           breaks = list(spinRate = 2400, spinDirection = 210)),
+          count = list(balls = 0L, strikes = 1L, outs = outs_after)
+        ))
+      )
+      return(list(liveData = list(plays = list(allPlays = list(
+        mk_play(0L, 1L, "2026-07-15T23:28:00Z"),
+        mk_play(1L, 2L, "2026-07-15T23:28:30Z"),
+        mk_play(2L, 3L, "2026-07-15T23:29:00Z")
+      )))))
+    }
+    list(markets = list(list(
+      ticker = "KXMLBKS-26JUL15BOSNYY-COLE-9", event_ticker = "KXMLBKS-26JUL15BOSNYY-COLE",
+      status = "open", yes_sub_title = "Gerrit Cole: 9+", floor_strike = 9,
+      yes_bid_dollars = "0.5000", yes_ask_dollars = "0.5400",
+      yes_bid_size_fp = "6.00", yes_ask_size_fp = "25.00", volume_fp = "100.00"
+    )), cursor = NULL)
+  }
+
+  sp_pr <- tibble(sp_mlbam = 543037L, dyn_k = 0.25, dyn_csw = 0.30, dyn_whiff = 0.14, mu_so = 5.5)
+  bp_d  <- tibble(game_pk = 990003L, half_inning = "top", bp_pitches_3d = 80, bp_pitches_7d = 200)
+  cfg_u <- parse_cli_args(c("--mode", "live", "--tier", "T5", "--side", "no_only", "--bankroll", "10000", "--unified-v21"))
+
+  mock_v21 <- function(live_pitches_df, max_inning = 5L) {
+    tibble(
+      game_pk = 990003L, pitcher_id = 543037L, half_inning = "top", inning = 1L,
+      pn21_n_cum = 3L, pn21_csw_cum = 0.36, pn21_whiff_cum = 0.18,
+      pn21_k_cum = 0.08, pn21_ewoba_cum = 0.29, pn21_ent_cum = 1.40, pn21_csw_delta_inn = 0.0
+    )
+  }
+  l_ok <- tempfile(fileext = ".parquet")
+  out_u <- run_live_paper_poll_cycle(
+    cfg_u, fit_m4, sp_pr, bp_d, l_ok,
+    game_date = as.Date("2026-07-15"), http_get = mock_http, now_utc = now_ts,
+    fit_obj_u21 = fit_u21, pitchnet_v21_scorer = mock_v21
+  )
+  expect_equal(out_u$status, "OK")
+  expect_true(is.finite(out_u$orders$p_u21[1]))
+  expect_equal(out_u$orders$p_model[1], 0.5 * out_u$orders$p_m4[1] + 0.5 * out_u$orders$p_u21[1], tolerance = 1e-12)
+
+  # Missing fit_obj_u21 warns and falls back cleanly to M4
+  l_fb <- tempfile(fileext = ".parquet")
+  expect_warning(
+    out_fb <- run_live_paper_poll_cycle(
+      cfg_u, fit_m4, sp_pr, bp_d, l_fb,
+      game_date = as.Date("2026-07-15"), http_get = mock_http, now_utc = now_ts,
+      fit_obj_u21 = NULL
+    ),
+    "falling back to M4"
+  )
+  expect_equal(out_fb$status, "OK")
+  expect_true(is.na(out_fb$orders$p_u21[1]))
+  expect_equal(out_fb$orders$p_model[1], out_fb$orders$p_m4[1], tolerance = 1e-12)
+})

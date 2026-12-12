@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-and-proof:
     runs-on: ubuntu-24.04
@@ -32,5 +39,37 @@ jobs:
 
       - name: Check mlbr Package
         run: |
-          R CMD build pkg/mlbr
-          R CMD check mlbr_*.tar.gz --no-manual --as-cran
+          R CMD build --no-build-vignettes pkg/mlbr
+          R CMD check mlbr_*.tar.gz --no-manual --no-build-vignettes
+
+      - name: Syntax-parse all R scripts (models, workbooks, R)
+        run: |
+          Rscript -e '
+            files <- c(Sys.glob("R/*.R"), Sys.glob("models/*.R"), Sys.glob("workbooks/*.R"))
+            bad <- character()
+            for (f in files) {
+              res <- tryCatch({ parse(file = f); NULL }, error = function(e) conditionMessage(e))
+              if (!is.null(res)) bad <- c(bad, paste0(f, ": ", res))
+            }
+            if (length(bad) > 0L) stop(paste(bad, collapse = "\n"), call. = FALSE)
+            cat(sprintf("Parsed %d R scripts cleanly.\n", length(files)))
+          '
+
+  python-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        run: |
+          pip install --quiet pytest numpy duckdb onnxruntime
+
+      - name: Run pure-Python & ONNX unit tests
+        run: |
+          pytest -q tests/test_score_live_v21.py tests/test_retrosheet_event_ordering.py

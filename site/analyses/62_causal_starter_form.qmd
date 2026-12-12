@@ -1,0 +1,174 @@
+---
+title: "Study 62: Causal In-Season Starter Form for the Moneyline"
+subtitle: "EXP-062 | Prior-5-start EB runs allowed + rest cuts pooled 2016–2025 Log-Loss by 9.8 bps, while bullpen-load and team-rest features are null"
+date: "2026-12-10"
+categories: [Level 4, Moneyline, Game Simulation, Pitching, Calibration, Rolling Origin, Q-CRISP]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## 1. Executive Summary & Abstract (TL;DR)
+
+`EXP-061` predicts the moneyline from **prior-season** starter FIP. It cannot see that a starter has allowed 20 runs over his last five starts, or that he is pitching on three days' rest. `EXP-062` adds that signal and tests it against the frozen `EXP-061` GLM with a paired bootstrap:
+
+- **Silver feature table:** `R/materialize_game_spine_form.R` adds **14 strictly causal columns** to the 42,197-game spine, built from Retrosheet play-by-play (`v_retrosheet_plays`).
+- **Primary challenger (frozen):** the 33 `EXP-061` features plus 8 starter-form features (prior-5-start EB runs allowed, season-to-date runs per start, rest days, prior-start count).
+- **Pooled OOS (`2016–2025`, `n = 22,763`):** Log-Loss `0.67724 → 0.67626` (**`−9.80` bps**, 95% bootstrap CI `[−17.00, −2.77]`), AUC `0.5941 → 0.5972`, calibration slope `1.0000 → 0.9806`.
+- **Secondary families are null:** bullpen load `+0.59` bps `[−0.33, +1.45]`, team rest `+0.98` bps `[−0.04, +1.99]`. Adding them to starter form makes the model *worse* (`−9.16` and `−8.29` bps), so they are **not** promoted.
+- **Honest boundary 1:** the observed `9.80` bps is just under the `10.21` bps MDE, so the pooled CI is the decisive evidence, not the point estimate.
+- **Honest boundary 2:** the gain is **not uniform** — 7 of 10 seasons improve, but 2017 (`+7.8`), 2023 (`+4.8`) and 2025 (`+6.2`) get slightly worse. The locked 2025 fold (`LL 0.68083`) does **not** beat the `EXP-061` baseline (`0.68020`) or M3 (`0.67860`).
+
+![Feature-family ablation vs the frozen EXP-061 GLM](../assets/exp062_starter_form_ablation.png)
+
+<iframe src="../assets/exp062_starter_form_season_ladder.html" width="100%" height="480" style="border:none; border-radius:8px; background:#090d16;"></iframe>
+
+---
+
+## 2. Why Starter Form Should Matter
+
+A season-long FIP is a prior-season estimate of talent. The moneyline is a forecast of *this game*, and the pitcher taking the mound is not a season average: he carries recent results, a pitch-count hangover, and a rest pattern. Three mechanisms motivate the features:
+
+1. **Recent form vs talent.** Five starts is ~`30` innings — noisy, but even a partial update to the prior-season FIP can shift the true-talent estimate by a few percent of run prevention, which is worth single-digit bps at the game level.
+2. **Rest and cadence.** Short rest correlates with worse command and earlier hooks; long rest correlates with rust. The signal is small but observable before first pitch.
+3. **Workload.** A starter who has been pushed deep repeatedly may be less available for length, shifting innings to the bullpen.
+
+The design choice is deliberately conservative: **empirical-Bayes shrink every small-sample rate toward the league mean** rather than trusting a five-start hot streak.
+
+---
+
+## 3. Data Contract & Leakage Guard
+
+| Source | View | Use |
+|---|---|---|
+| Play-by-play | `v_retrosheet_plays` | `PIT_ID`, `FLD_TEAM_ID`, `EVENT_CD`, `EVENT_RUNS_CT` |
+| Game spine | `v_game_spine_history` | regular-season games, dates, starters, teams, `EXP-061` features |
+
+Key implementation details:
+
+- `EVENT_RUNS_CT` is `VARCHAR` in the lake; it is `TRY_CAST(... AS INT)` before summing.
+- **Team assignment uses `FLD_TEAM_ID`, never `home_sp`/`away_sp`.** Inferring the team from the starter mislabels every non-home-starter as an away pitcher — a bug that silently zeroed the first bullpen build. The fielding team on a play is always the pitching team.
+- **Causality:** every value uses games strictly before the current `game_date`. A pitcher's current-game line is never in his own prior history. Postseason starts are excluded from the prior-start window.
+- **Coverage:** prior-start history exists for `97.9%` of team-games (the remainder are first career starts or starters with no qualifying prior start); bullpen/rest join at `100%` after materialization, with explicit assembly guards that fail the build below `95%`/`99%`.
+
+```sql
+-- pitcher-game line, 2006-2025 (two extra seasons seed the prior-start history)
+SELECT GAME_ID AS game_id, PIT_ID AS pitcher,
+       ANY_VALUE(FLD_TEAM_ID) AS team,
+       SUM(TRY_CAST(EVENT_RUNS_CT AS INT)) AS runs_allow,
+       SUM(CASE WHEN EVENT_CD NOT IN (0,1,4,5,6,7,8,9,10,11,12,13)
+                THEN 1 ELSE 0 END) AS bf
+FROM v_retrosheet_plays
+WHERE CAST(SUBSTR(GAME_ID, 4, 4) AS INT) BETWEEN 2006 AND 2025
+GROUP BY 1, 2;
+```
+
+---
+
+## 4. Features
+
+| Feature | Definition | Shrinkage |
+|---|---|---|
+| `sp_form_ra5` | runs allowed per start over the prior 5 regular-season starts | `(ΣRA + 3·4.5)/(n + 3)` |
+| `sp_form_ra_season` | season-to-date runs allowed per start | `(ΣRA_season + 4·4.5)/(starts + 4)` |
+| `sp_rest_days` | calendar days since prior start, clipped `[1, 15]`, default `5` | — |
+| `sp_starts_prior` | prior regular-season starts in the lake window | — |
+| `bp_bf_3d`, `bp_arms_3d` | relief batters faced / arms used in the prior 3 calendar days | — (negative control) |
+| `team_rest` | days since the team's previous game, clipped `[1, 10]` | — (negative control) |
+
+Runs allowed are a **form proxy** (a pitcher's line including inherited runners scored on his watch), not an earned-run line. Bullpen load is a three-day usage proxy; it cannot know who is actually available.
+
+---
+
+## 5. Rolling-Origin Results (`2016–2025`, `n = 22,763`)
+
+| Model | Features | Log-Loss | Brier | AUC | Accuracy | Cal. slope |
+|---|---|---:|---:|---:|---:|---:|
+| Constant | — | 0.69110 | 0.24898 | 0.5000 | 0.5327 | −0.622 |
+| **EXP-061 base** | 33 | 0.67724 | 0.24216 | 0.5941 | 0.5718 | 1.0000 |
+| **+ starter form** | 41 | **0.67626** | **0.24169** | **0.5972** | 0.5720 | **0.9806** |
+| + bullpen load | 37 | 0.67730 | 0.24219 | 0.5940 | 0.5715 | 0.9999 |
+| + team rest | 35 | 0.67734 | 0.24221 | 0.5937 | 0.5716 | 0.9955 |
+| starter form + bullpen | 45 | 0.67632 | 0.24172 | 0.5970 | 0.5727 | 0.9801 |
+| full (all 14) | 47 | 0.67641 | 0.24176 | 0.5969 | 0.5731 | 0.9764 |
+
+**Ablation vs the frozen EXP-061 GLM** (paired bootstrap, `2,000` replicates; negative = better):
+
+| Challenger | Δ Log-Loss (bps) | 95% CI | Verdict |
+|---|---:|---|---|
+| **Starter form** | **−9.80** | `[−17.00, −2.77]` | **improves** |
+| Bullpen load | +0.59 | `[−0.33, +1.45]` | null |
+| Team rest | +0.98 | `[−0.04, +1.99]` | null (slightly worse) |
+| Starter form + bullpen | −9.16 | `[−16.58, −1.91]` | worse than SP-only |
+| Full (all 14) | −8.29 | `[−15.78, −0.83]` | worse than SP-only |
+
+| Hypothesis | Claim | Verdict |
+|---|---|---|
+| **H1** | Starter form improves pooled OOS Log-Loss | **VALIDATED** (`−9.80` bps, CI excludes 0) |
+| **H2** | Bullpen/rest add signal beyond starter form | **REJECTED** (`sp+bp` is worse than `sp`) |
+| **H3** | Calibration preserved (slope ∈ `[0.90, 1.10]`) | **VALIDATED** (`0.9806`) |
+| **H4** | Beats M3 on locked 2025 | **NOT SUPPORTED** (`0.68083` vs `0.67860`) |
+
+---
+
+## 6. Calibration
+
+![Pooled 2016–2025 starter-form calibration](../assets/exp062_starter_form_calibration.png)
+
+The promoted model's pooled slope is `0.9806` (slightly under-confident), still comfortably inside `[0.90, 1.10]`. It is marginally less well calibrated than the 33-feature base (`1.0000`), which is the expected cost of adding eight correlated features that shift predictions outward in the tails. The trade is a `9.8` bps Log-Loss gain for a `~2%` slope deviation, and both are estimated on the same pooled window.
+
+---
+
+## 7. Diagnostics: Where the Gain Comes From — and Where It Doesn't
+
+Per-season Δ Log-Loss (starter form − base, bps; negative = form better):
+
+| Season | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Δ bps | −31.0 | +7.8 | −15.8 | −15.9 | −9.2 | −2.3 | −26.1 | +4.8 | −16.0 | +6.2 |
+
+- **The pooled effect is real but front-loaded.** Six of the seven improving seasons come from `2016–2022`; the three regressions are `2017`, `2023`, and `2025`.
+- **The 2025 fold is the honest test and it fails.** `LL 0.68083` vs base `0.68020` (`+6.2` bps) and M3 `0.67860`. Single-season MDE is `~92` bps, so this is a tie, not a defeat — but it is not a win either.
+- **Why the ceiling is near.** Prior-season FIP already encodes most of a starter's talent; recent runs are a noisy increment. A `~10` bps pooled gain is consistent with that: real, small, and not sufficient to move a single season.
+- **Why bullpen and rest fail.** A three-day usage count is a weak proxy for availability; bullpen quality is already folded into the team's prior-season RA and in-season EB rates, so the incremental feature is nearly collinear noise.
+
+---
+
+## 8. Known Limitations
+
+1. Runs allowed includes inherited runners scored; it is a form proxy, not an earned-run line.
+2. No pitch counts or innings depth — rest and starts are the only workload signals.
+3. Postseason starts are excluded from prior-start history.
+4. Bullpen load cannot observe who is actually available or who threw 30 pitches yesterday.
+5. No lineup, platoon, defense, or framing features; those are the next round.
+6. The effect is not uniform across seasons, and the 2025 fold does not improve.
+
+---
+
+## 9. Reproduction & Artifacts
+
+```bash
+Rscript R/materialize_game_spine_form.R                     # 42,197-row Silver form table
+Rscript models/62_causal_starter_form.R --full              # ablation + backtest + EXP-062 log
+```
+
+| Artifact | Path |
+|---|---|
+| Materializer | `R/materialize_game_spine_form.R` |
+| Silver features | `data/features/game_spine_form/` (view `v_game_spine_form`) |
+| Backtest | `models/62_causal_starter_form.R` |
+| Metrics / predictions | `data/processed/starter_form_backtest_{metrics,preds}.parquet` |
+| Ablation / calibration / ladder | `data/processed/starter_form_{ablation,calibration,calibration_bins,season_ladder}.parquet` |
+| Figures | `site/assets/exp062_starter_form_{calibration,season_ladder,ablation}.{png,rds,html}` |
+| Governance | `specs/62_causal_starter_form.md`, `ADR-061`, `EXP-062-CAUSAL-STARTER-FORM` |
+
+**Companion Lab:** [Lab 62: Causal Starter Form](../workbooks/lab62_causal_starter_form.qmd) (`workbooks/lab62_causal_starter_form.R`).
+
+---
+
+## 10. What This Unlocks
+
+- The **promoted moneyline baseline is now the 41-feature `base + starter form` GLM**, with a frozen evaluation harness (`gate_bootstrap` + `gate_mde`) that any challenger must beat.
+- A **repeatable ablation pattern**: add one feature family, compare to the incumbent on the same 22,763 games, keep it only if the paired CI excludes zero *and* it does not degrade the simpler model.
+- The **next candidates** are lineup wOBA/platoon, catcher framing/defense, and travel/rest — each gated the same way. Bullpen availability needs real bullpen roles, not a three-day usage count.

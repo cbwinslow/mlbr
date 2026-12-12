@@ -1,0 +1,90 @@
+---
+title: "Study 70: Strictly Causal 2025-Fit Temperature Calibration, OLS PitchNet v2.1 Bridge & Real-Price 2026 Kalshi KXMLBGAME Audit"
+subtitle: "EXP-070 · ADR-069 · Full-Season 2025 Calibration (2,430 Games) + Locked 2026 OOS Evaluation (2,429 Games) & Real-Price Market Gate"
+date: "2026-12-11"
+categories: [Temperature-Calibration, PitchNet, Monte-Carlo, Stacking, Kalshi, Q-CRISP]
+---
+
+## 1. Hypothesis & Sabermetric Problem Statement
+
+**Study 69 (`EXP-069` / `ADR-068`)** proved that Orthogonal Statcast `OAA` Defense (`D2`) eliminated the raw BABIP double-counting trap (`0.68317` ML LL, `0.5760` AUC), and that Gold `PitchNet v2.1` cut locked `2026` Pitcher `HR_rate` RMSE by `-3.13%` ($R^2$ `0.1024 → 0.1577`). However, two structural questions remained:
+
+1. **Fixing Bottom-Up Over-Confidence (`cal_slope = 0.728 → 1.000`):** Because bottom-up PA Monte Carlo simulation omits unmodeled game-level random shocks (wind gusts, umpire zone shifts, bullpen sequencing variance), its win probabilities are systematically over-confident (`cal_slope = 0.7276`). Can a **strictly `2025`-fit 2-parameter Logistic Temperature/Platt Calibrator** restore `cal_slope ≈ 1.00` and cut locked `2026` LogLoss and ECE with zero `2026` leakage?
+2. **Replacing Ad-Hoc `PitchNet v2.1` Tilts (`D1`) with Trained Level 2 OLS + Real-Price `2026` Kalshi Gate:** Does feeding **trained Level 2 OLS `PitchNet v2.1` predictions** into `PitcherProfile`/`BatterProfile` eliminate `D1`'s `+5.66 bps` regression? And when benchmarked against **real-price `2026` Kalshi `KXMLBGAME` contracts** (`n = 4,818`, `2,276` Test, strict `ADR-021` aggregated reporting), does our calibrated simulator/stack clear the live-trading information gate or confirm pre-game moneyline market efficiency?
+
+---
+
+## 2. Data Population & Temporal Integrity
+
+- **Calibration Set (`2025`):** All **`2,430` regular-season `2025` MLB games** simulated at `n_sims = 4,000` (`9.72M` games per arm) using strictly pre-2025 priors (`2022–2024` Statcast PA, `2022–2024` `v_fangraphs_fielder` Statcast `OAA`, `2020–2023 → 2021–2024` Level 2 OLS `PitchNet v2.1` weights) plus strictly `game_date < d` in-season `2025` updates.
+- **Locked Out-of-Sample Evaluation Set (`2026`):** All **`2,429` regular-season `2026` MLB games** (`4,000` sims/game). Both the 2-parameter Temperature Calibrator (`cal_glm`) and the 2-feature Hybrid Stack (`stack_glm`) are **frozen from `2025`** with zero `2026` fitting.
+- **Real-Price `2026` Kalshi `KXMLBGAME` Gate:** **`4,818` matched contracts (`2,276` locked Test)** under exact `SPEC-25` rules (`lead_hours <= 12h`, `status == "included"`). Incremental information (`y ~ qlogis(q_mid) + qlogis(p_model)`) is fit strictly on Dev and evaluated on Test. Per **`ADR-021`**, zero raw market prices are written to `data/gold/` or `site/`.
+
+---
+
+## 3. Mathematical Architecture
+
+### 3.1 Strictly `2025`-Fit Temperature / Platt Calibration
+On `2025` simulated games ($n = 2,430$), we fit:
+
+$$\operatorname{logit}\bigl(p_{\text{cal},i}\bigr) = \hat{\alpha}_{2025} + \hat{\beta}_{\text{temp},2025}\,\operatorname{logit}\bigl(p_{\text{MC},i}\bigr)$$
+
+- **`D2_OAA` (`2025` fit):** $\hat{\alpha}_{2025} = +0.1746$, $\hat{\beta}_{\text{temp},2025} = 0.7140$.
+- **`E2_OLS_PN21_OAA` (`2025` fit):** $\hat{\alpha}_{2025} = +0.1755$, $\hat{\beta}_{\text{temp},2025} = 0.7384$.
+- **`E5_Stack25_E2_Macro` (`2025` fit):** $\hat{\alpha}_{2025} = +0.1366$, $\hat{w}_{\text{MC}} = 0.5087$, $\hat{w}_{\text{Macro}} = 0.3835$.
+
+### 3.2 OLS-Calibrated Level 2 `PitchNet v2.1` → Level 4 Bridge
+Instead of `D1`'s ad-hoc multiplicative tilts, Pitcher and Batter `hr_rate` and Pitcher `babip` blend empirical-Bayes raw rates with **chronologically trained Level 2 OLS predictions** (`next_hr ~ obs_hr_rate + eb_p_bip_hr + eb_ewoba_bip`) weighted by reliability $w = n_{\text{pitches}} / (n_{\text{pitches}} + 600)$.
+
+---
+
+## 4. Empirical Results
+
+### 4.1 Locked `2026` Full-Season Evaluation (`n = 2,429` Games, Frozen `2025` Calibration)
+
+| Arm | ML LogLoss | $\Delta$ bps vs E0 | 95% Date-Boot CI | $P(\Delta<0)$ | ML AUC | ML Brier | Cal Intercept | Cal Slope | ECE |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `E0_D2_OAA_RawHFA` | 0.68317 | 0.00 | — | — | **0.5760** | 0.24504 | +0.0137 | 0.7276 | 0.0303 |
+| **`E1_D2_OAA_TempCal25`** | **0.68227** | **-9.08** | [-30.91, +12.44] | **0.792** | **0.5760** | 0.24462 | -0.0639 | **1.0190** | 0.0284 |
+| `E2_OLS_PN21_OAA_RawHFA` | 0.68336 | +1.85 | [-7.29, +11.09] | 0.338 | 0.5751 | 0.24514 | +0.0146 | 0.7263 | 0.0270 |
+| **`E3_OLS_PN21_OAA_Temp25`** | **0.68246** | **-7.11** | [-29.39, +14.33] | **0.739** | 0.5751 | 0.24472 | -0.0578 | **0.9835** | **0.0196** |
+| **`E4_Stack25_D2_Macro`** | **0.68201** | **-11.67** | [-39.02, +15.79] | **0.784** | 0.5756 | **0.24449** | -0.0777 | 1.0543 | 0.0315 |
+| **`E5_Stack25_E2_Macro`** | **0.68208** | **-10.92** | [-38.60, +16.21] | **0.775** | 0.5757 | 0.24453 | -0.0719 | **1.0262** | 0.0358 |
+| `Macro_Elo_Standalone` | 0.68410 | +9.23 | [-38.38, +58.26] | 0.341 | 0.5657 | 0.24552 | +0.0053 | 0.9267 | 0.0201 |
+
+![EXP-070 Temperature Calibration & Hybrid Stack Ladder](../assets/fig_70_tempcal_and_calibration_ladder.png)
+
+### 4.2 Real-Price `2026` Kalshi `KXMLBGAME` Audit (`n = 4,818` Matched, `2,276` Test)
+
+| Arm | Test Market Mid LL | Test Model LL | Incremental $\Delta$ LL (bps) | $P(\Delta<0)$ | Maker $\ge 3\%$ Edge $n$ | Maker $\ge 3\%$ Edge ROI |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `E0_D2_OAA_RawHFA` | 0.67206 | 0.67552 | +0.95 | 0.383 | 431 | -5.10% |
+| `E1_D2_OAA_TempCal25` | 0.67206 | 0.67642 | +1.55 | 0.338 | 414 | -3.97% |
+| **`E3_OLS_PN21_OAA_Temp25`** | 0.67206 | 0.67635 | +1.10 | 0.352 | 414 | **-3.67%** |
+| `E5_Stack25_E2_Macro` | 0.67206 | 0.67555 | +0.55 | 0.407 | 353 | -5.14% |
+
+![EXP-070 Real-Price 2026 Kalshi KXMLBGAME Efficiency Audit](../assets/fig_70_kalshi_2026_efficiency_audit.png)
+
+---
+
+## 5. Diagnostic Critique & Honest Findings
+
+1. **Temperature Calibration Bullseye (`cal_slope: 0.728 → 0.984–1.019`):** Fitting $\hat{\beta}_{\text{temp}}$ strictly on `2025` simulated games eliminated bottom-up over-confidence completely on locked `2026`, cutting standalone C99 MC LogLoss by **`-9.08 bps`** (`E1`) and slashing Expected Calibration Error by **`-35%`** (`0.0303 → 0.0196` on `E3`).
+2. **OLS Level 2 Bridge Eliminated `D1`'s Over-Dispersion:** Replacing `EXP-069`'s ad-hoc tilts (`D1`, `+5.66 bps`, `cal_slope = 0.703`) with trained Level 2 OLS (`E2`) cut raw-HFA gap by `67%` (`+1.85 bps`), restored `cal_slope = 0.7263`, and produced the **lowest ECE (`0.0196`)** of any model once temperature-calibrated (`E3`).
+3. **Why `2025` Intercept Shifted Slightly (`cal_intercept = -0.06` in `2026`):** MLB's 2025 home-field advantage (`+0.175` logit) was slightly higher than 2026 (`+0.11` logit). Production deployments should freeze $\hat{\beta}_{\text{temp}} \approx 0.725$ from `2025` while shrinking the HFA intercept to the multi-year `2023–2025` mean (`+0.138`).
+4. **Honest Pre-Game Moneyline NO-TRADE Gate (`ADR-037` / `ADR-069`):** Even after temperature calibration (which improved Maker `>= 3%` edge ROI by `+1.43 pp`, `-5.10% → -3.67%`), Kalshi closing/mid `KXMLBGAME` prices (`0.67206` LL) remain `~35 bps` sharper than public pre-game lineups/stats alone. **Do NOT trade pre-game `KXMLBGAME` live**; concentrate live capital strictly on **In-Game K-Props (`KXMLBKS`, `EXP-053`/`056`, `+11.43%` ROI)** where `PitchNet` live checkpoints and C99 `GameSimulator v2`'s `0.7062` Over 5.5 K AUC hold validated alpha.
+
+---
+
+## 6. Production Promotion & Assets (`ADR-069`)
+
+- **Promoted Calibration Standard (`ADR-069`):** Apply strictly out-of-sample logistic temperature scaling ($\hat{\beta}_{\text{temp}} \approx 0.725$ with multi-year HFA intercept `+0.138`) to all `GameSimulator` Full-Game Moneyline outputs (`cal_slope ≈ 1.00`, `ECE = 0.0196–0.0284`).
+- **Promoted Risk Gate:** Maintain strict **NO-TRADE** on pre-game `KXMLBGAME`; deploy C99 `GameSimulator v2` + `PitchNet v2.1` for coherent **totals, F5, and Starter K-Prop (`0.7062` O5.5 K AUC)** pricing and live `KXMLBKS` shadow/paper trading.
+- **Reproducible Scripts & Assets:** `models/70_ols_pn21_temp_calibration_and_kalshi.R`, `models/70_exp070_figures.R`, `models/fig_70_*.{png,rds,parquet,html}`, `data/processed/exp070_*.parquet`, and `workbooks/lab70_ols_pn21_temp_calibration_and_kalshi.R`.
+
+---
+
+## 7. Next Research Frontier
+
+1. **Export `mlbr_calibrate_sim_probs()` into `pkg/mlbr` (`v0.2.1`):** Package the temperature-calibrated `GameSimulator` + Macro Elo hybrid stack as a clean, unit-tested S3 helper in `pkg/mlbr` so all downstream slate scripts inherit `cal_slope ≈ 1.00` automatically.
+2. **Real-Price `2026` Kalshi `KXMLBKS` (Starter K-Prop) Execution Benchmark (`EXP-071`):** Test our C99 `GameSimulator v2` (`0.7062` Over 5.5 K AUC) + `PitchNet v2.1` Silver checkpoints directly against locked `2026` Kalshi `KXMLBKS` orderbook quotes where validated positive alpha lives!

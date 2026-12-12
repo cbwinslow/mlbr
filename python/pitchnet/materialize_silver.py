@@ -11,6 +11,12 @@ strictly causal PitchNet GRU (`models/pitchnet_v1.pt`) season-by-season and writ
      (`data/silver/feature_bus/pitchnet_checkpoints/game_year=YYYY/part-0.parquet`)
      for Innings 1-5 across all 2020-2026 seasons.
 
+Every row carries `game_type` (R/F/D/L/W/S; spring training is NOT filtered out),
+`pn_split` (`train` <= 2024, `val` 2025, `test` >= 2026: the pitchnet_v1 training role of
+the season, so train/val rows are in-sample) and `model_sha256` (SHA-256 of the checkpoint
+file). Partitions are staged as `part-0.parquet.tmp` and only replace the live file after
+the row-count and key-uniqueness checks pass.
+
 Supports the ADR-006 two-stage CLI contract (`--smoke` vs `--full`).
 """
 from __future__ import annotations
@@ -29,11 +35,13 @@ import torch
 from sklearn.metrics import log_loss, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pitchnet.model import CAT_CARDINALITIES, NUM_FEATURES, PT_MAP, PitchNet
+from pitchnet.io_utils import file_sha256
+from pitchnet.model import CAT_CARDINALITIES, NUM_FEATURES, PT_MAP, PitchNet, pitchnet_split
 from pitchnet.train_and_export import build_outing_slices, predict_pitchnet
 
 
 ALL_SEASONS = [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+MODEL_VERSION = "pitchnet_v1_causal_gru"
 
 
 def load_season_pitches(lake_root: str, year: int, limit_games: int | None = None) -> dict[str, np.ndarray]:
@@ -56,6 +64,7 @@ def load_season_pitches(lake_root: str, year: int, limit_games: int | None = Non
       SELECT
         CAST(game_pk AS BIGINT) AS game_pk,
         CAST(game_year AS INTEGER) AS game_year,
+        CAST(game_type AS VARCHAR) AS game_type,
         CAST(game_date AS DATE) AS game_date,
         CAST(pitcher AS BIGINT) AS pitcher_id,
         LOWER(CASE WHEN inning_topbot = 'Top' THEN 'top' ELSE 'bottom' END) AS half_inning,
@@ -143,6 +152,7 @@ def materialize_season(
     pitch_out_root: Path,
     ckpt_out_root: Path,
     limit_games: int | None = None,
+    model_sha256: str = "",
 ) -> dict[str, float | int]:
     """Score one season and write ADR-001 Silver pitch & checkpoint Parquet partitions."""
     t0 = time.time()
@@ -189,17 +199,24 @@ def materialize_season(
     pitch_part_dir = pitch_out_root / f"game_year={year}"
     pitch_part_dir.mkdir(parents=True, exist_ok=True)
     pitch_out_file = pitch_part_dir / "part-0.parquet"
+    pitch_tmp_file = pitch_part_dir / "part-0.parquet.tmp"
 
     ckpt_part_dir = ckpt_out_root / f"game_year={year}"
     ckpt_part_dir.mkdir(parents=True, exist_ok=True)
     ckpt_out_file = ckpt_part_dir / "part-0.parquet"
+    ckpt_tmp_file = ckpt_part_dir / "part-0.parquet.tmp"
+    split = pitchnet_split(year)
+    sql_tag = (
+        f"'{split}' AS pn_split, '{MODEL_VERSION}' AS model_version, "
+        f"'{model_sha256}' AS model_sha256"
+    )
 
     gdates_str = np.datetime_as_string(cols["game_date"], unit="D")
     with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="") as tf:
         tmp_path = tf.name
         w = csv.writer(tf)
         w.writerow([
-            "game_pk", "at_bat_number", "pitch_number", "pitcher", "game_date",
+            "game_pk", "at_bat_number", "pitch_number", "pitcher", "game_date", "game_type",
             "inning", "half_inning", "pn_p_swing", "pn_p_whiff_given_swing",
             "pn_p_cs_given_take", "pn_p_k", "pn_p_csw", "pn_p_whiff_all",
             "pn_csw_surprise", "pn_whiff_surprise", "actual_whiff",
@@ -210,6 +227,7 @@ def materialize_season(
             cols["pitch_number"].tolist(),
             cols["pitcher_id"].tolist(),
             gdates_str.tolist(),
+            cols["game_type"].tolist(),
             cols["inning"].tolist(),
             cols["half_inning"].tolist(),
             np.round(p_sw, 6).tolist(),
@@ -238,6 +256,7 @@ def materialize_season(
                 CAST(pitch_number AS INTEGER) AS pitch_number,
                 CAST(pitcher AS BIGINT) AS pitcher,
                 CAST(game_date AS DATE) AS game_date,
+                CAST(game_type AS VARCHAR) AS game_type,
                 CAST(inning AS INTEGER) AS inning,
                 CAST(half_inning AS VARCHAR) AS half_inning,
                 CAST(pn_p_swing AS FLOAT) AS pn_p_swing,
@@ -248,10 +267,10 @@ def materialize_season(
                 CAST(pn_p_whiff_all AS FLOAT) AS pn_p_whiff_all,
                 CAST(pn_csw_surprise AS FLOAT) AS pn_csw_surprise,
                 CAST(pn_whiff_surprise AS FLOAT) AS pn_whiff_surprise,
-                'pitchnet_v1_causal_gru' AS model_version
-              FROM read_csv_auto('{tmp_path}')
+                {sql_tag}
+              FROM read_csv_auto('{tmp_path}', types={{'game_type': 'VARCHAR', 'half_inning': 'VARCHAR'}})
               ORDER BY pitcher, game_date, game_pk, at_bat_number, pitch_number
-            ) TO '{pitch_out_file}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
+            ) TO '{pitch_tmp_file}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
             """
         )
 
@@ -264,6 +283,7 @@ def materialize_season(
                   CAST(game_pk AS BIGINT) AS game_pk,
                   CAST(pitcher AS BIGINT) AS pitcher_id,
                   CAST(game_date AS DATE) AS game_date,
+                  CAST(game_type AS VARCHAR) AS game_type,
                   CAST(half_inning AS VARCHAR) AS half_inning,
                   CAST(inning AS INTEGER) AS inning,
                   COUNT(*) AS n_p_inn,
@@ -272,15 +292,16 @@ def materialize_season(
                   SUM(CAST(pn_p_k AS DOUBLE)) AS sum_k_p,
                   SUM(CAST(actual_whiff AS DOUBLE)) AS sum_act_wh,
                   AVG(CAST(pn_p_csw AS DOUBLE)) AS pn_csw_inn
-                FROM read_csv_auto('{tmp_path}')
+                FROM read_csv_auto('{tmp_path}', types={{'game_type': 'VARCHAR', 'half_inning': 'VARCHAR'}})
                 WHERE CAST(inning AS INTEGER) BETWEEN 1 AND 5
-                GROUP BY 1, 2, 3, 4, 5
+                GROUP BY 1, 2, 3, 4, 5, 6
               ),
               cum AS (
                 SELECT
                   game_pk,
                   pitcher_id,
                   game_date,
+                  game_type,
                   half_inning,
                   inning,
                   CAST(SUM(n_p_inn) OVER w AS INTEGER) AS pn_n_pitches_cum,
@@ -291,7 +312,7 @@ def materialize_season(
                   pn_csw_inn - FIRST_VALUE(pn_csw_inn) OVER (
                     PARTITION BY game_pk, pitcher_id, half_inning ORDER BY inning ASC
                   ) AS pn_csw_delta_inn,
-                  'pitchnet_v1_causal_gru' AS model_version
+                  {sql_tag}
                 FROM inn_agg
                 WINDOW w AS (
                   PARTITION BY game_pk, pitcher_id, half_inning
@@ -301,15 +322,15 @@ def materialize_season(
               )
               SELECT * FROM cum
               ORDER BY pitcher_id, game_date, game_pk, half_inning, inning
-            ) TO '{ckpt_out_file}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
+            ) TO '{ckpt_tmp_file}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
             """
         )
 
-        n_pitch_written = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{pitch_out_file}')").fetchone()[0])
-        n_ckpt_written = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{ckpt_out_file}')").fetchone()[0])
+        n_pitch_written = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{pitch_tmp_file}')").fetchone()[0])
+        n_ckpt_written = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{ckpt_tmp_file}')").fetchone()[0])
         n_distinct_keys = int(
             con.execute(
-                f"SELECT COUNT(*) FROM (SELECT DISTINCT game_pk, at_bat_number, pitch_number FROM read_parquet('{pitch_out_file}'))"
+                f"SELECT COUNT(*) FROM (SELECT DISTINCT game_pk, at_bat_number, pitch_number FROM read_parquet('{pitch_tmp_file}'))"
             ).fetchone()[0]
         )
         con.close()
@@ -317,8 +338,23 @@ def materialize_season(
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
 
-    if n_pitch_written != n:
-        raise RuntimeError(f"Row count mismatch in season {year}: wrote {n_pitch_written} vs scored {n}.")
+    # Validate the staged files before they replace the live partition, so a bad run
+    # never overwrites good Silver data.
+    try:
+        if n_pitch_written != n:
+            raise RuntimeError(f"Row count mismatch in season {year}: wrote {n_pitch_written} vs scored {n}.")
+        if n_distinct_keys != n:
+            raise RuntimeError(
+                f"Duplicate (game_pk, at_bat_number, pitch_number) keys in season {year}: "
+                f"{n_distinct_keys:,} distinct of {n:,}."
+            )
+    except Exception:
+        for f in (pitch_tmp_file, ckpt_tmp_file):
+            if f.exists():
+                f.unlink()
+        raise
+    os.replace(pitch_tmp_file, pitch_out_file)
+    os.replace(ckpt_tmp_file, ckpt_out_file)
 
     elapsed = time.time() - t0
     print(
@@ -332,6 +368,7 @@ def materialize_season(
         "n_pitches": n_pitch_written,
         "n_distinct_keys": n_distinct_keys,
         "n_checkpoints": n_ckpt_written,
+        "pn_split": split,
         "csw_logloss": ll_csw,
         "csw_auc": auc_csw,
         "whiff_given_swing_logloss": ll_wh,
@@ -361,6 +398,8 @@ def main(argv: list[str] | None = None) -> None:
     torch.backends.mkldnn.enabled = False
     torch.set_num_threads(24)
 
+    model_sha256 = file_sha256(ckpt_path)
+    print(f"PitchNet checkpoint {ckpt_path} sha256={model_sha256}", flush=True)
     ckpt = torch.load(ckpt_path, weights_only=False)
     mu = ckpt["mu"]
     sd = ckpt["sd"]
@@ -376,9 +415,20 @@ def main(argv: list[str] | None = None) -> None:
                 pitch_out_root=Path(td) / "statcast_pitchnet",
                 ckpt_out_root=Path(td) / "pitchnet_checkpoints",
                 limit_games=25,
+                model_sha256=model_sha256,
             )
             assert res["n_pitches"] > 5000, f"Unexpectedly few smoke pitches: {res['n_pitches']}"
             assert res["n_checkpoints"] > 100, f"Unexpectedly few smoke checkpoints: {res['n_checkpoints']}"
+            con = duckdb.connect()
+            for sub in ("statcast_pitchnet", "pitchnet_checkpoints"):
+                f = Path(td) / sub / "game_year=2026" / "part-0.parquet"
+                tags = con.execute(
+                    f"SELECT DISTINCT pn_split, model_sha256, game_type IS NULL FROM read_parquet('{f}')"
+                ).fetchall()
+                assert {t[0] for t in tags} == {"test"}, f"{sub}: bad pn_split {tags}"
+                assert {t[1] for t in tags} == {model_sha256}, f"{sub}: bad model_sha256"
+                assert not any(t[2] for t in tags), f"{sub}: NULL game_type"
+            con.close()
             print("SMOKE PASS: ADR-001 ZSTD Parquet layout, bounds, and counts verified.", flush=True)
         return
 
@@ -389,7 +439,10 @@ def main(argv: list[str] | None = None) -> None:
     summaries = []
     for yr in args.years:
         summaries.append(
-            materialize_season(model, mu, sd, lake_root, yr, pitch_out_root, ckpt_out_root, limit_games=None)
+            materialize_season(
+                model, mu, sd, lake_root, yr, pitch_out_root, ckpt_out_root,
+                limit_games=None, model_sha256=model_sha256,
+            )
         )
     tot_p = sum(int(s["n_pitches"]) for s in summaries)
     tot_c = sum(int(s["n_checkpoints"]) for s in summaries)

@@ -1,0 +1,72 @@
+---
+title: "Lab 62: Causal In-Season Starter Form for the Moneyline"
+subtitle: "Companion Code-Along Workbook for Study 62 (EXP-062 / ADR-061)"
+date: "2026-12-10"
+categories: [Workbook, Level 4, Moneyline, Pitching, Calibration, Rolling Origin]
+format:
+  html:
+    toc: true
+---
+
+## Learning Objectives
+
+In this hands-on lab, you will:
+
+1. Audit the causal starter-form table (`v_game_spine_form`) and verify that the current game is never in a pitcher's own history.
+2. Reproduce the feature-family ablation from the stored artifacts.
+3. Refit the locked `2025` fold from scratch with and without starter form.
+4. Interpret a paired bootstrap CI next to a single-season MDE — and see why "significant pooled" is not "beats M3 this year".
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab62_causal_starter_form.R
+```
+
+## Key Code Walkthrough
+
+```r
+library(mlbr)
+library(DBI)
+library(data.table)
+
+lake <- mlbr::default_lake()
+con  <- mlbr::lake_duckdb(lake)   # mounts v_game_spine_history + v_game_spine_form
+
+# 1. One row per game, joined to the spine
+form <- as.data.table(DBI::dbGetQuery(con, "
+  SELECT f.*, s.game_date, s.home_sp, s.away_sp
+  FROM v_game_spine_form f
+  JOIN v_game_spine_history s USING (game_id)
+"))
+form[, .(games = .N, form_ra5_sd = round(sd(home_sp_form_ra5), 3)), by = season]
+
+# 2. Causal invariant: prior-start count uses only earlier dates
+form[home_sp == 'colec001' & season == 2024L][order(game_date),
+  .(game_date, home_sp_form_ra5, home_sp_rest_days, home_sp_starts_prior)]
+
+# 3. Add the 8 form features to the frozen 33-feature baseline
+SP <- c("home_sp_form_ra5", "away_sp_form_ra5",
+        "home_sp_form_ra_season", "away_sp_form_ra_season",
+        "home_sp_rest_days", "away_sp_rest_days",
+        "home_sp_starts_prior", "away_sp_starts_prior")
+fit_base <- glm(home_win ~ ., data = train[, c("home_win", BASE), with = FALSE], family = binomial())
+fit_sp   <- glm(home_win ~ ., data = train[, c("home_win", c(BASE, SP)), with = FALSE], family = binomial())
+
+# 4. Paired bootstrap on per-game log-loss differences
+d <- 1e4 * (ll(test$home_win, predict(fit_sp, test, type = "response")) -
+            ll(test$home_win, predict(fit_base, test, type = "response")))
+quantile(replicate(2000, mean(sample(d, replace = TRUE))), c(.025, .975))
+```
+
+## Checkpoint Questions
+
+1. Why does team assignment use `FLD_TEAM_ID` instead of inferring the team from `home_sp`/`away_sp`? What symptom did the wrong version produce?
+2. The pooled effect is `−9.8` bps with a CI that excludes zero, yet the `2025` fold is `+6.2` bps. Are both statements true? What does the MDE tell you about the second one?
+3. Why shrink five-start runs allowed toward `4.5` with `K = 3` instead of using the raw mean?
+4. Bullpen load and team rest are null. Give two reasons a three-day usage count might fail to capture bullpen availability.
+5. The promoted model has 41 features and a `0.9806` calibration slope; the 33-feature base has `1.0000`. Is that a reason to reject the form model?
+
+## Companion Study
+
+- [Study 62: Causal In-Season Starter Form](../analyses/62_causal_starter_form.qmd)
