@@ -374,6 +374,35 @@ load_prior_season_batter_seed <- function(lake, season = 2025L) {  # default kep
 
 UNIFIED_V21_TERMS <- c("pn21_csw_post", "pn21_wh_post", "pn21_k_p", "pn21_ew_post", "pn21_ent_post", "c99_mu_k")
 
+ensure_batter_priors_csv <- function(lake, prior_season) {
+  yr <- as.integer(prior_season)
+  if (is.na(yr) || yr < 2020L) return(NULL)
+  out_csv <- file.path(lake, "data", "gold", sprintf("batter_priors_%d.csv", yr))
+  if (file.exists(out_csv)) return(out_csv)
+  lcon <- mlbr::lake_duckdb(lake)
+  on.exit(DBI::dbDisconnect(lcon, shutdown = TRUE), add = TRUE)
+  bp_df <- DBI::dbGetQuery(lcon, sprintf("
+    SELECT
+      CAST(batter AS BIGINT) AS batter_id,
+      CAST((COALESCE(SUM(CASE WHEN TRY_CAST(bat_speed AS DOUBLE) >= 55.0 THEN TRY_CAST(bat_speed AS DOUBLE) END), 0.0) + 30.0 * 71.5) /
+           (COUNT(CASE WHEN TRY_CAST(bat_speed AS DOUBLE) >= 55.0 THEN 1 END) + 30.0) AS DOUBLE) AS bat_speed_prior,
+      CAST((COALESCE(SUM(CASE WHEN TRY_CAST(bat_speed AS DOUBLE) >= 55.0 THEN TRY_CAST(swing_length AS DOUBLE) END), 0.0) + 30.0 * 7.3) /
+           (COUNT(CASE WHEN TRY_CAST(bat_speed AS DOUBLE) >= 55.0 THEN 1 END) + 30.0) AS DOUBLE) AS swing_length_prior,
+      CAST((COALESCE(SUM(CASE WHEN description = 'hit_into_play' AND TRY_CAST(launch_speed AS DOUBLE) IS NOT NULL THEN TRY_CAST(launch_speed AS DOUBLE) END), 0.0) + 30.0 * 88.5) /
+           (COUNT(CASE WHEN description = 'hit_into_play' AND TRY_CAST(launch_speed AS DOUBLE) IS NOT NULL THEN 1 END) + 30.0) AS DOUBLE) AS ev_prior,
+      CAST((COALESCE(SUM(CASE WHEN description = 'hit_into_play' AND TRY_CAST(launch_speed AS DOUBLE) >= 95.0 THEN 1.0 ELSE 0.0 END), 0.0) + 30.0 * 0.38) /
+           (COUNT(CASE WHEN description = 'hit_into_play' AND TRY_CAST(launch_speed AS DOUBLE) IS NOT NULL THEN 1 END) + 30.0) AS DOUBLE) AS hardhit_prior
+    FROM v_statcast
+    WHERE game_year = %d AND game_type = 'R' AND batter IS NOT NULL
+    GROUP BY 1
+    ORDER BY 1
+  ", yr))
+  if (nrow(bp_df) == 0L) return(NULL)
+  dir.create(dirname(out_csv), recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(bp_df, out_csv, row.names = FALSE)
+  out_csv
+}
+
 load_unified_v21_training_context <- function(lake, seasons_int) {
   seasons_int <- sort(unique(as.integer(seasons_int)))
   seasons_int <- seasons_int[is.finite(seasons_int)]
@@ -969,7 +998,8 @@ run_live_paper_poll_cycle <- function(cfg,
                                       fit_obj_u21 = NULL,
                                       sp_pn21_prior_df = NULL,
                                       c99_k_df = NULL,
-                                      pitchnet_v21_scorer = mlbr::score_live_pitchnet_v21_checkpoints) {
+                                      pitchnet_v21_scorer = mlbr::score_live_pitchnet_v21_checkpoints,
+                                      batter_priors_path = NULL) {
   d_today <- as.Date(game_date)
   sched <- fetch_mlb_live_schedule(d_today, http_get = http_get)
   live_games <- sched |> filter(abstract_state == "Live")
@@ -1116,7 +1146,11 @@ run_live_paper_poll_cycle <- function(cfg,
       warning("Unified v2.1 enabled in live mode without fitted `fit_obj_u21` (falling back to M4).", call. = FALSE)
     } else {
       u21_live <- tryCatch({
-        pn21_raw <- pitchnet_v21_scorer(live_pitches, max_inning = 5L)
+        pn21_raw <- if (!is.null(batter_priors_path) && "batter_priors_path" %in% names(formals(pitchnet_v21_scorer))) {
+          pitchnet_v21_scorer(live_pitches, max_inning = 5L, batter_priors_path = batter_priors_path)
+        } else {
+          pitchnet_v21_scorer(live_pitches, max_inning = 5L)
+        }
         if (is.null(pn21_raw) || !is.data.frame(pn21_raw) || nrow(pn21_raw) == 0L) {
           stop("PitchNet v2.1 ONNX scorer returned 0 rows", call. = FALSE)
         }
@@ -1346,14 +1380,23 @@ run_live_paper_daemon <- function(cfg,
   fit_obj_u21 <- NULL
   sp_pn21_prior_latest <- NULL
   c99_k_today <- NULL
+  batter_priors_csv <- NULL
   if (isTRUE(cfg$unified_v21)) {
     u21_init <- tryCatch({
       u21_ctx <- load_unified_v21_training_context(lake, seasons$ts_seasons)
       tr_u <- attach_unified_v21_features(tr_df, u21_ctx$pn21_inn, c99_k = u21_ctx$c99_k)
+      bp_csv <- tryCatch(
+        ensure_batter_priors_csv(lake, as.integer(format(d_today, "%Y")) - 1L),
+        error = function(e) {
+          warning(sprintf("Batter priors CSV unavailable (falling back to league defaults): %s", conditionMessage(e)), call. = FALSE)
+          NULL
+        }
+      )
       list(
         fit = mlbr::fit_live_hook_survival(tr_u, cross_fit = TRUE, stage2_extra_terms = UNIFIED_V21_TERMS),
         sp_priors = compute_sp_pn21_priors(tr_u, latest_only = TRUE),
-        c99_k = u21_ctx$c99_k
+        c99_k = u21_ctx$c99_k,
+        batter_priors_csv = bp_csv
       )
     }, error = function(e) {
       warning(sprintf("Unified v2.1 daemon init unavailable (falling back to M4): %s", conditionMessage(e)), call. = FALSE)
@@ -1363,7 +1406,9 @@ run_live_paper_daemon <- function(cfg,
       fit_obj_u21 <- u21_init$fit
       sp_pn21_prior_latest <- u21_init$sp_priors
       c99_k_today <- u21_init$c99_k
-      cat("Unified v2.1 live daemon (K5 50/50 Blend: M4 + Pure-ONNX PitchNet v2.1 + C99) ACTIVE.\n")
+      batter_priors_csv <- u21_init$batter_priors_csv
+      cat(sprintf("Unified v2.1 live daemon (K5 50/50 Blend: M4 + Pure-ONNX PitchNet v2.1 + C99 | batter_priors=%s) ACTIVE.\n",
+                  if (!is.null(batter_priors_csv)) basename(batter_priors_csv) else "league-default"))
     }
   }
 
@@ -1425,7 +1470,8 @@ run_live_paper_daemon <- function(cfg,
                                 hist_pitches_df = live_ts, batter_seed_df = bat_seed_live,
                                 seen_path = seen_path, pitchnet_scorer = pitchnet_scorer,
                                 fit_obj_u21 = fit_obj_u21, sp_pn21_prior_df = sp_pn21_prior_latest,
-                                c99_k_df = c99_k_today, pitchnet_v21_scorer = pitchnet_v21_scorer),
+                                c99_k_df = c99_k_today, pitchnet_v21_scorer = pitchnet_v21_scorer,
+                                batter_priors_path = batter_priors_csv),
       error = function(e) {
         warning(sprintf("[%s] Transient poll cycle error (will retry): %s",
                         format(Sys.time(), "%H:%M:%S"), conditionMessage(e)), call. = FALSE)

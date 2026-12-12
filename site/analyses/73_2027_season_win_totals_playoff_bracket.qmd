@@ -1,0 +1,116 @@
+---
+title: "Study 73: 2027 Pre-Season MLB Win-Total & 12-Team Playoff Bracket Simulator"
+subtitle: "Uniting Gold PitchNet v2.1 Leaderboards, Orthogonal Statcast OAA Defense, C99 GameSimulator v2 & 2025-Fit Temperature Calibration Across 1.74M Matchups & 10,000 Seasons (EXP-073 / ADR-072)"
+categories: [Simulation, Forecasting, PitchNet v2.1, Postseason Bracket, Q-CRISP]
+date: "2026-12-12"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-073` / `ADR-072`):** Combining 2024–2026 Empirical-Bayes Marcel talent rates with Gold `PitchNet v2.1` contact/HR/K priors, orthogonal Statcast `OAA` defense (`ADR-068`), hardened C99 `GameSimulator v2` (`mlbr v0.2.2`), and strictly causal `2025`-fit Logistic Temperature Calibration (`ADR-069`) produces a well-calibrated locked `2026` OOS team win-total backtest (**RMSE = `7.06 W`**, **MAE = `5.72 W`**, **$R^2 = 0.625$**, **Spearman $\rho = 0.740$**, **80% PI Coverage = `76.7%`**). Across **1.74 million C99 PA-level matchup games** and **10,000 simulated 2027 seasons + 12-team postseason brackets**, **`LAD` (`98.1 W`, `98.2%` Playoffs, `23.6%` WS)** leads MLB, while **`SEA` (`87.5 W`, `80.0%` Playoffs, `11.1%` WS)** emerges as the #1 American League championship contender behind its ace-weighted SP1–SP3 postseason rotation.
+
+---
+
+## 1. Business Understanding & Quantitative Objective
+
+Seasonal MLB win totals and 12-team postseason bracket odds sit at the apex of `mlbr`'s 5-tier prediction hierarchy:
+
+1. **Tier 1 (Atomic Physics):** 4.53M Hawk-Eye pitches scored by `PitchNet v2.1` ONNX (`v_statcast_pitchnet_v21`).
+2. **Tier 2 (Player Talent):** Gold `PitchNet v2.1` pitcher/batter leaderboards (`EXP-069`) fused with 2024–2026 Marcel 5/4/3 Empirical-Bayes rates via the `EXP-070` OLS Level 2 bridge.
+3. **Tier 3 (Team Context):** Orthogonal Statcast `OAA` defense (`ADR-068`, zero BABIP double-counting) and multi-year Statcast park factors.
+4. **Tier 4 (Game Engine):** Hardened C99 `mlbr::GameSimulator` (`TTO` fatigue, bullpen handoffs, extra-inning ghost runners) calibrated by `mlbr::mlbr_calibrate_sim_probs()` (`hfa_logit = 0.138, beta_temp = 0.7140`).
+5. **Tier 5 (Season & Postseason Portfolio):** 10,000-season full 162-game Monte Carlo with team-level seasonal uncertainty shocks ($\sigma_{\text{team}} = 0.032$) feeding the exact MLB 12-team postseason bracket (Bo3 Wild Card $\rightarrow$ Bo5 Division Series $\rightarrow$ Bo7 LCS $\rightarrow$ Bo7 World Series).
+
+---
+
+## 2. Data Understanding & Strictly Causal Inputs
+
+All 2027 pre-season inputs are strictly causal (observed strictly through the end of the 2026 regular season):
+
+- **Pitching & Batting Talent:** Full-population 2024–2026 `v_statcast` regular-season plate appearances weighted `5/4/3` with Empirical-Bayes shrinkage ($m_K = 250$, $m_{\text{HR}} = 350$, $m_{\text{BABIP}} = 600$) bridged with `2026` Gold `PitchNet v2.1` z-scores (`eb_ewoba_bip`, `eb_p_bip_hr`, `eb_p_k`).
+- **Orthogonal Defense:** 2024–2026 `v_fangraphs_fielder` team `OAA` shrunk 50% toward zero for 2027 regression and mapped via `def_factor = clip(1 - 0.0008 * 0.55 * proj_OAA, 0.96, 1.04)`.
+- **Schedule Template:** Exact 30-team, `2,429`-game 2026 regular-season schedule template (`games26`, preserving MLB division/league/interleague cadence).
+- **Separate Postseason Rotation Profile:** Regular-season matchups use a 5-man rotation composite (`SP1–SP5`, weights `24/22/20/18/16%`), while October matchups use a 3-man ace composite (`SP1–SP3`, weights `40/35/25%`).
+
+---
+
+## 3. Mathematical Formulation & Calibration
+
+For every ordered pair of MLB teams $(h, a)$ with $h \neq a$, the C99 engine simulates $1,000$ full PA-level games under both regular-season and postseason rotation profiles ($30 \times 29 \times 2 \times 1,000 = 1,740,000$ games) and calibrates home win probabilities via `ADR-069`:
+
+$$
+p_{\text{cal}}(h, a) = \sigma\!\left(0.138 + 0.7140 \cdot \operatorname{logit}\!\left(\hat{p}_{\text{C99}}(h, a)\right)\right)
+$$
+
+Because pure independent binomial simulation over 162 games understates real-world seasonal variance (injuries, breakouts, mid-season trades), each simulated season $s \in \{1, \dots, 10000\}$ draws a team-level latent talent shock $\delta_{t,s} \sim \mathcal{N}(0, 0.032^2)$ in logit space:
+
+$$
+p_{h,a,s} = \sigma\!\left(\operatorname{logit}(p_{\text{cal}}(h, a)) + \delta_{h,s} - \delta_{a,s}\right)
+$$
+
+The same realized shock $\delta_{t,s}$ carries into October so breakout teams retain their realized true-talent lift in the 12-team bracket.
+
+---
+
+## 4. Locked 2026 OOS Win-Total Backtest
+
+Before projecting 2027, we validated the exact temperature-calibrated `D2_Orthogonal_OAA` C99 engine and $\sigma_{\text{team}} = 0.032$ uncertainty band on all **2,429 locked 2026 regular-season games** (`30` teams):
+
+- **RMSE:** `7.06 Wins` | **MAE:** `5.72 Wins`
+- **$R^2$:** `0.625` | **Spearman $\rho$:** `0.740`
+- **Empirical 80% PI Coverage (`P10–P90`):** **`76.7%`** (`23 / 30` teams inside the 80% interval, right on the nominal 80% target)
+
+![Locked 2026 OOS Team Win-Total Backtest](../assets/fig_73_2026_backtest_calibration.png)
+
+---
+
+## 5. 2027 Pre-Season Win Totals & Division Forecasts
+
+Across 10,000 simulated 2027 seasons, the engine achieves exact probability conservation (`Sum(p_div) = 6.0000`, `Sum(p_playoffs) = 12.0000`, `Sum(p_ws) = 1.0000`) and a realistic mean home win probability of `0.5337`.
+
+![2027 Projected MLB Win Totals by Division](../assets/fig_73_2027_win_totals_divisions.png)
+
+```{r}
+#| label: tbl-2027-standings
+#| echo: false
+suppressPackageStartupMessages({
+  .libPaths(c("/mnt/storage/R/library", .libPaths()))
+  library(mlbr); library(arrow); library(dplyr); library(knitr)
+})
+p27 <- arrow::read_parquet(file.path(mlbr::default_lake(), "data/gold/projections_2027_team_standings_playoffs.parquet"))
+p27 |>
+  transmute(
+    Rank = row_number(),
+    Team = team,
+    Division = division,
+    `Mean W` = round(mean_wins, 1),
+    `P10–P90` = sprintf("%.0f–%.0f", p10_wins, p90_wins),
+    `Div %` = sprintf("%.1f%%", 100 * p_div),
+    `Playoff %` = sprintf("%.1f%%", 100 * p_playoffs),
+    `Pennant %` = sprintf("%.1f%%", 100 * p_pennant),
+    `WS %` = sprintf("%.1f%%", 100 * p_ws),
+    `Proj OAA` = sprintf("%+.1f", proj_oaa)
+  ) |>
+  knitr::kable()
+```
+
+---
+
+## 6. 12-Team Postseason Bracket & World Series Probabilities
+
+Because the postseason bracket switches from 5-man rotations to **ace-weighted SP1–SP3 matchups** and awards first-round byes to each league's top two division winners, teams with dominant top-of-rotation `PitchNet v2.1` contact/whiff profiles gain disproportionate October equity:
+
+- **National League:** `LAD` (`98.1 W`, `23.6%` WS) dominates the NL West (`90.6%` Div), followed by `MIL` (`89.0 W`, `8.5%` WS), `PHI` (`88.3 W`, `6.1%` WS), and `NYM` (`87.1 W`, `5.4%` WS).
+- **American League:** `SEA` (`87.5 W`, `11.1%` WS) leads the AL in championship equity despite fewer projected wins than `MIL`/`PHI`, propelled by its elite SP1–SP3 rotation and high AL West bye probability (`64.2%` Div), ahead of `DET` (`7.2%` WS), `NYY` (`6.5%` WS), and `BOS` (`5.7%` WS).
+
+![2027 MLB 12-Team Postseason Bracket Probabilities](../assets/fig_73_2027_playoff_ws_odds.png)
+
+---
+
+## 7. Governance, Limitations & Next Steps (`ADR-072`)
+
+- **Roster Snapshot Caveat:** Team rosters reflect end-of-2026 Statcast assignments; once 2027 Opening Day 40-man/depth-chart snapshots are ingested, re-running [73_2027_season_win_totals_playoff_bracket.R](../../models/73_2027_season_win_totals_playoff_bracket.R) updates all 30 teams in ~65 seconds.
+- **Reproducible Lab:** Follow along interactively in [Lab 73: 2027 Season Win-Total & Playoff Bracket Simulator](../workbooks/lab73_2027_season_win_totals_playoff_bracket.qmd) (`workbooks/lab73_2027_season_win_totals_playoff_bracket.R`).
+- **Saved Assets:** Gold Parquet tables (`data/gold/projections_2027_team_standings_playoffs.parquet`, `data/gold/exp073_2026_win_total_backtest.parquet`) and 4-asset Dark Cyber figures (`models/fig_73_*.{png,rds,parquet,html}`).

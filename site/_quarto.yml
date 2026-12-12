@@ -211,6 +211,8 @@ website:
               href: workbooks/lab71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd
             - text: "Lab 72: K5 Slippage, Rolling-Refit & Liquidity Stress"
               href: workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.qmd
+            - text: "Lab 73: 2027 Season Win-Total & Playoff Bracket Simulator"
+              href: workbooks/lab73_2027_season_win_totals_playoff_bracket.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -359,6 +361,8 @@ website:
               href: analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.qmd
             - text: "Study 72: K5 Slippage, Rolling-Refit & Liquidity Stress"
               href: analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.qmd
+            - text: "Study 73: 2027 Pre-Season Win-Total & Playoff Bracket Simulator"
+              href: analyses/73_2027_season_win_totals_playoff_bracket.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

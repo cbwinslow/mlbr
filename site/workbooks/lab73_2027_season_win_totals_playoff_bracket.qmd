@@ -1,0 +1,51 @@
+---
+title: "Lab 73: 2027 Pre-Season Win-Total & 12-Team Playoff Bracket Simulator"
+subtitle: "Interactive RStudio Work-Along Companion to Study 73 (EXP-073 / ADR-072)"
+categories: [Workbook, Simulation, Forecasting, Postseason Bracket]
+date: "2026-12-12"
+format:
+  html:
+    toc: true
+---
+
+## Lab Overview
+
+In this work-along lab (`workbooks/lab73_2027_season_win_totals_playoff_bracket.R`), you will:
+
+1. Audit the locked `2026` OOS Team Win-Total Backtest (`RMSE = 7.06 W`, `R² = 0.625`, `76.7%` empirical 80% PI coverage).
+2. Verify exact probability conservation invariants across all 30 MLB teams in `data/gold/projections_2027_team_standings_playoffs.parquet` (`sum(p_div) = 6`, `sum(p_playoffs) = 12`, `sum(p_ws) = 1`).
+3. Simulate a custom ace-vs-ace 2027 matchup (`LAD` vs `SEA`) using `mlbr::GameSimulator` (`TTO` fatigue + orthogonal `OAA` defense) and calibrate it with `mlbr::mlbr_calibrate_sim_probs()`.
+4. Reload the saved Dark Cyber `.rds` figure directly without re-running the 1.74M-game C99 simulation.
+
+## Runnable Script (`workbooks/lab73_2027_season_win_totals_playoff_bracket.R`)
+
+```r
+# Run directly from the mlbr project root:
+#   Rscript workbooks/lab73_2027_season_win_totals_playoff_bracket.R
+
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+p27  <- arrow::read_parquet(file.path(lake, "data/gold/projections_2027_team_standings_playoffs.parquet"))
+bt26 <- arrow::read_parquet(file.path(lake, "data/gold/exp073_2026_win_total_backtest.parquet"))
+
+# Verify conservation invariants
+stopifnot(abs(sum(p27$p_div) - 6.0) < 1e-6)
+stopifnot(abs(sum(p27$p_playoffs) - 12.0) < 1e-6)
+stopifnot(abs(sum(p27$p_ws) - 1.0) < 1e-6)
+
+# Inspect top 10 projected 2027 contenders
+p27 |>
+  select(team, division, mean_wins, p10_wins, p90_wins, p_playoffs, p_ws) |>
+  head(10)
+```
+
+## Checkpoint Questions
+
+1. **Why do we inject a team-level seasonal logit shock ($\sigma_{\text{team}} = 0.032$)?** Pure binomial coin-flip noise over 162 games yields $\text{SD} \approx 6.3$ wins, which understates real MLB injury/breakout variance. Adding $\sigma_{\text{team}} = 0.032$ raises empirical 80% PI coverage on locked 2026 standings to `76.7%`.
+2. **Why does `SEA` (`87.5 W`) hold higher World Series equity (`11.1%`) than `MIL` (`89.0 W`, `8.5%`)?** Two structural mechanisms: (a) ace-weighted SP1–SP3 postseason matchups amplify Seattle's top-of-rotation pitching edge, and (b) `SEA` wins the AL West (`64.2%`) more often than `MIL` wins the NL Central (`54.0%`), securing more first-round byes and avoiding the Bo3 Wild Card coin flip.
+
+## Related Study
+- [Study 73: 2027 Pre-Season MLB Win-Total & 12-Team Playoff Bracket Simulator](../analyses/73_2027_season_win_totals_playoff_bracket.qmd)

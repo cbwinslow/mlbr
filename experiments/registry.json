@@ -1979,6 +1979,38 @@
     }
   },
   {
+    "id": "EXP-073",
+    "title": "2027 Pre-Season MLB Win-Total & 12-Team Playoff Bracket Simulator (C99 GameSimulator v2 + Gold PitchNet v2.1 + Orthogonal OAA)",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-12 13:24:52 UTC",
+    "summary": "Unified 5-tier 2027 pre-season MLB forecast across all 30 teams (1.74M C99 PA-level matchup games + 10,000 full 162-game seasons and exact 12-team postseason brackets). Backtested on locked 2026 OOS standings (30 teams, 2429 games): RMSE=7.06 W, MAE=5.72 W, R2=0.625, 80% PI coverage=76.7%. Top 2027 favorite: LAD (98.1 W, 98.2% Playoff, 23.6% WS).",
+    "hypotheses": [
+      "Combining 2024-2026 Marcel rates with Gold PitchNet v2.1 OLS Level 2 contact/whiff/HR priors, orthogonal Statcast OAA defense, and 2025-fit temperature calibration yields well-calibrated team win-total forecasts and 80% PIs.",
+      "Ace-weighted SP1-3 postseason C99 matchup matrices with exact MLB 12-team bracket formats (Bo3 WC -> Bo5 DS -> Bo7 LCS/WS) preserve exact probability conservation invariants (sum p_div=6, sum p_playoffs=12, sum p_ws=1)."
+    ],
+    "formulas": ["p_cal = plogis(0.138 + 0.7140 * qlogis(p_c99_raw))", "def_factor = clip(1 - 0.0008 * 0.55 * proj_OAA, 0.96, 1.04)", "p_game_s = plogis(logit(p_cal) + shock_home - shock_away), shock ~ N(0, 0.032^2)"],
+    "metrics": {
+      "backtest_2026_games": 2429,
+      "backtest_2026_rmse_wins": 7.062,
+      "backtest_2026_mae_wins": 5.718,
+      "backtest_2026_r2": 0.6251,
+      "backtest_2026_spearman": 0.7396,
+      "backtest_2026_pi80_coverage": 0.7667,
+      "n_c99_matchup_games": 1740000,
+      "n_mc_seasons": 10000,
+      "top_2027_team": "LAD",
+      "top_2027_mean_wins": 98.1,
+      "top_2027_ws_prob": 0.2363,
+      "sum_p_div": 6,
+      "sum_p_playoffs": 12,
+      "sum_p_ws": 1
+    },
+    "features": [],
+    "artifacts": ["models/73_2027_season_win_totals_playoff_bracket.R", "data/gold/projections_2027_team_standings_playoffs.parquet", "data/gold/exp073_2026_win_total_backtest.parquet", "models/fig_73_2027_win_totals_divisions.png", "models/fig_73_2027_playoff_ws_odds.png", "models/fig_73_2026_backtest_calibration.png"]
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,
