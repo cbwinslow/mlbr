@@ -49,6 +49,7 @@ CHECKPOINT_FIELDS_V21 = [
     "inning",
     "pn21_n_cum",
     "pn21_csw_cum",
+    "pn21_csw_marginal_cum",
     "pn21_whiff_cum",
     "pn21_k_cum",
     "pn21_ewoba_cum",
@@ -380,6 +381,7 @@ def score_live_v21_rows(
     )
 
     n = len(parsed)
+    p_swing = np.empty(n, dtype=np.float32)
     p_whiff = np.empty(n, dtype=np.float32)
     p_cs = np.empty(n, dtype=np.float32)
     p_k = np.empty(n, dtype=np.float32)
@@ -398,6 +400,7 @@ def score_live_v21_rows(
             pbip = _softmax_np(bipl[0])
             pnxt = _softmax_np(nxtl[0])
 
+            p_swing[pos:nxt] = pb[:, 0]
             p_whiff[pos:nxt] = pb[:, 1]
             p_cs[pos:nxt] = pb[:, 2]
             p_k[pos:nxt] = pb[:, 3]
@@ -405,7 +408,10 @@ def score_live_v21_rows(
             ent[pos:nxt] = -np.sum(pnxt * np.log(np.clip(pnxt, 1e-9, 1.0)), axis=-1)
             pos = nxt
 
+    # Note: pn21_csw_cum preserves EXP-071/EXP-072 sum of conditional heads (p_cs + p_whiff),
+    # while pn21_csw_marginal_cum is the exact marginal CSW probability in [0, 1].
     p_csw = p_cs + p_whiff
+    p_csw_marg = p_swing * p_whiff + (1.0 - p_swing) * p_cs
 
     # Aggregate strictly causal cumulative checkpoints per (game_pk, pitcher_id, half_inning, inning)
     out_rows: list[dict[str, Any]] = []
@@ -416,6 +422,7 @@ def score_live_v21_rows(
         inns = sorted({parsed[i]["inning"] for i in range(s, e) if 1 <= parsed[i]["inning"] <= max_inning})
         cum_n = 0
         cum_csw = 0.0
+        cum_csw_m = 0.0
         cum_wh = 0.0
         cum_k = 0.0
         cum_ew = 0.0
@@ -428,6 +435,7 @@ def score_live_v21_rows(
                 continue
             inn_n = len(idxs)
             inn_csw = float(np.sum(p_csw[idxs]))
+            inn_csw_m = float(np.sum(p_csw_marg[idxs]))
             inn_wh = float(np.sum(p_whiff[idxs]))
             inn_k = float(np.sum(p_k[idxs]))
             inn_ew = float(np.sum(ewoba[idxs]))
@@ -439,6 +447,7 @@ def score_live_v21_rows(
 
             cum_n += inn_n
             cum_csw += inn_csw
+            cum_csw_m += inn_csw_m
             cum_wh += inn_wh
             cum_k += inn_k
             cum_ew += inn_ew
@@ -451,6 +460,7 @@ def score_live_v21_rows(
                 "inning": inn,
                 "pn21_n_cum": cum_n,
                 "pn21_csw_cum": round(cum_csw / cum_n, 6),
+                "pn21_csw_marginal_cum": round(cum_csw_m / cum_n, 6),
                 "pn21_whiff_cum": round(cum_wh / cum_n, 6),
                 "pn21_k_cum": round(cum_k / cum_n, 6),
                 "pn21_ewoba_cum": round(cum_ew / cum_n, 6),

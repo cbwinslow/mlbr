@@ -92,9 +92,19 @@ def test_score_live_v21_synthetic_and_cli_roundtrip(tmp_path: Path) -> None:
     assert out[0]["pn21_n_cum"] == 6
     assert out[1]["pn21_n_cum"] == 12
     assert 0.0 < out[0]["pn21_csw_cum"] < 2.0
+    assert 0.0 < out[0]["pn21_csw_marginal_cum"] <= 1.0
     assert 0.0 < out[0]["pn21_ewoba_cum"] < 2.08
     assert out[0]["pn21_ent_cum"] > 0.0
     assert out[0]["pn21_csw_delta_inn"] == 0.0
+
+    # Causal truncation invariance (review B-P2-9): scoring rows up to inning 1 must equal full-outing inning-1 checkpoint
+    inn1_only = score_live_v21_rows([r for r in rows if r["inning"] == 1], ONNX_PATH, META_PATH, max_inning=5)
+    assert len(inn1_only) == 1
+    assert abs(inn1_only[0]["pn21_csw_cum"] - out[0]["pn21_csw_cum"]) < 1e-5
+    assert abs(inn1_only[0]["pn21_csw_marginal_cum"] - out[0]["pn21_csw_marginal_cum"]) < 1e-5
+    assert abs(inn1_only[0]["pn21_whiff_cum"] - out[0]["pn21_whiff_cum"]) < 1e-5
+    assert abs(inn1_only[0]["pn21_k_cum"] - out[0]["pn21_k_cum"]) < 1e-5
+    assert abs(inn1_only[0]["pn21_ewoba_cum"] - out[0]["pn21_ewoba_cum"]) < 1e-5
 
     # CLI round-trip
     in_csv = tmp_path / "in.csv"

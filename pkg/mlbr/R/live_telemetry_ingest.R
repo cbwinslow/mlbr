@@ -98,6 +98,17 @@ parse_mlb_live_feed_pitches <- function(feed_json, game_pk = NULL) {
       pfx_z = double(),
       plate_x = double(),
       plate_z = double(),
+      sz_top = double(),
+      sz_bot = double(),
+      vx0 = double(),
+      vy0 = double(),
+      vz0 = double(),
+      ax = double(),
+      ay = double(),
+      az = double(),
+      on_1b = integer(),
+      on_2b = integer(),
+      on_3b = integer(),
       is_last_pitch_of_pa = logical(),
       pa_event_type = character(),
       is_strikeout_pa = logical(),
@@ -143,6 +154,9 @@ parse_mlb_live_feed_pitches <- function(feed_json, game_pk = NULL) {
   idx <- 0L
   prev_half_key <- ""
   prev_outs_after <- 0L
+  prev_on_1b <- NA_integer_
+  prev_on_2b <- NA_integer_
+  prev_on_3b <- NA_integer_
 
   for (pl in plays) {
     if (!is.list(pl)) next
@@ -153,11 +167,20 @@ parse_mlb_live_feed_pitches <- function(feed_json, game_pk = NULL) {
     half_key <- paste0(inning, "_", half_inning)
     if (identical(half_key, prev_half_key)) {
       outs_before <- prev_outs_after
+      on_1b_before <- prev_on_1b
+      on_2b_before <- prev_on_2b
+      on_3b_before <- prev_on_3b
     } else {
       outs_before <- 0L
+      on_1b_before <- NA_integer_
+      on_2b_before <- NA_integer_
+      on_3b_before <- NA_integer_
     }
     prev_half_key <- half_key
     prev_outs_after <- if (is.na(outs_after)) 0L else outs_after
+    prev_on_1b <- if (is.list(pl$matchup$postOnFirst))  as_int1(pl$matchup$postOnFirst$id)  else NA_integer_
+    prev_on_2b <- if (is.list(pl$matchup$postOnSecond)) as_int1(pl$matchup$postOnSecond$id) else NA_integer_
+    prev_on_3b <- if (is.list(pl$matchup$postOnThird))  as_int1(pl$matchup$postOnThird$id)  else NA_integer_
 
     evs <- pl$playEvents
     if (!is.list(evs) || length(evs) == 0L) next
@@ -225,6 +248,17 @@ parse_mlb_live_feed_pitches <- function(feed_json, game_pk = NULL) {
         pfx_z = if (is.list(co)) as_dbl1(co$pfxZ) else NA_real_,
         plate_x = if (is.list(co)) as_dbl1(co$pX) else NA_real_,
         plate_z = if (is.list(co)) as_dbl1(co$pZ) else NA_real_,
+        sz_top = if (is.list(pd)) as_dbl1(pd$strikeZoneTop) else NA_real_,
+        sz_bot = if (is.list(pd)) as_dbl1(pd$strikeZoneBottom) else NA_real_,
+        vx0 = if (is.list(co)) as_dbl1(co$vX0) else NA_real_,
+        vy0 = if (is.list(co)) as_dbl1(co$vY0) else NA_real_,
+        vz0 = if (is.list(co)) as_dbl1(co$vZ0) else NA_real_,
+        ax = if (is.list(co)) as_dbl1(co$aX) else NA_real_,
+        ay = if (is.list(co)) as_dbl1(co$aY) else NA_real_,
+        az = if (is.list(co)) as_dbl1(co$aZ) else NA_real_,
+        on_1b = on_1b_before,
+        on_2b = on_2b_before,
+        on_3b = on_3b_before,
         is_last_pitch_of_pa = (j == n_p),
         pa_event_type = pa_event_type,
         is_strikeout_pa = is_k_pa,
@@ -276,7 +310,9 @@ parse_mlb_live_feed_pitches <- function(feed_json, game_pk = NULL) {
     "pa_start_ts", "pa_end_ts", "pitch_type", "call_code", "is_strike",
     "is_whiff", "is_called_strike", "is_in_play", "balls", "strikes",
     "start_speed", "spin_rate", "spin_direction", "extension", "rel_x",
-    "rel_z", "pfx_x", "pfx_z", "plate_x", "plate_z", "is_last_pitch_of_pa",
+    "rel_z", "pfx_x", "pfx_z", "plate_x", "plate_z", "sz_top", "sz_bot",
+    "vx0", "vy0", "vz0", "ax", "ay", "az", "on_1b", "on_2b", "on_3b",
+    "is_last_pitch_of_pa",
     "pa_event_type", "is_strikeout_pa", "is_walk_pa", "pa_rbi", "away_score",
     "home_score", "sp_pitch_count", "sp_bf_index", "sp_tto", "sp_cum_k",
     "sp_cum_bb", "sp_cum_whiff", "sp_cum_csw"

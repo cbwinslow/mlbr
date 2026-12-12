@@ -1274,12 +1274,24 @@ run_live_paper_poll_cycle <- function(cfg,
     filter(n_distinct(sp_mlbam) == 1L, n_distinct(game_pk) == 1L) |>
     ungroup()
 
-  # Fix #5: Parse event_date from event_ticker (KXMLBKS-YYMMMDD...) and filter == d_today
+  # Fix #5 + Review B-P2-1: Parse event_date AND away/home team codes from event_ticker
+  # so same-name pitchers in different games can never cross-match even if one market is halted.
+  kalshi_to_mlb_id <- c(
+    ARI = 109L, AZ = 109L, ATL = 144L, ATH = 133L, OAK = 133L, BAL = 110L, BOS = 111L,
+    CHC = 112L, CIN = 113L, CLE = 114L, COL = 115L, CWS = 145L, CHW = 145L, DET = 116L,
+    HOU = 117L, KC = 118L, KCR = 118L, LAA = 108L, LAD = 119L, MIA = 146L, MIL = 158L,
+    MIN = 142L, NYM = 121L, NYY = 147L, PHI = 143L, PIT = 134L, SD = 135L, SDP = 135L,
+    SEA = 136L, SF = 137L, SFG = 137L, STL = 138L, TB = 139L, TBR = 139L, TEX = 140L,
+    TOR = 141L, WSH = 120L, WSN = 120L
+  )
+  ev_parsed <- mlbr::parse_kalshi_event_ticker(open_mkts$event_ticker)
   ev_suf <- sub("^KXMLBKS-", "", open_mkts$event_ticker)
   mkts_u <- open_mkts |>
     mutate(
       event_date = suppressWarnings(as.Date(substr(ev_suf, 1, 7), format = "%y%b%d")),
-      name_key   = mlbr::normalize_pitcher_key(trimws(sub(":.*$", "", yes_sub_title)))
+      name_key   = mlbr::normalize_pitcher_key(trimws(sub(":.*$", "", yes_sub_title))),
+      ev_away_id = unname(kalshi_to_mlb_id[ev_parsed$away_code]),
+      ev_home_id = unname(kalshi_to_mlb_id[ev_parsed$home_code])
     ) |>
     filter(!is.na(event_date), event_date == d_today) |>
     group_by(name_key) |>
@@ -1287,7 +1299,12 @@ run_live_paper_poll_cycle <- function(cfg,
     ungroup()
 
   quotes <- sc_u |>
+    left_join(live_games |> select(game_pk, away_team_id, home_team_id), by = "game_pk") |>
     inner_join(mkts_u, by = "name_key", relationship = "many-to-many") |>
+    filter(
+      is.na(ev_away_id) | is.na(ev_home_id) | is.na(away_team_id) | is.na(home_team_id) |
+      (ev_away_id == away_team_id & ev_home_id == home_team_id)
+    ) |>
     mutate(
       p_m4    = mlbr::live_count_prop_prob(k_so_far, mu_rem, strike, overdispersion = alpha_nb),
       p_u21   = ifelse(is.finite(mu_rem_u21) & is.finite(alpha_nb_u21),

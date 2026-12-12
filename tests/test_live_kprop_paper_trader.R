@@ -899,7 +899,7 @@ test_that("--unified-v21 live poll cycle blends M4 + Pure-ONNX PitchNet v2.1 and
   fit_m4  <- mlbr::fit_live_hook_survival(tr, cross_fit = FALSE)
   fit_u21 <- mlbr::fit_live_hook_survival(tr, cross_fit = FALSE, stage2_extra_terms = UNIFIED_V21_TERMS)
 
-  now_ts <- as.numeric(as.POSIXct("2026-07-15T23:31:00Z", tz = "UTC"))
+  now_ts <- as.numeric(as.POSIXct("2026-07-15T23:31:00Z", format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
   mock_http <- function(url) {
     if (grepl("/schedule", url)) {
       return(list(dates = list(list(games = list(list(

@@ -43,13 +43,15 @@ res_ml <- DBI::dbGetQuery(con, sprintf("
     AND HOME_SCORE_CT IS NOT NULL AND AWAY_SCORE_CT IS NOT NULL
 ", season))
 
+has_real_quotes <- ("q_entry_ml" %in% names(led)) && any(is.finite(led$q_entry_ml))
+
 settled_ml <- led |>
   inner_join(res_ml, by = "game_id") |>
   transmute(
     game_id, game_date, away_team, home_team, model_version,
     series = "KXMLBGAME",
     p_model = p_home_ml_v2,
-    q_baseline = p_home_ml_v1,
+    q_baseline = if (has_real_quotes) q_entry_ml else p_home_ml_v1,
     outcome = as.integer(home_win)
   )
 
@@ -57,19 +59,40 @@ if (nrow(settled_ml) == 0L) {
   stop(sprintf("No completed games matched paper ledger for season %d.", season), call. = FALSE)
 }
 
-sc_ml <- mlbr::score_paper_ledger(
-  settled_ml,
-  min_edge = 0.025,
-  spread_cents = 2L,
-  as_haircut_cents = 0.5,
-  contracts = 100L,
-  start_bankroll = 10000
-)
+if (!has_real_quotes) {
+  # Review P1 #4: Refuse to report ROI / circuit-breaker state against synthetic v1 model probabilities
+  cat(sprintf("\n=== mlbr Pre-Game Settlement [MODEL-VS-MODEL DIAGNOSTIC ONLY — NO MARKET QUOTES] (%d | %d games) ===\n",
+              season, nrow(settled_ml)))
+  cat("WARNING: `q_entry_ml` has 0 finite observed market quotes. ROI and circuit-breaker state are suppressed.\n")
+  cat(sprintf("  v2 LogLoss = %.5f | v1 LogLoss = %.5f | Delta = %+.2f bps\n",
+              mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$p_model),
+              mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$q_baseline),
+              10000 * (mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$p_model) -
+                       mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$q_baseline))))
+  cat(sprintf("  v2 Brier   = %.5f | v1 Brier   = %.5f\n",
+              mlbr::mlbr_brier(settled_ml$outcome, settled_ml$p_model),
+              mlbr::mlbr_brier(settled_ml$outcome, settled_ml$q_baseline)))
+  sc_ml <- list(summary = tibble::tibble(
+    mode = "MODEL_VS_MODEL_ONLY",
+    n_games = nrow(settled_ml),
+    ll_v2 = mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$p_model),
+    ll_v1 = mlbr::mlbr_logloss(settled_ml$outcome, settled_ml$q_baseline)
+  ))
+} else {
+  sc_ml <- mlbr::score_paper_ledger(
+    settled_ml |> filter(is.finite(q_baseline)),
+    min_edge = 0.025,
+    spread_cents = 2L,
+    as_haircut_cents = 0.5,
+    contracts = 100L,
+    start_bankroll = 10000
+  )
+  cat(sprintf("\n=== mlbr Paper-Trading Settlement Report v3.0 (%d | %d settled ML games with real quotes) ===\n",
+              season, nrow(settled_ml)))
+  print(as_tibble(sc_ml$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
+}
 
-cat(sprintf("\n=== mlbr Paper-Trading Settlement Report v3.0 (%d | %d settled ML games) ===\n", season, nrow(settled_ml)))
-print(as_tibble(sc_ml$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
-
-# 2. Settle KXMLBKS v3 Ladder Starts & Report Live Drift + Circuit-Breaker State
+# 2. Settle KXMLBKS v3 Ladder Starts (model-vs-model diagnostic only when no market quotes exist)
 p_v3 <- file.path(lake, "data/processed", sprintf("slate_v3_kprop_ladder_%d.parquet", season))
 if (file.exists(p_v3)) {
   v3 <- arrow::read_parquet(p_v3) |>
@@ -83,28 +106,15 @@ if (file.exists(p_v3)) {
         q_baseline = as.numeric(mlbr::kalshi_k_ladder_probs(mu_m4, theta = 90.0, thresholds = 6L)),
         outcome = as.integer(sp_actual_so >= 6L)
       )
-    sc_k <- mlbr::score_paper_ledger(
-      v3_k, min_edge = 0.025, spread_cents = 2L, as_haircut_cents = 0.5,
-      contracts = 100L, start_bankroll = 10000
-    )
-    cat(sprintf("\n=== KXMLBKS v3 Ladder Settlement (%d matched starts | 6+ K rung) ===\n", nrow(v3_k)))
-    print(as_tibble(sc_k$summary) |> mutate(across(where(is.numeric), ~ round(.x, 4))))
-
-    # Live Drift & Circuit-Breaker State (G1_Soft10_Hard20 default)
-    mk_daily <- sc_k$daily |> filter(role == "Maker @ Mid")
-    gb <- mlbr::paper_drawdown_guardrail(
-      mk_daily$daily_pnl, start_bankroll = 10000.0,
-      soft_dd_pct = -10.0, hard_dd_pct = -20.0, soft_scale = 0.50, recovery_pct = -5.0
-    )
+    cat(sprintf("\n=== KXMLBKS v3 Ladder Diagnostic [MODEL-VS-MODEL ONLY] (%d matched starts | 6+ K rung) ===\n", nrow(v3_k)))
+    cat(sprintf("  v3 LogLoss = %.5f | M4 LogLoss = %.5f | Delta = %+.2f bps\n",
+                mlbr::mlbr_logloss(v3_k$outcome, v3_k$p_model),
+                mlbr::mlbr_logloss(v3_k$outcome, v3_k$q_baseline),
+                10000 * (mlbr::mlbr_logloss(v3_k$outcome, v3_k$p_model) -
+                         mlbr::mlbr_logloss(v3_k$outcome, v3_k$q_baseline))))
     latest_delta <- tail(v3$delta_t[order(v3$gdate)], 1L)
-    cat(sprintf("\n=== Live Operations Monitor (G1_Soft10_Hard20 Circuit-Breaker) ===\n"))
     cat(sprintf("  Latest Causal League K-Drift delta_t : %+.5f (multiplier %.4fx)\n",
                 latest_delta, exp(latest_delta)))
-    cat(sprintf("  Active Circuit-Breaker State         : %s (Next-Day Scale: %.2fx)\n",
-                gb$summary$end_state,
-                if (gb$summary$end_state == "NORMAL") 1.0 else if (gb$summary$end_state == "THROTTLED") 0.5 else 0.0))
-    cat(sprintf("  Guarded Equity / MaxDD               : $%.2f / %.2f%%\n",
-                gb$summary$final_equity, gb$summary$max_dd_pct))
   }
 }
 

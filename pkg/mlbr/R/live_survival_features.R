@@ -1259,16 +1259,17 @@ score_live_pitchnet_v21_checkpoints <- function(
   }
   out <- utils::read.csv(out_csv, stringsAsFactors = FALSE)
   tibble::tibble(
-    game_pk            = as.integer(out$game_pk),
-    pitcher_id         = as.integer(out$pitcher_id),
-    half_inning        = as.character(out$half_inning),
-    inning             = as.integer(out$inning),
-    pn21_n_cum         = as.integer(out$pn21_n_cum),
-    pn21_csw_cum       = as.numeric(out$pn21_csw_cum),
-    pn21_whiff_cum     = as.numeric(out$pn21_whiff_cum),
-    pn21_k_cum         = as.numeric(out$pn21_k_cum),
-    pn21_ewoba_cum     = as.numeric(out$pn21_ewoba_cum),
-    pn21_ent_cum       = as.numeric(out$pn21_ent_cum),
-    pn21_csw_delta_inn = as.numeric(out$pn21_csw_delta_inn)
+    game_pk               = as.integer(out$game_pk),
+    pitcher_id            = as.integer(out$pitcher_id),
+    half_inning           = as.character(out$half_inning),
+    inning                = as.integer(out$inning),
+    pn21_n_cum            = as.integer(out$pn21_n_cum),
+    pn21_csw_cum          = as.numeric(out$pn21_csw_cum),
+    pn21_csw_marginal_cum = as.numeric(out$pn21_csw_marginal_cum),
+    pn21_whiff_cum        = as.numeric(out$pn21_whiff_cum),
+    pn21_k_cum            = as.numeric(out$pn21_k_cum),
+    pn21_ewoba_cum        = as.numeric(out$pn21_ewoba_cum),
+    pn21_ent_cum          = as.numeric(out$pn21_ent_cum),
+    pn21_csw_delta_inn    = as.numeric(out$pn21_csw_delta_inn)
   )
 }

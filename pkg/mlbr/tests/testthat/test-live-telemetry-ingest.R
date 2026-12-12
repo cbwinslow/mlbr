@@ -237,3 +237,72 @@ test_that("parse_mlb_live_feed_batting_order extracts 9-slot top/bottom orders c
   expect_equal(nrow(empty_bo), 0L)
   expect_named(empty_bo, c("game_pk", "half_inning", "slot", "batter_id"))
 })
+
+test_that("parse_mlb_live_feed_pitches extracts 3D kinematics, strike zone, and strictly causal pre-PA base state", {
+  feed <- list(
+    gamePk = 777456L,
+    liveData = list(
+      plays = list(
+        allPlays = list(
+          list(
+            about = list(atBatIndex = 0L, inning = 1L, halfInning = "top",
+                         startTime = "2026-07-15T23:00:00Z", endTime = "2026-07-15T23:01:00Z"),
+            matchup = list(
+              pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+              batter  = list(id = 600001L),
+              pitchHand = list(code = "R"), batSide = list(code = "R"),
+              postOnFirst = list(id = 600001L)
+            ),
+            result = list(eventType = "single", rbi = 0L, awayScore = 0L, homeScore = 0L),
+            count = list(outs = 0L),
+            playEvents = list(list(
+              isPitch = TRUE, pitchNumber = 1L,
+              startTime = "2026-07-15T23:00:10Z", endTime = "2026-07-15T23:00:12Z",
+              details = list(call = list(code = "D"), type = list(code = "FF"), isStrike = TRUE, isInPlay = TRUE),
+              pitchData = list(
+                startSpeed = 96.5, extension = 6.5, strikeZoneTop = 3.45, strikeZoneBottom = 1.60,
+                coordinates = list(x0 = -1.6, z0 = 5.9, pfxX = -5.0, pfxZ = 10.5, pX = 0.1, pZ = 2.5,
+                                   vX0 = 4.2, vY0 = -140.1, vZ0 = -4.8, aX = -10.2, aY = 30.1, aZ = -14.5),
+                breaks = list(spinRate = 2450, spinDirection = 205)
+              ),
+              count = list(balls = 0L, strikes = 0L)
+            ))
+          ),
+          list(
+            about = list(atBatIndex = 1L, inning = 1L, halfInning = "top",
+                         startTime = "2026-07-15T23:01:10Z", endTime = "2026-07-15T23:01:40Z"),
+            matchup = list(
+              pitcher = list(id = 543037L, fullName = "Gerrit Cole"),
+              batter  = list(id = 600002L),
+              pitchHand = list(code = "R"), batSide = list(code = "L")
+            ),
+            result = list(eventType = "strikeout", rbi = 0L, awayScore = 0L, homeScore = 0L),
+            count = list(outs = 1L),
+            playEvents = list(list(
+              isPitch = TRUE, pitchNumber = 1L,
+              startTime = "2026-07-15T23:01:20Z", endTime = "2026-07-15T23:01:22Z",
+              details = list(call = list(code = "S"), type = list(code = "SL"), isStrike = TRUE, isInPlay = FALSE),
+              pitchData = list(
+                startSpeed = 87.0, extension = 6.4, strikeZoneTop = 3.30, strikeZoneBottom = 1.50,
+                coordinates = list(x0 = -1.7, z0 = 5.8, pfxX = 5.5, pfxZ = 1.2, pX = 0.4, pZ = 2.0,
+                                   vX0 = -2.1, vY0 = -126.0, vZ0 = -3.0, aX = 9.0, aY = 25.0, aZ = -30.0),
+                breaks = list(spinRate = 2600, spinDirection = 70)
+              ),
+              count = list(balls = 0L, strikes = 1L)
+            ))
+          )
+        )
+      )
+    )
+  )
+  out <- parse_mlb_live_feed_pitches(feed, game_pk = 777456L)
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$vx0, c(4.2, -2.1))
+  expect_equal(out$vy0, c(-140.1, -126.0))
+  expect_equal(out$sz_top, c(3.45, 3.30))
+  expect_equal(out$sz_bot, c(1.60, 1.50))
+  # Strictly causal pre-PA base state: PA 0 had empty bases; PA 1 inherits postOnFirst = 600001L
+  expect_true(is.na(out$on_1b[1]))
+  expect_equal(out$on_1b[2], 600001L)
+  expect_true(all(is.na(out$on_2b)))
+})
