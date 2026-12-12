@@ -22,3 +22,13 @@ per-pitch swing/whiff/CS/K, 4-class BIP softmax (\verb{pn21_p_bip_*}), analytica
 \code{pn21_ewoba_bip}, and neural next-pitch entropy (\code{pn21_next_entropy}) across
 all Hawk-Eye seasons (\code{2020-2026}).
 }
+\section{Leakage warning}{
+
+\code{pn21_next_entropy} and \code{pn21_next_top1_p} are \strong{post-hoc}, not pre-pitch
+features. The model conditions them on the next pitch's count and
+same-plate-appearance flag, which are deterministic functions of the current
+pitch's outcome. Do not use them as predictors of that pitch's result or of
+any plate-appearance or game outcome. The other \verb{pn21_*} columns do not
+use \code{next_ctx}. See \code{docs/reviews/2026-12-11-full/SUMMARY.md}, P1 item 2.
+}
+

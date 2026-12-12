@@ -401,6 +401,14 @@ lake_register_pitchnet <- function(con, lake = NULL) {
 #' `pn21_ewoba_bip`, and neural next-pitch entropy (`pn21_next_entropy`) across
 #' all Hawk-Eye seasons (`2020-2026`).
 #'
+#' @section Leakage warning:
+#' `pn21_next_entropy` and `pn21_next_top1_p` are **post-hoc**, not pre-pitch
+#' features. The model conditions them on the next pitch's count and
+#' same-plate-appearance flag, which are deterministic functions of the current
+#' pitch's outcome. Do not use them as predictors of that pitch's result or of
+#' any plate-appearance or game outcome. The other `pn21_*` columns do not
+#' use `next_ctx`. See `docs/reviews/2026-12-11-full/SUMMARY.md`, P1 item 2.
+#'
 #' @param con Active DBI/DuckDB connection from [lake_duckdb()].
 #' @param lake Optional path to lake root. Defaults to [default_lake()].
 #' @return Invisibly returns `TRUE` if mounted, `FALSE` if directory is absent.
