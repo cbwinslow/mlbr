@@ -228,6 +228,7 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
                game_number
         FROM v_mlbmeta_schedule
         WHERE game_pk = %d
+        ORDER BY game_number DESC
         LIMIT 1
       ),
       teams AS (
@@ -279,18 +280,26 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
         SELECT GAME_ID, GAME_DT, HOME_TEAM_ID, AWAY_TEAM_ID, GAME_CT
         FROM v_retrosheet_games
         WHERE GAME_DT = %d AND HOME_TEAM_ID = '%s'
+        ORDER BY GAME_CT
       ", dt_num, h_retro)
       rg <- DBI::dbGetQuery(con, rg_sql)
+      # Doubleheaders: rank this game_pk among the day's Statcast games for the same home team
+      sc_day <- DBI::dbGetQuery(con, sprintf(
+        "SELECT DISTINCT game_pk FROM v_statcast WHERE game_date = '%s' AND home_team = '%s' ORDER BY game_pk",
+        gdate, sc_meta$home_team[1]))
+      rank_pk <- match(pk, sc_day$game_pk)
+      if (is.na(rank_pk)) rank_pk <- 1L
+      rg_row <- if (nrow(rg) >= rank_pk) rank_pk else NA_integer_
       
       return(tibble::tibble(
         game_pk = pk,
-        retrosheet_game_id = if (nrow(rg) > 0) rg$GAME_ID[1] else NA_character_,
+        retrosheet_game_id = if (!is.na(rg_row)) rg$GAME_ID[rg_row] else NA_character_,
         game_date = as.character(gdate),
         home_team_statcast = sc_meta$home_team[1],
         away_team_statcast = sc_meta$away_team[1],
         home_team_retro = h_retro,
         away_team_retro = a_retro,
-        game_number = if (nrow(rg) > 0) rg$GAME_CT[1] + 1L else 1L
+        game_number = rank_pk
       ))
     }
     
@@ -298,15 +307,25 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
     dt_num <- as.integer(gsub("-", "", gdate))
     h_retro <- meta$home_team_retro[1]
     gnum <- meta$game_number[1]
-    game_ct <- if (gnum > 1L) (gnum - 1L) else 0L
+    # v_mlbmeta_schedule can list a rescheduled game twice with different game_number values,
+    # so prefer the game_pk's rank among the day's Statcast games for this home team when known.
+    h_sc0 <- team_crosswalk()$team_statcast[match(h_retro, team_crosswalk()$team_retro)]
+    sc_day <- DBI::dbGetQuery(con, sprintf(
+      "SELECT DISTINCT game_pk FROM v_statcast WHERE game_date = '%s' AND home_team = '%s' ORDER BY game_pk",
+      gdate, h_sc0))
+    if (nrow(sc_day) > 1L && pk %in% sc_day$game_pk) gnum <- match(pk, sc_day$game_pk)
+    # Retrosheet GAME_CT: 0 = single game, 1 = first game of a DH, 2 = second game of a DH.
+    # MLB game_number is 1/2. Pick the gnum-th Retrosheet game of the day by GAME_CT order.
+    game_ct <- if (gnum > 1L) gnum else 0L
     
     # Query retrosheet game
     rg_sql <- sprintf("
       SELECT GAME_ID, GAME_DT, HOME_TEAM_ID, AWAY_TEAM_ID, GAME_CT
       FROM v_retrosheet_games
-      WHERE GAME_DT = %d AND HOME_TEAM_ID = '%s' AND (GAME_CT = %d OR GAME_CT = %d)
-      LIMIT 1
-    ", dt_num, h_retro, game_ct, if (gnum == 1L) 1L else 0L)
+      WHERE GAME_DT = %d AND HOME_TEAM_ID = '%s'
+      ORDER BY GAME_CT
+      LIMIT 1 OFFSET %d
+    ", dt_num, h_retro, max(gnum - 1L, 0L))
     rg <- DBI::dbGetQuery(con, rg_sql)
     
     tmap <- team_crosswalk()
@@ -333,7 +352,7 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
     dt_str  <- substr(query_str, 4, 11)
     gct     <- as.integer(substr(query_str, 12, 12))
     gdate   <- sprintf("%s-%s-%s", substr(dt_str, 1, 4), substr(dt_str, 5, 6), substr(dt_str, 7, 8))
-    gnum    <- if (gct == 0L) 1L else (gct + 1L)
+    gnum    <- max(gct, 1L)  # GAME_CT 0/1 -> game 1, 2 -> game 2
     
     tmap <- team_crosswalk()
     h_sc <- tmap$team_statcast[match(h_retro, tmap$team_retro)]
@@ -347,7 +366,9 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
     ", gdate, h_sc, h_retro)
     sc_matches <- DBI::dbGetQuery(con, sc_sql)
     
-    matched_pk <- if (nrow(sc_matches) > 0) sc_matches$game_pk[1] else NA_integer_
+    sc_matches <- sc_matches[order(sc_matches$game_pk), , drop = FALSE]
+    sc_idx <- if (nrow(sc_matches) >= gnum) gnum else NA_integer_  # DH: gnum-th game_pk of the day
+    matched_pk <- if (!is.na(sc_idx)) sc_matches$game_pk[sc_idx] else NA_integer_
     
     # If not found in statcast, try schedule
     if (is.na(matched_pk)) {
@@ -367,7 +388,7 @@ crosswalk_game <- function(query, lake = NULL, con = NULL) {
       retrosheet_game_id = query_str,
       game_date = gdate,
       home_team_statcast = h_sc,
-      away_team_statcast = if (nrow(sc_matches) > 0) sc_matches$away_team[1] else NA_character_,
+      away_team_statcast = if (!is.na(sc_idx)) sc_matches$away_team[sc_idx] else NA_character_,
       home_team_retro = h_retro,
       away_team_retro = NA_character_,
       game_number = gnum
