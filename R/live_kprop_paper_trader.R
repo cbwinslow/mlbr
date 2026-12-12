@@ -425,19 +425,17 @@ ensure_batter_priors_csv <- function(lake, prior_season) {
   out_csv
 }
 
-load_unified_v21_training_context <- function(lake, seasons_int) {
-  seasons_int <- sort(unique(as.integer(seasons_int)))
-  seasons_int <- seasons_int[is.finite(seasons_int)]
-  if (length(seasons_int) == 0L) stop("load_unified_v21_training_context(): seasons_int is empty.", call. = FALSE)
-  yr_sql <- paste(seasons_int, collapse = ", ")
-  lcon <- mlbr::lake_duckdb(lake)
-  on.exit(DBI::dbDisconnect(lcon, shutdown = TRUE), add = TRUE)
-  pn21_inn <- DBI::dbGetQuery(lcon, sprintf("
+# ADR-074: the whiff and called-strike heads are conditional (on swing / on take),
+# so CSW is their swing-weighted marginal, never their sum.
+PN21_CSW_SQL <- "p.pn21_p_swing * p.pn21_p_whiff + (1.0 - p.pn21_p_swing) * p.pn21_p_cs"
+
+pn21_inning_sql <- function(yr_sql, csw_expr = PN21_CSW_SQL) {
+  sprintf("
     WITH p_inn AS (
       SELECT CAST(p.game_pk AS INTEGER) AS game_pk, CAST(p.pitcher AS INTEGER) AS sp_mlbam,
              CASE WHEN s.inning_topbot = 'Top' THEN 'top' ELSE 'bottom' END AS half_inning,
              CAST(s.inning AS INTEGER) AS inning, COUNT(*) AS n_p,
-             SUM(p.pn21_p_cs + p.pn21_p_whiff) AS sum_csw, SUM(p.pn21_p_whiff) AS sum_whiff,
+             SUM(%s) AS sum_csw, SUM(p.pn21_p_whiff) AS sum_whiff,
              SUM(p.pn21_p_k) AS sum_k, SUM(p.pn21_ewoba_bip) AS sum_ewoba, SUM(p.pn21_next_entropy) AS sum_ent
       FROM v_statcast_pitchnet_v21 p
       INNER JOIN v_statcast s ON p.game_year = s.game_year AND p.game_pk = s.game_pk
@@ -453,7 +451,39 @@ load_unified_v21_training_context <- function(lake, seasons_int) {
       SUM(sum_ewoba) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_ewoba_cum,
       SUM(sum_ent) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) / SUM(n_p) OVER (PARTITION BY game_pk, sp_mlbam, half_inning ORDER BY inning) AS pn21_ent_cum
     FROM p_inn
-  ", yr_sql)) |> as_tibble()
+  ", csw_expr, yr_sql)
+}
+
+# Scorer output -> per-inning join frame. The scorer's `pn21_csw_cum` is the legacy
+# sum of conditional heads, so the model reads `pn21_csw_marginal_cum`.
+clean_pn21_live <- function(pn21_raw) {
+  if (!("pn21_csw_marginal_cum" %in% names(pn21_raw))) {
+    stop("PitchNet v2.1 scorer output lacks pn21_csw_marginal_cum.", call. = FALSE)
+  }
+  pn21_raw |>
+    transmute(
+      game_pk        = as.integer(game_pk),
+      sp_mlbam       = as.integer(pitcher_id),
+      half_inning    = tolower(as.character(half_inning)),
+      inning         = as.integer(inning),
+      pn21_n_cum     = as.numeric(pn21_n_cum),
+      pn21_csw_cum   = as.numeric(pn21_csw_marginal_cum),
+      pn21_whiff_cum = as.numeric(pn21_whiff_cum),
+      pn21_k_cum     = as.numeric(pn21_k_cum),
+      pn21_ewoba_cum = as.numeric(pn21_ewoba_cum),
+      pn21_ent_cum   = as.numeric(pn21_ent_cum)
+    ) |>
+    distinct(game_pk, sp_mlbam, half_inning, inning, .keep_all = TRUE)
+}
+
+load_unified_v21_training_context <- function(lake, seasons_int) {
+  seasons_int <- sort(unique(as.integer(seasons_int)))
+  seasons_int <- seasons_int[is.finite(seasons_int)]
+  if (length(seasons_int) == 0L) stop("load_unified_v21_training_context(): seasons_int is empty.", call. = FALSE)
+  yr_sql <- paste(seasons_int, collapse = ", ")
+  lcon <- mlbr::lake_duckdb(lake)
+  on.exit(DBI::dbDisconnect(lcon, shutdown = TRUE), add = TRUE)
+  pn21_inn <- DBI::dbGetQuery(lcon, pn21_inning_sql(yr_sql)) |> as_tibble()
 
   c99_paths <- vapply(
     seasons_int,
@@ -1180,20 +1210,7 @@ run_live_paper_poll_cycle <- function(cfg,
         if (is.null(pn21_raw) || !is.data.frame(pn21_raw) || nrow(pn21_raw) == 0L) {
           stop("PitchNet v2.1 ONNX scorer returned 0 rows", call. = FALSE)
         }
-        pn21_clean <- pn21_raw |>
-          transmute(
-            game_pk        = as.integer(game_pk),
-            sp_mlbam       = as.integer(pitcher_id),
-            half_inning    = tolower(as.character(half_inning)),
-            inning         = as.integer(inning),
-            pn21_n_cum     = as.numeric(pn21_n_cum),
-            pn21_csw_cum   = as.numeric(pn21_csw_cum),
-            pn21_whiff_cum = as.numeric(pn21_whiff_cum),
-            pn21_k_cum     = as.numeric(pn21_k_cum),
-            pn21_ewoba_cum = as.numeric(pn21_ewoba_cum),
-            pn21_ent_cum   = as.numeric(pn21_ent_cum)
-          ) |>
-          distinct(game_pk, sp_mlbam, half_inning, inning, .keep_all = TRUE)
+        pn21_clean <- clean_pn21_live(pn21_raw)
         bio_u21 <- attach_unified_v21_features(
           bio_live, pn21_clean, c99_k = c99_k_df, sp_pn21_prior_df = sp_pn21_prior_df
         )

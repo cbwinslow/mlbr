@@ -283,3 +283,10 @@ is in `experiments/registry.json` yet.
 - Open review items still not fixed: Silver re-materialization after the NULL-aware `is_chase`/`attack_zone` change, ZSTD for Bronze/Silver writers (Snappy today), `pn21_next_*` same-pitch leakage in Silver, paper ROI scored against v1 model rather than market quotes (EXP-028/030), repo bloat (`site/docs`, tracked `.rds`).
 - `R/ingest/ingest_live_pitches_daily.R` (this branch) and `ingest_live_timestamps_daily.R` (main) both exist; they should be unified into one timer (see `ops/README.md`, both sections kept).
 - Do not run the two worktrees' test scripts at the same time: `tests/test_live_kprop_paper_trader.R` fails when run concurrently.
+
+## 2026-12-12: Claude, unified-v21 marginal CSW (`EXP-074` / `ADR-074`), branch `fix/csw-marginal`, NOT merged
+- **Bug:** `pn21_csw_post` was built from `p_whiff + p_cs`, two heads conditional on different events (mean 0.76; real CSW 0.29).
+- **Fix:** `R/live_kprop_paper_trader.R` now uses the marginal in training SQL (`PN21_CSW_SQL`, `pn21_inning_sql`) and live (`clean_pn21_live`, which requires `pn21_csw_marginal_cum`). The scorer is unchanged. The model is fitted at trader start, so there are no stored coefficients to replace.
+- **Result:** no measurable predictive change (see `EXP-074`); K5 ROI at 1c is 1.1-1.4 points lower. `models/71`/`72` keep the old definition so EXP-071/072 stay reproducible.
+- **Please hold:** do not edit `R/live_kprop_paper_trader.R`, `experiments/registry.json` or rebuild Silver until this branch is merged.
+- `agent_context.json` was not regenerated (this worktree has no lake); run `R/generate_agent_manifest.R` from the lake checkout after merge.

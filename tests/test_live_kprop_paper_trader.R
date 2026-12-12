@@ -944,7 +944,7 @@ test_that("--unified-v21 live poll cycle blends M4 + Pure-ONNX PitchNet v2.1 and
   mock_v21 <- function(live_pitches_df, max_inning = 5L) {
     tibble(
       game_pk = 990003L, pitcher_id = 543037L, half_inning = "top", inning = 1L,
-      pn21_n_cum = 3L, pn21_csw_cum = 0.36, pn21_whiff_cum = 0.18,
+      pn21_n_cum = 3L, pn21_csw_cum = 0.60, pn21_csw_marginal_cum = 0.30, pn21_whiff_cum = 0.18,
       pn21_k_cum = 0.08, pn21_ewoba_cum = 0.29, pn21_ent_cum = 1.40, pn21_csw_delta_inn = 0.0
     )
   }

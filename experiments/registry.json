@@ -1990,7 +1990,11 @@
       "Combining 2024-2026 Marcel rates with Gold PitchNet v2.1 OLS Level 2 contact/whiff/HR priors, orthogonal Statcast OAA defense, and 2025-fit temperature calibration yields well-calibrated team win-total forecasts and 80% PIs.",
       "Ace-weighted SP1-3 postseason C99 matchup matrices with exact MLB 12-team bracket formats (Bo3 WC -> Bo5 DS -> Bo7 LCS/WS) preserve exact probability conservation invariants (sum p_div=6, sum p_playoffs=12, sum p_ws=1)."
     ],
-    "formulas": ["p_cal = plogis(0.138 + 0.7140 * qlogis(p_c99_raw))", "def_factor = clip(1 - 0.0008 * 0.55 * proj_OAA, 0.96, 1.04)", "p_game_s = plogis(logit(p_cal) + shock_home - shock_away), shock ~ N(0, 0.032^2)"],
+    "formulas": [
+      "p_cal = plogis(0.138 + 0.7140 * qlogis(p_c99_raw))",
+      "def_factor = clip(1 - 0.0008 * 0.55 * proj_OAA, 0.96, 1.04)",
+      "p_game_s = plogis(logit(p_cal) + shock_home - shock_away), shock ~ N(0, 0.032^2)"
+    ],
     "metrics": {
       "backtest_2026_games": 2429,
       "backtest_2026_rmse_wins": 7.062,
@@ -2008,7 +2012,14 @@
       "sum_p_ws": 1
     },
     "features": [],
-    "artifacts": ["models/73_2027_season_win_totals_playoff_bracket.R", "data/gold/projections_2027_team_standings_playoffs.parquet", "data/gold/exp073_2026_win_total_backtest.parquet", "models/fig_73_2027_win_totals_divisions.png", "models/fig_73_2027_playoff_ws_odds.png", "models/fig_73_2026_backtest_calibration.png"]
+    "artifacts": [
+      "models/73_2027_season_win_totals_playoff_bracket.R",
+      "data/gold/projections_2027_team_standings_playoffs.parquet",
+      "data/gold/exp073_2026_win_total_backtest.parquet",
+      "models/fig_73_2027_win_totals_divisions.png",
+      "models/fig_73_2027_playoff_ws_odds.png",
+      "models/fig_73_2026_backtest_calibration.png"
+    ]
   },
   {
     "id": "AUD-053A",
@@ -4005,6 +4016,35 @@
       "paper_trader": "R/live_kprop_paper_trader.R",
       "study": "site/analyses/72_k5_slippage_rolling_refit_and_liquidity_stress.qmd",
       "workbook": "workbooks/lab72_k5_slippage_rolling_refit_and_liquidity_stress.R"
+    }
+  },
+  {
+    "id": "EXP-074-UNIFIED-V21-MARGINAL-CSW",
+    "title": "Unified v2.1 K-prop: marginal CSW replaces the sum of conditional heads (ADR-074)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-12 21:26:02 UTC",
+    "summary": "Correctness fix, not an edge: pn21_csw_post averaged 0.7635 as the sum of P(whiff|swing)+P(CS|take) vs 0.2921 marginal. On 50,710 2026 H2 quotes the refit is statistically indistinguishable (K5 logloss +3.86 bps frozen, +4.99 rolling; both 95% CIs span 0).",
+    "hypotheses": [],
+    "formulas": {
+      "csw": "p_swing * p_whiff + (1 - p_swing) * p_cs"
+    },
+    "metrics": {
+      "k5_frozen_logloss_delta_bps": 3.86,
+      "k5_frozen_ci95": [-3.02, 11.25],
+      "k5_rolling_logloss_delta_bps": 4.99,
+      "k5_rolling_ci95": [-1.86, 12.23],
+      "k5_frozen_roi_1c_sum": 16.81,
+      "k5_frozen_roi_1c_marginal": 15.37,
+      "k5_rolling_roi_1c_sum": 15.82,
+      "k5_rolling_roi_1c_marginal": 14.77,
+      "caveats": "2026 H2 was already used by EXP-071/072; no September calibration; C99 priors are the stored exp069 predictions (pre v0.3.0 engine)."
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/74_exp074_csw_marginal_refit.R",
+      "test": "tests/test_unified_v21_csw.R"
     }
   }
 ]
