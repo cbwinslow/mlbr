@@ -700,3 +700,23 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   2. Separate regular-season 5-man rotation (`SP1–SP5`) and postseason 3-man ace (`SP1–SP3`) C99 pairwise matchup matrices (`1.74M` PA-level games) feeding `10,000` full 162-game seasons + exact MLB 12-team postseason brackets (Bo3 WC $\rightarrow$ Bo5 DS $\rightarrow$ Bo7 LCS/WS), enforcing exact probability conservation (`sum(p_div) = 6`, `sum(p_playoffs) = 12`, `sum(p_ws) = 1`).
   3. Materialize Gold `data/gold/projections_2027_team_standings_playoffs.parquet` and `data/gold/exp073_2026_win_total_backtest.parquet` alongside 4-asset Dark Cyber figures (`fig_73_*`).
 - **Consequences:** `mlbr` now provides an end-to-end, backtest-calibrated pre-season win-total and 12-team postseason bracket engine that refreshes all 30 MLB teams in ~65 seconds as 2027 rosters evolve.
+
+### ADR-073: `mlbr v0.3.0` (`c99-v3.0`) Empirical 2021–2025 Retrosheet Baserunning, Optional In-Engine `home_hfa_mult` & `1e-12` C-vs-R CDF Parity
+- **Date:** 2026-12-12
+- **Status:** Accepted
+- **Context:** The 2026-12-11 full-repository review flagged simplified deterministic baserunning, lack of an optional in-engine home-field advantage multiplier, and absence of a deterministic C-vs-R CDF parity check in `pkg/mlbr/src/game_sim.c` (`c99-v2.0`).
+- **Decision:**
+  1. Upgrade `pkg/mlbr/src/game_sim.c` to `c99-v3.0` (`mlbr v0.3.0`) with empirical 2021–2025 Retrosheet baserunning transitions (GIDP on 1B with `< 2` outs and out-dependent advancement probabilities on singles and doubles).
+  2. Add optional in-engine `home_hfa_mult` to `SimConfig` (`pkg/mlbr/R/domain_s7.R`, `pkg/mlbr/R/game_simulator.R`), defaulting to `1.0` so post-hoc temperature calibration (`ADR-069`) remains backward-compatible and never double-counts HFA.
+  3. Lock engine correctness with a `1e-12` C-vs-R CDF parity test in `pkg/mlbr/tests/testthat/test-game-simulator.R`.
+- **Consequences:** `GameSimulator` now models realistic out-dependent baserunning and GIDP dynamics while preserving exact C-vs-R parity and explicit engine-version tracking (`c99-v3.0`).
+
+### ADR-074: Marginal CSW Definition in Unified v2.1 K-Prop (`EXP-074`)
+- **Date:** 2026-12-12
+- **Status:** Accepted
+- **Context:** `pn21_csw_post` in `R/live_kprop_paper_trader.R` previously summed two conditional heads (`pn21_p_cs + pn21_p_whiff`), where `pn21_p_whiff = P(whiff | swing)` and `pn21_p_cs = P(called_strike | take)`. That sum averaged `0.7635` rather than true marginal CSW (`0.2921`) and mismatched the `0.285` empirical-Bayes prior in `compute_sp_pn21_priors()`.
+- **Decision:**
+  1. Replace the conditional-head sum with the true swing-weighted marginal `p_swing * p_whiff + (1 - p_swing) * p_cs` (`PN21_CSW_SQL` and `pn21_inning_sql()`) in `R/live_kprop_paper_trader.R` training SQL, and require `pn21_csw_marginal_cum` in `clean_pn21_live()`.
+  2. Enforce training-vs-live parity via `tests/test_unified_v21_csw.R` and `tests/test_score_live_v21.py` (real-outing Silver-vs-live marginal CSW tolerance `< 1e-4`).
+  3. Record `EXP-074` (`models/74_exp074_csw_marginal_refit.R`) as a **correctness fix, not an edge**: across `50,710` locked 2026 H2 quotes (date-clustered bootstrap), marginal vs. legacy sum is statistically indistinguishable (`K5` frozen `+3.86 bps`, 95% CI `[-3.02, +11.25]`; rolling `+4.99 bps`, 95% CI `[-1.86, +12.23]`; `K5` `+1c` ROI `16.81% -> 15.37%` frozen, `15.82% -> 14.77%` rolling). Keep `models/71` and `models/72` on the legacy formula for historical reproducibility.
+- **Consequences:** Production `--unified-v21` live K-prop training and inference now use a probabilistically consistent marginal CSW aligned with the `0.285` EB prior. Renaming the legacy `pn21_csw_cum` column in Silver is deferred to the next approved Silver rebuild.
