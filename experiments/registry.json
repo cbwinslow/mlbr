@@ -4032,9 +4032,15 @@
     },
     "metrics": {
       "k5_frozen_logloss_delta_bps": 3.86,
-      "k5_frozen_ci95": [-3.02, 11.25],
+      "k5_frozen_ci95": [
+        -3.02,
+        11.25
+      ],
       "k5_rolling_logloss_delta_bps": 4.99,
-      "k5_rolling_ci95": [-1.86, 12.23],
+      "k5_rolling_ci95": [
+        -1.86,
+        12.23
+      ],
       "k5_frozen_roi_1c_sum": 16.81,
       "k5_frozen_roi_1c_marginal": 15.37,
       "k5_rolling_roi_1c_sum": 15.82,
@@ -4045,6 +4051,40 @@
     "artifacts": {
       "script": "models/74_exp074_csw_marginal_refit.R",
       "test": "tests/test_unified_v21_csw.R"
+    }
+  },
+  {
+    "id": "EXP-075-UNIFIED-V21-WHIFF-PRIOR",
+    "title": "Unified v2.1 K-prop: whiff prior on the conditional whiff-per-swing scale (0.389) vs 0.115",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-13 00:24:10 UTC",
+    "summary": "Scale fix with no measurable predictive change: K5 logloss new-old +7.82 bps frozen and +8.22 rolling, K4 -24.37 and -13.21; all four 95% CIs span 0. 0.389 kept.",
+    "hypotheses": [],
+    "formulas": {
+      "wh_prior": "(sum(pn21_p_whiff) over pitches in earlier-date games + 150 * 0.389) / (n_pitches + 150); pn21_p_whiff is P(whiff given swing), not a whiff count"
+    },
+    "metrics": {
+      "k5_frozen_logloss_delta_bps": 7.82,
+      "k5_frozen_ci95": [-5.61, 21.48],
+      "k5_rolling_logloss_delta_bps": 8.22,
+      "k5_rolling_ci95": [-3.92, 20.06],
+      "k4_frozen_logloss_delta_bps": -24.37,
+      "k4_frozen_ci95": [-55.54, 4.84],
+      "k4_rolling_logloss_delta_bps": -13.21,
+      "k4_rolling_ci95": [-40.21, 12.64],
+      "k5_frozen_roi_1c_old": 15.37,
+      "k5_frozen_roi_1c_new": 13.98,
+      "k5_rolling_roi_1c_old": 14.77,
+      "k5_rolling_roi_1c_new": 13.82,
+      "caveats": "2026 H2 reused (EXP-071/072/074); no September calibration; stored exp069 C99 priors."
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/75_exp075_whiff_prior_refit.R",
+      "test": "tests/test_unified_v21_csw.R",
+      "figure": "models/exp075_whiff_prior_logloss.png"
     }
   }
 ]

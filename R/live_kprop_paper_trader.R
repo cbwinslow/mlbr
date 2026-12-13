@@ -504,6 +504,9 @@ load_unified_v21_training_context <- function(lake, seasons_int) {
   list(pn21_inn = pn21_inn, c99_k = c99_k)
 }
 
+# League prior for pn21_whiff_cum, which is P(whiff | swing) (EXP-075).
+PN21_PRIOR_WH <- 0.389
+
 compute_sp_pn21_priors <- function(chk_joined, latest_only = FALSE) {
   base <- chk_joined |>
     filter(!is.na(pn21_n_cum)) |>
@@ -521,8 +524,7 @@ compute_sp_pn21_priors <- function(chk_joined, latest_only = FALSE) {
         group_by(sp_mlbam) |>
         summarise(
           pn21_dyn_csw = (sum(csw_e) + 150 * 0.285) / (sum(p_e) + 150),
-          # pn21_whiff_cum is conditional P(whiff | swing) (mean ~0.389), not marginal SwStr%.
-          pn21_dyn_wh  = (sum(wh_e)  + 150 * 0.389) / (sum(p_e) + 150),
+          pn21_dyn_wh  = (sum(wh_e)  + 150 * PN21_PRIOR_WH) / (sum(p_e) + 150),
           pn21_dyn_ew  = (sum(ew_e)  + 150 * 0.315) / (sum(p_e) + 150),
           .groups = "drop"
         )
@@ -536,7 +538,7 @@ compute_sp_pn21_priors <- function(chk_joined, latest_only = FALSE) {
     mutate(
       cp = cumsum(p) - p, cc = cumsum(csw) - csw, cw = cumsum(wh) - wh, ce = cumsum(ew) - ew,
       pn21_dyn_csw = (cc + 150 * 0.285) / (cp + 150),
-      pn21_dyn_wh  = (cw + 150 * 0.389) / (cp + 150),
+      pn21_dyn_wh  = (cw + 150 * PN21_PRIOR_WH) / (cp + 150),
       pn21_dyn_ew  = (ce + 150 * 0.315) / (cp + 150)
     ) |>
     ungroup() |>
@@ -570,7 +572,7 @@ attach_unified_v21_features <- function(chk_df, pn21_inn, c99_k = NULL, sp_pn21_
     mutate(
       pn21_n       = coalesce(as.numeric(pn21_n_cum), 0.0),
       pn21_dyn_csw = coalesce(as.numeric(pn21_dyn_csw), 0.285),
-      pn21_dyn_wh  = coalesce(as.numeric(pn21_dyn_wh),  0.389),
+      pn21_dyn_wh  = coalesce(as.numeric(pn21_dyn_wh),  PN21_PRIOR_WH),
       pn21_dyn_ew  = coalesce(as.numeric(pn21_dyn_ew),  0.315),
       pn21_csw_post = (pn21_n * coalesce(as.numeric(pn21_csw_cum),   pn21_dyn_csw) + 40 * pn21_dyn_csw) / (pn21_n + 40),
       pn21_wh_post  = (pn21_n * coalesce(as.numeric(pn21_whiff_cum), pn21_dyn_wh)  + 40 * pn21_dyn_wh)  / (pn21_n + 40),

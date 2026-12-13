@@ -296,3 +296,8 @@ is in `experiments/registry.json` yet.
 - **Conditional whiff prior fix:** Empirical check on `v_statcast_pitchnet_v21` showed `pn21_p_whiff` (conditional `P(whiff|swing)`) averages `0.389` while `compute_sp_pn21_priors()`/`attach_unified_v21_features()` shrank it toward `0.115` (marginal SwStr%). Updated prior to `0.389` with regression test in `tests/test_unified_v21_csw.R`.
 - **Unified daily ingest:** Standardized on `R/ingest/ingest_live_timestamps_daily.R` + `R/ingest/snapshot_schedule_daily.R` (`ops/mlbr-live-timestamps-ingest.{service,timer}`, keeping static `schedule-<season>.parquet` untouched for replay); removed duplicate `ingest_live_pitches_daily.R` and `ops/mlbr-live-pitch-ingest.{service,timer}`.
 - **CI & Data Dictionary:** Added `.pre-commit-config.yaml` (excludes `site/docs/`), regenerated data dictionary (`make data-dictionary`, 24 views / 374 tables / 7,967 cols). Gate: `make verify` (35/35 proofs, 5/5 crosswalks, 73/73 parity, all R tests, 67/67 pytest, guardrails) & `make check` (`0/0/0 OK`). Remaining owner-gated item: full Silver rebuild (`is_chase` NULL fix, `pn21_next_*` / `pn21_csw_cum` rename, ZSTD).
+
+## 2026-12-13: EXP-075, whiff prior measured (DONE)
+- The `01de1c8` prior change (0.115 -> 0.389) was measured with `models/75`: no measurable change in logloss (all 95% CIs span 0), K5 ROI at 1c about 1-1.4 points lower. Kept, because it matches the scale of P(whiff | swing).
+- The prior is now `PN21_PRIOR_WH` in `R/live_kprop_paper_trader.R`; `models/74` pins 0.115 so EXP-074 stays reproducible.
+- Not installed on this host: the `ops/mlbr-live-timestamps-ingest` timer the paper trader depends on.
