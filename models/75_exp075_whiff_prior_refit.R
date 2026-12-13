@@ -90,8 +90,9 @@ replay <- function(q, p_col, slip_c) {
   q$p_model <- q[[p_col]]
   cfg <- parse_cli_args(c("--tier", "T5", "--kelly", "0.02", "--cap", "0.005", "--max-daily-risk", "0.25",
                           "--slippage-c", as.character(slip_c), "--bankroll", "10000", "--side", "no_only"))
-  ord <- size_and_settle_paper_orders(filter(score_and_select_orders(q, cfg), side == "NO"), cfg)$orders |>
-    filter(contracts > 0L)
+  ord <- size_and_settle_paper_orders(filter(score_and_select_orders(q, cfg), side == "NO"), cfg)$orders
+  if (nrow(ord) == 0L) return(tibble(n_orders = 0L, pnl_usd = 0, roi_pct = NA_real_))
+  ord <- filter(ord, contracts > 0L)
   tibble(n_orders = nrow(ord), pnl_usd = sum(ord$pnl_usd), roi_pct = 100 * sum(ord$pnl_usd) / sum(ord$stake_usd))
 }
 
@@ -112,6 +113,7 @@ write_parquet(summary_tbl, file.path(out_dir, "exp075_prior_summary_2026.parquet
 # Paired new - old difference, bootstrapped over game dates (quotes within a date are dependent).
 set.seed(75)
 ll <- function(p, y) { p <- pmin(pmax(p, 1e-6), 1 - 1e-6); -(y * log(p) + (1 - y) * log(1 - p)) }
+ci <- list()
 for (w in names(windows)) for (k in c("k4", "k5")) {
   q <- filter(quotes, window == w)
   by_day <- q |>
@@ -120,4 +122,18 @@ for (w in names(windows)) for (k in c("k4", "k5")) {
   boot <- replicate(4000, { i <- sample(nrow(by_day), replace = TRUE); 1e4 * sum(by_day$s[i]) / sum(by_day$n[i]) })
   cat(sprintf("%-7s %s new - old logloss: %+.2f bps [95%% CI %+.2f, %+.2f] (%d dates)\n",
               w, k, 1e4 * sum(by_day$s) / sum(by_day$n), quantile(boot, 0.025), quantile(boot, 0.975), nrow(by_day)))
+  ci[[paste(w, k)]] <- tibble(window = w, arm = toupper(k), delta_bps = 1e4 * sum(by_day$s) / sum(by_day$n),
+                              lo = quantile(boot, 0.025), hi = quantile(boot, 0.975))
 }
+ci <- bind_rows(ci)
+fig <- ggplot2::ggplot(ci, ggplot2::aes(delta_bps, arm, colour = window)) +
+  ggplot2::geom_vline(xintercept = 0, colour = "#f59e0b", linetype = "dashed") +
+  ggplot2::geom_pointrange(ggplot2::aes(xmin = lo, xmax = hi), position = ggplot2::position_dodge(width = 0.5)) +
+  ggplot2::scale_colour_manual(values = c(frozen = "#38bdf8", rolling = "#10b981")) +
+  ggplot2::labs(title = "EXP-075: whiff prior 0.389 vs 0.115", subtitle = "2026 H2, date-bootstrap 95% intervals",
+                x = "Log loss difference, bps (positive = 0.389 worse)", y = NULL, colour = NULL) +
+  mlbr::theme_cyber()
+stem <- file.path(repo, "models", "exp075_whiff_prior_logloss")
+ggplot2::ggsave(paste0(stem, ".png"), fig, width = 8, height = 4, dpi = 300)
+saveRDS(fig, paste0(stem, ".rds"))
+write.csv(ci, paste0(stem, ".csv"), row.names = FALSE)

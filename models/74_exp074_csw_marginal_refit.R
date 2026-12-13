@@ -93,8 +93,9 @@ replay <- function(q, p_col, slip_c) {
   q$p_model <- q[[p_col]]
   cfg <- parse_cli_args(c("--tier", "T5", "--kelly", "0.02", "--cap", "0.005", "--max-daily-risk", "0.25",
                           "--slippage-c", as.character(slip_c), "--bankroll", "10000", "--side", "no_only"))
-  ord <- size_and_settle_paper_orders(filter(score_and_select_orders(q, cfg), side == "NO"), cfg)$orders |>
-    filter(contracts > 0L)
+  ord <- size_and_settle_paper_orders(filter(score_and_select_orders(q, cfg), side == "NO"), cfg)$orders
+  if (nrow(ord) == 0L) return(tibble(n_orders = 0L, pnl_usd = 0, roi_pct = NA_real_))
+  ord <- filter(ord, contracts > 0L)
   tibble(n_orders = nrow(ord), pnl_usd = sum(ord$pnl_usd), roi_pct = 100 * sum(ord$pnl_usd) / sum(ord$stake_usd))
 }
 

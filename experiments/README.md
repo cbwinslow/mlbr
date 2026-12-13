@@ -81,7 +81,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-071](registry.json)** | 5 | PitchNet v2.1 Silver Live Telemetry + Native C99 GameSimulator v2 Priors on Real-Price 2026 Kalshi KXMLBKS Markets | `VALIDATED` | `k5_blend`: 0.50 * p_M4 + 0.50 * p_Unified_PN21_C99 | 2026-12-11 |
 | **[EXP-072](registry.json)** | 5 | K5_Blend50_M4_Unified Multi-Slippage (0c-3c), Monthly Rolling-Refit & Liquidity-Capped Production Stress Audit | `VALIDATED` | k5_roi_0c: 16.85 | 2026-12-11 |
 | **[EXP-074-UNIFIED-V21-MARGINAL-CSW](registry.json)** | 5 | Unified v2.1 K-prop: marginal CSW replaces the sum of conditional heads (ADR-074) | `VALIDATED` | `csw`: p_swing * p_whiff + (1 - p_swing) * p_cs | 2026-12-12 |
-| **[EXP-075-UNIFIED-V21-WHIFF-PRIOR](registry.json)** | 5 | Unified v2.1 K-prop: whiff prior on the P(whiff|swing) scale (0.389) vs 0.115 | `VALIDATED` | `wh_prior`: (sum_whiffs_est + 150 * 0.389) / (sum_pitches... | 2026-12-13 |
+| **[EXP-075-UNIFIED-V21-WHIFF-PRIOR](registry.json)** | 5 | Unified v2.1 K-prop: whiff prior on the conditional whiff-per-swing scale (0.389) vs 0.115 | `VALIDATED` | `wh_prior`: (sum(pn21_p_whiff) over pitches in earlier-da... | 2026-12-13 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

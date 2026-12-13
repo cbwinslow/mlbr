@@ -4055,15 +4055,15 @@
   },
   {
     "id": "EXP-075-UNIFIED-V21-WHIFF-PRIOR",
-    "title": "Unified v2.1 K-prop: whiff prior on the P(whiff|swing) scale (0.389) vs 0.115",
+    "title": "Unified v2.1 K-prop: whiff prior on the conditional whiff-per-swing scale (0.389) vs 0.115",
     "tier": 5,
     "tier_name": "Level 5: Betting Markets & Staking",
     "status": "VALIDATED",
-    "updated_at": "2026-12-13 00:10:04 UTC",
+    "updated_at": "2026-12-13 00:24:10 UTC",
     "summary": "Scale fix with no measurable predictive change: K5 logloss new-old +7.82 bps frozen and +8.22 rolling, K4 -24.37 and -13.21; all four 95% CIs span 0. 0.389 kept.",
     "hypotheses": [],
     "formulas": {
-      "wh_prior": "(sum_whiffs_est + 150 * 0.389) / (sum_pitches + 150)"
+      "wh_prior": "(sum(pn21_p_whiff) over pitches in earlier-date games + 150 * 0.389) / (n_pitches + 150); pn21_p_whiff is P(whiff given swing), not a whiff count"
     },
     "metrics": {
       "k5_frozen_logloss_delta_bps": 7.82,
@@ -4083,7 +4083,8 @@
     "features": [],
     "artifacts": {
       "script": "models/75_exp075_whiff_prior_refit.R",
-      "test": "tests/test_unified_v21_csw.R"
+      "test": "tests/test_unified_v21_csw.R",
+      "figure": "models/exp075_whiff_prior_logloss.png"
     }
   }
 ]
