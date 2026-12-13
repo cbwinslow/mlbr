@@ -13,6 +13,7 @@ repo <- normalizePath(".")
 stopifnot(file.exists(file.path(repo, "R/live_kprop_paper_trader.R")))
 source(file.path(repo, "R/live_kprop_paper_trader.R"))
 source(file.path(repo, "R/live_kprop_research.R"))
+PN21_PRIOR_WH <- 0.115  # EXP-074 ran with this prior; EXP-075 tests 0.389
 lake <- default_lake()
 setwd(lake)
 out_dir <- file.path(lake, "data", "processed")

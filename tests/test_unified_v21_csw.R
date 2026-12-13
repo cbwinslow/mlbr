@@ -52,3 +52,14 @@ test_that("compute_sp_pn21_priors uses scale-matched priors for marginal CSW (0.
   expect_equal(pr$pn21_dyn_wh, 0.389, tolerance = 1e-9)
   expect_equal(pr$pn21_dyn_ew, 0.315, tolerance = 1e-9)
 })
+
+test_that("the whiff prior is one constant that comparison scripts can override", {
+  old <- PN21_PRIOR_WH
+  on.exit(PN21_PRIOR_WH <<- old)
+  PN21_PRIOR_WH <<- 0.115
+  chk <- tibble(sp_mlbam = 99L, game_date = as.Date("2026-04-01"), game_pk = 1001L, inning = 1L,
+                pn21_n_cum = 15L, pn21_csw_cum = 0.29, pn21_whiff_cum = 0.39, pn21_ewoba_cum = 0.32)
+  expect_equal(compute_sp_pn21_priors(chk)$pn21_dyn_wh, 0.115, tolerance = 1e-9)
+  expect_equal(compute_sp_pn21_priors(chk, latest_only = TRUE)$pn21_dyn_wh,
+               (0.39 * 15 + 150 * 0.115) / 165, tolerance = 1e-9)
+})
