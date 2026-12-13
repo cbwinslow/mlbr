@@ -170,3 +170,17 @@ All analytical studies MUST follow the canonical **7-Section Study Template** fo
 - **SQL & DataFrame Access:** Query via **DuckDB SQL** (`v_statcast`, `v_statcast_features`) or zero-copy **Apache Arrow / Polars** (`scan_parquet`).
 - **Why Not `.sql` or `.duckdb` Files:** `.sql` text dumps lack columnar compression and projection pushdown; `.duckdb` single-file storage introduces single-writer file locks and slower multi-language reads compared to open ZSTD Parquet.
 - **Passive Market & Lineup Archiving:** `R/ingest/archive_market_snapshots.py` snapshots MLB Stats API lineups and Polymarket/Kalshi public prices into ZSTD Parquet (`data/raw/mlb_lineups/`, `data/raw/markets/`) for future CLV backtesting.
+
+---
+
+## 10. Worktree & Multi-Agent Git Hygiene (MANDATORY)
+
+When multiple AI agents (Claude, Antigravity/Gemini) work on `/mnt/storage/Rprojects/mlbr`:
+1. **`main` Is the Single Source of Truth:** Always start new work from an up-to-date `main` (`git fetch --prune && git pull --ff-only origin main`). Do not maintain long-lived personal branches or idle worktrees (`mlbr-claude`, `mlbr-engine`, etc.).
+2. **Short-Lived Per-Task Worktrees Only:** If editing concurrently with another agent, create a task-scoped worktree off `main` (`git worktree add ../mlbr-<task> -b <type>/<task> main`), set `MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr` when reading lake data, and log the active claim in `CLAUDE_HANDOFF.md`.
+3. **Mandatory Post-Merge Teardown:** As soon as a PR/branch is merged into `main`, immediately clean it up:
+   - Verify clean status and zero unmerged commits (`git log main..<branch>`).
+   - Remove the worktree safely (`git worktree remove ../mlbr-<task>` — never `--force` another agent's dirty tree).
+   - Delete the merged branch locally (`git branch -d <branch>`) and remotely (`git push origin --delete <branch>`).
+   - Refresh `data/manifest/agent_context.json` (`Rscript R/generate_agent_manifest.R`) on `main` if `experiments/registry.json` changed.
+4. **Never Collide on Shared State:** Check `git worktree list` and `CLAUDE_HANDOFF.md` before starting; never touch another agent's active worktree or run `tests/test_live_kprop_paper_trader.R` concurrently across worktrees.

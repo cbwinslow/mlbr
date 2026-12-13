@@ -58,6 +58,7 @@ The `mlbr` workspace on `cbwdellr720` is a comprehensive, production-grade Saber
 - `pkg/mlbr/`: The core R package. Must pass `R CMD check` with 0 ERRORS, 0 WARNINGS, and 0 code NOTEs.
 - `site/`: Quarto multi-page documentation, interactive data dictionary, and analysis gallery website, outputting to `site/docs/`.
 - Temporal Leakage Rule: NEVER train on future game dates to predict the past. Validation splits must be strictly chronological.
+- **Worktree & Multi-Agent Git Hygiene:** Always branch short-lived feature worktrees directly off up-to-date `main` (`git worktree add ../mlbr-<task> -b <type>/<task> main`), coordinate active claims in `CLAUDE_HANDOFF.md`, and immediately remove the worktree (`git worktree remove`) and delete the merged branch (`git branch -d` + `origin --delete`) once merged into `main`. Never keep long-lived idle worktrees, never force-remove another agent's dirty worktree, and never run `tests/test_live_kprop_paper_trader.R` concurrently across two worktrees.
 
 ## Closeout & Verification
 `make help` lists shortcuts: `make verify` runs steps 2-4 plus all unit tests (`test-pkg`, `test-r`, `test-py`) and guardrails; `make check` runs `R CMD check`. Live K-prop research scripts should `source("R/live_kprop_research.R")` for checkpoints, Kalshi quotes and replays instead of copying them from `models/52-56`.
