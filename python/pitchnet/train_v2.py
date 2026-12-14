@@ -4,8 +4,8 @@ Contact-Quality / Run-Value Heads, Generative 10-Class Next-Pitch Head,
 Causal Batter Biomechanics Conditioning & ONNX Export).
 
 Usage:
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/train_v2.py --smoke
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/train_v2.py --full
+  python3 python/pitchnet/train_v2.py --smoke
+  python3 python/pitchnet/train_v2.py --full
 """
 from __future__ import annotations
 
@@ -373,7 +373,7 @@ def main() -> None:
     torch.manual_seed(2026067)
     rng = np.random.default_rng(2026067)
 
-    lake_root = os.environ.get("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+    lake_root = os.environ.get("MLBR_LAKE_ROOT") or os.environ.get("MLBR_DATA_PATH") or str(Path(__file__).resolve().parents[2])
     repo_root = Path(__file__).resolve().parents[2]
     print(f"=== EXP-067: PitchNet v2 Training [{'SMOKE' if smoke else 'FULL'} | epochs={epochs} | d_model={args.d_model}] ===", flush=True)
 

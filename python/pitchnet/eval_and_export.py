@@ -31,7 +31,7 @@ from pitchnet.train_and_export import (
 
 
 def main() -> None:
-    lake = os.environ.get("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+    lake = os.environ.get("MLBR_LAKE_ROOT") or os.environ.get("MLBR_DATA_PATH") or str(Path(__file__).resolve().parents[2])
     os.chdir(lake)
     torch.backends.mkldnn.enabled = False
     torch.set_num_threads(24)

@@ -3,8 +3,8 @@
 EV/HardHit Priors + Generative Next-Pitch Head + ONNX Export).
 
 Usage:
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/train_v21.py --smoke
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/train_v21.py --full
+  python3 python/pitchnet/train_v21.py --smoke
+  python3 python/pitchnet/train_v21.py --full
 """
 from __future__ import annotations
 
@@ -380,7 +380,7 @@ def main() -> None:
     torch.manual_seed(2026068)
     rng = np.random.default_rng(2026068)
 
-    lake_root = os.environ.get("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
+    lake_root = os.environ.get("MLBR_LAKE_ROOT") or os.environ.get("MLBR_DATA_PATH") or str(Path(__file__).resolve().parents[2])
     repo_root = Path(__file__).resolve().parents[2]
     print(f"=== EXP-068: PitchNet v2.1 Training [{'SMOKE' if smoke else 'FULL'} | epochs={epochs}] ===", flush=True)
 

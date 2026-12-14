@@ -306,6 +306,7 @@ def score_live_pitches_rows(
     rows: list[dict[str, Any]],
     checkpoint_path: str | Path,
     max_inning: int = 5,
+    max_len: int = 128,
 ) -> list[dict[str, Any]]:
     """Score live pitch dicts with PitchNet and return causal inning checkpoints."""
     model, mu, sd = load_pitchnet_checkpoint(checkpoint_path)
@@ -315,10 +316,14 @@ def score_live_pitches_rows(
     probs = np.zeros((n, 4), dtype=np.float32)
 
     for s, e in slices:
-        xn = torch.from_numpy(x_num[s:e]).unsqueeze(0)
-        xc = torch.from_numpy(x_cat[s:e]).unsqueeze(0)
-        logits = model(xn, xc)[0]
-        probs[s:e] = torch.sigmoid(logits).numpy()
+        pos = s
+        while pos < e:
+            nxt = min(pos + max_len, e)
+            xn = torch.from_numpy(x_num[pos:nxt]).unsqueeze(0)
+            xc = torch.from_numpy(x_cat[pos:nxt]).unsqueeze(0)
+            logits = model(xn, xc)[0]
+            probs[pos:nxt] = torch.sigmoid(logits).numpy()
+            pos = nxt
 
     p_sw = probs[:, 0]
     p_wh_given_sw = probs[:, 1]

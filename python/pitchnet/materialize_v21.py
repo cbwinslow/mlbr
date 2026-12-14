@@ -10,8 +10,8 @@ Enforces ADR-001 Parquet invariants:
   - Strict split & provenance tags: pn_split ('train'/'val'/'test'), model_version, model_sha256
 
 Usage:
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/materialize_v21.py --smoke
-  MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr python3 python/pitchnet/materialize_v21.py --full
+  python3 python/pitchnet/materialize_v21.py --smoke
+  python3 python/pitchnet/materialize_v21.py --full
 """
 from __future__ import annotations
 
@@ -299,6 +299,7 @@ def write_sorted_adr001_parquet(
         if chunk_lines:
             tf.writelines(chunk_lines)
 
+    tmp_out = out_file.with_suffix(".parquet.tmp")
     try:
         con.execute(f"""
             COPY (
@@ -326,8 +327,21 @@ def write_sorted_adr001_parquet(
                 CAST(model_sha256 AS VARCHAR) AS model_sha256
               FROM read_csv_auto('{tmp_csv}', header=true)
             )
-            TO '{out_file}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
+            TO '{tmp_out}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 100000)
         """)
+        n_rows, n_keys = con.execute(f"""
+            SELECT COUNT(*), COUNT(DISTINCT (game_pk, at_bat_number, pitch_number))
+            FROM read_parquet('{tmp_out}')
+        """).fetchone()
+        if n_rows != n or n_keys != n:
+            raise RuntimeError(
+                f"ADR-001 key uniqueness / row count check failed for {out_file}: "
+                f"expected={n}, rows={n_rows}, distinct_keys={n_keys}"
+            )
+        os.replace(tmp_out, out_file)
+    except Exception:
+        tmp_out.unlink(missing_ok=True)
+        raise
     finally:
         tmp_csv.unlink(missing_ok=True)
 
@@ -340,8 +354,8 @@ def main() -> None:
     smoke = not args.full
 
     t0 = time.time()
-    lake_root = os.environ.get("MLBR_LAKE_ROOT", "/mnt/storage/Rprojects/mlbr")
     repo_root = Path(__file__).resolve().parents[2]
+    lake_root = os.environ.get("MLBR_LAKE_ROOT") or os.environ.get("MLBR_DATA_PATH") or str(repo_root)
     onnx_path = repo_root / "models" / "pitchnet_v21.onnx"
     meta_path = repo_root / "models" / "pitchnet_v21_meta.json"
 
