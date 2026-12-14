@@ -252,6 +252,27 @@ proof_statcast <- function(lake = NULL, sample_n = 6L) {
       "Ball/Strike/Out Count Logic", "Statcast", b_ok && s_ok && o_ok,
       sprintf("Balls in [0,3]: %s; Strikes in [0,2]: %s; Outs in [0,2]: %s", b_ok, s_ok, o_ok)
     )
+
+    # Test 5: Silver statcast_features NULL-location hygiene (no fabricated attack_zone/is_chase)
+    silver_dir <- file.path(lake, "data", "features", "statcast_features")
+    if (dir.exists(silver_dir) && length(list.files(silver_dir, pattern = "\\.parquet$", recursive = TRUE)) > 0L) {
+      con_s <- DBI::dbConnect(duckdb::duckdb())
+      on.exit(if (DBI::dbIsValid(con_s)) DBI::dbDisconnect(con_s, shutdown = TRUE), add = TRUE)
+      glob_s <- file.path(silver_dir, "**", "*.parquet")
+      chk_null <- DBI::dbGetQuery(con_s, sprintf(
+        "SELECT
+           SUM(CASE WHEN (plate_x IS NULL OR plate_z IS NULL) AND attack_zone IS NOT NULL THEN 1 ELSE 0 END) AS bad_az,
+           SUM(CASE WHEN zone IS NULL AND (plate_x IS NULL OR plate_z IS NULL) AND is_chase IS NOT NULL THEN 1 ELSE 0 END) AS bad_ch
+         FROM read_parquet('%s', hive_partitioning=true)",
+        gsub("'", "''", glob_s)
+      ))
+      bad_az <- as.integer(chk_null$bad_az[1L])
+      bad_ch <- as.integer(chk_null$bad_ch[1L])
+      res[[length(res) + 1L]] <- .record_check(
+        "Silver Features NULL-Location Hygiene", "Statcast", bad_az == 0L && bad_ch == 0L,
+        sprintf("bad_attack_zone=%d; bad_is_chase=%d (0 expected)", bad_az, bad_ch)
+      )
+    }
   }, error = function(e) {
     res[[length(res) + 1L]] <<- .record_check(
       "Statcast Proof Suite", "Statcast", FALSE, conditionMessage(e)
