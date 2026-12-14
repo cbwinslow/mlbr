@@ -4067,13 +4067,25 @@
     },
     "metrics": {
       "k5_frozen_logloss_delta_bps": 7.82,
-      "k5_frozen_ci95": [-5.61, 21.48],
+      "k5_frozen_ci95": [
+        -5.61,
+        21.48
+      ],
       "k5_rolling_logloss_delta_bps": 8.22,
-      "k5_rolling_ci95": [-3.92, 20.06],
+      "k5_rolling_ci95": [
+        -3.92,
+        20.06
+      ],
       "k4_frozen_logloss_delta_bps": -24.37,
-      "k4_frozen_ci95": [-55.54, 4.84],
+      "k4_frozen_ci95": [
+        -55.54,
+        4.84
+      ],
       "k4_rolling_logloss_delta_bps": -13.21,
-      "k4_rolling_ci95": [-40.21, 12.64],
+      "k4_rolling_ci95": [
+        -40.21,
+        12.64
+      ],
       "k5_frozen_roi_1c_old": 15.37,
       "k5_frozen_roi_1c_new": 13.98,
       "k5_rolling_roi_1c_old": 14.77,
@@ -4085,6 +4097,52 @@
       "script": "models/75_exp075_whiff_prior_refit.R",
       "test": "tests/test_unified_v21_csw.R",
       "figure": "models/exp075_whiff_prior_logloss.png"
+    }
+  },
+  {
+    "id": "EXP-076-HOOK-QUADRATIC-GATE",
+    "title": "Live K-Prop Hook Hazard: Quadratic Pitch Count I((pitches_so_far - 60)^2) Gate (AUD-065 Follow-Up)",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-14 16:56:07 UTC",
+    "summary": "Stage 1a hook LogLoss improved decisively (-32.60 bps frozen / -31.79 bps rolling, p_improve=1.000) and K5 point estimates + T5/T6 NO_Only +1c ROI improved across all windows, but 95% clustered KXMLBKS contract LogLoss CIs span zero ([-6.35, +2.11] frozen; [-6.14, +2.34] rolling). Held out of production per pre-registered 95% CI gate.",
+    "hypotheses": [
+      "H1: Adding I((pitches_so_far - 60)^2) reduces Stage 1a hook LogLoss on H2 checkpoints (VALIDATED: -32.60 bps frozen, -31.79 bps rolling, p=1.000).",
+      "H2: Adding I((pitches_so_far - 60)^2) reduces locked 2026 H2 KXMLBKS K5 contract LogLoss with 95% clustered CI strictly < 0 (NOT SUPPORTED: -2.31 bps [-6.35, +2.11] frozen; -2.09 bps [-6.14, +2.34] rolling)."
+    ],
+    "formulas": {
+      "hook_quad_term": "extra_terms = \"I((pitches_so_far - 60)^2)\" added to Stage 1a (hook), Stage 1b (rem_bf), and Stage 2 (k_rem) in mlbr::fit_live_hook_survival()"
+    },
+    "metrics": {
+      "n_checkpoints_h2": 10227,
+      "n_quotes_h2": 50710,
+      "hook_ll_frozen_delta_bps": -32.6,
+      "hook_ll_frozen_ci95_date": [-45.2, -20.54],
+      "hook_ll_rolling_delta_bps": -31.79,
+      "hook_ll_rolling_ci95_date": [-45.19, -18.71],
+      "k5_frozen_logloss_delta_bps": -2.31,
+      "k5_frozen_ci95_date": [-6.35, 2.11],
+      "k5_frozen_ci95_pg": [-5.95, 1.59],
+      "k5_rolling_logloss_delta_bps": -2.09,
+      "k5_rolling_ci95_date": [-6.14, 2.34],
+      "k5_rolling_ci95_pg": [-5.77, 1.74],
+      "k5_frozen_t5_roi_1c_base": 13.98,
+      "k5_frozen_t5_roi_1c_quad": 14.59,
+      "k5_frozen_t6_roi_1c_base": 21.76,
+      "k5_frozen_t6_roi_1c_quad": 23.02,
+      "k5_rolling_t5_roi_1c_base": 13.82,
+      "k5_rolling_t5_roi_1c_quad": 14.01,
+      "k5_rolling_t6_roi_1c_base": 21.94,
+      "k5_rolling_t6_roi_1c_quad": 22.55,
+      "caveats": "2026 H2 reused (EXP-071/072/074/075); single-half-season clustered MDE (~6 bps) exceeds the ~2.2 bps contract-level effect; re-evaluate with 2027 H1 live sample."
+    },
+    "features": [],
+    "artifacts": {
+      "script": "models/76_exp076_hook_quadratic_gate.R",
+      "figure": "models/exp076_hook_quadratic_logloss.png",
+      "rds": "models/exp076_hook_quadratic_logloss.rds",
+      "data": "data/processed/exp076_hook_quad_summary_2026.parquet"
     }
   }
 ]

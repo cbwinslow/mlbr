@@ -301,3 +301,8 @@ is in `experiments/registry.json` yet.
 - The `01de1c8` prior change (0.115 -> 0.389) was measured with `models/75`: no measurable change in logloss (all 95% CIs span 0), K5 ROI at 1c about 1-1.4 points lower. Kept, because it matches the scale of P(whiff | swing).
 - The prior is now `PN21_PRIOR_WH` in `R/live_kprop_paper_trader.R`; `models/74` pins 0.115 so EXP-074 stays reproducible.
 - Not installed on this host: the `ops/mlbr-live-timestamps-ingest` timer the paper trader depends on.
+
+## 2026-12-14: Antigravity, daily ingest timer enabled + EXP-076 hook-quadratic gate (DONE)
+- **Host ops:** Installed and enabled `mlbr-live-timestamps-ingest.timer` (`~/.config/systemd/user/`, next trigger `09:30 UTC`) and verified `R/ingest/ingest_live_timestamps_daily.R --dry-run` (exit 0).
+- **`EXP-076` (`ADR-075`, `models/76_exp076_hook_quadratic_gate.R`):** Evaluated `AUD-065`'s `I((pitches_so_far - 60)^2)` across `M4`, `K4`, and `K5` on `10,227` H2 checkpoints and `50,710` locked 2026 H2 `KXMLBKS` quotes (`107` dates, `2,150` pitcher-games). Stage 1a hook LogLoss improved decisively (`-32.60 bps` frozen / `-31.79 bps` rolling, `p_improve = 1.000`), and `K5` improved directionally everywhere (`-2.31 bps` frozen, `-2.09 bps` rolling; `T5 NO_Only +1c` ROI `13.98% -> 14.59%` frozen, `T6` `21.76% -> 23.02%`), **but** 95% clustered contract LogLoss CIs span zero (`[-6.35, +2.11]` date / `[-5.95, +1.59]` pitcher-game frozen; `[-6.14, +2.34]` rolling). Held out of production per pre-registered 95% CI gate; re-evaluate with 2027 H1 live data.
+

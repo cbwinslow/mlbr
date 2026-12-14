@@ -82,6 +82,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-072](registry.json)** | 5 | K5_Blend50_M4_Unified Multi-Slippage (0c-3c), Monthly Rolling-Refit & Liquidity-Capped Production Stress Audit | `VALIDATED` | k5_roi_0c: 16.85 | 2026-12-11 |
 | **[EXP-074-UNIFIED-V21-MARGINAL-CSW](registry.json)** | 5 | Unified v2.1 K-prop: marginal CSW replaces the sum of conditional heads (ADR-074) | `VALIDATED` | `csw`: p_swing * p_whiff + (1 - p_swing) * p_cs | 2026-12-12 |
 | **[EXP-075-UNIFIED-V21-WHIFF-PRIOR](registry.json)** | 5 | Unified v2.1 K-prop: whiff prior on the conditional whiff-per-swing scale (0.389) vs 0.115 | `VALIDATED` | `wh_prior`: (sum(pn21_p_whiff) over pitches in earlier-da... | 2026-12-13 |
+| **[EXP-076-HOOK-QUADRATIC-GATE](registry.json)** | 5 | Live K-Prop Hook Hazard: Quadratic Pitch Count I((pitches_so_far - 60)^2) Gate (AUD-065 Follow-Up) | `REJECTED` | `hook_quad_term`: extra_terms = "I((pitches_so_far - 60)^... | 2026-12-14 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*
