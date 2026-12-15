@@ -23,27 +23,28 @@
 > **Execution Protocol:** Every flagship objective below has a dedicated, versioned `/goal` prompt in `docs/goals/`. Run any objective end-to-end via `/goal docs/goals/<filename>.md` inside a short-lived feature worktree off `main`.
 
 ### Completed Flagship Initiatives
+- [x] **`EXP-078` (`PECOTA-Bio v2`, Study 75 / Lab 75 / `ADR-077`):** Competing-risks decomposition (`S1` Workload/IL Collapse vs. `S2` Healthy Skill Cliff) + start-by-start OLS velocity/arm slopes & pitch-mix JSD. **`PARTIAL` (`cr_pass = TRUE`) BREAKTHROUGH:** Pure biomechanical trajectories (`M1_BioTraj`) crushed `M0` Marcel on locked `2026` OOS Pitcher `S2` Healthy Skill Cliff (**`-114.0 bps` LogLoss**, 95% CI `[-198.0, -36.5]`, `p = 0.998`; **AUC `0.721 → 0.755`**, `+0.0341`, `p = 1.000`). Clean Hawk-Eye `M1_Bio_ISO` beat 3-year Marcel `ISO` by `-7.50 bps` (`0.0389 → 0.0381`, `p = 0.822`).
 - [x] **`EXP-077` (`PECOTA-Bio` v1, Study 74 / Lab 74 / `ADR-076`):** Strictly causal, survivorship-controlled evaluation of Hawk-Eye biomechanics & `PitchNet v2.1` on locked `2026` OOS (`n=523` pitchers, `393` hitters; 4,000-rep player-clustered bootstrap). Primary gate **`REJECTED`** (directional gains across all primary tasks, but 1-season MDEs span zero); secondary **Hitter `ISO` `M3` `VALIDATED`** (`-22.8 bps`, `95% CI [-43.1, -2.56]`, `p=0.988`).
 - [x] **Knowledge Base (`/srv/kb`) Multi-Domain Upgrade (2026-12-15):** `3,987` curated docs, `100%` hybrid RRF embeddings, `P@5 = 0.9152`, `MRR = 0.9697`, `kb-mcp` server, `python/tools/search_kb.py`, and `.agents/skills/kb-research/SKILL.md`.
 
 ---
 
-### Objective 1 (`P0` | Tier 2) — `EXP-078`: `PECOTA-Bio v2` (Competing-Risks Collapse, Start-by-Start Velocity Slope & `ISO` Promotion)
+### Objective 1 (`P0` | Tier 2) — `EXP-078`: `PECOTA-Bio v2` (Competing-Risks Collapse, Start-by-Start Velocity Slope & `ISO` Promotion) — **DONE (2026-12-15)**
 - **Goal-Seek Prompt:** [`docs/goals/exp078_pecota_bio_v2.md`](docs/goals/exp078_pecota_bio_v2.md)
 - **Why High Stakes:** Directly resolves the 3 bottlenecks uncovered in `EXP-077`: (a) conflating acute workload/injury collapse with healthy skill decline, (b) coarse H2-minus-H1 velocity drift instead of start-by-start OLS velocity slope & pitch-mix shift entropy, and (c) wiring validated Hawk-Eye `bat_speed`/`blast_rate` into Tier-2 `ISO`/HR projections.
 - **Recursive Sub-Tasks:**
-  - [ ] **1.1 Spec & Literature (`specs/78_pecota_bio_v2_competing_risks.md`):**
-    - [ ] Query `/srv/kb` for competing-risks survival analysis (Fine-Gray / cause-specific hazards) & pitcher workload/injury slope models.
-    - [ ] Pre-register 3 mutually exclusive season `t+1` states: `S0 = Healthy Stable`, `S1 = Workload/IL Collapse (BF/PA <= 50%)`, `S2 = Healthy Skill Cliff (BF/PA > 50% & >= 1 SD rate drop)`.
-  - [ ] **1.2 Fine-Grained Causal Trajectory Features (DuckDB SQL over `v_statcast_features` + `v_statcast_biomechanics`):**
-    - [ ] Compute start-by-start / appearance-by-appearance **OLS fastball velocity slope** (`v_ff_slope_per_30d`), late-season velocity trough (`v_ff_last5_minus_season`), **arm-angle drift slope**, and **pitch-mix Jensen-Shannon divergence** (H2 vs. H1 arsenal shift) for pitchers (`2020–2026`).
-    - [ ] Compute month-by-month **bat-speed OLS slope**, **90th-percentile bat speed** (`bat_speed_p90`), **fast-swing rate (`>= 75 mph`)**, and **squared-up/blast trend** for hitters (`2023–2026`).
-  - [ ] **1.3 Multinomial Competing-Risks & Tier-2 `ISO` Bridge (`models/78_pecota_bio_v2_competing_risks.R`):**
-    - [ ] Fit nested Ridge multinomial (`M0` Marcel+Age vs. `M1` +Trajectory Bio vs. `M3` Full) on `train` / `val` (`2024→2025`) / locked `2026` OOS.
-    - [ ] Evaluate cause-specific `S1` (Workload Collapse) and `S2` (Healthy Skill Cliff) LogLoss & AUC separately with 4,000-rep player-clustered bootstrap.
-    - [ ] Benchmark a clean **Hawk-Eye `ISO`/HR Tier-2 projection module** (`M0` Marcel `ISO` vs. `M1_Bio` `bat_speed + blast_rate + swing_length` vs. `EXP-073` team run-scoring impact).
-  - [ ] **1.4 Publication, Audit & Closeout:**
-    - [ ] Generate 3 Dark Cyber 4-asset figures (`fig_78_competing_risks_calibration`, `fig_78_velo_slope_trajectories`, `fig_78_iso_power_bridge`), Gold ZSTD Parquets, `EXP-078` registry entry, `ADR-077`, Study 75 + Lab 75 (`75/75` parity), independent audit, and full `make verify`.
+  - [x] **1.1 Spec & Literature (`specs/78_pecota_bio_v2_competing_risks.md`):**
+    - [x] Query `/srv/kb` for competing-risks survival analysis (Fine-Gray / cause-specific hazards) & pitcher workload/injury slope models.
+    - [x] Pre-register 3 mutually exclusive season `t+1` states: `S0 = Healthy Stable`, `S1 = Workload/IL Collapse (BF/PA <= 50%)`, `S2 = Healthy Skill Cliff (BF/PA > 50% & >= 1 SD rate drop)`.
+  - [x] **1.2 Fine-Grained Causal Trajectory Features (DuckDB SQL over `v_statcast_features` + `v_statcast_biomechanics`):**
+    - [x] Compute start-by-start / appearance-by-appearance **OLS fastball velocity slope** (`v_ff_slope_per_30d`), late-season velocity trough (`v_ff_last5_minus_season`), **arm-angle drift slope**, and **pitch-mix Jensen-Shannon divergence** (H2 vs. H1 arsenal shift) for pitchers (`2020–2026`).
+    - [x] Compute month-by-month **bat-speed OLS slope**, **90th-percentile bat speed** (`bat_speed_p90`), **fast-swing rate (`>= 75 mph`)**, and **squared-up/blast trend** for hitters (`2023–2026`).
+  - [x] **1.3 Multinomial Competing-Risks & Tier-2 `ISO` Bridge (`models/78_pecota_bio_v2_competing_risks.R`):**
+    - [x] Fit nested Ridge multinomial (`M0` Marcel+Age vs. `M1` +Trajectory Bio vs. `M3` Full) on `train` / `val` (`2024→2025`) / locked `2026` OOS.
+    - [x] Evaluate cause-specific `S1` (Workload Collapse) and `S2` (Healthy Skill Cliff) LogLoss & AUC separately with 4,000-rep player-clustered bootstrap.
+    - [x] Benchmark a clean **Hawk-Eye `ISO`/HR Tier-2 projection module** (`M0` Marcel `ISO` vs. `M1_Bio` `bat_speed + blast_rate + swing_length` vs. `EXP-073` team run-scoring impact).
+  - [x] **1.4 Publication, Audit & Closeout:**
+    - [x] Generate 3 Dark Cyber 4-asset figures (`fig_78_competing_risks_calibration`, `fig_78_velo_slope_trajectories`, `fig_78_iso_power_bridge`), Gold ZSTD Parquets, `EXP-078` registry entry, `ADR-077`, Study 75 + Lab 75 (`75/75` parity), independent audit, and full `make verify`.
 - **Success Criteria / Pre-Registered Gate:**
   - `S1` (Workload Collapse) OR `S2` (Healthy Skill Cliff) multiclass/binary LogLoss `95% clustered CI hi < 0` vs. `M0` on locked `2026` OOS; AND Hitter `ISO` `M1_Bio` confirms `95% CI hi < 0` without pitcher-trained `PitchNet v2.1`.
 

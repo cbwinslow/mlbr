@@ -1,0 +1,44 @@
+---
+title: "Lab 75: PECOTA-Bio v2 — Competing-Risks Skill Cliffs & Velocity Slopes Lab"
+subtitle: "Interactive RStudio Work-Along Companion to Study 75 (EXP-078 / ADR-077)"
+categories: [Workbook, Projections, Biomechanics, Competing Risks]
+date: "2026-12-15"
+format:
+  html:
+    toc: true
+---
+
+## Lab Overview
+
+In this work-along lab (`workbooks/lab75_pecota_bio_v2_competing_risks.R`), you will:
+
+1. Compute start-by-start **OLS fastball velocity slopes** (`REGR_SLOPE(g_v_ff, month_x)`) natively in DuckDB over `v_statcast_features`.
+2. Audit `data/processed/exp078_pecota_bio_v2_summary.parquet` to verify why decoupling `S1` (Workload/IL Collapse) from `S2` (Healthy Skill Cliff) unlocked **`-114.0 bps` LogLoss (`p = 0.998`)** and **`+0.0341` AUC (`0.721 → 0.755`, `p = 1.000`)** on locked `2026` OOS.
+3. Render a Dark Cyber quintile calibration curve for Pitcher `S2` and inspect early-warning trajectory case studies (`José Alvarado`, `Bennett Sousa`, `Garrett Cleavinger`).
+
+## Runnable Script (`workbooks/lab75_pecota_bio_v2_competing_risks.R`)
+
+```r
+# Run directly from the mlbr project root:
+#   Rscript workbooks/lab75_pecota_bio_v2_competing_risks.R
+
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+exp78_sum <- arrow::read_parquet(file.path(lake, "data/processed/exp078_pecota_bio_v2_summary.parquet"))
+
+exp78_sum |>
+  filter(model %in% c("M1_BioTraj", "M1_Bio_ISO")) |>
+  select(cohort, task, model, metric, m0_val, model_val, delta, ci_lo, ci_hi, p_improve, pass_gate)
+```
+
+## Mentor Checkpoints
+
+1. **Intra-Season Velocity Slope vs. Season Mean:** Why does `REGR_SLOPE(g_v_ff, month_x)` detect late-season biomechanical fatigue even when a pitcher's full-season velocity average looks stable?
+2. **Competing Risks (`S1` vs. `S2`):** Why did `M1_BioTraj` decisively beat `M0` on `S2` Healthy Skill Cliff (`-114.0 bps`, `p = 0.998`) while `S1` Workload/IL Collapse remained stochastic (`+21.1 bps`, `p = 0.374`)?
+3. **Trajectory Early-Warning Signals:** Inspect `José Alvarado` (`-1.28 mph` last-5 trough), `Bennett Sousa` (`-1.06 mph` trough), and `Garrett Cleavinger` (`0.0351 bits` H2-vs-H1 pitch-mix JSD shift) — all stayed healthy in 2026 while suffering `-7.6` to `-12.2 pp` K-BB% drops.
+
+## Related Study
+- [Study 75: PECOTA-Bio v2 — Competing-Risks Skill Cliffs, Velocity Slopes & Hawk-Eye ISO Bridge](../analyses/75_pecota_bio_v2_competing_risks.qmd)

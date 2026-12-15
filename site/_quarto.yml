@@ -215,6 +215,8 @@ website:
               href: workbooks/lab73_2027_season_win_totals_playoff_bracket.qmd
             - text: "Lab 74: PECOTA-Bio Biomechanics Aging & Cliff Prediction"
               href: workbooks/lab74_pecota_bio_aging_cliffs.qmd
+            - text: "Lab 75: PECOTA-Bio v2 Competing-Risks & Velocity Slopes"
+              href: workbooks/lab75_pecota_bio_v2_competing_risks.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -367,6 +369,8 @@ website:
               href: analyses/73_2027_season_win_totals_playoff_bracket.qmd
             - text: "Study 74: PECOTA-Bio Biomechanics Aging & Cliff Prediction"
               href: analyses/74_pecota_bio_aging_cliffs.qmd
+            - text: "Study 75: PECOTA-Bio v2 Competing-Risks Skill Cliffs & ISO Bridge"
+              href: analyses/75_pecota_bio_v2_competing_risks.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

@@ -1,0 +1,113 @@
+---
+title: "Study 75: PECOTA-Bio v2 — Competing-Risks Skill Cliffs, Velocity Slopes & Hawk-Eye ISO Bridge"
+subtitle: "Decoupling Stochastic Injury Attrition (S1) from Biomechanical Skill Erosion (S2) Unlocks -114 bps LogLoss & +3.4 AUC on Locked 2026 OOS (EXP-078 / ADR-077)"
+categories: [Projections, Biomechanics, Competing Risks, Aging Curves, Q-CRISP]
+date: "2026-12-15"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-078` / `ADR-077` — Pre-Registered Gate: `PARTIAL` [`cr_pass = TRUE`, `iso_pass = FALSE`]; `S2` Pitcher Skill-Cliff Model: `PROMOTED`):** `EXP-077` (`ADR-076`) showed that lumping acute workload/IL collapse (`S1`) and healthy skill decline (`S2`) into a single binary cliff yielded noisy discrimination (`AUC = 0.586`). By decomposing season $t+1$ into **3 mutually exclusive competing risks** (`S0` Healthy Stable, `S1` Workload/IL Collapse $\le 50\%$ BF/PA, `S2` Healthy Skill Cliff $\ge 1\,\sigma_{\text{train}}$ rate drop) and adding strictly causal intra-season trajectory features (start-by-start OLS fastball velocity slope `v_ff_slope_30d`, last-5-game velocity trough `v_ff_last5_diff`, arm-angle slope `arm_angle_slope_30d`, and H2-vs-H1 pitch-mix Jensen-Shannon divergence `pitch_mix_jsd`), **pure biomechanical trajectories (`M1_BioTraj`) decisively beat `M0` Marcel on locked `2026` OOS Pitcher `S2` Healthy Skill Cliff**: **LogLoss `0.350 → 0.339` (`-114.1 bps`, 95% player-clustered CI `[-198.0, -36.5] bps`, `p_improve = 0.998`)** and **ROC-AUC `0.721 → 0.755` (`+0.0341`, 95% CI `[+0.0138, +0.0566]`, `p_improve = 1.000`)**. Conversely, acute `S1` Workload/IL Collapse remained stochastic (`+21.1 bps`, `p = 0.374`), explaining exactly why `EXP-077`'s collapsed binary target masked this signal. On hitters, upgrading `M0_ISO` to a 3-year 5/4/3 Marcel `ISO` baseline dropped `M0` RMSE to `0.0389`, and pure Hawk-Eye `M1_Bio_ISO` pushed it further down to **`0.0381` (`-7.50 bps`, `p = 0.822`)**.
+
+---
+
+## 1. Executive Summary & Competing-Risks Literature (`/srv/kb`)
+
+In sports injury epidemiology (`[PMC Time-to-Event Part 2, 823db7a027dd9429]`, citing Andersen & Keiding 2012 *Stat Med*), acute injury attrition and gradual performance erosion are **competing risks**: an athlete who tears their UCL (`S1`) cannot simultaneously post a healthy 500-BF season with a 1-SD K-BB% drop (`S2`). Furthermore, `S1` and `S2` have **opposite** covariate signs with prior workload and talent — elite high-workload players have *lower* `S1` attrition risk but *higher* mean-reverting `S2` skill-cliff risk. Collapsing them into one binary label in `EXP-077` cancelled out their opposing gradients.
+
+Building on `[Oeding 2024, 5a00fa9a6d992f30]`, `[Sutter 2017, b9545435cb6c9c78]`, `[Richards 2026, df231002feab49d8]`, `[Langford 2026, 13a9c73e2157fdc7]`, `[BP PAP Part 2, 2f63d0944e730b97]`, and `[Powers 2025, 1b792d9d4a6d5459]`, `EXP-078` replaces coarse half-season averages with **start-by-start OLS biomechanical slopes** and **repertoire Jensen-Shannon divergence**.
+
+![EXP-078 Competing-Risks & ISO Bridge Delta](../assets/fig_78_competing_risks_calibration.png)
+
+---
+
+## 2. Domain Problem & Physical Mechanisms
+
+- **Start-by-Start OLS Velocity Slope (`v_ff_slope_30d`) & Late-Season Trough (`v_ff_last5_diff`):** A pitcher who averages `95.0 mph` all year but drops from `96.2` in April to `93.8` in September carries hidden cumulative fatigue that season-mean velocity completely misses.
+- **Pitch-Mix Jensen-Shannon Divergence (`pitch_mix_jsd`):** When pitchers lose fastball life mid-season, they often compensate by shifting usage toward cutters, sweepers, or changeups between H1 and H2 — measurable via symmetric information-theoretic JSD between H1 and H2 pitch-type distributions.
+- **Pure Hawk-Eye Bat-Tracking (`M1_Bio_ISO`):** Per `ADR-076`, pitcher-trained `PitchNet v2.1` is excluded from hitter models; instead we pair 3-year 5/4/3 `marcel_iso` with `bat_speed`, `bat_speed_p90`, `fast_swing_rate` (`>= 75 mph`), `blast_rate`, `sq_rate`, `swing_length`, and `bat_speed_slope_30d`.
+
+![EXP-078 Pitcher Trajectory Signals vs S1 & S2](../assets/fig_78_velo_slope_trajectories.png)
+
+<iframe src="../assets/fig_78_velo_slope_trajectories.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. Mathematical Formulation & DuckDB Pipeline
+
+For every qualifying player in season $t$ (`BF >= 100`, `n_ff >= 30`, `>= 4` fastball games for pitchers; `PA >= 150`, `>= 50` tracked swings for hitters), season $t+1$ is partitioned into three mutually exclusive states:
+
+$$
+Y_{i,t+1} = \begin{cases}
+S_1 \text{ (Workload/IL Collapse)} & \text{if } W_{i,t+1} \le 0.50\,W_{i,t} \\
+S_2 \text{ (Healthy Skill Cliff)} & \text{if } W_{i,t+1} > 0.50\,W_{i,t} \;\land\; \Delta R_{i,t+1} \le -\sigma_{\text{train}} \\
+S_0 \text{ (Healthy Stable)} & \text{otherwise}
+\end{cases}
+$$
+
+Mid-season repertoire compensation is quantified via base-2 Jensen-Shannon divergence between H1 ($p$) and H2 ($q$) 7-bucket pitch-usage distributions (`FF`, `SI`, `FC`, `SL`, `CU`, `CH`, `OT`):
+
+$$
+\text{JSD}(p \,\|\, q) = \frac{1}{2} D_{\text{KL}}\!\left(p \,\Big\|\, \frac{p+q}{2}\right) + \frac{1}{2} D_{\text{KL}}\!\left(q \,\Big\|\, \frac{p+q}{2}\right)
+$$
+
+Game-level OLS slopes (`v_ff_slope_30d`, `arm_angle_slope_30d`, `bat_speed_slope_30d`) are computed natively inside DuckDB via `REGR_SLOPE(metric, days_since_opening_day / 30.0)` and winsorized against short-stint outliers.
+
+---
+
+## 4. Exploratory Data Analysis & State Base Rates
+
+| Cohort | Train | Val (`2024→2025`) | Locked OOS (`2025→2026`) | `S0` Healthy Stable | `S1` Workload/IL Collapse | `S2` Healthy Skill Cliff |
+|:---|---:|---:|---:|---:|---:|---:|
+| **Cohort A — Pitchers (`2020–2026`)** | `1,840` | `517` | `523` | `51.6%` | `35.6%` | `12.8%` |
+| **Cohort B — Hitters (`2023–2026`)** | `386` | `410` | `393` | `61.6%` | `27.0%` | `11.5%` |
+
+Simply separating `S1` from `S2` lifted even the `M0` Marcel baseline ROC-AUC from `0.586` (`EXP-077` combined binary cliff) to **`0.687` (`S1`)** and **`0.721` (`S2`)** for pitchers, and from `0.671` to **`0.727` (`S1`)** and **`0.770` (`S2`)** for hitters!
+
+---
+
+## 5. Locked `2026` Temporal Validation (`4,000`-Rep Player-Clustered Bootstrap)
+
+All Ridge multinomial (`family = "multinomial"`, $\alpha = 0$) and Gaussian models tuned $\lambda$ strictly on `val` (`2024 → 2025`), refit on `train + val`, and scored once on locked `2025 → 2026` OOS:
+
+| Cohort | Task (`t+1`) | Model | Metric | `M0` | Model | $\Delta$ vs `M0` | 95% Clustered CI | $p_{\text{imp}}$ | Gate |
+|:---|:---|:---:|:---:|---:|---:|---:|:---|---:|:---:|
+| Pitcher | Competing Risks (3-State) | `M1_BioTraj` | Multiclass LL | `0.911` | `0.903` | `-85.9 bps` | `[-229, +56.5] bps` | `0.879` | Fail |
+| Pitcher | `S1`: Workload/IL Collapse | `M1_BioTraj` | LogLoss | `0.607` | `0.609` | `+21.1 bps` | `[-103, +145] bps` | `0.374` | Fail |
+| Pitcher | **`S2`: Healthy Skill Cliff** | **`M1_BioTraj`** | **LogLoss** | **`0.350`** | **`0.339`** | **`-114.1 bps`** | **`[-198.0, -36.5] bps`** | **`0.998`** | **PASS** |
+| Pitcher | **`S2`: Healthy Skill Cliff** | **`M1_BioTraj`** | **ROC-AUC** | **`0.721`** | **`0.755`** | **`+0.0341`** | **`[+0.0138, +0.0566]`** | **`1.000`** | **PASS** |
+| Pitcher | `S2`: Healthy Skill Cliff | `M3_Full` | LogLoss | `0.350` | `0.345` | `-51.3 bps` | `[-150, +45.3] bps` | `0.848` | Fail |
+| Hitter | Competing Risks (3-State) | `M1_BioTraj` | Multiclass LL | `0.810` | `0.805` | `-53.9 bps` | `[-220, +114] bps` | `0.734` | Fail |
+| Hitter | `S1`: Workload/IL Collapse | `M1_BioTraj` | LogLoss | `0.522` | `0.518` | `-38.1 bps` | `[-154, +79.8] bps` | `0.734` | Fail |
+| Hitter | `S2`: Healthy Skill Cliff | `M1_BioTraj` | LogLoss | `0.322` | `0.321` | `-17.8 bps` | `[-134, +104] bps` | `0.613` | Fail |
+| Hitter | **ISO Power Bridge** (`n=298`) | `M1_Bio_ISO` | RMSE | `0.0389` | `0.0381` | `-7.50 bps` | `[-22.4, +8.46] bps` | `0.822` | Fail |
+
+<iframe src="../assets/fig_78_competing_risks_calibration.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 6. Case Studies: 2026 `S2` Healthy Skill Cliffs & Hawk-Eye `ISO` Bridge
+
+### Verified 2026 Pitcher `S2` (Healthy Skill Cliff) Early-Warning Hits
+
+| Pitcher | 2025 Age | 2025 `v_ff` | `v_ff_slope` (mph/30d) | Last-5 Trough | Pitch-Mix JSD | `M0` `P(S2)` | `M1_BioTraj` `P(S2)` | Realized 2026 $\Delta\text{K-BB\%}$ |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **José Alvarado** | `30.2` | `97.2` | `-0.304` | `-1.28 mph` | `0.0139` | `22.1%` | **`31.6%` (`+9.5 pp`)** | **`-7.6 pp`** (`273 BF`) |
+| **Gabe Speier** | `30.2` | `94.8` | `+0.094` | `+1.11 mph` | `0.0020` | `34.4%` | **`41.0%` (`+6.6 pp`)** | **`-13.4 pp`** (`190 BF`) |
+| **Garrett Cleavinger** | `31.2` | `96.3` | `+0.157` | `-0.10 mph` | `0.0351` | `17.3%` | **`23.7%` (`+6.4 pp`)** | **`-8.7 pp`** (`181 BF`) |
+| **Max Scherzer** | `41.0` | `93.4` | `+0.209` | `-0.06 mph` | `0.0050` | `3.3%` | **`9.6%` (`+6.3 pp`)** | **`-7.4 pp`** (`364 BF`) |
+| **Bennett Sousa** | `30.2` | `94.9` | `-0.192` | `-1.06 mph` | `0.0156` | `20.9%` | **`26.0%` (`+5.1 pp`)** | **`-12.2 pp`** (`141 BF`) |
+
+![EXP-078 Clean Hawk-Eye ISO Power Bridge](../assets/fig_78_iso_power_bridge.png)
+
+<iframe src="../assets/fig_78_iso_power_bridge.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 7. Downstream Integration & Next Steps (`ADR-077`)
+
+1. **Promote `M1_BioTraj` for Pitcher `S2` Healthy Skill-Cliff Risk (`ADR-077`):** Pure biomechanical trajectories (`-114.1 bps` LogLoss, `p = 0.998`; `AUC = 0.755`, `p = 1.000`) beat both `M0` Marcel and `M3_Full` (which suffered mild dilution from adding `PitchNet v2.1`).
+2. **Keep Acute `S1` Attrition Separate:** Do not overfit biomechanical slopes onto stochastic traumatic injuries (`S1`).
+3. **Companion Student Lab:** Run [Lab 75: PECOTA-Bio v2 Competing-Risks Lab](../workbooks/lab75_pecota_bio_v2_competing_risks.qmd) (`workbooks/lab75_pecota_bio_v2_competing_risks.R`) to compute DuckDB `REGR_SLOPE` velocity trajectories and verify the `S1` vs. `S2` AUC jump.

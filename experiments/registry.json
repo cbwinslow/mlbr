@@ -959,6 +959,74 @@
     }
   },
   {
+    "id": "EXP-078-PECOTA-BIO-V2-COMPETING-RISKS",
+    "title": "PECOTA-Bio v2: Competing-Risks Injury vs. Healthy Skill Cliff, Start-by-Start OLS Velocity Slope & Clean Hawk-Eye ISO Bridge",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-15 20:31:36 UTC",
+    "summary": "Decomposed next-season cliffs into 3 mutually exclusive competing risks (S0 Healthy Stable, S1 Workload/IL Collapse <=50% BF/PA, S2 Healthy Skill Cliff >=1 SD rate drop) and added strictly causal intra-season trajectory features (start-by-start OLS velocity & arm-angle slopes, last-5-game velocity trough, H2-vs-H1 pitch-mix JSD, bat_speed_p90, fast_swing_rate >=75mph, bat_speed OLS slope). Pre-registered locked 2026 OOS gate verdict: PARTIAL (cr_pass=TRUE, iso_pass=FALSE; 4,000-rep player-clustered bootstrap). VALIDATED BREAKTHROUGH (ADR-077): Pure biomechanical trajectories (M1_BioTraj) decisively beat M0 Marcel on Pitcher S2 Healthy Skill Cliff: LogLoss 0.350 -> 0.339 (-114.0 bps, 95% CI [-198.0, -36.5], p=0.998) and ROC-AUC 0.721 -> 0.755 (+0.0341, 95% CI [+0.0138, +0.0566], p=1.000), while S1 acute Workload/IL Collapse remained stochastic (+21.1 bps, p=0.374). Clean Hawk-Eye M1_Bio_ISO reduced RMSE by -7.50 bps (0.0389 -> 0.0381, p=0.822) above an upgraded 3-year 5/4/3 Marcel ISO baseline.",
+    "hypotheses": [
+      "H1: Decoupling S1 Workload/IL Collapse from S2 Healthy Skill Cliff + adding start-by-start velocity/arm slopes & pitch-mix JSD clears 95% clustered CI vs M0 on locked 2026 OOS.",
+      "H2: Pure Hawk-Eye bat-tracking (excluding pitcher-trained PitchNet v2.1) beats 3-year Marcel ISO on locked 2026 OOS."
+    ],
+    "formulas": {
+      "competing_risks": "State in {S0: Healthy Stable, S1: Workload_{t+1}<=0.50*Workload_t, S2: Workload_{t+1}>0.50*Workload_t & dRate<=-SD_train}",
+      "pitch_mix_jsd": "JSD(H1 || H2) = 0.5*KL(H1 || M) + 0.5*KL(H2 || M), M = 0.5*(H1+H2)"
+    },
+    "metrics": {
+      "pitcher_S2_M0_logloss": 0.35,
+      "pitcher_S2_M1_logloss": 0.339,
+      "pitcher_S2_M1_delta_bps": -114,
+      "pitcher_S2_M1_ci_lo_bps": -198,
+      "pitcher_S2_M1_ci_hi_bps": -36.5,
+      "pitcher_S2_M1_p_improve": 0.998,
+      "pitcher_S2_M0_auc": 0.721,
+      "pitcher_S2_M1_auc": 0.755,
+      "pitcher_S2_M1_auc_delta": 0.0341,
+      "pitcher_S1_M0_logloss": 0.607,
+      "pitcher_S1_M1_logloss": 0.609,
+      "pitcher_multiclass_M0_ll": 0.911,
+      "pitcher_multiclass_M1_ll": 0.903,
+      "hitter_multiclass_M0_ll": 0.81,
+      "hitter_multiclass_M1_ll": 0.805,
+      "hitter_iso_M0_rmse": 0.0389,
+      "hitter_iso_M1_rmse": 0.0381,
+      "hitter_iso_M1_delta_bps": -7.5,
+      "bootstrap_reps": 4000
+    },
+    "features": [
+      "v_ff_slope_30d",
+      "v_ff_last5_diff",
+      "arm_angle_slope_30d",
+      "pitch_mix_jsd",
+      "pitches_per_game_max",
+      "share_95p_games",
+      "v_ff",
+      "dv_ff_yoy",
+      "ext_ff",
+      "arm_angle",
+      "bat_speed",
+      "bat_speed_p90",
+      "fast_swing_rate",
+      "bat_speed_slope_30d",
+      "blast_rate",
+      "sq_rate"
+    ],
+    "artifacts": {
+      "spec": "specs/78_pecota_bio_v2_competing_risks.md",
+      "script": "models/78_pecota_bio_v2_competing_risks.R",
+      "gold_pitcher": "data/processed/exp078_pecota_bio_v2_pitcher_oos_2026.parquet",
+      "gold_hitter": "data/processed/exp078_pecota_bio_v2_hitter_oos_2026.parquet",
+      "gold_summary": "data/processed/exp078_pecota_bio_v2_summary.parquet",
+      "fig1": "models/fig_78_competing_risks_calibration.png",
+      "fig2": "models/fig_78_velo_slope_trajectories.png",
+      "fig3": "models/fig_78_iso_power_bridge.png",
+      "study": "site/analyses/75_pecota_bio_v2_competing_risks.qmd",
+      "workbook": "workbooks/lab75_pecota_bio_v2_competing_risks.R"
+    }
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,

@@ -10,10 +10,23 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 ---
 
-## Flagship 2026–2027 Production Stack (`mlbr v0.3.0`, Studies 68–74)
+## Flagship 2026–2027 Production Stack (`mlbr v0.3.0`, Studies 68–75)
 
 ```{=html}
 <div class="gallery-grid">
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 75</span>
+    <span class="gallery-badge">PECOTA-Bio v2</span>
+    <h4><a href="analyses/75_pecota_bio_v2_competing_risks.html">PECOTA-Bio v2: Competing-Risks Skill Cliffs, Velocity Slopes &amp; ISO Bridge</a></h4>
+    <p>Decouples S1 Workload/IL Collapse from S2 Healthy Skill Cliff with start-by-start DuckDB OLS velocity/arm slopes and H2-vs-H1 pitch-mix JSD across Pitchers (2020&ndash;2026) and Hitters (2023&ndash;2026).</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">Pitcher S2 Skill Cliff: -114 bps LL (p=0.998) | AUC 0.721 &rarr; 0.755 (p=1.000) | ADR-077</small>
+  </div>
+</div>
 
 <div class="gallery-card">
   <div>

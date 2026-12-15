@@ -7,7 +7,7 @@ export MLBR_LAKE_ROOT ?= $(CURDIR)
 R := Rscript
 CHECK_DIR ?= /tmp/mlbr-rcheck
 
-.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render schedule-snapshot install
+.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render schedule-snapshot install roadmap-status
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -67,3 +67,6 @@ data-dictionary: ## Regenerate data dictionary (JSON, CSV, Quarto pages) and ren
 
 data-dictionary-test: ## Check the generated data dictionary (views covered, types, descriptions)
 	pytest -q tests/test_data_dictionary.py
+
+roadmap-status: ## Print live completion progress across ROADMAP.md high-stakes objectives
+	@python3 -c 'import re, pathlib; txt = pathlib.Path("ROADMAP.md").read_text(); pd = re.compile(r"^\s*- \[x\]", re.M); pa = re.compile(r"^\s*- \[[ x]\]", re.M); d, t = len(pd.findall(txt)), len(pa.findall(txt)); print("ROADMAP Progress: %d/%d tasks done (%.1f%%)" % (d, t, 100*d/max(t,1))); [print("  [%2d/%2d] %s" % (len(pd.findall(s)), len(pa.findall(s)), s.splitlines()[0].replace("### ", "").strip())) for s in re.split(r"\n(?=### )", txt) if s.startswith("### Objective") or s.startswith("### Completed")]'
