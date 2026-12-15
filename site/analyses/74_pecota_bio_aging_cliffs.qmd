@@ -1,0 +1,130 @@
+---
+title: "Study 74: PECOTA-Bio — Biomechanics-Conditioned Aging & Performance-Cliff Prediction"
+subtitle: "Testing Causal Hawk-Eye Biomechanics Drift & PitchNet v2.1 Priors Against Marcel Aging Curves on Locked 2026 OOS (EXP-077 / ADR-076)"
+categories: [Projections, Biomechanics, Aging Curves, PitchNet v2.1, Q-CRISP]
+date: "2026-12-15"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-077` / `ADR-076` — Primary Gate: `REJECTED`; Secondary Power Discovery: `VALIDATED`):** Across the full-population Hawk-Eye data lake (**Cohort A Pitchers `2020–2026`:** `1,840` train / `517` val / `523` locked `2026` OOS; **Cohort B Hitters `2023–2026`:** `386` train / `410` val / `393` locked `2026` OOS) with strict survivorship-bias control (`LEFT JOIN` retaining all `0`-BF and `0`-PA lost seasons), adding causal Hawk-Eye biomechanics (`M1`) and `PitchNet v2.1` (`M2`/`M3`) improved point estimates on every primary continuous and cliff-risk metric relative to a Tango Marcel + chronological age baseline (`M0`): Pitcher `K-BB%` RMSE `-3.96 bps` (`0.0494 → 0.0490`), Pitcher `FIP_proxy` RMSE `-117 bps` (`0.956 → 0.945`), Pitcher Cliff AUC `0.586 → 0.596`, Hitter `wOBA` RMSE `-6.10 bps` (`0.0310 → 0.0303`, `p = 0.928`), and Hitter Cliff AUC `0.671 → 0.681`. However, under our pre-registered **4,000-replicate player-clustered bootstrap** on a single locked OOS season (`2026`), all primary 95% CIs span zero (`MDE = 12–18 bps` RMSE; `99–240 bps` Cliff LogLoss), yielding an honest **`REJECTED`** primary promotion verdict. Crucially, on the secondary power target **Hitter `ISO (t+1)`**, full `PECOTA-Bio` (`M3`) cleared the 95% clustered gate decisively (**`-22.8 bps` RMSE**, `0.0410 → 0.0387`, `-5.6%` relative, 95% CI `[-43.1, -2.56] bps`, `p_improve = 0.988`; provisional pending `2027` OOS confirmation given unadjusted secondary multiplicity), driven directly by Hawk-Eye `bat_speed` and `blast_rate`.
+
+---
+
+## 1. Executive Summary & Literature Grounding (`/srv/kb`)
+
+Public player projection systems — Marcel, ZiPS, and PECOTA (`[Sun 2022, 5c16d4812dc9b268]`) — forecast season $t+1$ performance by shrinking multi-year box-score rates toward the league mean and applying a chronological age curve (`[Krohn 1983, 0dde202d2b6f47fc]`; `[Schulz 1994, 7495502be9351309]`). Two structural blind spots limit chronological-age projections:
+
+1. **Survivorship & Selection Bias:** Players who suffer acute performance collapse or season-ending injury disappear from qualifying leaderboards in $t+1$, biasing naïve delta-method aging curves upward (`[Fair 2008, 1441986d4cdcc998]`; `[Bradlow 2008, db76465aa244fcdd]`).
+2. **Latent Biomechanical Wear:** Chronological age does not distinguish a 32-year-old pitcher holding `95 mph` with stable extension from a 32-year-old who lost `1.5 mph` and shifted his arm slot — signals directly linked to shoulder/elbow injury and decline in modern biomechanical literature (`[Sutter 2017, b9545435cb6c9c78]`; `[Oeding 2024, 5a00fa9a6d992f30]`; `[Richards 2026, df231002feab49d8]`; `[Langford 2026, 13a9c73e2157fdc7]`; `[Bartle 2026 SABR, e47403149c3a7bc6]`). On the hitting side, Hawk-Eye bat-tracking (`bat_speed`, `swing_length`, squared-up and blast rates) measures physical bat-to-ball power generation directly (`[Powers 2025, 1b792d9d4a6d5459]`), while neural pitch-sequence representations (`PitchNet v2.1`, inspired by `[Calzada 2018, 58aa2946f5193695]`) capture latent command and stuff.
+
+![EXP-077 Model Ladder Delta vs. M0 Marcel](../assets/fig_77_model_ladder_delta.png)
+
+---
+
+## 2. Domain Problem & Theoretical Physics
+
+Why should biomechanical drift precede box-score collapse by 12 months?
+
+- **Pitchers (Kinetic Chain & Arm-Slot Compensation):** Fastball velocity (`v_ff`), release extension (`ext_ff`), spin rate (`spin_ff`), and Hawk-Eye `arm_angle` reflect peak joint torque and trunk-to-hand energy transfer. Pitchers experiencing sub-clinical elbow/shoulder fatigue often drop `0.8–1.8 mph` year-over-year or alter `arm_angle` (`[Oeding 2024]`, `[Richards 2026]`) while temporarily masking their ERA/FIP via sequencing or BABIP luck.
+- **Hitters (Rotational Power & Bat-Speed Floor):** Peak exit velocity scales linearly with bat speed (`[Powers 2025]`). Hitters operating near the bottom quartile of `bat_speed` (`< 67 mph`) and `blast_rate` (`< 8%`) have minimal margin for error: a `1 mph` bat-speed decline pushes line drives into routine flyouts and triggers rapid playing-time loss (`PA` collapse).
+
+![EXP-077 Biomechanics-Conditioned Aging Curves](../assets/fig_77_bio_aging_curves.png)
+
+<iframe src="../assets/fig_77_bio_aging_curves.html" width="100%" height="520" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. Mathematical Formulation & Lake-Wide Pipeline
+
+Because `v_fangraphs_pitch` and `v_fangraphs_bat` run through `2025` while `v_statcast_features`, `v_statcast_biomechanics`, and `v_statcast_pitchnet_v21` span full `2020–2026` regular seasons, all season-level targets and Marcel priors are computed uniformly from `v_statcast_features` (`game_type = 'R'`) and joined to `v_chadwick_register` (`key_mlbam`) for exact July-1 baseball age. Cross-checks against FanGraphs (`2020–2025`) confirm near-exact parity: Pitcher `K-BB%` **$r = 0.9999$**, Pitcher `FIP` **$r = 0.9989$**, Hitter `wOBA` **$r = 0.9914$**.
+
+### Survivorship-Controlled Cliff Event Definitions
+Every qualifying player in season $t$ ($\text{BF}_t \ge 100$ for pitchers; $\text{PA}_t \ge 150$ and $\ge 50$ tracked swings for hitters) is retained via `LEFT JOIN` into season $t+1$ (so $\text{BF}_{t+1} = 0$ or $\text{PA}_{t+1} = 0$ lost seasons are explicitly modeled, never dropped):
+
+$$
+Y^{\text{cliff, P}}_{i,t+1} = \mathbb{I}\!\left[\text{BF}_{i,t+1} \le 0.50\,\text{BF}_{i,t} \;\lor\; \left(\text{BF}_{i,t+1} > 0.50\,\text{BF}_{i,t} \land \Delta \text{K-BB\%}_{i,t+1} \le -\sigma_{\text{train}}\right)\right]
+$$
+
+$$
+Y^{\text{cliff, B}}_{i,t+1} = \mathbb{I}\!\left[\text{PA}_{i,t+1} \le 0.50\,\text{PA}_{i,t} \;\lor\; \left(\text{PA}_{i,t+1} > 0.50\,\text{PA}_{i,t} \land \Delta \text{wOBA}_{i,t+1} \le -\sigma_{\text{train}}\right)\right]
+$$
+
+where $\sigma_{\text{train}} = 0.0595$ (`K-BB%`, frozen on `2020–2023`) and $\sigma_{\text{train}} = 0.0390$ (`wOBA`, frozen on `2023`).
+
+### Pre-Registered Nested Ridge Ladder ($\alpha = 0$, $\lambda$ Tuned Strictly on `val`)
+- **`M0` (Marcel + Age):** 5/4/3 lagged rates shrunk with $5 \times 200 = 1000\text{ BF/PA}$ prior (plus season-$t$ `k_pct` and `iso` for hitters), age polynomial ($\text{age}-29$, $(\text{age}-29)^2$, $\max(0,\text{age}-30)$), workload (`log1p(BF/PA)`), workload ratio, and `is_sp` (pitchers).
+- **`M1` (`M0 + Biomechanics`):** Pitcher `v_ff`, `dv_ff_inseason`, `dv_ff_yoy`, `ext_ff`, `dext_yoy`, `spin_ff`, `dspin_yoy`, `arm_angle`, `arm_angle_sd`, `darm_angle_yoy`, `ivb_above_slot`, `age_c * dv_ff_yoy`; Hitter `bat_speed`, `swing_length`, `sq_rate`, `blast_rate`, in-season & YoY deltas.
+- **`M2` (`M0 + PitchNet v2.1`):** Strictly causal `game_year <= t` marginal CSW (`ADR-074`), `pn21_p_k`, `pn21_ewoba_bip`, `pn21_next_entropy` (pitchers) and batter-faced `pn21_p_swing`, `pn21_p_whiff`, `pn21_p_k`, `pn21_ewoba_bip` (hitters).
+- **`M3` (Full `PECOTA-Bio`):** Union of `M0 + M1 + M2`.
+
+---
+
+## 4. Exploratory Data Analysis & Feature Diagnostics
+
+Full-population cohorts after strict causal filtering:
+
+| Cohort | Train Split | Val Split (`2024 → 2025`) | Locked OOS (`2025 → 2026`) | 2026 Cliff Base Rate | Surviving Continuous $n_{\text{test}}$ |
+|:---|:---:|:---:|:---:|:---:|:---:|
+| **Cohort A — Pitchers (`2020–2026`)** | `1,840` | `517` | `523` | `48.4%` | `359` (`BF >= 100`) |
+| **Cohort B — Hitters (`2023–2026`)** | `386` | `410` | `393` | `38.4%` | `298` (`PA >= 150`) |
+
+Standardized `M3` Ridge coefficients align closely with physical mechanisms:
+- **Pitcher Cliff Risk:** `is_sp (-0.1199)`, `log_bf (-0.1148)`, `v_ff (-0.0652)`, `pn21_next_entropy (-0.0651)`, `dv_ff_yoy (-0.0618)`, `ext_ff (-0.0581)` — higher velocity, YoY velocity retention, longer extension, and higher sequencing entropy all reduce next-season cliff risk.
+- **Hitter ISO (`t+1`):** `iso (+0.0121)`, **`bat_speed (+0.0067)`**, **`blast_rate (+0.0061)`**, `k_pct (+0.0050)`, **`swing_length (+0.0049)`**.
+- **Hitter Cliff Risk:** `log_pa (-0.2498)`, `k_pct (+0.1554)`, `age_c (+0.1492)`, **`bat_speed (-0.1282)`**, **`blast_rate (-0.1251)`**, `age_over30 (+0.1209)`.
+
+---
+
+## 5. Model Architecture & Locked 2026 Temporal Validation
+
+All models were tuned strictly on Validation (`2024 → 2025`), refit on `train + val` with locked $\lambda$, and evaluated once on locked `2025 → 2026` OOS using **4,000-replicate player-clustered bootstrap** (`seed = 2026077`). Note that `v_statcast_pitchnet_v21` was trained on `2020–2024` (`pn_split = 'val'` in `2025`, `'test'` in `2026`), guaranteeing **zero temporal leakage into locked 2026 OOS**.
+
+| Cohort | Task (`t+1`) | Model | Metric | `M0` | Model | $\Delta$ vs `M0` | 95% Clustered CI | `MDE (80%)` | $p_{\text{imp}}$ | Calib Slope | Gate |
+|:---|:---|:---:|:---:|---:|---:|---:|:---|---:|---:|---:|:---:|
+| Pitcher | **K-BB%** *(Primary)* | `M3` | RMSE | `0.0494` | `0.0490` | `-3.96 bps` | `[-16.7, +8.6] bps` | `17.9 bps` | `0.729` | `0.943` | Fail |
+| Pitcher | FIP_proxy | `M3` | RMSE | `0.956` | `0.945` | `-117 bps` | `[-304, +83.5] bps` | `274 bps` | `0.876` | `1.41` | Fail |
+| Pitcher | **Cliff Event** *(Primary)* | `M1` | LogLoss | `0.680` | `0.679` | `-8.53 bps` | `[-75.1, +62.3] bps` | `99.0 bps` | `0.591` | `1.21` | Fail |
+| Pitcher | **Cliff Event** *(Primary)* | `M3` | AUC | `0.586` | `0.596` | `+0.0099` | `[-0.0153, +0.0396]` | — | `0.774` | `1.16` | Fail |
+| Hitter | **wOBA** *(Primary)* | `M1` | RMSE | `0.0310` | `0.0303` | `-6.10 bps` | `[-14.6, +2.05] bps` | `12.1 bps` | `0.928` | `1.06` | Fail |
+| Hitter | **ISO** *(Secondary)* | **`M3`** | **RMSE** | **`0.0410`** | **`0.0387`** | **`-22.8 bps`** | **`[-43.1, -2.56] bps`** | **`29.0 bps`** | **`0.988`** | **`0.961`** | **PASS** |
+| Hitter | K% | `M1` | RMSE | `0.0349` | `0.0352` | `+2.28 bps` | `[-9.67, +14.2] bps` | `17.1 bps` | `0.359` | `1.09` | Fail |
+| Hitter | **Cliff Event** *(Primary)* | `M1` | LogLoss | `0.622` | `0.620` | `-21.1 bps` | `[-186, +145] bps` | `240 bps` | `0.602` | `1.21` | Fail |
+| Hitter | **Cliff Event** *(Primary)* | `M1` | AUC | `0.671` | `0.681` | `+0.0102` | `[-0.0252, +0.0459]` | — | `0.707` | `1.21` | Fail |
+
+<iframe src="../assets/fig_77_model_ladder_delta.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+**Key Diagnostic Takeaway:** Pitcher-trained `PitchNet v2.1` (`M2`) *degraded* hitter `wOBA` (`+3.55 bps`) and hitter Cliff LogLoss (`+74.3 bps`), confirming that pitcher-sequence neural priors should **not** be naïvely repurposed for hitter aging. Conversely, Hawk-Eye bat-tracking (`M1` / `M3`) delivered a statistically significant `-5.6%` relative error reduction on next-season `ISO`.
+
+---
+
+## 6. Leaderboards & 2026 Early-Warning Player Case Studies
+
+Hover over the interactive scatter plot below to inspect every locked 2026 OOS pitcher (`n = 523`) and hitter (`n = 393`) where `PECOTA-Bio` (`M3`) diverged most sharply from `M0` Marcel:
+
+![EXP-077 2026 Cliff Risk Calibration](../assets/fig_77_cliff_risk_calibration.png)
+
+<iframe src="../assets/fig_77_cliff_risk_calibration.html" width="100%" height="520" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+### Verified 2026 Early-Warning Hits (Flagged by `M3` in 2025, Collapsed in 2026)
+
+| Cohort | Player | 2025 Age | 2025 Key Biomechanics Signal | `M0` Cliff Prob | `M3` Cliff Prob | $\Delta$ Risk | Actual 2026 Outcome |
+|:---|:---|---:|:---|---:|---:|---:|:---|
+| Pitcher | **Kyle Hendricks** | `35.6` | `86.3 mph` FF (`-1.36 mph` YoY) | `44.7%` | `54.3%` | **`+9.6 pp`** | `695 → 0 BF` (Lost Season) |
+| Pitcher | **Néstor Cortés** | `30.6` | `88.5 mph` FF (`-1.84 mph` YoY, `51.2°` arm) | `46.9%` | `55.8%` | **`+8.9 pp`** | `157 → 0 BF` (Lost Season) |
+| Pitcher | **Garrett Crochet** | `26.1` | `94.4 mph` FF (`-0.88 mph` YoY) | `25.0%` | `32.7%` | **`+7.8 pp`** | `814 → 138 BF` (`-83%` Workload) |
+| Pitcher | **Andrew Heaney** | `34.1` | `89.9 mph` FF (`-1.61 mph` YoY) | `43.8%` | `51.5%` | **`+7.7 pp`** | `536 → 0 BF` (Lost Season) |
+| Pitcher | **Carlos Rodón** | `32.6` | `93.7 mph` FF (`-1.49 mph` YoY) | `36.5%` | `43.8%` | **`+7.4 pp`** | `789 → 340 BF` (`-57%` Workload) |
+| Hitter | **Jacob Wilson** | `23.3` | `61.9 mph` Bat Speed, `6.6%` Blast% | `26.2%` | `49.6%` | **`+23.4 pp`** | Performance / Workload Cliff |
+| Hitter | **Victor Scott** | `24.4` | `62.6 mph` Bat Speed (`-1.24` YoY), `5.9%` Blast% | `37.7%` | `53.4%` | **`+15.7 pp`** | `463 → 195 PA` (`-58%` PA) |
+| Hitter | **Nick Allen** | `26.8` | `60.5 mph` Bat Speed (`-1.00` YoY), `4.5%` Blast% | `43.8%` | `58.7%` | **`+14.9 pp`** | `416 → 162 PA` (`-61%` PA) |
+
+---
+
+## 7. Downstream Integration & Next Steps (`ADR-076`)
+
+1. **Strict Gating Preserved (`ADR-076`):** Do **not** replace Tier-2 Marcel/PECOTA cliff models in production yet; single-season 2026 clustered MDEs (`12–18 bps` RMSE, `99–240 bps` Cliff LogLoss) require multi-season `2026 + 2027` OOS accumulation to confirm the consistent directional gains.
+2. **Validated Power Feature Promotion:** Integrate Hawk-Eye `bat_speed`, `blast_rate`, and `swing_length` into Tier-2 hitter `ISO` / HR-rate projections feeding `EXP-073` team run-scoring and `GameSimulator v3.0`.
+3. **Companion Student Lab:** Execute [Lab 74: PECOTA-Bio Biomechanics Aging & Cliff Lab](../workbooks/lab74_pecota_bio_aging_cliffs.qmd) (`workbooks/lab74_pecota_bio_aging_cliffs.R`) to reproduce the survivorship-controlled SQL, inspect the 2026 early-warning leaderboard, and answer all 3 mentor checkpoints.

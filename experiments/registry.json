@@ -882,6 +882,83 @@
     }
   },
   {
+    "id": "EXP-077-PECOTA-BIO-AGING-CLIFFS",
+    "title": "PECOTA-Bio: Biomechanics-Conditioned Aging & Performance-Cliff Prediction (Pitchers 2020-2026; Hitters 2023-2026)",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "REJECTED",
+    "updated_at": "2026-12-15 19:57:35 UTC",
+    "summary": "Strictly causal, survivorship-controlled evaluation of Hawk-Eye biomechanics (fastball velocity/extension/spin/arm-angle drift; bat speed, swing length, squared-up/blast rates) and PitchNet v2.1 latent priors against a Tango Marcel + chronological age baseline (M0) on locked 2026 OOS (n=523 pitchers, n=393 hitters; 4,000-rep player-clustered bootstrap). Primary pre-registered gate verdict: REJECTED (every primary continuous & cliff metric improved in point estimate for M1/M3, e.g. Pitcher K-BB% M3 -3.96 bps [95% CI -16.7, +8.6], Hitter wOBA M1 -6.10 bps [95% CI -14.6, +2.05, p=0.928], Pitcher Cliff AUC 0.586->0.596, Hitter Cliff AUC 0.671->0.681, but single-season clustered 95% CIs span zero due to MDE power). Validated secondary discovery: Full PECOTA-Bio (M3) significantly improves Hitter ISO (t+1) RMSE by -22.8 bps (0.0410 -> 0.0387, 95% CI [-43.1, -2.56] bps, p_improve=0.988), driven by bat_speed and blast_rate.",
+    "hypotheses": [
+      "H1: Causal Hawk-Eye pitcher biomechanics drift (v_ff, dv_ff_yoy, ext_ff, arm_angle) + PitchNet v2.1 reduce locked 2026 OOS K-BB% RMSE and Cliff Event LogLoss vs M0 Marcel.",
+      "H2: Causal Hawk-Eye hitter bat-tracking (bat_speed, swing_length, sq_rate, blast_rate) reduces locked 2026 OOS wOBA/ISO RMSE and Cliff Event LogLoss vs M0 Marcel."
+    ],
+    "formulas": {
+      "pitcher_cliff": "Y_cliff = I(BF_{t+1} <= 0.50*BF_t OR (BF_{t+1} > 0.50*BF_t AND K-BB%_{t+1} - K-BB%_t <= -0.0595))",
+      "hitter_cliff": "Y_cliff = I(PA_{t+1} <= 0.50*PA_t OR (PA_{t+1} > 0.50*PA_t AND wOBA_{t+1} - wOBA_t <= -0.0390))",
+      "marcel_prior": "Marcel = (5*N_t*r_t + 4*N_{t-1}*r_{t-1} + 3*N_{t-2}*r_{t-2} + 1000*r_lg) / (5*N_t + 4*N_{t-1} + 3*N_{t-2} + 1000)"
+    },
+    "metrics": {
+      "pitcher_kbb_M0_rmse": 0.0494,
+      "pitcher_kbb_M3_rmse": 0.049,
+      "pitcher_kbb_M3_delta_bps": -3.96,
+      "pitcher_kbb_M3_mde80_bps": 17.9,
+      "pitcher_fip_M0_rmse": 0.956,
+      "pitcher_fip_M3_rmse": 0.945,
+      "pitcher_cliff_M0_logloss": 0.68,
+      "pitcher_cliff_M1_logloss": 0.679,
+      "pitcher_cliff_M3_auc": 0.596,
+      "pitcher_cliff_M3_mde80_bps": 104,
+      "hitter_woba_M0_rmse": 0.031,
+      "hitter_woba_M1_rmse": 0.0303,
+      "hitter_woba_M1_delta_bps": -6.1,
+      "hitter_woba_M1_mde80_bps": 12.1,
+      "hitter_iso_M0_rmse": 0.041,
+      "hitter_iso_M3_rmse": 0.0387,
+      "hitter_iso_M3_delta_bps": -22.8,
+      "hitter_iso_M3_ci_lo_bps": -43.1,
+      "hitter_iso_M3_ci_hi_bps": -2.56,
+      "hitter_cliff_M0_logloss": 0.622,
+      "hitter_cliff_M1_logloss": 0.62,
+      "hitter_cliff_M1_auc": 0.681,
+      "fg_crosscheck_r_kbb": 0.9999,
+      "fg_crosscheck_r_woba": 0.9914,
+      "bootstrap_reps": 4000
+    },
+    "features": [
+      "v_ff",
+      "dv_ff_inseason",
+      "dv_ff_yoy",
+      "ext_ff",
+      "dext_yoy",
+      "spin_ff",
+      "arm_angle",
+      "arm_angle_sd",
+      "ivb_above_slot",
+      "pn21_csw",
+      "pn21_p_k",
+      "pn21_next_entropy",
+      "bat_speed",
+      "swing_length",
+      "sq_rate",
+      "blast_rate",
+      "dbat_speed_yoy",
+      "dswing_len_yoy"
+    ],
+    "artifacts": {
+      "spec": "specs/77_pecota_bio_aging_cliffs.md",
+      "script": "models/77_pecota_bio_aging_cliffs.R",
+      "gold_pitcher": "data/processed/exp077_pecota_bio_pitcher_oos_2026.parquet",
+      "gold_hitter": "data/processed/exp077_pecota_bio_hitter_oos_2026.parquet",
+      "gold_summary": "data/processed/exp077_pecota_bio_summary.parquet",
+      "fig1": "models/fig_77_bio_aging_curves.png",
+      "fig2": "models/fig_77_cliff_risk_calibration.png",
+      "fig3": "models/fig_77_model_ladder_delta.png",
+      "study": "site/analyses/74_pecota_bio_aging_cliffs.qmd",
+      "workbook": "workbooks/lab74_pecota_bio_aging_cliffs.R"
+    }
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,
@@ -4118,15 +4195,33 @@
       "n_checkpoints_h2": 10227,
       "n_quotes_h2": 50710,
       "hook_ll_frozen_delta_bps": -32.6,
-      "hook_ll_frozen_ci95_date": [-45.2, -20.54],
+      "hook_ll_frozen_ci95_date": [
+        -45.2,
+        -20.54
+      ],
       "hook_ll_rolling_delta_bps": -31.79,
-      "hook_ll_rolling_ci95_date": [-45.19, -18.71],
+      "hook_ll_rolling_ci95_date": [
+        -45.19,
+        -18.71
+      ],
       "k5_frozen_logloss_delta_bps": -2.31,
-      "k5_frozen_ci95_date": [-6.35, 2.11],
-      "k5_frozen_ci95_pg": [-5.95, 1.59],
+      "k5_frozen_ci95_date": [
+        -6.35,
+        2.11
+      ],
+      "k5_frozen_ci95_pg": [
+        -5.95,
+        1.59
+      ],
       "k5_rolling_logloss_delta_bps": -2.09,
-      "k5_rolling_ci95_date": [-6.14, 2.34],
-      "k5_rolling_ci95_pg": [-5.77, 1.74],
+      "k5_rolling_ci95_date": [
+        -6.14,
+        2.34
+      ],
+      "k5_rolling_ci95_pg": [
+        -5.77,
+        1.74
+      ],
       "k5_frozen_t5_roi_1c_base": 13.98,
       "k5_frozen_t5_roi_1c_quad": 14.59,
       "k5_frozen_t6_roi_1c_base": 21.76,

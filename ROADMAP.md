@@ -22,9 +22,9 @@
 
 Each study combines our 14.64M-pitch lake, `PitchNet v2.1`, C99 simulator, and the local OpenAlex/BP Knowledge Base (`/srv/kb`, `5,209` docs / `105,627` chunks / `3,790` formulas) to add genuinely new findings to open sabermetrics:
 
-- [ ] **Idea #1 — `PECOTA-Bio`: Biomechanics-Conditioned Aging & Performance-Cliff Prediction (Tier 2)**
+- [x] **Idea #1 — `PECOTA-Bio`: Biomechanics-Conditioned Aging & Performance-Cliff Prediction (Tier 2, `EXP-077` / `ADR-076` / Study 74)**
   - *Question:* Do Hawk-Eye bat-speed decay, swing-length drift, arm-angle drift, and fastball extension loss predict next-season performance cliffs and IL stints **12 months before box-score stats drop**?
-  - *Method:* Causal 2020–2024 train / 2025 val / 2026 locked OOS over `v_statcast_biomechanics` + `v_statcast_pitchnet_v21`, grounded in `/srv/kb` aging/injury/biomechanics papers (`ssharpe42/mlb-injury`, `armAngles`, `baseball-cv`, BP aging curves).
+  - *Result (2026-12-15):* Primary pre-registered gate **`REJECTED`** on locked 2026 OOS (`n=523` pitchers, `n=393` hitters; 4,000-rep player-clustered bootstrap): point estimates improved on every primary task (Pitcher `K-BB%` `M3` `-3.96 bps`, Hitter `wOBA` `M1` `-6.10 bps`, `p=0.928`; Cliff AUC `0.586→0.596` pitchers, `0.671→0.681` hitters), but 1-season clustered MDEs span zero. **Validated secondary discovery:** Full `M3` significantly improves Hitter `ISO (t+1)` RMSE by `-22.8 bps` (`0.0410→0.0387`, 95% CI `[-43.1, -2.56]`, `p=0.988`). Re-gate on multi-season `2026+2027` OOS.
 - [ ] **Idea #2 — `Sim-v4`: Pitch-Count & Hook-Hazard Coupled Neural Monte Carlo Game Simulator (Tier 1 → Tier 4)**
   - *Question:* Does coupling `GameSimulator` to dynamic pitch-count accumulation, TTO decay, empirical hook hazard (`I((pitches - 60)^2)`), and bullpen handoffs beat static PA-level `c99-v3.0` on full-game win probability, totals, and live win-expectancy curves?
 - [ ] **Idea #3 — Counterfactual Pitch Sequencing & Information-Theory Value (`Sequencing Entropy+`, Tier 1)**

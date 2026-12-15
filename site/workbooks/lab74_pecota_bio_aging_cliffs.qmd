@@ -1,0 +1,45 @@
+---
+title: "Lab 74: PECOTA-Bio — Biomechanics-Conditioned Aging & Performance-Cliff Lab"
+subtitle: "Interactive RStudio Work-Along Companion to Study 74 (EXP-077 / ADR-076)"
+categories: [Workbook, Projections, Biomechanics, Aging Curves]
+date: "2026-12-15"
+format:
+  html:
+    toc: true
+---
+
+## Lab Overview
+
+In this work-along lab (`workbooks/lab74_pecota_bio_aging_cliffs.R`), you will:
+
+1. Write a **survivorship-bias-free** zero-copy DuckDB query joining `2025` qualifying pitchers (`v_statcast_features` + `v_statcast_biomechanics`) to `2026` outcomes via `LEFT JOIN` so `0`-BF lost seasons are preserved.
+2. Audit the locked `2026` OOS Gold summary (`data/processed/exp077_pecota_bio_summary.parquet`) and verify why the pre-registered primary gate returned **`REJECTED`** while **Hitter `ISO (t+1)`** cleared the 95% player-clustered bootstrap gate (`-22.8 bps`, `p_improve = 0.988`).
+3. Render a Dark Cyber calibration check of `2025` fastball velocity quartiles against actual `2026` cliff rates and inspect early-warning player case studies.
+
+## Runnable Script (`workbooks/lab74_pecota_bio_aging_cliffs.R`)
+
+```r
+# Run directly from the mlbr project root:
+#   Rscript workbooks/lab74_pecota_bio_aging_cliffs.R
+
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+exp77_sum <- arrow::read_parquet(file.path(lake, "data/processed/exp077_pecota_bio_summary.parquet"))
+
+# Inspect locked 2026 OOS M1/M3 deltas vs M0 Marcel baseline
+exp77_sum |>
+  filter(model %in% c("M1", "M3"), metric %in% c("rmse", "logloss")) |>
+  select(cohort, task, model, metric, m0_val, model_val, delta, ci_lo, ci_hi, p_improve, pass_gate)
+```
+
+## Mentor Checkpoints
+
+1. **Survivorship Bias (`LEFT JOIN` vs. `INNER JOIN`):** If you drop pitchers with `BF_2026 == 0`, you erase Tommy John surgeries, shoulder tears, and DFAs — artificially flattening the aging curve (`[Fair 2008]`). Check how many `BF_2025 >= 100` pitchers threw `0` batters faced in `2026`.
+2. **Effect Size vs. MDE Power:** Compare `abs(delta)` against `mde_80` for Hitter `ISO` (`-22.8 bps` vs. `29.0 bps` MDE, passing 95% CI) vs. Pitcher `K-BB%` (`-3.96 bps` vs. `17.9 bps` MDE, spanning zero). Why does `ADR-076` require multi-season `2026 + 2027` OOS data before promoting the cliff classifier?
+3. **Physical Early-Warning Signals:** Inspect the top 5 hitters where `M3` raised cliff probability most above `M0` (`Jacob Wilson`, `Victor Scott`, `Nick Allen`). Notice they all share bottom-decile Hawk-Eye `bat_speed` (`60.5–62.6 mph`) and `blast_rate` (`4.5–6.6%`).
+
+## Related Study
+- [Study 74: PECOTA-Bio — Biomechanics-Conditioned Aging & Performance-Cliff Prediction](../analyses/74_pecota_bio_aging_cliffs.qmd)
