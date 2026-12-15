@@ -38,15 +38,24 @@ def build_sql(
     topic: str | None = None,
     min_quality: int | None = None,
     min_relevance: int | None = None,
+    source_tier: str | None = None,
+    min_year: int | None = None,
+    include_internal: bool = False,
 ) -> str:
     """Build a read-only Postgres JSON-returning SQL query for the `kb` database."""
     q_lit = _sql_lit(query)
     lim = max(1, min(int(limit), 50))
     filters = ["d.status = 'active'"]
+    if not include_internal and not source_tier:
+        filters.append("COALESCE(d.source_tier, '') <> 'internal_project_doc'")
+    if source_tier:
+        filters.append(f"d.source_tier = {_sql_lit(source_tier)}")
+    if min_year is not None:
+        filters.append(f"d.pub_year >= {int(min_year)}")
     if topic:
         filters.append(f"{_sql_lit(topic)} = ANY(d.topics)")
     if min_quality is not None:
-        filters.append(f"COALESCE(d.quality, 0) >= {int(min_quality)}")
+        filters.append(f"COALESCE(d.calibrated_quality, d.quality, 0) >= {int(min_quality)}")
     if min_relevance is not None:
         filters.append(f"COALESCE(d.relevance, 0) >= {int(min_relevance)}")
     where_doc = " AND ".join(filters)
@@ -61,8 +70,10 @@ def build_sql(
             c.position,
             d.title,
             d.source,
+            d.source_tier,
+            d.pub_year,
             d.url,
-            d.quality,
+            COALESCE(d.calibrated_quality, d.quality) AS quality,
             d.relevance,
             d.topics,
             ROUND(ts_rank_cd(c.tsv_ctx, q.tsq)::numeric, 4) AS score,
@@ -72,7 +83,7 @@ def build_sql(
           CROSS JOIN q
           WHERE {where_doc}
             AND c.tsv_ctx @@ q.tsq
-          ORDER BY score DESC, COALESCE(d.quality, 0) DESC, COALESCE(d.relevance, 0) DESC
+          ORDER BY score DESC, COALESCE(d.calibrated_quality, d.quality, 0) DESC, COALESCE(d.relevance, 0) DESC
           LIMIT {lim}
         )
         SELECT COALESCE(json_agg(hits), '[]'::json) FROM hits;
@@ -251,6 +262,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=("chunks", "docs", "formulas", "doc"), default="chunks")
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--topic", default=None, help="Filter by KB topic tag (e.g. baseball, methods).")
+    parser.add_argument("--source-tier", default=None, help="Filter by source_tier (peer_reviewed, preprint, etc.).")
+    parser.add_argument("--min-year", type=int, default=None, help="Minimum publication year.")
+    parser.add_argument("--include-internal", action="store_true", help="Include internal_project_doc entries.")
+    parser.add_argument("--hybrid", action="store_true", help="Delegate to /srv/kb/tools/kb_search.py hybrid RRF engine.")
     parser.add_argument("--min-quality", type=int, default=None)
     parser.add_argument("--min-relevance", type=int, default=None)
     parser.add_argument("--db", default=DEFAULT_KB_DB)
@@ -258,6 +273,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest-only", action="store_true", help="Skip Postgres and search manifest JSONL.")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit raw JSON output.")
     args = parser.parse_args(argv)
+
+    kb_hybrid = args.kb_root / "tools" / "kb_search.py"
+    if args.hybrid and not args.manifest_only and kb_hybrid.exists():
+        cmd = [sys.executable, str(kb_hybrid), args.query, "-k", str(args.limit), "--boost-citations"]
+        if args.topic:
+            cmd += ["--topic", args.topic]
+        if args.source_tier:
+            cmd += ["--source-tier", args.source_tier]
+        if args.min_year is not None:
+            cmd += ["--min-year", str(args.min_year)]
+        if args.min_quality is not None:
+            cmd += ["--min-quality", str(args.min_quality)]
+        if args.include_internal:
+            cmd.append("--include-internal")
+        if args.mode == "docs":
+            cmd.append("--documents")
+        elif args.mode == "formulas":
+            cmd.append("--formulas")
+        if args.as_json:
+            cmd.append("--json")
+        res = subprocess.run(cmd, check=False)
+        return res.returncode
 
     backend = "postgres"
     if args.manifest_only:
@@ -272,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
                 topic=args.topic,
                 min_quality=args.min_quality,
                 min_relevance=args.min_relevance,
+                source_tier=args.source_tier,
+                min_year=args.min_year,
+                include_internal=args.include_internal,
             )
             results = query_postgres_kb(sql, db=args.db)
         except Exception:

@@ -57,10 +57,11 @@ Each study combines our 14.64M-pitch lake, `PitchNet v2.1`, C99 simulator, and t
 
 ---
 
-## 4. Knowledge Base (`/srv/kb`) Upgrade Plan (Separate Dedicated Thread)
+## 4. Knowledge Base (`/srv/kb`) Upgrade Plan (COMPLETED 2026-12-15)
 
-Audit of `/srv/kb` (`2026-12-14`): `6,186` manifest docs (`5,455` local files), Postgres `kb` has `5,209` documents, `105,627` chunks (GIN FTS + 3 HNSW vector indexes: `bge-m3`, `qwen0.6b`, `qwen4b`), and `3,790` extracted formulas.
+Upgraded `/srv/kb` (`/mnt/storage/kb`) & Postgres `kb` scorecard (`2026-12-15`): `3,987` active curated docs (`1,276` noise archived, `15` deduped), `pub_year` `0 → 1,974`, `openalex_id` `0 → 1,416`, `doi` `0 → 1,222`, `100%` active chunk coverage (`tsv_ctx`, `emb_qwen06`, `emb_qwen4b`, `formulas.emb`), `+69` newly harvested papers across 7 domains; **Precision@5 = `0.9152`**, **MRR = `0.9697`**, **`100%` topic isolation**, **`0` internal/peer-reviewed leakage**, **`463.4 ms` p50 hybrid RRF latency**.
 
-- [ ] **Curation & Metadata Enrichment:** Backfill missing `year`, `doi`/`arxiv_id`/`openalex_id` into `documents.jsonl` & Postgres `documents`, retry or prune the `559` errored downloads and `172` missing paths, and score unrated docs (`relevance`, `quality`, `trust`).
-- [ ] **Targeted New Papers (2025–2026 Frontier):** Add recent Hawk-Eye bat-tracking (2024–2026), ABS automated ball-strike challenge system, modern pitch-sequencing transformers, and Kalshi/Polymarket prediction-market microstructure papers.
-- [ ] **Cross-Repo `kb-mcp` Server (Optional Upgrade):** Once curated, wrap Postgres `kb` hybrid search (BM25 `tsv_ctx` + HNSW `emb_qwen4b_ctx` via Ollama) + `formulas` + `doc_refs` citation traversal in a standalone MCP server usable across all homelab projects.
+- [x] **Curation & Metadata Enrichment:** Schema migrations `000–002`, `source_tier` + `calibrated_quality` normalization (`peer_reviewed` `7.26` / `preprint` `7.97` vs. `internal_project_doc` `3.99`), OpenAlex enrichment & citation graph (`doc_refs` `7.2 MB`), `kb_health_check.py` (15/15 invariants = 0).
+- [x] **Targeted New Papers (2024–2026 Frontier):** Harvested 69 new OpenAlex papers across 7 domains (`baseball`, `methods`, `ai-ml`, `prediction-markets`, `finance-quant`, `systems-infra`, `policy-discourse`).
+- [x] **Cross-Repo `kb-mcp` Server & Unified CLI:** Shipped `tools/kb_mcp_server.py` (6 MCP tools), `tools/kb_search.py` (hybrid RRF + citation boost), `tools/kb_cli.py`, global `~/.agents/skills/kb-research/SKILL.md`, and weekly `kb-maintenance.timer`.
+- [ ] **Optional Follow-Up:** Register `kb-mcp` in Antigravity MCP config (`~/.gemini/`), and optionally run `kb ingest-local` for remaining `150` uningested local files.
