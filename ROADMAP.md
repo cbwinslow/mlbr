@@ -1,67 +1,149 @@
-# MLBR Strategic Roadmap & Research Task List
+# MLBR Strategic Roadmap & Recursive High-Stakes Task Tree
 
-> Canonical living plan for the **5-Tier Hierarchical MLB Quantitative Platform**
+> Canonical living plan & progress tracker for the **5-Tier Hierarchical MLB Quantitative Platform**
 > (`Atomic Pitch Telemetry → Player Projections → Team BaseRuns → Game Simulation → Prediction Market Valuation`).
-> Last updated: **2026-12-14** (`main @ c77b0d8`).
+> Last updated: **2026-12-15** (`main @ 212e4c5` | `36/36` proofs | `74/74` Study–Lab parity | `165/165` Quarto pages).
 
 ---
 
 ## 1. Platform Health Snapshot (5-Tier Audit)
 
-| Tier | Production Engine | Grade | Verified State | Key Next Upgrade |
+| Tier | Production Engine | Grade | Verified State | Next High-Stakes Objective |
 |:---|:---|:---:|:---|:---|
-| **1. Atomic Pitch Telemetry & Neural** | `v_statcast_features` (14.64M pitches, NULL-clean, ZSTD, `36/36` proofs) + **PitchNet v2.1** (`model_v21.py`, pure-ONNX, live-vs-Silver `< 0.0025`) | **A** | Production-ready; atomic `materialize_v21.py`, `max_len=128` chunking | Add pitcher/batter latent embeddings & counterfactual pitch-sequencing study (`#3` below) |
-| **2. Player Projections** | `EXP-004` (Marcel), `EXP-007` (PECOTA k-NN + ZiPS 5-yr + KKT M5), `EXP-073` (Marcel + PitchNet v2.1 OLS + OAA: `7.06 W` RMSE / `R² = 0.625` on 2026) | **B+** | Strong baseline | Upgrade PECOTA/ZiPS aging & cliff models with Hawk-Eye biomechanics + `PitchNet v2.1` (`#1` below) |
-| **3. Team BaseRuns & Context** | `EXP-006/008/012/013/024` + `EXP-061..064` (`22,763`-game rolling moneyline spine) | **A-** | Clean historical spine | Add catcher framing (`EXP-012`), role-based bullpen availability, and travel/timezone fatigue (`EXP-077`) |
-| **4. Game Monte Carlo Simulator** | **C99 `GameSimulator v3.0`** (`pkg/mlbr/src/game_sim.c`, `mlbr v0.3.0`, `1e-12` C-vs-R parity) | **A-** | Empirical 2021–2025 Retrosheet GIDP & baserunning | Re-run `EXP-073` 2027 forecast on `c99-v3.0` pre-Opening Day; build pitch-count & hook-coupled `Sim-v4` (`#2` below) |
-| **5. Prediction Markets** | Live `KXMLBKS` `K5` (`M4` + `PitchNet v2.1` + `C99`) + daily ingest timer (`mlbr-live-timestamps-ingest.timer`) + EOD settler | **A** | Proven positive alpha (`+13.98%` to `+23.02%` ROI at `+1c`) | **Freeze 2026 H2 tuning**; run 2027 H1 live paper trading, then re-gate `EXP-076` quadratic hook hazard (`I((pitches - 60)^2)`) |
+| **1. Atomic Pitch Telemetry & Neural** | `v_statcast_features` (`14.64M` pitches, NULL-clean, ZSTD, `36/36` proofs) + **PitchNet v2.1** (`model_v21.py`, pure-ONNX, live-vs-Silver `< 0.0025`) | **A** | Production-ready; atomic `materialize_v21.py`, `max_len=128` chunking | **`EXP-080` (`Sequencing Entropy+`)** counterfactual pitch sequencing & YoY skill stickiness |
+| **2. Player Projections** | `EXP-004` (Marcel), `EXP-007` (PECOTA/ZiPS), `EXP-073` (`7.06 W` RMSE / `R²=0.625` on 2026), `EXP-077` (`PECOTA-Bio` v1: `ISO -22.8 bps`, `p=0.988`) | **A-** | `ADR-076` gated; Hawk-Eye `ISO` validated | **`EXP-078` (`PECOTA-Bio v2`)** competing-risks injury vs. skill collapse + start-by-start velocity slope + `ISO` wiring |
+| **3. Team BaseRuns & Context** | `EXP-006/008/012/013/024` + `EXP-061..064` (`22,763`-game rolling moneyline spine) | **A-** | Clean historical spine | **`EXP-082` (`Moneyline Context v2`)** catcher framing, role-based bullpen availability, travel/timezone fatigue |
+| **4. Game Monte Carlo Simulator** | **C99 `GameSimulator v3.0`** (`pkg/mlbr/src/game_sim.c`, `mlbr v0.3.0`, `1e-12` C-vs-R parity) | **A-** | Empirical 2021–2025 Retrosheet GIDP & baserunning | **`EXP-079` (`Sim-v4`)** pitch-count accumulation, TTO decay & empirical hook-hazard coupled C99 engine |
+| **5. Prediction Markets** | Live `KXMLBKS` `K5` (`M4` + `PitchNet v2.1` + `C99`) + daily ingest timer (`mlbr-live-timestamps-ingest.timer`) + EOD settler | **A** | Proven positive alpha (`+13.98%` to `+23.02%` ROI at `+1c`) | **`EXP-081` (`Hot-Arm Microstructure`)** behavioral overreaction on `627M` Polymarket + 1-min 2026 Kalshi candles; 2027 live paper ops |
 
 ---
 
-## 2. Four Bold, Publishable MLB Research Initiatives (Flagship Q-CRISP Queue)
+## 2. Master High-Stakes Objectives (Recursive Task Tree & Pre-Registered Gates)
 
-Each study combines our 14.64M-pitch lake, `PitchNet v2.1`, C99 simulator, and the local OpenAlex/BP Knowledge Base (`/srv/kb`, `5,209` docs / `105,627` chunks / `3,790` formulas) to add genuinely new findings to open sabermetrics:
+> **Execution Protocol:** Every flagship objective below has a dedicated, versioned `/goal` prompt in `docs/goals/`. Run any objective end-to-end via `/goal docs/goals/<filename>.md` inside a short-lived feature worktree off `main`.
 
-- [x] **Idea #1 — `PECOTA-Bio`: Biomechanics-Conditioned Aging & Performance-Cliff Prediction (Tier 2, `EXP-077` / `ADR-076` / Study 74)**
-  - *Question:* Do Hawk-Eye bat-speed decay, swing-length drift, arm-angle drift, and fastball extension loss predict next-season performance cliffs and IL stints **12 months before box-score stats drop**?
-  - *Result (2026-12-15):* Primary pre-registered gate **`REJECTED`** on locked 2026 OOS (`n=523` pitchers, `n=393` hitters; 4,000-rep player-clustered bootstrap): point estimates improved on every primary task (Pitcher `K-BB%` `M3` `-3.96 bps`, Hitter `wOBA` `M1` `-6.10 bps`, `p=0.928`; Cliff AUC `0.586→0.596` pitchers, `0.671→0.681` hitters), but 1-season clustered MDEs span zero. **Validated secondary discovery:** Full `M3` significantly improves Hitter `ISO (t+1)` RMSE by `-22.8 bps` (`0.0410→0.0387`, 95% CI `[-43.1, -2.56]`, `p=0.988`). Re-gate on multi-season `2026+2027` OOS.
-- [ ] **Idea #2 — `Sim-v4`: Pitch-Count & Hook-Hazard Coupled Neural Monte Carlo Game Simulator (Tier 1 → Tier 4)**
-  - *Question:* Does coupling `GameSimulator` to dynamic pitch-count accumulation, TTO decay, empirical hook hazard (`I((pitches - 60)^2)`), and bullpen handoffs beat static PA-level `c99-v3.0` on full-game win probability, totals, and live win-expectancy curves?
-- [ ] **Idea #3 — Counterfactual Pitch Sequencing & Information-Theory Value (`Sequencing Entropy+`, Tier 1)**
-  - *Question:* Using `PitchNet v2.1`'s calibrated `next_pitch` entropy (`pn21_next_entropy`) and conditional `P(whiff|swing)` / `P(cs|take)` / `xwOBA` heads, how many runs per 100 pitches do MLB pitchers/catchers leave on the table via predictability vs. suboptimal pitch selection, and is "Sequencing IQ+" a sticky YoY skill?
-- [ ] **Idea #4 — Live Prediction-Market Microstructure & "Hot-Arm" Behavioral Overreaction (Tier 5)**
-  - *Question:* Testing `/srv/kb`'s "hot arm" behavioral finance literature on `627M` Polymarket rows + 1-minute 2026 Kalshi `KXMLBKS`/`KXMLBGAME` candles: do live bettors systematically overreact to 1-inning K bursts relative to conjugate Bayesian / PitchNet true talent — explaining *why* `KXMLBKS NO_Only` captures structural alpha?
+### Completed Flagship Initiatives
+- [x] **`EXP-077` (`PECOTA-Bio` v1, Study 74 / Lab 74 / `ADR-076`):** Strictly causal, survivorship-controlled evaluation of Hawk-Eye biomechanics & `PitchNet v2.1` on locked `2026` OOS (`n=523` pitchers, `393` hitters; 4,000-rep player-clustered bootstrap). Primary gate **`REJECTED`** (directional gains across all primary tasks, but 1-season MDEs span zero); secondary **Hitter `ISO` `M3` `VALIDATED`** (`-22.8 bps`, `95% CI [-43.1, -2.56]`, `p=0.988`).
+- [x] **Knowledge Base (`/srv/kb`) Multi-Domain Upgrade (2026-12-15):** `3,987` curated docs, `100%` hybrid RRF embeddings, `P@5 = 0.9152`, `MRR = 0.9697`, `kb-mcp` server, `python/tools/search_kb.py`, and `.agents/skills/kb-research/SKILL.md`.
 
 ---
 
-## 3. Near-Term Engineering & 2027 Opening Day Checklist
+### Objective 1 (`P0` | Tier 2) — `EXP-078`: `PECOTA-Bio v2` (Competing-Risks Collapse, Start-by-Start Velocity Slope & `ISO` Promotion)
+- **Goal-Seek Prompt:** [`docs/goals/exp078_pecota_bio_v2.md`](docs/goals/exp078_pecota_bio_v2.md)
+- **Why High Stakes:** Directly resolves the 3 bottlenecks uncovered in `EXP-077`: (a) conflating acute workload/injury collapse with healthy skill decline, (b) coarse H2-minus-H1 velocity drift instead of start-by-start OLS velocity slope & pitch-mix shift entropy, and (c) wiring validated Hawk-Eye `bat_speed`/`blast_rate` into Tier-2 `ISO`/HR projections.
+- **Recursive Sub-Tasks:**
+  - [ ] **1.1 Spec & Literature (`specs/78_pecota_bio_v2_competing_risks.md`):**
+    - [ ] Query `/srv/kb` for competing-risks survival analysis (Fine-Gray / cause-specific hazards) & pitcher workload/injury slope models.
+    - [ ] Pre-register 3 mutually exclusive season `t+1` states: `S0 = Healthy Stable`, `S1 = Workload/IL Collapse (BF/PA <= 50%)`, `S2 = Healthy Skill Cliff (BF/PA > 50% & >= 1 SD rate drop)`.
+  - [ ] **1.2 Fine-Grained Causal Trajectory Features (DuckDB SQL over `v_statcast_features` + `v_statcast_biomechanics`):**
+    - [ ] Compute start-by-start / appearance-by-appearance **OLS fastball velocity slope** (`v_ff_slope_per_30d`), late-season velocity trough (`v_ff_last5_minus_season`), **arm-angle drift slope**, and **pitch-mix Jensen-Shannon divergence** (H2 vs. H1 arsenal shift) for pitchers (`2020–2026`).
+    - [ ] Compute month-by-month **bat-speed OLS slope**, **90th-percentile bat speed** (`bat_speed_p90`), **fast-swing rate (`>= 75 mph`)**, and **squared-up/blast trend** for hitters (`2023–2026`).
+  - [ ] **1.3 Multinomial Competing-Risks & Tier-2 `ISO` Bridge (`models/78_pecota_bio_v2_competing_risks.R`):**
+    - [ ] Fit nested Ridge multinomial (`M0` Marcel+Age vs. `M1` +Trajectory Bio vs. `M3` Full) on `train` / `val` (`2024→2025`) / locked `2026` OOS.
+    - [ ] Evaluate cause-specific `S1` (Workload Collapse) and `S2` (Healthy Skill Cliff) LogLoss & AUC separately with 4,000-rep player-clustered bootstrap.
+    - [ ] Benchmark a clean **Hawk-Eye `ISO`/HR Tier-2 projection module** (`M0` Marcel `ISO` vs. `M1_Bio` `bat_speed + blast_rate + swing_length` vs. `EXP-073` team run-scoring impact).
+  - [ ] **1.4 Publication, Audit & Closeout:**
+    - [ ] Generate 3 Dark Cyber 4-asset figures (`fig_78_competing_risks_calibration`, `fig_78_velo_slope_trajectories`, `fig_78_iso_power_bridge`), Gold ZSTD Parquets, `EXP-078` registry entry, `ADR-077`, Study 75 + Lab 75 (`75/75` parity), independent audit, and full `make verify`.
+- **Success Criteria / Pre-Registered Gate:**
+  - `S1` (Workload Collapse) OR `S2` (Healthy Skill Cliff) multiclass/binary LogLoss `95% clustered CI hi < 0` vs. `M0` on locked `2026` OOS; AND Hitter `ISO` `M1_Bio` confirms `95% CI hi < 0` without pitcher-trained `PitchNet v2.1`.
 
-### Completed (2026-12-14)
+---
+
+### Objective 2 (`P0` | Tier 1 → Tier 4) — `EXP-079`: `Sim-v4` Pitch-Count & Hook-Hazard Coupled C99 Neural Monte Carlo Simulator
+- **Goal-Seek Prompt:** [`docs/goals/exp079_sim_v4_hook_coupled.md`](docs/goals/exp079_sim_v4_hook_coupled.md)
+- **Why High Stakes:** Upgrades `mlbr`'s flagship C99 `GameSimulator v3.0` (`pkg/mlbr/src/game_sim.c`) from static PA-level starter BF draws to a **pitch-count-aware, TTO-decaying, empirically hook-coupled** simulator — directly improving full-game win probability, F5/full-game totals, starter K distributions, and live in-game win expectancy (`mlbr v0.4.0`).
+- **Recursive Sub-Tasks:**
+  - [ ] **2.1 Spec & Empirical Pitch-Per-PA / Hook Calibration (`specs/79_sim_v4_pitch_count_hook_engine.md`):**
+    - [ ] Fit strictly causal (`2021–2024` train / `2025` val) empirical **pitches-per-PA distributions** conditional on PA outcome (`SO`, `BB`, `HR`, `1B`, `2B`, `3B`, `OUT`) and pitcher pitch-efficiency tier.
+    - [ ] Fit strictly causal **within-game TTO velocity/K/wOBA decay** and **end-of-inning / mid-inning managerial hook hazard** (`pitches_so_far`, `I((pitches_so_far - 60)^2)`, `inning`, `runs_allowed`, `score_diff`, `tto`).
+  - [ ] **2.2 C99 Engine Upgrade (`pkg/mlbr/src/game_sim.c` → `c99-v4.0`, `mlbr v0.4.0`):**
+    - [ ] Add optional `sim_mode = c("pa_v3", "pitch_hook_v4")` to `SimConfig` (`pkg/mlbr/R/domain_s7.R`) keeping 100% backward compatibility with `c99-v3.0`.
+    - [ ] Implement dynamic pitch-count accumulation, TTO multiplier curve, stochastic hook check, and multi-tier bullpen handoff (`high_leverage` vs. `low_leverage` reliever profiles) in C99 + exact R reference implementation.
+    - [ ] Lock `1e-12` C-vs-R parity unit tests in `pkg/mlbr/tests/testthat/test-game-simulator.R` and verify `R CMD check` `0/0/0`.
+  - [ ] **2.3 Locked `2026` Full-Season Benchmark (`models/79_sim_v4_benchmark.R`):**
+    - [ ] Benchmark `c99-v4.0` vs. `c99-v3.0` across all `2,429` locked `2026` MLB regular-season games on: (a) Full-Game Win Prob LogLoss & Brier, (b) F5 & Full-Game Totals RMSE/CRPS, (c) Starter `IP` & `K` distribution calibration (KS / CRPS).
+    - [ ] Compute date-clustered 4,000-rep bootstrap 95% CIs (`MDE`, calibration slope).
+  - [ ] **2.4 Publication, Audit & Closeout:**
+    - [ ] 3 Dark Cyber 4-asset figures, Gold ZSTD Parquets, `EXP-079`, `ADR-078`, Study 76 + Lab 76 (`76/76` parity), independent audit, `R CMD check 0/0/0`, full `make verify`.
+- **Success Criteria / Pre-Registered Gate:**
+  - `c99-v4.0` maintains `1e-12` C-vs-R parity and `0/0/0` `R CMD check`; beats `c99-v3.0` with `95% date-clustered CI hi < 0` on at least one of (Full-Game Win LogLoss, Totals CRPS, or Starter K/IP CRPS) with zero degradation (`> 2 bps`) on the others.
+
+---
+
+### Objective 3 (`P1` | Tier 1) — `EXP-080`: Counterfactual Pitch Sequencing & Information-Theory Run Value (`Sequencing Entropy+`)
+- **Goal-Seek Prompt:** [`docs/goals/exp080_sequencing_entropy_plus.md`](docs/goals/exp080_sequencing_entropy_plus.md)
+- **Why High Stakes:** Answers a genuinely novel open-sabermetrics question using `PitchNet v2.1`'s calibrated `next_pitch` entropy (`pn21_next_entropy`) and conditional `P(whiff|swing)` / `P(cs|take)` / `xwOBA` heads: *how many runs per 100 pitches do pitchers/catchers leave on the table via predictability vs. suboptimal pitch selection, and is `Sequencing IQ+` a sticky YoY skill?*
+- **Recursive Sub-Tasks:**
+  - [ ] **3.1 Spec & KB Literature (`specs/80_sequencing_entropy_counterfactual.md`):**
+    - [ ] Search `/srv/kb` for game-theoretic pitch sequencing, mixed-strategy Nash equilibria, and information-theory entropy in baseball.
+    - [ ] Formalize **Expected Pitch Run Value** $\widehat{\text{RV}}(p_t \mid h_{t-1})$ and **Counterfactual Optimal-Arsenal Gap** $\Delta \text{RV}_{\text{seq}} = \mathbb{E}_{\pi_{\text{obs}}}[\widehat{\text{RV}}] - \min_{k \in \mathcal{A}_p} \widehat{\text{RV}}(k \mid h_{t-1})$ with overlap/positivity diagnostics.
+  - [ ] **3.2 Full-Population Computation (`2020–2026`, `~4.5M` pitches via DuckDB + ONNX):**
+    - [ ] Compute count- and arsenal-size-normalized `Sequencing Entropy+` (`z`-scored within pitcher repertoire size `k` and count state) and counterfactual `Sequencing IQ+` across `2020–2026`.
+    - [ ] Decompose variance across `pitcher` vs. `catcher` vs. `pitcher × catcher` battery pairs using `lme4` mixed-effects models (split-half & YoY reliability $r$).
+  - [ ] **3.3 Predictive Validation (`2025 → 2026` Locked OOS):**
+    - [ ] Test whether `Sequencing Entropy+` and `Sequencing IQ+` predict next-season `K-BB%`, `FIP`, and TTO decay above `Stuff+` / `PitchNet v2.1` baseline (`4,000`-rep player-clustered bootstrap).
+  - [ ] **3.4 Publication, Audit & Closeout:**
+    - [ ] 3 Dark Cyber 4-asset figures (including pitcher/catcher leaderboards & count-state entropy heatmaps), Gold ZSTD Parquets, `EXP-080`, `ADR-079`, Study 77 + Lab 77, independent audit, full `make verify`.
+- **Success Criteria / Pre-Registered Gate:**
+  - Split-half reliability $r > 0.60$ and YoY reliability $r > 0.40$ after controlling for arsenal size; honest clustered-bootstrap gate on `2026` OOS incremental run-prevention value.
+
+---
+
+### Objective 4 (`P1` | Tier 5) — `EXP-081`: Live Prediction-Market Microstructure & "Hot-Arm" Behavioral Overreaction
+- **Goal-Seek Prompt:** [`docs/goals/exp081_hot_arm_microstructure.md`](docs/goals/exp081_hot_arm_microstructure.md)
+- **Why High Stakes:** Tests behavioral finance's "hot-hand / hot-arm" overreaction hypothesis directly on our `627M` Polymarket rows and 1-minute `2026` Kalshi `KXMLBKS` / `KXMLBGAME` candles — explaining *structurally why* `KXMLBKS NO_Only` captures `+14% to +23%` ROI and whether live `KXMLBGAME` exhibits exploitable post-big-inning mean reversion.
+- **Recursive Sub-Tasks:**
+  - [ ] **4.1 Spec, Privacy Guard (`ADR-021`) & KB Literature (`specs/81_hot_arm_market_microstructure.md`):**
+    - [ ] Query `/srv/kb` (`--topic prediction-markets` & `--topic baseball`) for hot-hand fallacy, sports-betting overreaction, and prediction-market microstructure papers.
+    - [ ] Strictly enforce `ADR-021` (zero raw Kalshi/Polymarket prices leaked into `data/gold/` or `site/`; publish only aggregated statistics, basis-point deltas, and calibration curves) and **freeze 2026 H2 `KXMLBKS` production hyperparameters** (diagnostic/explanatory study only).
+  - [ ] **4.2 Event-Study Alignment (1-Min Candles × Statcast Inning-End Timestamps):**
+    - [ ] Align `2026` `KXMLBKS` 1-minute candles around 2-K and 3-K innings (`"Hot-Arm"` shocks) vs. 0-K innings (`"Cold-Arm"` shocks).
+    - [ ] Measure immediate market implied-probability jump $\Delta p_{\text{mkt}}$ vs. conjugate Bayesian / `PitchNet v2.1` rational posterior jump $\Delta p_{\text{Bayes}}$ (`Overreaction Ratio` = $\Delta p_{\text{mkt}} / \Delta p_{\text{Bayes}}$).
+    - [ ] Replicate event study on `KXMLBGAME` / Polymarket around early-inning (`Inn 1–3`) multi-run bursts vs. `GameSimulator` rational Win Expectancy shift.
+  - [ ] **4.3 Markout, Mean-Reversion & Liquidity Audit:**
+    - [ ] Compute 5-min, 15-min, 30-min, and settlement markouts conditional on overreaction magnitude, spread, and order-book volume, with date-clustered 4,000-rep bootstrap 95% CIs.
+  - [ ] **4.4 Publication, Audit & Closeout:**
+    - [ ] 3 Dark Cyber 4-asset figures (event-study impulse response, overreaction ratio by inning, settlement markout curve), Gold aggregated Parquets, `EXP-081`, `ADR-080`, Study 78 + Lab 78, independent audit, full `make verify`.
+- **Success Criteria / Pre-Registered Gate:**
+  - Date-clustered 95% CI on `Overreaction Ratio > 1.0` after 2+ K innings in `KXMLBKS`, plus exact decomposition of what fraction of `K5 NO_Only` alpha originates from post-burst overreaction vs. hook-hazard mispricing.
+
+---
+
+### Objective 5 (`P1` | Tier 3) — `EXP-082`: Historical Moneyline Spine v2 (Catcher Framing + Bullpen Availability + Travel/Rest)
+- **Goal-Seek Prompt:** [`docs/goals/exp082_moneyline_context_v2.md`](docs/goals/exp082_moneyline_context_v2.md)
+- **Why High Stakes:** Closes the final Tier-3 contextual gap on our `22,763`-game historical rolling moneyline spine (`EXP-061..064`) by adding strictly causal catcher framing (`EXP-012`, with 2026 ABS interaction!), role-based bullpen pitch-count fatigue (`1d/3d/7d` rolling workloads), and cross-timezone travel/rest (`EXP-022`).
+- **Recursive Sub-Tasks:**
+  - [ ] **5.1 Spec & Causal Feature Engineering (`specs/82_moneyline_context_v2.md`):**
+    - [ ] Build strictly `d < game_date` catcher framing runs saved (`csaa_pitch` rolling EB prior, interacted with `is_abs_2026` per `EXP-059`).
+    - [ ] Build strictly `d < game_date` bullpen availability index (top-3 high-leverage relievers' pitches thrown in last 1d, 2d, 3d + consecutive days worked).
+    - [ ] Build strictly `d < game_date` travel distance (Haversine stadium km), timezone shift (`abs(delta_tz)`), and days-since-off-day fatigue features.
+  - [ ] **5.2 Multi-Season Rolling Evaluation (`models/82_moneyline_context_v2.R`):**
+    - [ ] Benchmark nested ablations (`Base 43-feat EXP-063` → `+Framing` → `+Bullpen` → `+Travel/Rest` → `Full`) across `2016–2025` rolling OOS + locked `2026` OOS (`date-clustered` 4,000-rep bootstrap LogLoss & Brier).
+  - [ ] **5.3 Publication, Audit & Closeout:**
+    - [ ] Materialize Silver `v_game_spine_context` (if validated), 3 Dark Cyber 4-asset figures, `EXP-082`, `ADR-081`, Study 79 + Lab 79, independent audit, full `make verify`.
+- **Success Criteria / Pre-Registered Gate:**
+  - Pooled OOS (`2016–2025`) AND locked `2026` OOS LogLoss reduction with `95% date-clustered CI hi < 0` (and explicit verification that framing weight attenuates in `2026` ABS regime).
+
+---
+
+## 3. 2027 Opening Day Pre-Flight & Production Ops Checklist (`P0` Seasonal)
+
 - [x] Install & enable `mlbr-live-timestamps-ingest.timer` (`09:30 UTC` daily telemetry + schedule snapshot).
-- [x] Gate `AUD-065` quadratic pitch-count hook hazard (`EXP-076` / `ADR-075`; Stage 1a `-32.6 bps`, held out of prod until 2027 H1 doubles cluster power).
-- [x] Fix `.agents/scripts/check_guardrails.py` CLI/stdin handling (`tests/test_check_guardrails.py`).
-- [x] Harden `python/pitchnet/`: atomic key-checked `materialize_v21.py`, zero hardcoded paths, `max_len=128` chunking in `score_live.py`, verified `< 0.0025` real live-feed → Silver parity.
-- [x] Full-population Silver `statcast_features` rebuild (`14,643,543` pitches, `bad_attack_zone = 0`, `bad_is_chase = 0`, 100% ZSTD) + permanent `proof_lake` check (`36/36 PASS`, `R CMD check` `0/0/0`).
-
-### Active / Upcoming
-- [x] Build `python/tools/search_kb.py` + `.agents/skills/kb-research/SKILL.md` for instant Postgres `kb` search (`documents`, `chunks`, `formulas`) inside `mlbr`.
-- [ ] **2027 Opening Day Pre-Flight (March 2027):**
-  - [ ] Enable `ops/mlbr-live-kprop-paper.timer` and `ops/mlbr-live-kprop-settle.timer`.
-  - [ ] Re-run `EXP-073` 2027 win-total & 12-team bracket projections on `c99-v3.0` (`mlbr v0.3.0`) with final Opening Day 26-man rosters.
-  - [ ] Monitor first 30 days of 2027 live paper trading; once 2027 H1 completes, re-gate `EXP-076` quadratic hook hazard on combined `2026 H2 + 2027 H1` (`MDE ~3 bps`).
-- [ ] **Historical Moneyline (`EXP-077`):** Add catcher framing (`EXP-012`), role-based bullpen availability, and travel/rest to the 43-feature `EXP-063` rolling spine (`n = 22,763` games).
-- [ ] **Repo & CI Hygiene:**
-  - [ ] Move Quarto `site/docs/` (~406 MB) deployment to GitHub Actions so worktrees spin up in `< 2s`.
-  - [ ] Migrate `torch.onnx.export(..., dynamo=True)` when upgrading PyTorch to clear ONNX deprecation warnings.
-  - [ ] At next PitchNet model version (`v2.2` post-2027), rename legacy Silver `pn21_next_*` / `pn21_csw_cum` columns.
+- [x] Gate `AUD-065` quadratic pitch-count hook hazard (`EXP-076` / `ADR-075`; held out of prod until 2027 H1).
+- [x] Harden `python/pitchnet/` & rebuild full-population Silver `statcast_features` (`14.64M` pitches, `36/36` proofs).
+- [ ] **March 2027 Opening Day Launch:**
+  - [ ] Enable `ops/mlbr-live-kprop-paper.timer` and `ops/mlbr-live-kprop-settle.timer`; verify dry-run EOD settlement.
+  - [ ] Re-run `EXP-073` 2027 win-total & 12-team bracket projections on `c99-v3.0` (`mlbr v0.3.0`, or `c99-v4.0` if `EXP-079` promotes) with final Opening Day 26-man rosters + `EXP-078` Hawk-Eye `ISO` prior.
+- [ ] **July 2027 Mid-Season Re-Gate:**
+  - [ ] Re-gate `EXP-076` quadratic hook hazard (`I((pitches - 60)^2)`) on combined `2026 H2 + 2027 H1` (`MDE ~3 bps`).
+- [ ] **October 2027 Post-Season Re-Gate:**
+  - [ ] Re-gate `EXP-077` / `EXP-078` (`PECOTA-Bio`) on combined `2026 + 2027` locked OOS (`MDE` halved).
 
 ---
 
-## 4. Knowledge Base (`/srv/kb`) Upgrade Plan (COMPLETED 2026-12-15)
+## 4. Platform, Repo & CI Hygiene Backlog (`P2`)
 
-Upgraded `/srv/kb` (`/mnt/storage/kb`) & Postgres `kb` scorecard (`2026-12-15`): `3,987` active curated docs (`1,276` noise archived, `15` deduped), `pub_year` `0 → 1,974`, `openalex_id` `0 → 1,416`, `doi` `0 → 1,222`, `100%` active chunk coverage (`tsv_ctx`, `emb_qwen06`, `emb_qwen4b`, `formulas.emb`), `+69` newly harvested papers across 7 domains; **Precision@5 = `0.9152`**, **MRR = `0.9697`**, **`100%` topic isolation**, **`0` internal/peer-reviewed leakage**, **`463.4 ms` p50 hybrid RRF latency**.
-
-- [x] **Curation & Metadata Enrichment:** Schema migrations `000–002`, `source_tier` + `calibrated_quality` normalization (`peer_reviewed` `7.26` / `preprint` `7.97` vs. `internal_project_doc` `3.99`), OpenAlex enrichment & citation graph (`doc_refs` `7.2 MB`), `kb_health_check.py` (15/15 invariants = 0).
-- [x] **Targeted New Papers (2024–2026 Frontier):** Harvested 69 new OpenAlex papers across 7 domains (`baseball`, `methods`, `ai-ml`, `prediction-markets`, `finance-quant`, `systems-infra`, `policy-discourse`).
-- [x] **Cross-Repo `kb-mcp` Server & Unified CLI:** Shipped `tools/kb_mcp_server.py` (6 MCP tools), `tools/kb_search.py` (hybrid RRF + citation boost), `tools/kb_cli.py`, global `~/.agents/skills/kb-research/SKILL.md`, and weekly `kb-maintenance.timer`.
-- [ ] **Optional Follow-Up:** Register `kb-mcp` in Antigravity MCP config (`~/.gemini/`), and optionally run `kb ingest-local` for remaining `150` uningested local files.
+- [ ] **GitHub Actions Quarto Deployment:** Move rendered `site/docs/` (~406 MB) out of tracked git history into a GH Actions `gh-pages` workflow so feature worktrees spin up in `< 2s`.
+- [ ] **PyTorch ONNX Export Modernization:** Migrate `torch.onnx.export(..., dynamo=True)` in `python/pitchnet/model_v2*.py` when upgrading PyTorch to clear deprecation warnings.
+- [ ] **PitchNet `v2.2` Silver Column Cleanup (Post-2027):** Rename legacy `pn21_next_*` / `pn21_csw_cum` columns in Silver when rebuilding PitchNet v2.2.
+- [ ] **Optional `/srv/kb` Follow-Ups:** Register `kb-mcp` in global Antigravity MCP config (`~/.gemini/`) and run `kb ingest-local` for remaining ~150 uningested local files.
