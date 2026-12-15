@@ -330,7 +330,7 @@
   </url>
   <url>
     <loc>https://cloudcurio.cc/gallery.html</loc>
-    <lastmod>2026-12-15T20:08:23.982Z</lastmod>
+    <lastmod>2026-12-15T20:35:38.047Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/architecture.html</loc>
@@ -546,7 +546,7 @@
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/experiment_registry.html</loc>
-    <lastmod>2026-11-16T07:29:56.777Z</lastmod>
+    <lastmod>2026-12-15T20:36:58.835Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/analyses/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.html</loc>
@@ -659,5 +659,13 @@
   <url>
     <loc>https://cloudcurio.cc/analyses/17_batter_hr_total_bases_props.html</loc>
     <lastmod>2026-11-22T03:54:41.582Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/75_pecota_bio_v2_competing_risks.html</loc>
+    <lastmod>2026-12-15T20:35:37.961Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab75_pecota_bio_v2_competing_risks.html</loc>
+    <lastmod>2026-12-15T20:35:38.047Z</lastmod>
   </url>
 </urlset>

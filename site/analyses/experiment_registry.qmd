@@ -115,8 +115,8 @@ if (length(experiments) == 0) {
     if (length(exp$artifacts) > 0) {
       cat("#### Artifacts & Research Links\n")
       for (aname in names(exp$artifacts)) {
-        target <- exp$artifacts[[aname]]
-        if (grepl("^http", target)) {
+        target <- paste(as.character(unlist(exp$artifacts[[aname]])), collapse = ", ")
+        if (length(target) == 1L && grepl("^http", target)) {
           cat(sprintf("- **%s**: [%s](%s)\n", aname, target, target))
         } else {
           cat(sprintf("- **%s**: `%s`\n", aname, target))
