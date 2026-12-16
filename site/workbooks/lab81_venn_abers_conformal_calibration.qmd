@@ -1,0 +1,25 @@
+---
+title: "Lab 81: Venn-Abers Conformal Calibration & Abstention"
+subtitle: "Interactive RStudio Workbook for Study 81 (EXP-084 / ADR-083)"
+categories: [Workbook, Conformal Prediction, Calibration, Prediction Markets]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+This hands-on workbook pairs with [Study 81: Venn-Abers Conformal Calibration & Market Abstention on Sim-v4](../analyses/81_venn_abers_conformal_calibration.qmd). Run it locally in RStudio Server via:
+
+```r
+source("workbooks/lab81_venn_abers_conformal_calibration.R")
+```
+
+## Learning Objectives
+1. Compare smooth parametric `ADR-069` logistic temperature (`ECE = 0.0152`) against non-parametric Inductive Venn-Abers (`mlbr v0.4.5`) across `2,429` locked `2026` `Sim-v4` games.
+2. Evaluate conformal abstention (`p0 > mid + 2%`) and Shafer anytime-valid e-values (`mlbr_evalue_betting_test()`) on `4,818` real `2026` `KXMLBGAME` contracts.
+3. Verify the `engine_version` provenance guard preventing cross-generator exchangeability violations.
+
+## Mentor Checkpoints
+- **Checkpoint 1:** Why do 2-parameter smooth logistic maps beat isotonic step functions on binary win-probability calibration?
+- **Checkpoint 2:** What does Shafer $E_T < 1$ across all pre-game `KXMLBGAME` policies prove about pre-game efficiency vs. live in-game `KXMLBKS` (`EXP-081`)?
+- **Checkpoint 3:** Why is generator exchangeability (`expected_engine_version`) mandatory for conformal calibration validity?

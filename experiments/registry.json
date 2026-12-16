@@ -2354,6 +2354,62 @@
     }
   },
   {
+    "id": "EXP-084-VENN-ABERS-CONFORMAL",
+    "title": "Venn-Abers Inductive Conformal Calibration & Abstention on Sim-v4",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "REJECTED",
+    "updated_at": "2026-12-16 13:44:35 UTC",
+    "summary": "Point-calibration replacement gate REJECTED (ADR-083): ADR-069 parametric temperature scaling (LL=0.6863, ECE=0.0152) beats Inductive Venn-Abers both cross-generator (VA LL=0.6881, +18.1 bps) and same-generator 2026 H1->H2 (0.6817 vs 0.6836). However, Venn-Abers conformal abstention cuts KXMLBGAME Maker losses by 2.52 pp (-3.27% -> -0.75%) while all pre-game policies yield Shafer E < 1.0, confirming pre-game moneyline efficiency. Retain ADR-069 for Tier-4 point probabilities and keep mlbr_venn_abers_fit/predict() (mlbr v0.4.5 with engine_version guard) as a tail-risk abstention veto.",
+    "hypotheses": [
+      "H1: Inductive Venn-Abers beats ADR-069 on locked 2026 Sim-v4 LogLoss and Brier Score -> REJECTED (+18.1 bps cross-gen, +19.2 bps same-gen H2).",
+      "H2: Conformal interval abstention [p0, p1] improves KXMLBGAME Maker ROI vs ADR-069 point-edge thresholds -> PARTIAL (+2.52 pp loss reduction, -3.27% to -0.75%, but all pre-game policies yield Shafer E < 1.0)."
+    ],
+    "formulas": {
+      "venn_abers_interval": "p_0(x)=g_0(s(x)), p_1(x)=g_1(s(x)) via PAVA; p_VA=p_1/(1-p_0+p_1)",
+      "conformal_abstention": "Trade YES iff p_0 > p_mkt + eps; NO iff p_1 < p_mkt - eps; else ABSTAIN"
+    },
+    "metrics": {
+      "n_games_2026": 2429,
+      "n_dates_2026": 184,
+      "adr069_ll": 0.6863,
+      "adr069_brier": 0.2466,
+      "adr069_ece": 0.0152,
+      "va_raw_ll": 0.6881,
+      "va_raw_delta_ll_bps": 18.1,
+      "va_raw_ece": 0.0375,
+      "va_raw_mean_width": 0.0059,
+      "same_gen_h2_adr069_ll": 0.6817,
+      "same_gen_h2_va_ll": 0.6836,
+      "same_gen_h2_va_width": 0.0067,
+      "kalshi_n_contracts": 4818,
+      "kalshi_adr069_1pct_maker_roi_pct": -3.27,
+      "kalshi_va_p0_mid_maker_roi_pct": -0.96,
+      "kalshi_va_p0_mid2pct_maker_roi_pct": -0.75,
+      "kalshi_va_p0_mid2pct_shafer_e": 0.459,
+      "adr": "ADR-083"
+    },
+    "features": [
+      "p_home_raw",
+      "p_home_adr069",
+      "venn_abers_p0",
+      "venn_abers_p1",
+      "venn_abers_width",
+      "shafer_e_value"
+    ],
+    "artifacts": {
+      "spec": "specs/84_venn_abers_conformal_calibration.md",
+      "script": "models/84_venn_abers_conformal_calibration.R",
+      "study": "site/analyses/81_venn_abers_conformal_calibration.qmd",
+      "workbook": "workbooks/lab81_venn_abers_conformal_calibration.R",
+      "workbook_qmd": "site/workbooks/lab81_venn_abers_conformal_calibration.qmd",
+      "summary_json": "models/exp084_summary.json",
+      "gold_calibration": "data/processed/exp084_venn_abers_calibration_2026.parquet",
+      "gold_reliability": "data/processed/exp084_venn_abers_reliability_bins.parquet",
+      "gold_abstention": "data/processed/exp084_venn_abers_abstention_2026.parquet"
+    }
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,

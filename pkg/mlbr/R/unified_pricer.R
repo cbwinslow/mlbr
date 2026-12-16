@@ -430,3 +430,142 @@ mlbr_price_game_slate <- function(games,
   if (any(bad)) stop(sprintf("mlbr_price_game_slate(): worker failure on game %d.", which(bad)[1L]), call. = FALSE)
   dplyr::bind_rows(rows)
 }
+
+
+#' Fit an Inductive Venn-Abers Conformal Probability Calibrator
+#'
+#' Stores a strictly causal calibration set `(scores, labels)` for Inductive
+#' Venn-Abers Prediction (Vovk & Petej 2014; Angelopoulos & Bates 2023
+#' `c69aa191d8363c25`; Silva Filho et al. 2023 `a4147e40f8c78743`). Downstream
+#' calls to [mlbr_venn_abers_predict()] compute exact distribution-free
+#' multiprobability intervals `[p0, p1]` via isotonic regression (`stats::isoreg`),
+#' enabling principled abstention whenever a prediction-market price falls inside
+#' `[p0, p1]`.
+#'
+#' @param scores Numeric vector of uncalibrated model scores or raw probabilities
+#'   from a strictly prior calibration split.
+#' @param labels Binary numeric/logical vector of realized outcomes (`0`/`1`).
+#' @param engine_version Optional character scalar recording the score generator
+#'   version (e.g., `"c99-v4.0"`) so [mlbr_venn_abers_predict()] can fail fast on
+#'   cross-generator exchangeability violations (`EXP-084`).
+#' @return An S3 object of class `"mlbr_venn_abers"` containing sorted calibration
+#'   scores, labels, and optional `engine_version`.
+#' @export
+mlbr_venn_abers_fit <- function(scores, labels, engine_version = NULL) {
+  if (is.logical(labels)) labels <- as.numeric(labels)
+  if (!is.numeric(scores) || length(scores) < 10L || any(!is.finite(scores))) {
+    stop("mlbr_venn_abers_fit(): `scores` must be a finite numeric vector of length >= 10.", call. = FALSE)
+  }
+  if (!is.numeric(labels) || length(labels) != length(scores) || any(!is.finite(labels)) ||
+      any(!(labels %in% c(0, 1)))) {
+    stop("mlbr_venn_abers_fit(): `labels` must be a binary (0/1) vector matching `scores`.", call. = FALSE)
+  }
+  if (!is.null(engine_version) && (!is.character(engine_version) || length(engine_version) != 1L || !nzchar(engine_version))) {
+    stop("mlbr_venn_abers_fit(): `engine_version` must be NULL or a single non-empty string.", call. = FALSE)
+  }
+  ord <- order(scores)
+  structure(
+    list(
+      scores = as.numeric(scores[ord]),
+      labels = as.numeric(labels[ord]),
+      n_cal = length(scores),
+      engine_version = engine_version
+    ),
+    class = "mlbr_venn_abers"
+  )
+}
+
+#' Predict Venn-Abers Calibrated Probabilities, Conformal Intervals & Abstention
+#'
+#' For each new score \eqn{s^*}, fits two exact isotonic regressions
+#' (`stats::isoreg`) over the calibration set augmented with `(s*, 0)` and
+#' `(s*, 1)` to produce guaranteed finite-sample probability bounds `[p0, p1]`
+#' and the canonical regularized Venn-Abers point estimate
+#' \eqn{p_{\text{VA}} = p_1 / (1 - p_0 + p_1)}. When `p_mkt` is supplied,
+#' abstains whenever \eqn{p_{\text{mkt}} \in [p_0, p_1]}.
+#'
+#' @param object An `"mlbr_venn_abers"` object from [mlbr_venn_abers_fit()].
+#' @param newdata Numeric vector of new model scores to calibrate.
+#' @param p_mkt Optional numeric vector of market prices in `(0, 1)` matching
+#'   `newdata` to compute conformal abstention (`"YES"`, `"NO"`, or `"ABSTAIN"`).
+#' @param round_digits Optional integer rounding precision for score deduplication
+#'   to accelerate large slates (default `NULL` = exact unique scores).
+#' @param expected_engine_version Optional character scalar verified against
+#'   `object$engine_version`; raises an error on mismatch to prevent silent
+#'   cross-generator calibration shift (`EXP-084`).
+#' @return A `tibble` with `score`, `p0`, `p1`, `p_va`, `width` (plus `p_mkt`,
+#'   `action`, and `guaranteed_edge` when `p_mkt` is provided).
+#' @export
+mlbr_venn_abers_predict <- function(object, newdata, p_mkt = NULL, round_digits = NULL,
+                                    expected_engine_version = NULL) {
+  if (!inherits(object, "mlbr_venn_abers")) {
+    stop("mlbr_venn_abers_predict(): `object` must be an 'mlbr_venn_abers' object.", call. = FALSE)
+  }
+  if (!is.null(expected_engine_version)) {
+    if (is.null(object$engine_version) || !identical(object$engine_version, expected_engine_version)) {
+      stop(sprintf("mlbr_venn_abers_predict(): engine_version mismatch (calibrator='%s', expected='%s').",
+                   as.character(object$engine_version %||% "NULL"), expected_engine_version), call. = FALSE)
+    }
+  }
+  if (!is.numeric(newdata) || length(newdata) == 0L || any(!is.finite(newdata))) {
+    stop("mlbr_venn_abers_predict(): `newdata` must be a non-empty finite numeric vector.", call. = FALSE)
+  }
+  if (!is.null(p_mkt)) {
+    if (!is.numeric(p_mkt) || length(p_mkt) != length(newdata)) {
+      stop("mlbr_venn_abers_predict(): `p_mkt` must be a numeric vector matching `newdata` length.", call. = FALSE)
+    }
+  }
+
+  cal_s <- object$scores
+  cal_y <- object$labels
+  n_cal <- object$n_cal
+
+  eval_s <- if (!is.null(round_digits)) round(as.numeric(newdata), as.integer(round_digits)) else as.numeric(newdata)
+  u_s <- unique(eval_s)
+  n_u <- length(u_s)
+  p0_u <- numeric(n_u)
+  p1_u <- numeric(n_u)
+
+  for (i in seq_len(n_u)) {
+    sv <- u_s[i]
+    # Insert sv into already-sorted cal_s via findInterval
+    pos_lo <- findInterval(sv, cal_s, left.open = TRUE)  # before ties -> conservative p0
+    pos_hi <- findInterval(sv, cal_s, left.open = FALSE) # after ties  -> conservative p1
+
+    # Augment with (sv, 0) at pos_lo + 1
+    y0 <- append(cal_y, 0.0, after = pos_lo)
+    iso0 <- stats::isoreg(seq_len(n_cal + 1L), y0)
+    p0_u[i] <- iso0$yf[pos_lo + 1L]
+
+    # Augment with (sv, 1) at pos_hi + 1
+    y1 <- append(cal_y, 1.0, after = pos_hi)
+    iso1 <- stats::isoreg(seq_len(n_cal + 1L), y1)
+    p1_u[i] <- iso1$yf[pos_hi + 1L]
+  }
+
+  idx <- match(eval_s, u_s)
+  p0 <- pmin(pmax(p0_u[idx], 0.0), 1.0)
+  p1 <- pmin(pmax(p1_u[idx], p0), 1.0)
+  p_va <- p1 / (1.0 - p0 + p1)
+
+  out <- tibble::tibble(
+    score = as.numeric(newdata),
+    p0 = p0,
+    p1 = p1,
+    p_va = p_va,
+    width = p1 - p0
+  )
+
+  if (!is.null(p_mkt)) {
+    pm <- as.numeric(p_mkt)
+    act <- ifelse(!is.finite(pm) | pm <= 0 | pm >= 1, NA_character_,
+           ifelse(p0 > pm, "YES",
+           ifelse(p1 < pm, "NO", "ABSTAIN")))
+    gedge <- ifelse(act == "YES", p0 - pm,
+             ifelse(act == "NO",  pm - p1, 0.0))
+    out$p_mkt <- pm
+    out$action <- act
+    out$guaranteed_edge <- gedge
+  }
+  out
+}

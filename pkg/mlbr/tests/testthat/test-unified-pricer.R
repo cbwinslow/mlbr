@@ -121,3 +121,42 @@ test_that("mlbr_price_game_slate produces correlated, epistemic-shrunk multi-mar
   # Higher run_env_mult must raise simulated mean_total
   expect_gt(slate_hot$mean_total, slate_corr$mean_total + 0.15)
 })
+
+
+test_that("mlbr_venn_abers_fit/predict produces exact monotonic conformal intervals & abstention", {
+  set.seed(2026084)
+  s_cal <- runif(400, 0.25, 0.75)
+  y_cal <- rbinom(400, 1, s_cal)
+  va <- mlbr_venn_abers_fit(s_cal, y_cal)
+
+  s_new <- seq(0.30, 0.70, by = 0.05)
+  p_mkt <- rep(0.50, length(s_new))
+  pred <- mlbr_venn_abers_predict(va, s_new, p_mkt = p_mkt)
+
+  expect_equal(nrow(pred), length(s_new))
+  # Exact probability ordering: 0 <= p0 <= p_va <= p1 <= 1
+  expect_true(all(pred$p0 >= 0 & pred$p0 <= pred$p_va + 1e-12 &
+                  pred$p_va <= pred$p1 + 1e-12 & pred$p1 <= 1))
+  # Monotonicity in score
+  expect_true(all(diff(pred$p0) >= -1e-12))
+  expect_true(all(diff(pred$p1) >= -1e-12))
+  # Abstention when p_mkt inside [p0, p1]
+  ab_idx <- which(pred$p0 <= pred$p_mkt & pred$p_mkt <= pred$p1)
+  expect_true(all(pred$action[ab_idx] == "ABSTAIN"))
+  expect_true(all(pred$guaranteed_edge[ab_idx] == 0.0))
+
+  # Larger calibration set shrinks average interval width
+  s_big <- runif(2000, 0.25, 0.75)
+  va_big <- mlbr_venn_abers_fit(s_big, rbinom(2000, 1, s_big))
+  pred_big <- mlbr_venn_abers_predict(va_big, s_new)
+  expect_lt(mean(pred_big$width), mean(pred$width))
+
+  # Engine version provenance guard (EXP-084)
+  va_v4 <- mlbr_venn_abers_fit(s_cal, y_cal, engine_version = "c99-v4.0")
+  expect_no_error(mlbr_venn_abers_predict(va_v4, s_new, expected_engine_version = "c99-v4.0"))
+  expect_error(mlbr_venn_abers_predict(va_v4, s_new, expected_engine_version = "c99-v3.0"), "engine_version mismatch")
+
+  # Fail-fast validation
+  expect_error(mlbr_venn_abers_fit(1:5, c(0, 1, 0, 1, 0)), "length >= 10")
+  expect_error(mlbr_venn_abers_predict(list(), s_new), "mlbr_venn_abers")
+})
