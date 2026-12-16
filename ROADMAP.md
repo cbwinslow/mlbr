@@ -160,3 +160,12 @@
 - [x] **Objective 6 (`P0` | Tier 1 Physics) — `EXP-083`: Seam-Shifted Wake Non-Magnus Physics Residuals** ([`docs/goals/exp083_ssw_non_magnus_physics.md`](docs/goals/exp083_ssw_non_magnus_physics.md)) — **DONE (2026-12-16, `VALIDATED`: `-9.17 bps` GB|BIP, `-9.15 bps` Whiff|Swing `P(imp)=1.000`, de-confounded YoY `r=0.875`, Study 80 + Lab 80, `ADR-082`)**
 - [x] **Objective 7 (`P0` | Tier 4/5 Calibration) — `EXP-084`: Venn-Abers Conformal Calibration & Abstention on `Sim-v4`** ([`docs/goals/exp084_venn_abers_conformal_calibration.md`](docs/goals/exp084_venn_abers_conformal_calibration.md)) — **DONE (2026-12-16, `mlbr v0.4.5` `0/0/0`: `ADR-069` retained for point cal `ECE=0.0152`; VA abstention cut KXMLBGAME losses `-3.27% -> -0.75%`; Shafer `E < 1` confirms pre-game ML efficiency; Study 81 + Lab 81, `ADR-083`)**
 - [x] **Objective 8 (`P1` | Tier 3 v3) — `EXP-085`: Ridge-Regularized Orthogonal Contextual Moneyline Spine v3** ([`docs/goals/exp085_ridge_moneyline_v3.md`](docs/goals/exp085_ridge_moneyline_v3.md)) — **DONE (2026-12-16, `REJECTED` on 95% CI gate: `max |r|` cut `0.869 -> 0.095`; `M4_V3_RidgeCtx` `-0.55 bps` `[-2.32, +1.15]` 8/10 seasons & `-3.02 bps` on `2026` overlay; `M0b_Base_Ridge` isolates `-1.73 bps` `P=0.969` for 2027; Study 82 + Lab 82, `ADR-084`)**
+
+
+---
+
+## 6. Wave 3 — Live Alpha Execution & 5-Tier Portfolio Unification (`EXP-086..087`)
+
+- **Framework:** [`docs/GOAL_SEEK_LOOPER.md`](docs/GOAL_SEEK_LOOPER.md) (all 6 loops, strict `ADR-075` 2026 H2 freeze & `ADR-021` privacy).
+- [ ] **Objective 9 (`P0` | Tier 5 Live Execution) — `EXP-086`: Live In-Game `KXMLBKS` CVAP Abstention & `0–1 K` Sticky-Quote Execution Engine** ([`docs/goals/exp086_live_kxmlbks_cvap_execution.md`](docs/goals/exp086_live_kxmlbks_cvap_execution.md))
+- [ ] **Objective 10 (`P0` | Tier 1→5 Unification) — `EXP-087`: Unified 5-Tier Slate Pricer & Correlated Multi-Market Portfolio Backtest** ([`docs/goals/exp087_unified_5tier_portfolio.md`](docs/goals/exp087_unified_5tier_portfolio.md))
