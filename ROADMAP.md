@@ -148,7 +148,8 @@
 - [ ] **GitHub Actions Quarto Deployment:** Move rendered `site/docs/` (~406 MB) out of tracked git history into a GH Actions `gh-pages` workflow so feature worktrees spin up in `< 2s`.
 - [ ] **PyTorch ONNX Export Modernization:** Migrate `torch.onnx.export(..., dynamo=True)` in `python/pitchnet/model_v2*.py` when upgrading PyTorch to clear deprecation warnings.
 - [ ] **PitchNet `v2.2` Silver Column Cleanup (Post-2027):** Rename legacy `pn21_next_*` / `pn21_csw_cum` columns in Silver when rebuilding PitchNet v2.2.
-- [ ] **Optional `/srv/kb` Follow-Ups:** Register `kb-mcp` in global Antigravity MCP config (`~/.gemini/`) and run `kb ingest-local` for remaining ~150 uningested local files.
+- [x] **Register `kb-mcp` in Antigravity MCP config** (live & verified across all 7 tools).
+- [ ] **Optional `/srv/kb` Local Ingestion:** Run `kb ingest-local` for remaining ~150 uningested local files.
 
 
 ---

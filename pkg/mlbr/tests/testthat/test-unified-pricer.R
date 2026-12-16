@@ -160,3 +160,40 @@ test_that("mlbr_venn_abers_fit/predict produces exact monotonic conformal interv
   expect_error(mlbr_venn_abers_fit(1:5, c(0, 1, 0, 1, 0)), "length >= 10")
   expect_error(mlbr_venn_abers_predict(list(), s_new), "mlbr_venn_abers")
 })
+
+test_that("mlbr_cvap_fit/predict pools K folds via geometric mean with provenance guard", {
+  set.seed(123)
+  s_cal <- runif(400, 0.25, 0.75)
+  y_cal <- rbinom(400, 1, s_cal)
+  s_new <- seq(0.30, 0.70, by = 0.05)
+  p_mkt <- rep(0.50, length(s_new))
+
+  cv <- mlbr_cvap_fit(s_cal, y_cal, k_folds = 5L, seed = 42L, engine_version = "c99-v4.0")
+  expect_s3_class(cv, "mlbr_cvap")
+  expect_equal(cv$k_folds, 5L)
+
+  pr_mean <- mlbr_cvap_predict(cv, s_new, p_mkt = p_mkt, margin = 0.01, bound = "mean",
+                               expected_engine_version = "c99-v4.0")
+  pr_env <- mlbr_cvap_predict(cv, s_new, p_mkt = p_mkt, margin = 0.01, bound = "envelope",
+                              expected_engine_version = "c99-v4.0")
+
+  expect_true(all(pr_mean$p0_min <= pr_mean$p0_mean + 1e-12))
+  expect_true(all(pr_mean$p0_mean <= pr_mean$p1_mean + 1e-12))
+  expect_true(all(pr_mean$p1_mean <= pr_mean$p1_max + 1e-12))
+  expect_true(all(pr_mean$p_cvap >= 0 & pr_mean$p_cvap <= 1))
+  expect_true(all(pr_mean$fold_sd >= 0))
+  # Envelope abstention is at least as conservative as mean abstention
+  expect_gte(sum(pr_env$action == "ABSTAIN"), sum(pr_mean$action == "ABSTAIN"))
+
+  # Custom date-clustered fold_id support
+  dates <- rep(seq_len(20), each = 20)
+  cv_date <- mlbr_cvap_fit(s_cal, y_cal, fold_id = dates %% 4L + 1L)
+  expect_equal(cv_date$k_folds, 4L)
+  pr_date <- mlbr_cvap_predict(cv_date, s_new)
+  expect_equal(nrow(pr_date), length(s_new))
+
+  # Provenance mismatch & input validation
+  expect_error(mlbr_cvap_predict(cv, s_new, expected_engine_version = "c99-v3.0"), "engine_version mismatch")
+  expect_error(mlbr_cvap_fit(1:10, rep(0:1, 5)), "length >= 20")
+  expect_error(mlbr_cvap_predict(list(), s_new), "mlbr_cvap")
+})

@@ -569,3 +569,205 @@ mlbr_venn_abers_predict <- function(object, newdata, p_mkt = NULL, round_digits 
   }
   out
 }
+
+
+#' Fit a Cross-Venn-Abers (CVAP) Conformal Probability Calibrator
+#'
+#' Fits \eqn{K} fold-specific Inductive Venn-Abers calibrators (`mlbr_venn_abers`)
+#' across stratified or user-supplied (e.g., date-clustered) folds (Vovk & Petej
+#' 2014). Pooling across \eqn{K} folds via geometric-mean log-odds aggregation in
+#' [mlbr_cvap_predict()] smooths single-split PAVA step variance while exposing
+#' both average conformal bounds `[p0_mean, p1_mean]` and the conservative
+#' cross-fold envelope `[p0_min, p1_max]`.
+#'
+#' @param scores Numeric vector of uncalibrated model scores or raw probabilities
+#'   from a strictly prior calibration split.
+#' @param labels Binary numeric/logical vector of realized outcomes (`0`/`1`).
+#' @param k_folds Integer number of stratified folds (default `5L`, must be
+#'   `>= 2L`). Ignored when `fold_id` is supplied.
+#' @param fold_id Optional vector of fold assignments matching `scores` (e.g.,
+#'   date-clustered folds so same-day games stay together). Must contain at least
+#'   2 distinct folds, each with at least 10 observations.
+#' @param seed Optional integer seed for deterministic stratified fold assignment
+#'   when `fold_id` is `NULL` (default `42L`).
+#' @param engine_version Optional character scalar recording the score generator
+#'   version (e.g., `"c99-v4.0"`) so [mlbr_cvap_predict()] fails fast on
+#'   cross-generator exchangeability violations.
+#' @return An S3 object of class `"mlbr_cvap"` containing `folds` (a list of
+#'   `"mlbr_venn_abers"` objects), `k_folds`, `n_cal`, and `engine_version`.
+#' @export
+mlbr_cvap_fit <- function(scores, labels, k_folds = 5L, fold_id = NULL,
+                          seed = 42L, engine_version = NULL) {
+  if (is.logical(labels)) labels <- as.numeric(labels)
+  if (!is.numeric(scores) || length(scores) < 20L || any(!is.finite(scores))) {
+    stop("mlbr_cvap_fit(): `scores` must be a finite numeric vector of length >= 20.", call. = FALSE)
+  }
+  if (!is.numeric(labels) || length(labels) != length(scores) || any(!is.finite(labels)) ||
+      any(!(labels %in% c(0, 1)))) {
+    stop("mlbr_cvap_fit(): `labels` must be a binary (0/1) vector matching `scores`.", call. = FALSE)
+  }
+  if (!is.null(engine_version) && (!is.character(engine_version) || length(engine_version) != 1L || !nzchar(engine_version))) {
+    stop("mlbr_cvap_fit(): `engine_version` must be NULL or a single non-empty string.", call. = FALSE)
+  }
+
+  n <- length(scores)
+  if (!is.null(fold_id)) {
+    if (length(fold_id) != n || any(is.na(fold_id))) {
+      stop("mlbr_cvap_fit(): `fold_id` must match `scores` length with no NAs.", call. = FALSE)
+    }
+    f_fac <- as.integer(factor(fold_id))
+    k_use <- max(f_fac)
+    if (k_use < 2L) {
+      stop("mlbr_cvap_fit(): `fold_id` must contain at least 2 distinct folds.", call. = FALSE)
+    }
+  } else {
+    k_use <- as.integer(k_folds)
+    if (is.na(k_use) || k_use < 2L || n < 10L * k_use) {
+      stop("mlbr_cvap_fit(): `k_folds` must be >= 2 with at least 10 observations per fold.", call. = FALSE)
+    }
+    f_fac <- integer(n)
+    idx0 <- which(labels == 0)
+    idx1 <- which(labels == 1)
+    old_seed <- if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+      get(".Random.seed", envir = .GlobalEnv)
+    } else {
+      NULL
+    }
+    on.exit({
+      if (is.null(old_seed)) {
+        if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+          rm(".Random.seed", envir = .GlobalEnv)
+        }
+      } else {
+        assign(".Random.seed", old_seed, envir = .GlobalEnv)
+      }
+    }, add = TRUE)
+    if (!is.null(seed)) set.seed(as.integer(seed))
+    if (length(idx0) > 0L) f_fac[sample(idx0)] <- rep(seq_len(k_use), length.out = length(idx0))
+    if (length(idx1) > 0L) f_fac[sample(idx1)] <- rep(seq_len(k_use), length.out = length(idx1))
+  }
+
+  folds <- vector("list", k_use)
+  for (k in seq_len(k_use)) {
+    keep <- which(f_fac != k)
+    if (length(keep) < 10L) {
+      stop(sprintf("mlbr_cvap_fit(): fold %d leaves fewer than 10 calibration observations.", k), call. = FALSE)
+    }
+    folds[[k]] <- mlbr_venn_abers_fit(
+      scores = scores[keep],
+      labels = labels[keep],
+      engine_version = engine_version
+    )
+  }
+
+  structure(
+    list(
+      folds = folds,
+      k_folds = k_use,
+      n_cal = n,
+      engine_version = engine_version
+    ),
+    class = "mlbr_cvap"
+  )
+}
+
+
+#' Predict Cross-Venn-Abers (CVAP) Pooled Probabilities & Conformal Abstention
+#'
+#' Evaluates each of the \eqn{K} fold calibrators in an `"mlbr_cvap"` object and
+#' aggregates them via the Vovk & Petej (2014) geometric-mean log-odds formula
+#' \eqn{p_{\text{CVAP}} = \text{GM}(p_1) / (\text{GM}(1 - p_0) + \text{GM}(p_1))}.
+#' Optionally computes market abstention actions using either the mean fold
+#' interval (`"mean"`) or conservative cross-fold envelope (`"envelope"`).
+#'
+#' @param object An `"mlbr_cvap"` object from [mlbr_cvap_fit()].
+#' @param newdata Numeric vector of new model scores to calibrate.
+#' @param p_mkt Optional numeric vector of market prices in `(0, 1)` matching
+#'   `newdata` to compute conformal abstention (`"YES"`, `"NO"`, or `"ABSTAIN"`).
+#' @param margin Numeric safety margin (default `0.0`) added to `p_mkt` for YES
+#'   and subtracted for NO when `p_mkt` is supplied.
+#' @param bound Character scalar: `"mean"` (default) uses `[p0_mean, p1_mean]`
+#'   for abstention; `"envelope"` uses the stricter `[p0_min, p1_max]`.
+#' @param round_digits Optional integer rounding precision forwarded to
+#'   [mlbr_venn_abers_predict()] to accelerate large slates.
+#' @param expected_engine_version Optional character scalar verified against
+#'   `object$engine_version`; raises an error on mismatch.
+#' @return A `tibble` with `score`, `p0_mean`, `p1_mean`, `p0_min`, `p1_max`,
+#'   `p_cvap`, `width`, `fold_sd` (plus `p_mkt`, `action`, and `guaranteed_edge`
+#'   when `p_mkt` is provided).
+#' @export
+mlbr_cvap_predict <- function(object, newdata, p_mkt = NULL, margin = 0.0,
+                              bound = c("mean", "envelope"), round_digits = NULL,
+                              expected_engine_version = NULL) {
+  if (!inherits(object, "mlbr_cvap")) {
+    stop("mlbr_cvap_predict(): `object` must be an 'mlbr_cvap' object.", call. = FALSE)
+  }
+  bound <- match.arg(bound)
+  if (!is.null(expected_engine_version)) {
+    if (is.null(object$engine_version) || !identical(object$engine_version, expected_engine_version)) {
+      stop(sprintf("mlbr_cvap_predict(): engine_version mismatch (calibrator='%s', expected='%s').",
+                   as.character(object$engine_version %||% "NULL"), expected_engine_version), call. = FALSE)
+    }
+  }
+  if (!is.numeric(margin) || length(margin) != 1L || !is.finite(margin) || margin < 0) {
+    stop("mlbr_cvap_predict(): `margin` must be a single finite non-negative number.", call. = FALSE)
+  }
+
+  k_use <- object$k_folds
+  n_new <- length(newdata)
+  p0_mat <- matrix(NA_real_, nrow = n_new, ncol = k_use)
+  p1_mat <- matrix(NA_real_, nrow = n_new, ncol = k_use)
+  pva_mat <- matrix(NA_real_, nrow = n_new, ncol = k_use)
+
+  for (k in seq_len(k_use)) {
+    pr <- mlbr_venn_abers_predict(
+      object$folds[[k]],
+      newdata = newdata,
+      round_digits = round_digits,
+      expected_engine_version = expected_engine_version
+    )
+    p0_mat[, k] <- pr$p0
+    p1_mat[, k] <- pr$p1
+    pva_mat[, k] <- pr$p_va
+  }
+
+  eps <- 1e-12
+  gm_p1 <- exp(rowMeans(log(pmax(p1_mat, eps))))
+  gm_1mp0 <- exp(rowMeans(log(pmax(1.0 - p0_mat, eps))))
+  p_cvap <- gm_p1 / (gm_1mp0 + gm_p1)
+
+  p0_mean <- rowMeans(p0_mat)
+  p1_mean <- rowMeans(p1_mat)
+  p0_min <- apply(p0_mat, 1L, min)
+  p1_max <- apply(p1_mat, 1L, max)
+  fold_sd <- apply(pva_mat, 1L, stats::sd)
+
+  out <- tibble::tibble(
+    score = as.numeric(newdata),
+    p0_mean = p0_mean,
+    p1_mean = p1_mean,
+    p0_min = p0_min,
+    p1_max = p1_max,
+    p_cvap = p_cvap,
+    width = p1_mean - p0_mean,
+    fold_sd = fold_sd
+  )
+
+  if (!is.null(p_mkt)) {
+    if (!is.numeric(p_mkt) || length(p_mkt) != n_new) {
+      stop("mlbr_cvap_predict(): `p_mkt` must be a numeric vector matching `newdata` length.", call. = FALSE)
+    }
+    pm <- as.numeric(p_mkt)
+    lo <- if (bound == "mean") p0_mean else p0_min
+    hi <- if (bound == "mean") p1_mean else p1_max
+    act <- ifelse(!is.finite(pm) | pm <= 0 | pm >= 1, NA_character_,
+           ifelse(lo > pm + margin, "YES",
+           ifelse(hi < pm - margin, "NO", "ABSTAIN")))
+    gedge <- ifelse(act == "YES", lo - pm,
+             ifelse(act == "NO",  pm - hi, 0.0))
+    out$p_mkt <- pm
+    out$action <- act
+    out$guaranteed_edge <- gedge
+  }
+  out
+}
