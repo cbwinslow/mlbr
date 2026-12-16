@@ -219,6 +219,8 @@ website:
               href: workbooks/lab75_pecota_bio_v2_competing_risks.qmd
             - text: "Lab 76: Sim-v4 Pitch-Count & Hook-Hazard C99 Engine"
               href: workbooks/lab76_sim_v4_pitch_count_hook_engine.qmd
+            - text: "Lab 77: Sequencing Entropy+"
+              href: workbooks/lab77_sequencing_entropy_plus.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -375,6 +377,8 @@ website:
               href: analyses/75_pecota_bio_v2_competing_risks.qmd
             - text: "Study 76: Sim-v4 Pitch-Count & Hook-Hazard C99 Simulator"
               href: analyses/76_sim_v4_pitch_count_hook_engine.qmd
+            - text: "77. Sequencing Entropy+ (EXP-080)"
+              href: analyses/77_sequencing_entropy_plus.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

@@ -532,6 +532,51 @@
     }
   },
   {
+    "id": "EXP-080-SEQUENCING-ENTROPY-PLUS",
+    "title": "Counterfactual Pitch Sequencing & Information-Theory Run Value (Sequencing Entropy+ & Sequencing IQ+)",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-16 06:27:49 UTC",
+    "summary": "ADR-079. Cleared locked 2026 FIP OOS gate (-98.9 bps, p=0.955) across 4.53M pitches (2020-2026). Opposite signs on Entropy+ (+0.0087) vs IQ+ (-0.0018) reveal dominance-driven predictability vs context-aware selection. Battery REML-EM: 33.0% Pitcher, 15.8% Battery, 0.43% Catcher.",
+    "hypotheses": [
+      "Arsenal- and count-normalized Sequencing Entropy+ and positivity-constrained Empirical-Bayes Sequencing IQ+ are sticky YoY skills.",
+      "Adding Sequencing Entropy+ and Sequencing IQ+ improves locked 2026 OOS FIP / K-BB% prediction above PitchNet v2.1 Stuff."
+    ],
+    "formulas": {
+      "entropy_resid": "ent_resid = pn21_next_entropy - mu(count, K_bin, role)",
+      "counterfactual_q": "Q_eb(k|c,s) = (n*R_bar + 15*R_prior)/(n+15)",
+      "selection_gain": "SelGain = 100*(Q_unif - Q_actual)"
+    },
+    "metrics": {
+      "n_pitches_2020_2026": 4531440,
+      "split_half_spearman_brown": 0.9557,
+      "yoy_r_entropy_plus": 0.5576,
+      "yoy_r_iq_plus": 0.5583,
+      "mean_opt_gap_runs_100": 0.4547,
+      "mean_sel_gain_runs_100": 0.0707,
+      "var_pct_pitcher": 33,
+      "var_pct_battery": 15.83,
+      "var_pct_catcher": 0.43,
+      "oos_2026_fip_rmse_m0": 0.9396,
+      "oos_2026_fip_rmse_m1": 0.9304,
+      "oos_2026_fip_delta_bps": -98.85,
+      "oos_2026_fip_p_boot": 0.9548,
+      "oos_2026_k_bb_delta_bps": -48.05,
+      "oos_2026_k_bb_p_boot": 0.788
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/80_sequencing_entropy_counterfactual.md",
+      "script": "models/80_sequencing_entropy_plus.R",
+      "leaderboard": "data/processed/exp080_sequencing_entropy_leaderboard.parquet",
+      "variance": "data/processed/exp080_sequencing_entropy_variance.parquet",
+      "oos_2026": "data/processed/exp080_sequencing_entropy_oos_2026.parquet",
+      "study": "site/analyses/77_sequencing_entropy_plus.qmd",
+      "workbook": "workbooks/lab77_sequencing_entropy_plus.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,

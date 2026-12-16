@@ -1,0 +1,25 @@
+---
+title: "Lab 77: Sequencing Entropy+ & Counterfactual Pitch Selection"
+subtitle: "Interactive RStudio Workbook for Study 77 (EXP-080 / ADR-079)"
+categories: [Workbook, Pitch Sequencing, Information Theory, Mixed Effects]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+This hands-on workbook pairs with [Study 77: Sequencing Entropy+ & Counterfactual Pitch Selection](../analyses/77_sequencing_entropy_plus.qmd). Run it locally in RStudio Server via:
+
+```r
+source("workbooks/lab77_sequencing_entropy_plus.R")
+```
+
+## Learning Objectives
+1. Query `v_statcast_pitchnet_v21` in DuckDB to measure the `2020–2026` secular rise in MLB pitch-sequencing entropy (`1.234 → 1.348` nats).
+2. Inspect the `mlbr::mlbr_crossed_re_fit()` variance decomposition (**33.0% Pitcher**, **15.8% Pitcher:Catcher Battery**, **0.43% Catcher**).
+3. Interpret why `Sequencing Entropy+` (`+0.0087` FIP) and `Sequencing IQ+` (`-0.0018` FIP) carry opposite signs in locked `2026` OOS forecasting (`-98.9 bps` FIP RMSE, `p = 0.955`).
+
+## Mentor Checkpoints
+- **Checkpoint 1:** Why must Shannon entropy be normalized by active arsenal size $K$ and count before ranking pitchers?
+- **Checkpoint 2:** Why does the `Pitcher:Catcher` interaction (`15.8%`) dwarf the Catcher main effect (`0.43%`)?
+- **Checkpoint 3:** Why do elite power arms often score lower on raw `Sequencing Entropy+` while still posting elite `FIP`?

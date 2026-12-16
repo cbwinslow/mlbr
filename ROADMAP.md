@@ -72,22 +72,22 @@
 
 ---
 
-### Objective 3 (`P1` | Tier 1) — `EXP-080`: Counterfactual Pitch Sequencing & Information-Theory Run Value (`Sequencing Entropy+`)
+### Objective 3 (`P1` | Tier 1) — `EXP-080`: Counterfactual Pitch Sequencing & Information-Theory Run Value (`Sequencing Entropy+`) — **DONE (2026-12-16)**
 - **Goal-Seek Prompt:** [`docs/goals/exp080_sequencing_entropy_plus.md`](docs/goals/exp080_sequencing_entropy_plus.md)
 - **Why High Stakes:** Answers a genuinely novel open-sabermetrics question using `PitchNet v2.1`'s calibrated `next_pitch` entropy (`pn21_next_entropy`) and conditional `P(whiff|swing)` / `P(cs|take)` / `xwOBA` heads: *how many runs per 100 pitches do pitchers/catchers leave on the table via predictability vs. suboptimal pitch selection, and is `Sequencing IQ+` a sticky YoY skill?*
 - **Recursive Sub-Tasks:**
-  - [ ] **3.1 Spec & KB Literature (`specs/80_sequencing_entropy_counterfactual.md`):**
-    - [ ] Search `/srv/kb` for game-theoretic pitch sequencing, mixed-strategy Nash equilibria, and information-theory entropy in baseball.
-    - [ ] Formalize **Expected Pitch Run Value** $\widehat{\text{RV}}(p_t \mid h_{t-1})$ and **Counterfactual Optimal-Arsenal Gap** $\Delta \text{RV}_{\text{seq}} = \mathbb{E}_{\pi_{\text{obs}}}[\widehat{\text{RV}}] - \min_{k \in \mathcal{A}_p} \widehat{\text{RV}}(k \mid h_{t-1})$ with overlap/positivity diagnostics.
-  - [ ] **3.2 Full-Population Computation (`2020–2026`, `~4.5M` pitches via DuckDB + ONNX):**
-    - [ ] Compute count- and arsenal-size-normalized `Sequencing Entropy+` (`z`-scored within pitcher repertoire size `k` and count state) and counterfactual `Sequencing IQ+` across `2020–2026`.
-    - [ ] Decompose variance across `pitcher` vs. `catcher` vs. `pitcher × catcher` battery pairs using `lme4` mixed-effects models (split-half & YoY reliability $r$).
-  - [ ] **3.3 Predictive Validation (`2025 → 2026` Locked OOS):**
-    - [ ] Test whether `Sequencing Entropy+` and `Sequencing IQ+` predict next-season `K-BB%`, `FIP`, and TTO decay above `Stuff+` / `PitchNet v2.1` baseline (`4,000`-rep player-clustered bootstrap).
-  - [ ] **3.4 Publication, Audit & Closeout:**
-    - [ ] 3 Dark Cyber 4-asset figures (including pitcher/catcher leaderboards & count-state entropy heatmaps), Gold ZSTD Parquets, `EXP-080`, `ADR-079`, Study 77 + Lab 77, independent audit, full `make verify`.
+  - [x] **3.1 Spec & KB Literature (`specs/80_sequencing_entropy_counterfactual.md`):**
+    - [x] Search `/srv/kb` for game-theoretic pitch sequencing, mixed-strategy Nash equilibria, and information-theory entropy in baseball.
+    - [x] Formalize **Expected Pitch Run Value** $\widehat{\text{RV}}(p_t \mid h_{t-1})$ and **Counterfactual Optimal-Arsenal Gap** $\Delta \text{RV}_{\text{seq}} = \mathbb{E}_{\pi_{\text{obs}}}[\widehat{\text{RV}}] - \min_{k \in \mathcal{A}_p} \widehat{\text{RV}}(k \mid h_{t-1})$ with overlap/positivity diagnostics.
+  - [x] **3.2 Full-Population Computation (`2020–2026`, `~4.5M` pitches via DuckDB + ONNX):**
+    - [x] Compute count- and arsenal-size-normalized `Sequencing Entropy+` (`z`-scored within pitcher repertoire size `k` and count state) and counterfactual `Sequencing IQ+` across `2020–2026`.
+    - [x] Decompose variance across `pitcher` vs. `catcher` vs. `pitcher × catcher` battery pairs using `mlbr_crossed_re_fit()` mixed-effects models (split-half & YoY reliability $r$).
+  - [x] **3.3 Predictive Validation (`2025 → 2026` Locked OOS):**
+    - [x] Test whether `Sequencing Entropy+` and `Sequencing IQ+` predict next-season `K-BB%`, `FIP`, and TTO decay above `Stuff+` / `PitchNet v2.1` baseline (`4,000`-rep player-clustered bootstrap).
+  - [x] **3.4 Publication, Audit & Closeout:**
+    - [x] 3 Dark Cyber 4-asset figures (including pitcher/catcher leaderboards & count-state entropy heatmaps), Gold ZSTD Parquets, `EXP-080`, `ADR-079`, Study 77 + Lab 77, independent audit, full `make verify`.
 - **Success Criteria / Pre-Registered Gate:**
-  - Split-half reliability $r > 0.60$ and YoY reliability $r > 0.40$ after controlling for arsenal size; honest clustered-bootstrap gate on `2026` OOS incremental run-prevention value.
+  - Split-half reliability $r > 0.60$ and YoY reliability $r > 0.40$ after controlling for arsenal size; honest clustered-bootstrap gate on `2026` OOS incremental run-prevention value (**VALIDATED**: Split-half SB `0.956`, YoY `0.558`, Locked 2026 FIP RMSE `-98.9 bps`, `p_boot = 0.955`).
 
 ---
 

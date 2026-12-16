@@ -1,0 +1,61 @@
+{
+  "mode": "full",
+  "n_pitches": 4531440,
+  "mean_opt_gap_runs_100": 0.4547,
+  "mean_sel_gain_runs_100": 0.0707,
+  "split_half_raw": 0.9152,
+  "split_half_sb": 0.9557,
+  "yoy_r_entropy": 0.5576,
+  "yoy_r_iq": 0.5583,
+  "yoy_r_rv": 0.7487,
+  "variance_decomp": [
+    {
+      "component": "Pitcher",
+      "variance": 0.0061,
+      "pct_variance": 33.0046
+    },
+    {
+      "component": "Catcher",
+      "variance": 0.0001,
+      "pct_variance": 0.4285
+    },
+    {
+      "component": "Battery (Pitcher:Catcher)",
+      "variance": 0.0029,
+      "pct_variance": 15.8291
+    },
+    {
+      "component": "Game Residual",
+      "variance": 0.0094,
+      "pct_variance": 50.7377
+    }
+  ],
+  "oos_2026": [
+    {
+      "target": "K-BB%",
+      "n_train": 1398,
+      "n_test_2026": 318,
+      "rmse_m0": 0.0481,
+      "rmse_m1": 0.0479,
+      "delta_bps": -48.053,
+      "ci_lo_bps": -162.9232,
+      "ci_hi_bps": 72.8372,
+      "p_boot_improve": 0.788,
+      "coef_ent": -0.0005,
+      "coef_iq": 0
+    },
+    {
+      "target": "FIP",
+      "n_train": 1398,
+      "n_test_2026": 318,
+      "rmse_m0": 0.9396,
+      "rmse_m1": 0.9304,
+      "delta_bps": -98.8547,
+      "ci_lo_bps": -208.5715,
+      "ci_hi_bps": 16.1953,
+      "p_boot_improve": 0.9548,
+      "coef_ent": 0.0087,
+      "coef_iq": -0.0018
+    }
+  ]
+}

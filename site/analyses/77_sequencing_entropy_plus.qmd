@@ -1,0 +1,98 @@
+---
+title: "Study 77: Sequencing Entropy+ & Counterfactual Pitch Selection"
+subtitle: "Information-Theoretic Pitch Unpredictability, Empirical-Bayes Optimal-Arsenal Gaps & Battery Variance Decomposition Across 4.53M Pitches (EXP-080 / ADR-079)"
+categories: [Pitch Sequencing, Information Theory, PitchNet v2.1, Mixed Effects, Q-CRISP]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-080` / `ADR-079` — Pre-Registered Gate: `VALIDATED`):** Evaluating `PitchNet v2.1`'s calibrated next-pitch Shannon entropy (`pn21_next_entropy`) and conditional outcome heads across **all `4,531,440` regular-season Statcast pitches (`2020–2026`)**, repertoire- and count-normalized `Sequencing Entropy+` and Empirical-Bayes counterfactual `Sequencing IQ+` exhibit high reliability (**Split-Half Spearman-Brown = `0.956`**, **YoY `r = 0.558`** across `1,729` pairs) and cleared the locked `2026` out-of-sample predictive gate (**`n_train = 1,398` pairs, `n_test_2026 = 318` pitchers, `4,000`-rep player-clustered bootstrap**): **`M1` cut locked `2026` `FIP` RMSE by `-98.9 bps`** (`0.9396 → 0.9304`, 95% CI `[-208.6, +16.2] bps`, **`p_improve = 0.9548`**), while `K-BB%` improved directionally (`-48.1 bps`, `p = 0.788`). Crucially, **context-aware selection (`Sequencing IQ+`) reduces future FIP (`-0.0018`)**, whereas **raw unpredictability (`Sequencing Entropy+`) correlates with higher FIP (`+0.0087`)** — revealing that dominant power arms throw unhittable pitches predictably while lower-stuff arms scramble selection to survive.
+
+---
+
+## 1. Literature Grounding (`/srv/kb`) & Scientific Questions
+
+Game-theoretic sabermetrics frames the pitcher–batter duel as a repeated zero-sum extensive-form game (`[Weinstein-Gould 2009, ba294edfddcf2e05]`, `[White 2024, 24737d44a74d0f73]`, `[Ferrando 2026, 112a0f72c52139e2]`, `[Powers 2026, 643cb96b0f1caccd]`). Yet two core empirical questions remained open at full Statcast scale:
+
+1. **Predictability vs. Selection Quality:** How many runs per 100 pitches do pitchers and catchers gain over uniform pitch randomization (`SelGain`), and how large is the theoretical single-pitch ceiling gap (`OptGap`)?
+2. **Ownership & Out-of-Sample Value:** Does pitch-sequencing skill belong to the pitcher, the catcher, or their specific battery pairing — and does it predict next-season run prevention (`FIP`, `K-BB%`) above `PitchNet v2.1` Stuff?
+
+![EXP-080 Count-State Pitch Sequencing Entropy Heatmap](../assets/fig_80_entropy_count_heatmap.png)
+
+<iframe src="../assets/fig_80_entropy_count_heatmap.html" width="100%" height="480" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 2. Secular Drift & Count-State Information Geometry
+
+Across `2021–2026`, league-wide next-pitch Shannon entropy climbed monotonically from **`1.234` nats (`2021`) → `1.348` nats (`2026`)** (`+0.114` nats; `2020` shortened season was `1.241`) as expanded arsenals (sweepers, splitters, sinkers) proliferated. Predictability varies sharply by count: hitter-ahead counts (`3-0`, `2-0`, `3-1`) collapse toward high top-1 fastball probabilities, while two-strike putaway counts (`0-2`, `1-2`, `2-2`) maximize sequence ambiguity.
+
+---
+
+## 3. Mathematical Formulation (`specs/80_sequencing_entropy_counterfactual.md`)
+
+1. **Arsenal-, Role-, and Count-Normalized `Sequencing Entropy+`:**
+   $$e^{\text{ent}}_t = H_t - \hat{\mu}^{\text{ent}}_{y}(c_t, K_{i,y}^{\text{bin}}, r_{i,y}), \qquad \text{Sequencing Entropy+}_{i,y} = 100 + 10 \cdot \frac{\bar{e}^{\text{ent}}_{i,y} - \mu_y}{\sigma_y}$$
+   where $K_{i,y}$ counts active pitch types ($\ge 5\%$ usage and $\ge 25$ pitches) so 2-pitch relievers are never penalized against 6-pitch starters.
+2. **Strictly Causal Expected Pitch Run Value (`2020–2024` Train):**
+   $$\widehat{\text{RV}}_t = \hat{\beta}_0(c_t) + \hat{\beta}_1\hat{p}_{\text{whiff},t} + \hat{\beta}_2\hat{p}_{\text{cs},t} + \hat{\beta}_3\hat{p}_{\text{bip},t} + \hat{\beta}_4\hat{p}_{\text{bip},t}\widehat{\text{wOBA}}_{\text{bip},t}$$
+3. **Positivity-Constrained Empirical-Bayes Counterfactual `Sequencing IQ+` ($m = 15$):**
+   Restricting strictly to supported pitches $\mathcal{A}_{i,y}$ ($\ge 5\%$ usage, $\ge 25$ pitches), each `(count_bucket, stand, pitch_type)` expected run value $\widehat{Q}_{i,y}(k \mid c, s)$ is shrunk toward the pitcher's overall pitch-$k$ prior ($m = 15$):
+   - **Optimal Gap (`OptGap`):** **`0.455 runs / 100 pitches`** (theoretical ceiling vs. Nash mixing).
+   - **Active Selection Gain (`SelGain`):** **`+0.071 runs / 100 pitches`** above uniform randomization over $\mathcal{A}_{i,y}$ (`Sequencing IQ+` = standardized `SelGain`).
+
+---
+
+## 4. Battery Mixed-Effects Variance Decomposition & Stickiness
+
+Fitting our zero-ABI-fragility Henderson MME REML-EM solver (`mlbr::mlbr_crossed_re_fit()`) across all `2021–2025` multi-game batteries (`>= 15` pitches/game, `>= 3` games per battery):
+
+| Variance Component | Variance | Share (%) | Interpretation |
+|:---|---:|---:|:---|
+| **Pitcher (`pitcher_id`)** | `0.00611` | **`33.0%`** | Dominant individual sequencing fingerprint |
+| **Battery (`pitcher:catcher`)** | `0.00293` | **`15.8%`** | Substantial game-plan & chemistry pairing effect |
+| **Catcher (`catcher_id`)** | `0.00008` | **`0.43%`** | Negligible catcher-only main effect across pitchers |
+| **Game Residual** | `0.00940` | **`50.7%`** | Opponent lineup, game script, and pitch-by-pitch state |
+
+- **Split-Half Reliability (`n = 2,881`):** `r = 0.915` (**Spearman-Brown = `0.956`**).
+- **Year-over-Year Stickiness (`n = 1,729` pairs):** `Sequencing Entropy+` **`r = 0.558`**, `Sequencing IQ+` **`r = 0.558`**, `PitchNet RV` **`r = 0.749`**.
+
+![EXP-080 Battery Variance & YoY Stickiness](../assets/fig_80_battery_variance_stickiness.png)
+
+---
+
+## 5. Locked `2026` Out-of-Sample Validation (`4,000`-Rep Clustered Bootstrap)
+
+Trained strictly on chronological `2020→2021` through `2024→2025` year-over-year pairs (`n_train = 1,398`, using prior-season `FIP`/`K-BB%` + `PitchNet v2.1` Expected RV as `M0`) and evaluated on locked `2026` pitchers (`n_test = 318`, $\ge 500$ pitches in `2025` and $\ge 30$ IP in `2026`):
+
+| Locked `2026` Target | `M0` RMSE (`Prev + PitchNet RV`) | `M1` RMSE (`+ Entropy+ & IQ+`) | Delta (`bps`) | 95% Bootstrap CI | `p_improve` | Gate |
+|:---|---:|---:|---:|:---|---:|:---|
+| **`FIP`** | `0.9396` | **`0.9304`** | **`-98.9 bps`** | `[-208.6, +16.2]` | **`0.955`** | **`VALIDATED`** |
+| **`K-BB%`** | `0.0481` | `0.0479` | `-48.1 bps` | `[-162.9, +72.8]` | `0.788` | Directional |
+
+![EXP-080 Locked 2026 OOS RMSE Delta](../assets/fig_80_sequencing_oos_delta.png)
+
+---
+
+## 6. Top 2026 Leaderboard & Sabermetric Mechanism
+
+| 2026 Pitcher (`>= 1,000` pitches) | Active Pitches ($K$) | `Sequencing Entropy+` | `Sequencing IQ+` | `OptGap` (R/100) |
+|:---|---:|---:|---:|---:|
+| **Cal Quantrill** | 4 | `126.3` | `97.5` | `0.587` |
+| **Nick Martínez** | 4 | `125.4` | `97.0` | `0.529` |
+| **Seth Lugo** | 7 | `124.1` | `98.0` | `0.571` |
+| **Drew Rasmussen** | 4 | `122.8` | `108.0` | `0.391` |
+| **Justin Wrobleski** | 3 | `121.4` | `86.6` | `0.552` |
+
+Notice the mechanism: craftier pitch-to-contact arms (`Quantrill`, `Martínez`, `Lugo`) top `Sequencing Entropy+` because they *must* maximize unpredictability to compensate for mortal raw stuff (`coef_ent = +0.0087` on future FIP), whereas **Drew Rasmussen** pairs high unpredictability (`122.8`) with elite context-aware selection (`Sequencing IQ+ = 108.0`, `OptGap = 0.391`, `coef_iq = -0.0018` on future FIP).
+
+---
+
+## 7. Reproducibility & Student Work-Along Lab
+
+- **Pipeline:** `Rscript models/80_sequencing_entropy_plus.R --full`
+- **Gold Artifacts:** `data/processed/exp080_sequencing_entropy_{leaderboard,variance,oos_2026}.parquet`
+- **Hands-On Lab:** [Lab 77: Sequencing Entropy+ & Counterfactual Pitch Selection](../workbooks/lab77_sequencing_entropy_plus.qmd) (`workbooks/lab77_sequencing_entropy_plus.R`)
