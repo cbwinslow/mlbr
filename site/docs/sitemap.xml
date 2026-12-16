@@ -330,7 +330,7 @@
   </url>
   <url>
     <loc>https://cloudcurio.cc/gallery.html</loc>
-    <lastmod>2026-12-15T20:35:38.047Z</lastmod>
+    <lastmod>2026-12-16T01:48:29.522Z</lastmod>
   </url>
   <url>
     <loc>https://cloudcurio.cc/architecture.html</loc>
@@ -667,5 +667,13 @@
   <url>
     <loc>https://cloudcurio.cc/workbooks/lab75_pecota_bio_v2_competing_risks.html</loc>
     <lastmod>2026-12-15T20:35:38.047Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/analyses/76_sim_v4_pitch_count_hook_engine.html</loc>
+    <lastmod>2026-12-16T01:48:29.438Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cloudcurio.cc/workbooks/lab76_sim_v4_pitch_count_hook_engine.html</loc>
+    <lastmod>2026-12-16T01:48:29.522Z</lastmod>
   </url>
 </urlset>
