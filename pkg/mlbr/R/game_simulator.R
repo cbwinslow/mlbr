@@ -122,8 +122,9 @@ GameSimulator <- R6::R6Class(
     #' @description Run Monte Carlo simulation of `config@n_sims` games.
     #' @param n_sims Optional override for number of simulations.
     #' @param seed Optional override for RNG seed.
+    #' @param live_state Optional named list of mid-game checkpoint state (used by `simulate_live()`).
     #' @return An S3 object of class `"mlbr_sim_result"`.
-    simulate = function(n_sims = NULL, seed = NULL) {
+    simulate = function(n_sims = NULL, seed = NULL, live_state = NULL) {
       n_sim <- if (is.null(n_sims)) self$config@n_sims else as.integer(n_sims)
       rng_seed <- if (is.null(seed)) self$config@seed else as.integer(seed)
       if (length(n_sim) != 1L || is.na(n_sim) || n_sim < 1L) {
@@ -230,8 +231,27 @@ GameSimulator <- R6::R6Class(
         as.integer(use_v4_hook),
         as.integer(use_lev_bp),
         as.numeric(hsp_leash_shift),
-        as.numeric(asp_leash_shift)
+        as.numeric(asp_leash_shift),
+        as.numeric(self$home_sp@pitches_per_pa_mult),
+        as.numeric(self$away_sp@pitches_per_pa_mult)
       ))
+      if (!is.null(live_state)) {
+        pulled_mask <- as.integer(isTRUE(live_state$home_sp_pulled)) +
+                       2L * as.integer(isTRUE(live_state$away_sp_pulled))
+        cfg_c <- as.numeric(c(
+          cfg_c,
+          as.integer(live_state$inning),
+          as.integer(live_state$away_score),
+          as.integer(live_state$home_score),
+          as.integer(live_state$away_slot - 1L),
+          as.integer(live_state$home_slot - 1L),
+          as.integer(live_state$home_sp_bf),
+          as.integer(live_state$away_sp_bf),
+          as.integer(live_state$home_sp_pitches),
+          as.integer(live_state$away_sp_pitches),
+          pulled_mask
+        ))
+      }
 
       c_res <- .Call(
         C_sim_mlb_games,
@@ -253,11 +273,11 @@ GameSimulator <- R6::R6Class(
       home_runs <- c_res$home_runs
       away_f5   <- c_res$away_r5
       home_f5   <- c_res$home_r5
-      away_sp_k <- c_res$away_sp_k
-      home_sp_k <- c_res$home_sp_k
+      away_sp_k <- c_res$away_sp_k + if (!is.null(live_state)) as.integer(live_state$away_sp_k_so_far) else 0L
+      home_sp_k <- c_res$home_sp_k + if (!is.null(live_state)) as.integer(live_state$home_sp_k_so_far) else 0L
       innings_played  <- c_res$innings
-      away_sp_outs    <- c_res$away_sp_outs
-      home_sp_outs    <- c_res$home_sp_outs
+      away_sp_outs    <- c_res$away_sp_outs + if (!is.null(live_state)) as.integer(live_state$away_sp_outs_so_far) else 0L
+      home_sp_outs    <- c_res$home_sp_outs + if (!is.null(live_state)) as.integer(live_state$home_sp_outs_so_far) else 0L
       away_sp_pitches <- c_res$away_sp_pitches
       home_sp_pitches <- c_res$home_sp_pitches
 
@@ -312,6 +332,75 @@ GameSimulator <- R6::R6Class(
           )
         ),
         class = "mlbr_sim_result"
+      )
+    },
+
+    #' @description Run a live mid-game checkpoint Monte Carlo simulation from the start of `inning`.
+    #' @param inning Integer starting inning (`1..18`).
+    #' @param away_score Integer away runs scored prior to `inning`.
+    #' @param home_score Integer home runs scored prior to `inning`.
+    #' @param home_sp_pitches Integer pitches already thrown by home starter.
+    #' @param away_sp_pitches Integer pitches already thrown by away starter.
+    #' @param home_sp_bf Integer batters already faced by home starter.
+    #' @param away_sp_bf Integer batters already faced by away starter.
+    #' @param home_sp_k_so_far Integer strikeouts already recorded by home starter.
+    #' @param away_sp_k_so_far Integer strikeouts already recorded by away starter.
+    #' @param home_sp_outs_so_far Integer outs already recorded by home starter.
+    #' @param away_sp_outs_so_far Integer outs already recorded by away starter.
+    #' @param home_sp_pulled Logical; whether home starter has already been pulled.
+    #' @param away_sp_pulled Logical; whether away starter has already been pulled.
+    #' @param away_slot Integer (`1..9`) batting order slot leading off for away team.
+    #' @param home_slot Integer (`1..9`) batting order slot leading off for home team.
+    #' @param n_sims Optional override for number of simulations.
+    #' @param seed Optional override for RNG seed.
+    #' @return An S3 object of class `"mlbr_sim_result"` with final-game distributions.
+    simulate_live = function(inning = 5L,
+                             away_score = 0L,
+                             home_score = 0L,
+                             home_sp_pitches = 0L,
+                             away_sp_pitches = 0L,
+                             home_sp_bf = 0L,
+                             away_sp_bf = 0L,
+                             home_sp_k_so_far = 0L,
+                             away_sp_k_so_far = 0L,
+                             home_sp_outs_so_far = 0L,
+                             away_sp_outs_so_far = 0L,
+                             home_sp_pulled = FALSE,
+                             away_sp_pulled = FALSE,
+                             away_slot = 1L,
+                             home_slot = 1L,
+                             n_sims = NULL,
+                             seed = NULL) {
+      inning <- as.integer(inning)
+      if (length(inning) != 1L || is.na(inning) || inning < 1L || inning > 18L) {
+        stop("simulate_live(): `inning` must be an integer in [1, 18].", call. = FALSE)
+      }
+      if (away_score < 0L || home_score < 0L || home_sp_pitches < 0L || away_sp_pitches < 0L) {
+        stop("simulate_live(): scores and pitch counts must be >= 0.", call. = FALSE)
+      }
+      if (away_slot < 1L || away_slot > 9L || home_slot < 1L || home_slot > 9L) {
+        stop("simulate_live(): lineup slots must be in [1, 9].", call. = FALSE)
+      }
+      self$simulate(
+        n_sims = n_sims,
+        seed = seed,
+        live_state = list(
+          inning = inning,
+          away_score = as.integer(away_score),
+          home_score = as.integer(home_score),
+          home_sp_pitches = as.integer(home_sp_pitches),
+          away_sp_pitches = as.integer(away_sp_pitches),
+          home_sp_bf = as.integer(home_sp_bf),
+          away_sp_bf = as.integer(away_sp_bf),
+          home_sp_k_so_far = as.integer(home_sp_k_so_far),
+          away_sp_k_so_far = as.integer(away_sp_k_so_far),
+          home_sp_outs_so_far = as.integer(home_sp_outs_so_far),
+          away_sp_outs_so_far = as.integer(away_sp_outs_so_far),
+          home_sp_pulled = isTRUE(home_sp_pulled),
+          away_sp_pulled = isTRUE(away_sp_pulled),
+          away_slot = as.integer(away_slot),
+          home_slot = as.integer(home_slot)
+        )
       )
     }
   )

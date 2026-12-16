@@ -35,6 +35,7 @@ from the same simulated game trajectories.
   \itemize{
     \item \href{#method-GameSimulator-initialize}{\code{GameSimulator$new()}}
     \item \href{#method-GameSimulator-simulate}{\code{GameSimulator$simulate()}}
+    \item \href{#method-GameSimulator-simulate_live}{\code{GameSimulator$simulate_live()}}
     \item \href{#method-GameSimulator-clone}{\code{GameSimulator$clone()}}
   }
 }
@@ -78,7 +79,7 @@ from the same simulated game trajectories.
   Run Monte Carlo simulation of \code{config@n_sims} games.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{GameSimulator$simulate(n_sims = NULL, seed = NULL)}
+    \preformatted{GameSimulator$simulate(n_sims = NULL, seed = NULL, live_state = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -86,11 +87,68 @@ from the same simulated game trajectories.
     \describe{
       \item{\code{n_sims}}{Optional override for number of simulations.}
       \item{\code{seed}}{Optional override for RNG seed.}
+      \item{\code{live_state}}{Optional named list of mid-game checkpoint state (used by \code{simulate_live()}).}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     An S3 object of class \code{"mlbr_sim_result"}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-GameSimulator-simulate_live"></a>}}
+\if{latex}{\out{\hypertarget{method-GameSimulator-simulate_live}{}}}
+\subsection{\code{GameSimulator$simulate_live()}}{
+  Run a live mid-game checkpoint Monte Carlo simulation from the start of \code{inning}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{GameSimulator$simulate_live(
+  inning = 5L,
+  away_score = 0L,
+  home_score = 0L,
+  home_sp_pitches = 0L,
+  away_sp_pitches = 0L,
+  home_sp_bf = 0L,
+  away_sp_bf = 0L,
+  home_sp_k_so_far = 0L,
+  away_sp_k_so_far = 0L,
+  home_sp_outs_so_far = 0L,
+  away_sp_outs_so_far = 0L,
+  home_sp_pulled = FALSE,
+  away_sp_pulled = FALSE,
+  away_slot = 1L,
+  home_slot = 1L,
+  n_sims = NULL,
+  seed = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{inning}}{Integer starting inning (\verb{1..18}).}
+      \item{\code{away_score}}{Integer away runs scored prior to \code{inning}.}
+      \item{\code{home_score}}{Integer home runs scored prior to \code{inning}.}
+      \item{\code{home_sp_pitches}}{Integer pitches already thrown by home starter.}
+      \item{\code{away_sp_pitches}}{Integer pitches already thrown by away starter.}
+      \item{\code{home_sp_bf}}{Integer batters already faced by home starter.}
+      \item{\code{away_sp_bf}}{Integer batters already faced by away starter.}
+      \item{\code{home_sp_k_so_far}}{Integer strikeouts already recorded by home starter.}
+      \item{\code{away_sp_k_so_far}}{Integer strikeouts already recorded by away starter.}
+      \item{\code{home_sp_outs_so_far}}{Integer outs already recorded by home starter.}
+      \item{\code{away_sp_outs_so_far}}{Integer outs already recorded by away starter.}
+      \item{\code{home_sp_pulled}}{Logical; whether home starter has already been pulled.}
+      \item{\code{away_sp_pulled}}{Logical; whether away starter has already been pulled.}
+      \item{\code{away_slot}}{Integer (\verb{1..9}) batting order slot leading off for away team.}
+      \item{\code{home_slot}}{Integer (\verb{1..9}) batting order slot leading off for home team.}
+      \item{\code{n_sims}}{Optional override for number of simulations.}
+      \item{\code{seed}}{Optional override for RNG seed.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An S3 object of class \code{"mlbr_sim_result"} with final-game distributions.
   }
 }
 

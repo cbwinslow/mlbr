@@ -346,3 +346,45 @@ test_that("c99-v4.0 pitch-count & hook-hazard engine matches R hook formulas to 
   # Realistic MLB starter pitch count range (~75-100 pitches for workhorse)
   expect_true(sim_v4$mean_home_sp_pitches > 70 && sim_v4$mean_home_sp_pitches < 110)
 })
+
+
+test_that("mlbr v0.4.1 supports pitches_per_pa_mult and live mid-game simulate_live() checkpoints", {
+  expect_error(PitcherProfile(pitches_per_pa_mult = 0.50), "pitches_per_pa_mult")
+  expect_error(PitcherProfile(pitches_per_pa_mult = 1.60), "pitches_per_pa_mult")
+
+  mk_lu <- function(tm) LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
+  lu_a <- mk_lu("AWY"); lu_h <- mk_lu("HOM")
+  sp_eff   <- PitcherProfile(name = "Efficient",  mean_bf = 22.5, pitches_per_pa_mult = 0.85)
+  sp_nib   <- PitcherProfile(name = "Nibbler",    mean_bf = 22.5, pitches_per_pa_mult = 1.20)
+  bp <- PitcherProfile(name = "BP", k_rate = 0.24)
+
+  sim_eff <- GameSimulator$new(
+    away_sp = sp_nib, home_sp = sp_eff, away_bp = bp, home_bp = bp,
+    away_lineup = lu_a, home_lineup = lu_h,
+    config = SimConfig(n_sims = 2500L, seed = 81L, sim_mode = "pitch_hook_v4",
+                       tto_fatigue = TRUE, leverage_bullpen = TRUE)
+  )$simulate()
+  # Efficient pitcher (0.85x) must record strictly more outs than Nibbler (1.20x) with identical rates & mean_bf
+  expect_gt(sim_eff$mean_home_sp_outs, sim_eff$mean_away_sp_outs + 1.5)
+
+  # Live mid-game checkpoint: Top 7th, Home leading 5-1, Home SP at 88 pitches & 6 K so far
+  sim_live <- sim_eff$draws
+  live_res <- GameSimulator$new(
+    away_sp = sp_eff, home_sp = sp_eff, away_bp = bp, home_bp = bp,
+    away_lineup = lu_a, home_lineup = lu_h,
+    config = SimConfig(n_sims = 2000L, seed = 82L, sim_mode = "pitch_hook_v4",
+                       tto_fatigue = TRUE, leverage_bullpen = TRUE)
+  )$simulate_live(
+    inning = 7L, away_score = 1L, home_score = 5L,
+    home_sp_pitches = 88L, away_sp_pitches = 95L,
+    home_sp_bf = 23L, away_sp_bf = 25L,
+    home_sp_k_so_far = 6L, away_sp_k_so_far = 4L,
+    home_sp_outs_so_far = 18L, away_sp_outs_so_far = 18L,
+    away_sp_pulled = TRUE
+  )
+  # Leading 5-1 entering 7th => Home Win Prob must be > 0.85; final SP K >= 6; pulled away SP K == 4
+  expect_gt(live_res$p_home_win, 0.85)
+  expect_true(all(live_res$draws$home_sp_k >= 6L))
+  expect_true(all(live_res$draws$away_sp_k == 4L))
+  expect_true(all(live_res$draws$home_runs >= 5L & live_res$draws$away_runs >= 1L))
+})

@@ -17,7 +17,8 @@ PitcherProfile(
   sd_k_rate = 0.02,
   sd_bb_rate = 0.012,
   sd_hr_rate = 0.006,
-  pitchnet_csw_plus = 100
+  pitchnet_csw_plus = 100,
+  pitches_per_pa_mult = 1
 )
 }
 \arguments{
@@ -46,6 +47,9 @@ PitcherProfile(
 \item{sd_hr_rate}{Epistemic posterior SD on \code{hr_rate} (default \code{0.006}).}
 
 \item{pitchnet_csw_plus}{Optional PitchNet+ CSW index (100 = league avg).}
+
+\item{pitches_per_pa_mult}{Optional pitcher-specific pitch-efficiency multiplier for \code{c99-v4.0}
+(\code{1.0} = league avg, \verb{< 1} = efficient pitch-to-contact, \verb{> 1} = high pitches/PA; bounds \verb{[0.70, 1.40]}).}
 }
 \description{
 Represents a pitcher's true-talent (or projected) plate-appearance profile

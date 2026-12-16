@@ -38,6 +38,8 @@ mlbr_league_pa_rates <- function() {
 #' @param sd_bb_rate Epistemic posterior SD on `bb_rate` (default `0.012`).
 #' @param sd_hr_rate Epistemic posterior SD on `hr_rate` (default `0.006`).
 #' @param pitchnet_csw_plus Optional PitchNet+ CSW index (100 = league avg).
+#' @param pitches_per_pa_mult Optional pitcher-specific pitch-efficiency multiplier for `c99-v4.0`
+#'   (`1.0` = league avg, `< 1` = efficient pitch-to-contact, `> 1` = high pitches/PA; bounds `[0.70, 1.40]`).
 #' @export
 PitcherProfile <- S7::new_class(
   "PitcherProfile",
@@ -54,7 +56,8 @@ PitcherProfile <- S7::new_class(
     sd_k_rate = S7::new_property(S7::class_numeric, default = 0.020),
     sd_bb_rate = S7::new_property(S7::class_numeric, default = 0.012),
     sd_hr_rate = S7::new_property(S7::class_numeric, default = 0.006),
-    pitchnet_csw_plus = S7::new_property(S7::class_numeric, default = 100.0)
+    pitchnet_csw_plus = S7::new_property(S7::class_numeric, default = 100.0),
+    pitches_per_pa_mult = S7::new_property(S7::class_numeric, default = 1.0)
   ),
   validator = function(self) {
     if (length(self@hand) != 1L || !(self@hand %in% c("R", "L"))) {
@@ -62,8 +65,11 @@ PitcherProfile <- S7::new_class(
     }
     nums <- c(self@k_rate, self@bb_rate, self@hr_rate, self@babip,
               self@mean_bf, self@hook_sd, self@sd_k_rate, self@sd_bb_rate,
-              self@sd_hr_rate, self@pitchnet_csw_plus)
+              self@sd_hr_rate, self@pitchnet_csw_plus, self@pitches_per_pa_mult)
     if (any(!is.finite(nums))) return("All numeric pitcher properties must be finite.")
+    if (length(self@pitches_per_pa_mult) != 1L || self@pitches_per_pa_mult < 0.70 || self@pitches_per_pa_mult > 1.40) {
+      return("@pitches_per_pa_mult must be a single number in [0.70, 1.40].")
+    }
     if (self@k_rate <= 0 || self@k_rate >= 0.75) return("@k_rate must be in (0, 0.75).")
     if (self@bb_rate <= 0 || self@bb_rate >= 0.40) return("@bb_rate must be in (0, 0.40).")
     if (self@hr_rate <= 0 || self@hr_rate >= 0.20) return("@hr_rate must be in (0, 0.20).")
