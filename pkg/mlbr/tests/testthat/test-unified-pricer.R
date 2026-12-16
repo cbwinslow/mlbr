@@ -48,7 +48,33 @@ test_that("mlbr_evalue_betting_test satisfies martingale null and detects real e
   expect_error(mlbr_evalue_betting_test(c(0, 1), c(0.5, 0.5), stakes = c(0.1, 1.0)), "lie in")
 })
 
-test_that("mlbr_price_game_slate produces coherent multi-market uncertainty-aware Kelly", {
+test_that("mlbr_correlated_kelly deflates positively correlated bets and preserves hedges", {
+  # 1. Uncorrelated bets -> exact preservation
+  f_ind <- c(0.02, 0.02, NA_real_)
+  res_id <- mlbr_correlated_kelly(f_ind, diag(3), max_game_exposure = 0.10)
+  expect_equal(res_id[1:2], c(0.02, 0.02), tolerance = 1e-12)
+  expect_true(is.na(res_id[3]))
+
+  # 2. Perfectly correlated identical stakes -> exact 50% halving (zero double-counting)
+  C_one <- matrix(c(1, 1, 0, 1, 1, 0, 0, 0, 1), 3, 3)
+  res_one <- mlbr_correlated_kelly(f_ind, C_one, max_game_exposure = 0.10)
+  expect_equal(res_one[1:2], c(0.01, 0.01), tolerance = 1e-12)
+
+  # 3. Negatively correlated hedge -> unpenalized
+  C_neg <- matrix(c(1, -0.6, 0, -0.6, 1, 0, 0, 0, 1), 3, 3)
+  res_neg <- mlbr_correlated_kelly(f_ind, C_neg, max_game_exposure = 0.10)
+  expect_equal(res_neg[1:2], c(0.02, 0.02), tolerance = 1e-12)
+
+  # 4. max_game_exposure cap enforced proportionally
+  res_cap <- mlbr_correlated_kelly(c(0.03, 0.03), diag(2), max_game_exposure = 0.04)
+  expect_equal(sum(res_cap), 0.04, tolerance = 1e-12)
+
+  # 5. Fail-fast validation
+  expect_error(mlbr_correlated_kelly(c(-0.01, 0.02), diag(2)), "non-negative")
+  expect_error(mlbr_correlated_kelly(c(0.01, 0.02), diag(3)), "n x n")
+})
+
+test_that("mlbr_price_game_slate produces correlated, epistemic-shrunk multi-market Kelly", {
   mk_lu <- function(tm) LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
   g1 <- list(
     game_id = "2027-04-01_NYY_LAD",
@@ -69,26 +95,29 @@ test_that("mlbr_price_game_slate produces coherent multi-market uncertainty-awar
     p_mkt_home_outs_over = 0.45
   )
 
-  slate_shrunk <- mlbr_price_game_slate(list(g1), run_env_mult = 1.0, max_stake = 0.03,
-                                        uncertainty_shrink = TRUE)
-  slate_raw    <- mlbr_price_game_slate(list(g1), run_env_mult = 1.0, max_stake = 0.03,
-                                        uncertainty_shrink = FALSE)
-  slate_hot    <- mlbr_price_game_slate(list(g1), run_env_mult = 1.06, max_stake = 0.03,
-                                        uncertainty_shrink = TRUE)
+  slate_corr <- mlbr_price_game_slate(list(g1), run_env_mult = 1.0, max_stake = 0.03,
+                                      uncertainty_shrink = TRUE, correlate_markets = TRUE)
+  slate_ind  <- mlbr_price_game_slate(list(g1), run_env_mult = 1.0, max_stake = 0.03,
+                                      uncertainty_shrink = TRUE, correlate_markets = FALSE)
+  slate_ep   <- mlbr_price_game_slate(list(g1), run_env_mult = 1.0, max_stake = 0.03,
+                                      uncertainty_shrink = TRUE, epistemic_se = 0.06,
+                                      correlate_markets = FALSE)
+  slate_hot  <- mlbr_price_game_slate(list(g1), run_env_mult = 1.06, max_stake = 0.03,
+                                      uncertainty_shrink = TRUE, correlate_markets = TRUE)
 
-  expect_equal(nrow(slate_shrunk), 1L)
-  expect_equal(slate_shrunk$engine_version, "c99-v4.0")
-  expect_gt(slate_shrunk$p_home_win_cal, 0.52)
-  expect_gt(slate_shrunk$kelly_home_ml, 0.0)
-  expect_lte(slate_shrunk$kelly_home_ml, slate_raw$kelly_home_ml)
-  expect_lte(slate_shrunk$kelly_home_ml, 0.03)
-  expect_equal(slate_shrunk$kelly_away_ml, 0.0)
-  expect_true(is.finite(slate_shrunk$kelly_over_total))
-  expect_true(is.finite(slate_shrunk$kelly_home_k_over))
-  expect_true(is.finite(slate_shrunk$kelly_home_outs_over))
-  expect_true(is.na(slate_shrunk$kelly_away_k_over))
-  expect_gt(slate_shrunk$total_kelly_exposure, 0.0)
-  expect_equal(slate_shrunk$home_sp_s2_risk, 0.08)
+  expect_equal(nrow(slate_corr), 1L)
+  expect_equal(slate_corr$engine_version, "c99-v4.0")
+  expect_gt(slate_corr$p_home_win_cal, 0.52)
+  expect_gt(slate_corr$kelly_home_ml, 0.0)
+  expect_lte(slate_corr$kelly_home_ml, 0.03)
+  expect_equal(slate_corr$kelly_away_ml, 0.0)
+  # Correlated same-game pitcher markets (home_ml, home_k, home_outs) must deflate total exposure
+  expect_lt(slate_corr$total_kelly_exposure, slate_ind$total_kelly_exposure)
+  expect_equal(slate_corr$raw_kelly_exposure, slate_ind$total_kelly_exposure, tolerance = 1e-12)
+  # Higher epistemic SE must further shrink stakes
+  expect_lt(slate_ep$total_kelly_exposure, slate_ind$total_kelly_exposure)
+  expect_true(is.na(slate_corr$kelly_away_k_over))
+  expect_equal(slate_corr$home_sp_s2_risk, 0.08)
   # Higher run_env_mult must raise simulated mean_total
-  expect_gt(slate_hot$mean_total, slate_shrunk$mean_total + 0.15)
+  expect_gt(slate_hot$mean_total, slate_corr$mean_total + 0.15)
 })

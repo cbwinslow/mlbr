@@ -17,14 +17,18 @@ mlbr_price_game_slate(
   beta_temp = 0.714,
   kelly_fraction = 0.25,
   max_stake = 0.03,
-  uncertainty_shrink = TRUE
+  uncertainty_shrink = TRUE,
+  epistemic_se = 0,
+  correlate_markets = TRUE,
+  max_game_exposure = 0.06
 )
 }
 \arguments{
 \item{games}{Non-empty list of game specification lists (same contract as
 \code{\link[=mlbr_simulate_slate]{mlbr_simulate_slate()}}, plus optional \code{home_sp_s2_risk}, \code{away_sp_s2_risk},
-\code{p_mkt_home}, \code{p_mkt_away}, \code{p_mkt_over}, \code{p_mkt_home_k_over},
-\code{p_mkt_away_k_over}, \code{p_mkt_home_outs_over}, \code{p_mkt_away_outs_over}).}
+\code{epistemic_se}, \code{p_mkt_home}, \code{p_mkt_away}, \code{p_mkt_over},
+\code{p_mkt_home_k_over}, \code{p_mkt_away_k_over}, \code{p_mkt_home_outs_over},
+\code{p_mkt_away_outs_over}).}
 
 \item{n_sims}{Optional integer overriding \code{g$config@n_sims}.}
 
@@ -50,8 +54,19 @@ mlbr_price_game_slate(
 \item{max_stake}{Numeric per-market bankroll cap in \verb{(0, 0.25]} (default \code{0.03}).}
 
 \item{uncertainty_shrink}{Logical; if \code{TRUE} (default), shrinks raw Kelly
-stakes by \code{edge^2 / (edge^2 + mc_se^2)} where \code{mc_se} is the Monte Carlo
-standard error of \code{p_model}, throttling noisy small-sample edges.}
+stakes by \code{edge^2 / (edge^2 + mc_var + epistemic_se^2)} throttling noisy
+small-sample or high-epistemic-uncertainty edges.}
+
+\item{epistemic_se}{Non-negative numeric default epistemic probability SE
+added in quadrature with Monte Carlo SE inside \code{uncertainty_shrink}
+(default \code{0.0}; overridable per game via \code{g$epistemic_se}).}
+
+\item{correlate_markets}{Logical; if \code{TRUE} (default), applies
+\code{mlbr_correlated_kelly()} using the empirical outcome correlation matrix
+from \code{res$draws} to prevent over-betting correlated same-game markets.}
+
+\item{max_game_exposure}{Positive numeric cap on total combined Kelly
+exposure per game (default \code{0.06}).}
 }
 \value{
 A \code{tibble} with coherent Tier-4 probabilities and Tier-5 edge/Kelly columns.
@@ -62,6 +77,7 @@ Tier 1/2 (\code{PitcherProfile} & \code{LineupSpec}, plus optional \code{EXP-078
 biomechanical skill-cliff risk), Tier 3 (park factors, orthogonal OAA defense,
 and causal \code{run_env_mult} drift), Tier 4 (\code{c99-v4.0} \code{GameSimulator} +
 \code{ADR-069} logistic temperature calibration), and Tier 5 (coherent ML, F5,
-Totals, Starter K, Starter Outs/IP, and Uncertainty-Aware Multi-Market
-Fractional Kelly sizing per Metel 2018 / Polson 2026).
+Totals, Starter K, Starter Outs/IP, Uncertainty-Aware Kelly shrinkage per
+Metel 2018 / Polson 2026, and Correlated Multi-Market Kelly portfolio sizing
+per Xing et al. 2025).
 }

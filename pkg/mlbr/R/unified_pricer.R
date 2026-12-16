@@ -1,4 +1,4 @@
-# unified_pricer.R - Unified 5-Tier MLB Game & Market Slate Pricer (mlbr v0.4.3)
+# unified_pricer.R - Unified 5-Tier MLB Game & Market Slate Pricer (mlbr v0.4.4)
 
 #' Strictly Causal Online Empirical-Bayes Run-Environment Multiplier
 #'
@@ -121,6 +121,63 @@ mlbr_evalue_betting_test <- function(outcomes,
   )
 }
 
+#' Correlation-Adjusted Multi-Market Kelly Portfolio Sizing
+#'
+#' Adjusts independent fractional Kelly stakes `f_ind` across multiple markets
+#' within the same game (e.g., Moneyline, Total, Starter K, Starter Outs) using
+#' their empirical outcome correlation matrix `corr_mat` (Xing et al. 2025,
+#' `W4408875977`). Positive correlations deflate overlapping stakes via
+#' \deqn{d_j = \frac{1}{\sum_{k \in A} \max(0, C_{j,k}) \cdot (f_k / f_j)},}
+#' preventing accidental multi-counting of the same pitcher or game-script
+#' bet while leaving uncorrelated or negatively correlated (hedged) bets
+#' unpenalized, and enforces an overall `max_game_exposure` cap.
+#'
+#' @param f_ind Numeric vector of individual non-negative Kelly stakes (`NA`
+#'   entries represent unpriced markets and are preserved as `NA`).
+#' @param corr_mat Square numeric correlation matrix with dimensions
+#'   `length(f_ind) x length(f_ind)`. Non-finite off-diagonals are treated as `0`.
+#' @param max_game_exposure Positive numeric scalar capping total combined
+#'   bankroll exposure across all active markets in a single game (default `0.06`).
+#' @return Numeric vector of correlation-adjusted Kelly stakes matching `f_ind`.
+#' @export
+mlbr_correlated_kelly <- function(f_ind, corr_mat, max_game_exposure = 0.06) {
+  if (!is.numeric(f_ind) || length(f_ind) == 0L) {
+    stop("mlbr_correlated_kelly(): `f_ind` must be a non-empty numeric vector.", call. = FALSE)
+  }
+  n <- length(f_ind)
+  if (!is.matrix(corr_mat) || !is.numeric(corr_mat) || nrow(corr_mat) != n || ncol(corr_mat) != n) {
+    stop("mlbr_correlated_kelly(): `corr_mat` must be an n x n numeric matrix matching `f_ind`.", call. = FALSE)
+  }
+  if (!is.numeric(max_game_exposure) || length(max_game_exposure) != 1L ||
+      !is.finite(max_game_exposure) || max_game_exposure <= 0 || max_game_exposure > 1) {
+    stop("mlbr_correlated_kelly(): `max_game_exposure` must be in (0, 1].", call. = FALSE)
+  }
+  if (any(is.finite(f_ind) & f_ind < 0)) {
+    stop("mlbr_correlated_kelly(): `f_ind` stakes must be non-negative.", call. = FALSE)
+  }
+
+  out <- f_ind
+  active <- which(is.finite(f_ind) & f_ind > 0)
+  if (length(active) == 0L) return(out)
+
+  C_pos <- corr_mat[active, active, drop = FALSE]
+  C_pos[!is.finite(C_pos)] <- 0.0
+  C_pos <- pmax(pmin(C_pos, 1.0), 0.0)
+  diag(C_pos) <- 1.0
+
+  f_act <- f_ind[active]
+  # Effective correlated overlap denominator for each active market j
+  overlap <- as.numeric(C_pos %*% f_act) / f_act
+  f_adj <- f_act / pmax(overlap, 1.0)
+
+  tot <- sum(f_adj)
+  if (tot > max_game_exposure) {
+    f_adj <- f_adj * (max_game_exposure / tot)
+  }
+  out[active] <- f_adj
+  out
+}
+
 #' Unified 5-Tier MLB Game & Prediction-Market Slate Pricer
 #'
 #' Synergizes all 5 tiers of `mlbr` into a single coherent daily pricing table:
@@ -128,13 +185,15 @@ mlbr_evalue_betting_test <- function(outcomes,
 #' biomechanical skill-cliff risk), Tier 3 (park factors, orthogonal OAA defense,
 #' and causal `run_env_mult` drift), Tier 4 (`c99-v4.0` `GameSimulator` +
 #' `ADR-069` logistic temperature calibration), and Tier 5 (coherent ML, F5,
-#' Totals, Starter K, Starter Outs/IP, and Uncertainty-Aware Multi-Market
-#' Fractional Kelly sizing per Metel 2018 / Polson 2026).
+#' Totals, Starter K, Starter Outs/IP, Uncertainty-Aware Kelly shrinkage per
+#' Metel 2018 / Polson 2026, and Correlated Multi-Market Kelly portfolio sizing
+#' per Xing et al. 2025).
 #'
 #' @param games Non-empty list of game specification lists (same contract as
 #'   [mlbr_simulate_slate()], plus optional `home_sp_s2_risk`, `away_sp_s2_risk`,
-#'   `p_mkt_home`, `p_mkt_away`, `p_mkt_over`, `p_mkt_home_k_over`,
-#'   `p_mkt_away_k_over`, `p_mkt_home_outs_over`, `p_mkt_away_outs_over`).
+#'   `epistemic_se`, `p_mkt_home`, `p_mkt_away`, `p_mkt_over`,
+#'   `p_mkt_home_k_over`, `p_mkt_away_k_over`, `p_mkt_home_outs_over`,
+#'   `p_mkt_away_outs_over`).
 #' @param n_sims Optional integer overriding `g$config@n_sims`.
 #' @param cores Integer >= 1 parallel worker count (default `1L`).
 #' @param total_line Numeric full-game total line (default `8.5`).
@@ -148,8 +207,16 @@ mlbr_evalue_betting_test <- function(outcomes,
 #' @param kelly_fraction Numeric fractional Kelly multiplier in `(0, 1]` (default `0.25`).
 #' @param max_stake Numeric per-market bankroll cap in `(0, 0.25]` (default `0.03`).
 #' @param uncertainty_shrink Logical; if `TRUE` (default), shrinks raw Kelly
-#'   stakes by `edge^2 / (edge^2 + mc_se^2)` where `mc_se` is the Monte Carlo
-#'   standard error of `p_model`, throttling noisy small-sample edges.
+#'   stakes by `edge^2 / (edge^2 + mc_var + epistemic_se^2)` throttling noisy
+#'   small-sample or high-epistemic-uncertainty edges.
+#' @param epistemic_se Non-negative numeric default epistemic probability SE
+#'   added in quadrature with Monte Carlo SE inside `uncertainty_shrink`
+#'   (default `0.0`; overridable per game via `g$epistemic_se`).
+#' @param correlate_markets Logical; if `TRUE` (default), applies
+#'   `mlbr_correlated_kelly()` using the empirical outcome correlation matrix
+#'   from `res$draws` to prevent over-betting correlated same-game markets.
+#' @param max_game_exposure Positive numeric cap on total combined Kelly
+#'   exposure per game (default `0.06`).
 #' @return A `tibble` with coherent Tier-4 probabilities and Tier-5 edge/Kelly columns.
 #' @export
 mlbr_price_game_slate <- function(games,
@@ -164,7 +231,10 @@ mlbr_price_game_slate <- function(games,
                                   beta_temp = 0.7140,
                                   kelly_fraction = 0.25,
                                   max_stake = 0.03,
-                                  uncertainty_shrink = TRUE) {
+                                  uncertainty_shrink = TRUE,
+                                  epistemic_se = 0.0,
+                                  correlate_markets = TRUE,
+                                  max_game_exposure = 0.06) {
   if (!is.list(games) || length(games) == 0L) {
     stop("mlbr_price_game_slate(): `games` must be a non-empty list of game specs.", call. = FALSE)
   }
@@ -182,8 +252,18 @@ mlbr_price_game_slate <- function(games,
   if (!is.logical(uncertainty_shrink) || length(uncertainty_shrink) != 1L || is.na(uncertainty_shrink)) {
     stop("mlbr_price_game_slate(): `uncertainty_shrink` must be TRUE or FALSE.", call. = FALSE)
   }
+  if (!is.numeric(epistemic_se) || length(epistemic_se) != 1L || !is.finite(epistemic_se) || epistemic_se < 0) {
+    stop("mlbr_price_game_slate(): `epistemic_se` must be a single non-negative finite number.", call. = FALSE)
+  }
+  if (!is.logical(correlate_markets) || length(correlate_markets) != 1L || is.na(correlate_markets)) {
+    stop("mlbr_price_game_slate(): `correlate_markets` must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (!is.numeric(max_game_exposure) || length(max_game_exposure) != 1L ||
+      !is.finite(max_game_exposure) || max_game_exposure <= 0 || max_game_exposure > 1) {
+    stop("mlbr_price_game_slate(): `max_game_exposure` must be in (0, 1].", call. = FALSE)
+  }
 
-  kelly_bin <- function(p_model, p_mkt, n_draws) {
+  kelly_bin <- function(p_model, p_mkt, n_draws, ep_se) {
     if (is.na(p_mkt) || !is.finite(p_mkt) || p_mkt <= 0.01 || p_mkt >= 0.99) return(NA_real_)
     edge <- p_model - p_mkt
     if (edge <= 0) return(0.0)
@@ -191,14 +271,26 @@ mlbr_price_game_slate <- function(games,
     shrink <- 1.0
     if (uncertainty_shrink) {
       mc_var <- max(p_model * (1.0 - p_model), 1e-12) / max(as.numeric(n_draws), 1.0)
-      shrink <- (edge * edge) / (edge * edge + mc_var)
+      tot_var <- mc_var + ep_se * ep_se
+      shrink <- (edge * edge) / (edge * edge + tot_var)
     }
     min(max(kelly_fraction * shrink * f_full, 0.0), max_stake)
   }
 
-  opt_num <- function(g, nm) {
+  safe_cor <- function(mat) {
+    k <- ncol(mat)
+    cm <- diag(1.0, k)
+    sds <- apply(mat, 2L, stats::sd)
+    ok <- which(is.finite(sds) & sds > 0)
+    if (length(ok) >= 2L) {
+      cm[ok, ok] <- stats::cor(mat[, ok, drop = FALSE])
+    }
+    cm
+  }
+
+  opt_num <- function(g, nm, default = NA_real_) {
     v <- g[[nm]]
-    if (is.null(v)) NA_real_ else as.numeric(v)
+    if (is.null(v)) default else as.numeric(v)
   }
 
   run_one <- function(g) {
@@ -236,14 +328,26 @@ mlbr_price_game_slate <- function(games,
       config = cfg
     )$simulate(n_sims = n_sims)
 
-    n_draws <- nrow(res$draws)
+    draws <- res$draws
+    n_draws <- nrow(draws)
+    ep_se <- opt_num(g, "epistemic_se", default = epistemic_se)
+    if (!is.finite(ep_se) || ep_se < 0) ep_se <- epistemic_se
+
     p_home_cal <- mlbr_calibrate_sim_probs(res$p_home_win, hfa_logit = hfa_logit, beta_temp = beta_temp)
     p_away_cal <- 1.0 - p_home_cal
-    p_over_tot <- mean(res$draws$total_runs > total_line)
-    p_home_k <- mean(res$draws$home_sp_k >= k_threshold)
-    p_away_k <- mean(res$draws$away_sp_k >= k_threshold)
-    p_home_outs <- mean(res$draws$home_sp_outs >= outs_threshold)
-    p_away_outs <- mean(res$draws$away_sp_outs >= outs_threshold)
+    y_home_win <- as.numeric(draws$home_runs > draws$away_runs)
+    y_away_win <- 1.0 - y_home_win
+    y_over_tot <- as.numeric(draws$total_runs > total_line)
+    y_home_k   <- as.numeric(draws$home_sp_k >= k_threshold)
+    y_away_k   <- as.numeric(draws$away_sp_k >= k_threshold)
+    y_home_out <- as.numeric(draws$home_sp_outs >= outs_threshold)
+    y_away_out <- as.numeric(draws$away_sp_outs >= outs_threshold)
+
+    p_over_tot <- mean(y_over_tot)
+    p_home_k <- mean(y_home_k)
+    p_away_k <- mean(y_away_k)
+    p_home_outs <- mean(y_home_out)
+    p_away_outs <- mean(y_away_out)
 
     p_mkt_h <- opt_num(g, "p_mkt_home")
     p_mkt_a <- opt_num(g, "p_mkt_away")
@@ -253,14 +357,22 @@ mlbr_price_game_slate <- function(games,
     p_mkt_ho <- opt_num(g, "p_mkt_home_outs_over")
     p_mkt_ao <- opt_num(g, "p_mkt_away_outs_over")
 
-    k_h_ml <- kelly_bin(p_home_cal, p_mkt_h, n_draws)
-    k_a_ml <- kelly_bin(p_away_cal, p_mkt_a, n_draws)
-    k_ov   <- kelly_bin(p_over_tot, p_mkt_ov, n_draws)
-    k_hk   <- kelly_bin(p_home_k, p_mkt_hk, n_draws)
-    k_ak   <- kelly_bin(p_away_k, p_mkt_ak, n_draws)
-    k_ho   <- kelly_bin(p_home_outs, p_mkt_ho, n_draws)
-    k_ao   <- kelly_bin(p_away_outs, p_mkt_ao, n_draws)
-    k_vec  <- c(k_h_ml, k_a_ml, k_ov, k_hk, k_ak, k_ho, k_ao)
+    k_ind <- c(
+      kelly_bin(p_home_cal, p_mkt_h, n_draws, ep_se),
+      kelly_bin(p_away_cal, p_mkt_a, n_draws, ep_se),
+      kelly_bin(p_over_tot, p_mkt_ov, n_draws, ep_se),
+      kelly_bin(p_home_k, p_mkt_hk, n_draws, ep_se),
+      kelly_bin(p_away_k, p_mkt_ak, n_draws, ep_se),
+      kelly_bin(p_home_outs, p_mkt_ho, n_draws, ep_se),
+      kelly_bin(p_away_outs, p_mkt_ao, n_draws, ep_se)
+    )
+    raw_exp <- sum(k_ind, na.rm = TRUE)
+    if (correlate_markets) {
+      y_mat <- cbind(y_home_win, y_away_win, y_over_tot, y_home_k, y_away_k, y_home_out, y_away_out)
+      k_vec <- mlbr_correlated_kelly(k_ind, safe_cor(y_mat), max_game_exposure = max_game_exposure)
+    } else {
+      k_vec <- k_ind
+    }
 
     tibble::tibble(
       game_id = as.character(g$game_id),
@@ -275,7 +387,7 @@ mlbr_price_game_slate <- function(games,
       sd_total = res$sd_total,
       p_over_total = p_over_tot,
       mean_f5_total = res$mean_f5_total,
-      p_over_f5 = mean(res$draws$f5_total > f5_line),
+      p_over_f5 = mean(draws$f5_total > f5_line),
       mean_home_sp_k = res$mean_home_sp_k,
       p_home_k_ge = p_home_k,
       mean_home_sp_outs = res$mean_home_sp_outs,
@@ -289,19 +401,20 @@ mlbr_price_game_slate <- function(games,
       mean_away_sp_pitches = res$mean_away_sp_pitches,
       away_sp_s2_risk = opt_num(g, "away_sp_s2_risk"),
       edge_home_ml = if (is.na(p_mkt_h)) NA_real_ else p_home_cal - p_mkt_h,
-      kelly_home_ml = k_h_ml,
+      kelly_home_ml = k_vec[1L],
       edge_away_ml = if (is.na(p_mkt_a)) NA_real_ else p_away_cal - p_mkt_a,
-      kelly_away_ml = k_a_ml,
+      kelly_away_ml = k_vec[2L],
       edge_over_total = if (is.na(p_mkt_ov)) NA_real_ else p_over_tot - p_mkt_ov,
-      kelly_over_total = k_ov,
+      kelly_over_total = k_vec[3L],
       edge_home_k_over = if (is.na(p_mkt_hk)) NA_real_ else p_home_k - p_mkt_hk,
-      kelly_home_k_over = k_hk,
+      kelly_home_k_over = k_vec[4L],
       edge_away_k_over = if (is.na(p_mkt_ak)) NA_real_ else p_away_k - p_mkt_ak,
-      kelly_away_k_over = k_ak,
+      kelly_away_k_over = k_vec[5L],
       edge_home_outs_over = if (is.na(p_mkt_ho)) NA_real_ else p_home_outs - p_mkt_ho,
-      kelly_home_outs_over = k_ho,
+      kelly_home_outs_over = k_vec[6L],
       edge_away_outs_over = if (is.na(p_mkt_ao)) NA_real_ else p_away_outs - p_mkt_ao,
-      kelly_away_outs_over = k_ao,
+      kelly_away_outs_over = k_vec[7L],
+      raw_kelly_exposure = raw_exp,
       total_kelly_exposure = sum(k_vec, na.rm = TRUE)
     )
   }
