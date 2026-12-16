@@ -1,0 +1,191 @@
+{
+  "experiment": "EXP-085-RIDGE-MONEYLINE-V3",
+  "mode": "full",
+  "n_boot": 4000,
+  "max_r_v2": 0.8687,
+  "max_r_v3": 0.0953,
+  "ablation": [
+    {
+      "model": "M0_Base",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6765,
+      "brier": 0.2418,
+      "auc": 0.5966,
+      "delta_ll_bps": 0,
+      "ci_lo_bps": 0,
+      "ci_hi_bps": 0
+    },
+    {
+      "model": "M0b_Base_Ridge",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6763,
+      "brier": 0.2417,
+      "auc": 0.5972,
+      "delta_ll_bps": -1.7333,
+      "ci_lo_bps": -3.5817,
+      "ci_hi_bps": 0.0856,
+      "p_improve": 0.9692
+    },
+    {
+      "model": "M1_V2_GLM7",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6769,
+      "brier": 0.242,
+      "auc": 0.5956,
+      "delta_ll_bps": 4.2648,
+      "ci_lo_bps": -1.4012,
+      "ci_hi_bps": 9.614,
+      "p_improve": 0.067
+    },
+    {
+      "model": "M2_V3_GLM3",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6765,
+      "brier": 0.2418,
+      "auc": 0.5969,
+      "delta_ll_bps": -0.0001,
+      "ci_lo_bps": -3.1045,
+      "ci_hi_bps": 3.1118,
+      "p_improve": 0.4938
+    },
+    {
+      "model": "M3_V3_RidgeAll",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6763,
+      "brier": 0.2417,
+      "auc": 0.5975,
+      "delta_ll_bps": -1.8975,
+      "ci_lo_bps": -5.4628,
+      "ci_hi_bps": 1.7472,
+      "p_improve": 0.847
+    },
+    {
+      "model": "M4_V3_RidgeCtx",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6764,
+      "brier": 0.2418,
+      "auc": 0.5969,
+      "delta_ll_bps": -0.5501,
+      "ci_lo_bps": -2.3199,
+      "ci_hi_bps": 1.1454,
+      "p_improve": 0.7435
+    }
+  ],
+  "season_stability": [
+    {
+      "season": 2016,
+      "n_games": 2427,
+      "delta_v2_glm7_bps": 31.3088,
+      "delta_v3_ridge_all_bps": 1.8558,
+      "delta_v3_ridge_ctx_bps": -0.1992
+    },
+    {
+      "season": 2017,
+      "n_games": 2430,
+      "delta_v2_glm7_bps": -6.8378,
+      "delta_v3_ridge_all_bps": -5.3247,
+      "delta_v3_ridge_ctx_bps": -0.7607
+    },
+    {
+      "season": 2018,
+      "n_games": 2431,
+      "delta_v2_glm7_bps": -5.4508,
+      "delta_v3_ridge_all_bps": -5.1716,
+      "delta_v3_ridge_ctx_bps": -2.5389
+    },
+    {
+      "season": 2019,
+      "n_games": 2429,
+      "delta_v2_glm7_bps": 10.0961,
+      "delta_v3_ridge_all_bps": 7.3937,
+      "delta_v3_ridge_ctx_bps": 2.7397
+    },
+    {
+      "season": 2020,
+      "n_games": 898,
+      "delta_v2_glm7_bps": -13.9786,
+      "delta_v3_ridge_all_bps": -13.856,
+      "delta_v3_ridge_ctx_bps": -3.8275
+    },
+    {
+      "season": 2021,
+      "n_games": 2429,
+      "delta_v2_glm7_bps": 6.0516,
+      "delta_v3_ridge_all_bps": -1.4759,
+      "delta_v3_ridge_ctx_bps": -0.5309
+    },
+    {
+      "season": 2022,
+      "n_games": 2430,
+      "delta_v2_glm7_bps": 0.885,
+      "delta_v3_ridge_all_bps": 0.1938,
+      "delta_v3_ridge_ctx_bps": -0.3752
+    },
+    {
+      "season": 2023,
+      "n_games": 2430,
+      "delta_v2_glm7_bps": 7.2601,
+      "delta_v3_ridge_all_bps": 2.0994,
+      "delta_v3_ridge_ctx_bps": 1.9565
+    },
+    {
+      "season": 2024,
+      "n_games": 2429,
+      "delta_v2_glm7_bps": 3.1128,
+      "delta_v3_ridge_all_bps": -5.1888,
+      "delta_v3_ridge_ctx_bps": -1.3949
+    },
+    {
+      "season": 2025,
+      "n_games": 2430,
+      "delta_v2_glm7_bps": -1.2605,
+      "delta_v3_ridge_all_bps": -7.0315,
+      "delta_v3_ridge_ctx_bps": -2.6339
+    }
+  ],
+  "overlay_2026": [
+    {
+      "model": "SimV4_ADR069_Base",
+      "n_games": 2429,
+      "n_dates": 184,
+      "logloss": 0.6863,
+      "brier": 0.2466,
+      "delta_ll_bps": 0,
+      "ci_lo_bps": 0,
+      "ci_hi_bps": 0
+    },
+    {
+      "model": "SimV4 + RidgeCtx (1.00x Framing)",
+      "n_games": 2429,
+      "n_dates": 184,
+      "logloss": 0.6859,
+      "brier": 0.2464,
+      "delta_ll_bps": -3.7166,
+      "ci_lo_bps": -9.1246,
+      "ci_hi_bps": 1.6265,
+      "p_improve": 0.9122
+    },
+    {
+      "model": "SimV4 + RidgeCtx (0.73x ABS Framing)",
+      "n_games": 2429,
+      "n_dates": 184,
+      "logloss": 0.686,
+      "brier": 0.2465,
+      "delta_ll_bps": -3.0202,
+      "ci_lo_bps": -7.2059,
+      "ci_hi_bps": 1.1758,
+      "p_improve": 0.9215
+    }
+  ],
+  "final_hist_betas": {
+    "framing_eb_v3_diff": 0.0273,
+    "bp_lev_load_v3_diff": 0.0016,
+    "circadian_east_v3_diff": 0.0115
+  }
+}

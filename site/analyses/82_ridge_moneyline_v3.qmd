@@ -1,0 +1,96 @@
+---
+title: "Study 82: Ridge-Regularized Orthogonal Contextual Moneyline Spine v3 (EXP-085)"
+subtitle: "Eliminating Multicollinearity, Explicit-Grid Selective L2 Shrinkage, Circadian Jetlag & 2026 ABS Overlay"
+format:
+  html:
+    toc: true
+---
+
+> **Experiment:** `EXP-085-RIDGE-MONEYLINE-V3` | **Tier:** 3 (Team & Game-Context Spine) | **Status:** `REJECTED` (Pre-Registered 95% CI Gate) | **ADR:** `ADR-084` | **Companion Lab:** [Lab 82](../workbooks/lab82_ridge_moneyline_v3.qmd)
+
+## 1. Executive Summary & Pre-Registered Gate
+
+In `EXP-082` (`ADR-081`), adding 7 raw contextual differentials (catcher framing, 3 bullpen workload counters, and 3 travel/rest metrics) to the canonical Tier-3 moneyline spine (`M0_Base`, `EXP-063`) degraded out-of-sample LogLoss due to severe pairwise collinearity (`max |r| = 0.869`). `EXP-085` tests whether compressing those 7 collinear variables into **3 strictly causal orthogonal composites** (`max |r| = 0.095`, an **8.7x** reduction) and fitting **chronological expanding-window nested-CV Ridge logistic regression** (`glmnet`, $\alpha = 0$) rescues positive OOS LogLoss across `22,763` regular-season MLB games (`2016–2025`, `1,706` dates, `4,000`-rep date-clustered bootstrap) plus a `2,429`-game locked `2026` `Sim-v4 ADR-069` overlay.
+
+- **Pre-Registered Gate Verdict (`REJECTED`, `ADR-084`):**
+  - Compressing 7 raw diffs into 3 orthogonal composites + explicit-grid selective Ridge (`M4_V3_RidgeCtx`) **eliminated** `EXP-082`'s `+4.26 bps` variance blowup, delivering **`-0.55 bps`** (`95% CI [-2.32, +1.15]`, `P(improve) = 0.744`, improving in **8/10 seasons**) on `2016–2025` and **`-3.02 bps`** (`[-7.21, +1.18]`, `P(improve) = 0.922`) on the `2026` `Sim-v4` overlay.
+  - Penalizing all 9 features (`M3_V3_RidgeAll`) reached **`-1.90 bps`** (`[-5.46, +1.75]`), but our base-isolation control **`M0b_Base_Ridge`** (L2 shrinkage on the 6 base `M0` features alone) accounted for **`-1.73 bps`** (`[-3.58, +0.09]`, `P = 0.969`).
+  - Because every candidate's 95% date-clustered CI upper bound still crosses `0.00 bps`, the pre-registered promotion gate is **honestly `REJECTED`**. We permanently close the Tier-3 pre-game contextual spine line (`EXP-082` + `EXP-085`) and register `M0b_Base_Ridge` as a standalone hypothesis for untouched `2027` confirmation.
+
+---
+
+## 2. Literature & Mathematical Formulation
+
+- **Circadian Misalignment (`[Song 2017, 10781826db9b0ea5]`):** Across >40,000 MLB games, Song, Severini & Allada (*SLEEP*, 2017) proved that **eastward** travel ($\Delta\text{TZ} > 0$, losing clock hours) asymmetrically impairs MLB performance via increased home runs allowed.
+- **L2 Regularization (`[Marko 2018, a2463d6437dc26d2]`):** Under ill-conditioned collinear features, L2 shrinkage stabilizes variance without discarding weak directional priors.
+
+### Three Strictly Causal Orthogonal Composites (`d < game_date`)
+
+1. **180-Day Exponentially Decaying EB Catcher Framing (`framing_eb_v3_diff`):**
+   $$\text{CSAA}^{\text{EB}}_{c,d} = \frac{\sum_{d' < d} w(d - d')\,\text{CSAA}_{c,d'}}{\sum_{d' < d} w(d - d')\,n_{c,d'} + 300}, \quad w(\Delta d) = 2^{-\Delta d / 180}$$
+   Identified from the **starting catcher on pitch #1** of each half-inning (zero in-game substitution lookahead). Scaled `0.73x` in `2026` ABS diagnostic (`ADR-081`).
+2. **Leverage-Weighted 3-Day Recency-Decayed Bullpen Load (`bp_lev_load_v3_diff`):**
+   $$\text{BPLoad}_{t,d} = \frac{1}{100}\sum_{k=1}^{3} r_k\bigl(P_{\text{low},t,d-k} + 1.5\,P_{\text{hi},t,d-k}\bigr), \quad r = (1.0, 0.60, 0.35)$$
+3. **Signed Eastward Recency-Weighted Circadian Jetlag (`circadian_east_v3_diff`):**
+   $$\text{EastJetLag}_{t,d} = \sum_{k=0}^{2} 0.55^{\Delta d_k}\,\max(\Delta\text{TZ}_{t,d-k}, 0)$$
+
+---
+
+## 3. Full-Population Benchmark (`2016–2025`, `n = 22,763` Games)
+
+| Model | Features & Regularization | LogLoss | Brier | AUC | $\Delta\text{LL}$ vs `M0` (bps) | 95% Date-Clustered CI | $P(\text{imp})$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `M0_Base` | 6 base spine (GLM) | `0.6765` | `0.2418` | `0.5966` | `0.00` | `[0.00, 0.00]` | — |
+| `M0b_Base_Ridge` | 6 base spine (Ridge) | `0.6763` | `0.2417` | `0.5972` | **`-1.73`** | `[-3.58, +0.09]` | `0.969` |
+| `M1_V2_GLM7` | Base + 7 raw diffs (GLM) | `0.6769` | `0.2420` | `0.5956` | `+4.26` | `[-1.40, +9.61]` | `0.067` |
+| `M2_V3_GLM3` | Base + 3 orthogonal (GLM) | `0.6765` | `0.2418` | `0.5969` | `0.00` | `[-3.10, +3.11]` | `0.494` |
+| `M3_V3_RidgeAll` | Base + 3 orthogonal (All-9 Ridge) | `0.6763` | `0.2417` | `0.5975` | **`-1.90`** | `[-5.46, +1.75]` | `0.847` |
+| `M4_V3_RidgeCtx` | Base (unpenalized) + 3 comp (Ridge) | `0.6764` | `0.2418` | `0.5969` | **`-0.55`** | `[-2.32, +1.15]` | `0.744` |
+
+![EXP-085 Ablation](../assets/fig_85_ridge_ablation_delta.png)
+
+---
+
+## 4. Coefficient Shrinkage & Season-by-Season Stability
+
+- **Collinearity Eliminated:** Max pairwise $|r|$ dropped from **`0.869`** (`v2`) to **`0.095`** (`v3`).
+- **Final `2015–2025` Standardized Selective-Ridge Betas:**
+  - `framing_eb_v3_diff = +0.0273` (strongest contextual signal, positive in every expanding window)
+  - `circadian_east_v3_diff = +0.0115` (consistent with `[Song 2017]`)
+  - `bp_lev_load_v3_diff = +0.0016` (shrunk near zero due to endogenous manager-usage confounding: high-leverage relievers pitch more in close wins)
+
+![Coefficient Shrinkage](../assets/fig_85_composite_collinearity_and_shrinkage.png)
+
+![Season Stability](../assets/fig_85_season_stability_and_2026_abs.png)
+
+<iframe src="../assets/fig_85_season_stability_and_2026_abs.html" width="100%" height="480" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 5. Locked `2026` `Sim-v4` Diagnostic Overlay (`n = 2,429` Games)
+
+| Overlay Spec | LogLoss | Brier | $\Delta\text{LL}$ (bps) | 95% Date-Clustered CI | $P(\text{imp})$ |
+|---|---:|---:|---:|---:|---:|
+| `SimV4_ADR069_Base` | `0.6863` | `0.2466` | `0.00` | `[0.00, 0.00]` | — |
+| `SimV4 + RidgeCtx (1.00x Framing)` | `0.6859` | `0.2464` | `-3.72` | `[-9.12, +1.63]` | `0.912` |
+| `SimV4 + RidgeCtx (0.73x ABS Framing)` | `0.6860` | `0.2465` | `-3.02` | `[-7.21, +1.18]` | `0.922` |
+
+> **Audit Provenance Disclosure:** Per Loop-3 audit (`opencode/muse-ember-1.1-free`), `0.73x` was estimated from `2026` ABS framing dispersion (`ADR-081`) and realized `2026` CSAA already embeds ABS compression; therefore this `2026` table is reported strictly as a diagnostic sensitivity check rather than an independent gate.
+
+---
+
+## 6. Adversarial Audit & Loop-4 Fixes (`opencode/muse-ember-1.1-free`)
+
+1. **Caught `glmnet` `penalty.factor` Grid Boundary Trap:** Default `glmnet` `lambda` grids with `pf_ctx = c(0..0, 1,1,1)` trapped `lambda_ctx ~ 7.0`, shrinking contextual betas to `0.0004` (`-0.03 bps`). Supplying an explicit wide grid (`10^seq(1, -4, length.out = 60)`) uncovered genuine interior optima (`lambda_ctx = 0.029–0.166`), lifting `M4_V3_RidgeCtx` to `-0.55 bps` (8/10 seasons improved) and `-3.02 bps` on `2026`.
+2. **Eliminated In-Game Catcher Substitution Lookahead:** Replaced full-game pitch-count mode with `FIRST(fielder_2 ORDER BY inning, at_bat_number, pitch_number)` (100% pre-game lineup known).
+3. **Isolated Base L2 Shrinkage (`M0b_Base_Ridge`):** Proved `-1.73 bps` of `M3_V3_RidgeAll`'s `-1.90 bps` came from shrinking the 6 base spine features rather than contextual additions.
+
+---
+
+## 7. Macro 5-Tier Cross-Impact Analysis
+
+- **Tier 1 (Atomic Pitch Telemetry):** Shadow-zone catcher CSAA remains stable, but `2026` ABS compresses framing dispersion by `-27.0%` (`ADR-081`).
+- **Tier 2 (Player Projections):** Catcher framing belongs inside catcher-level defensive WAR (`EXP-012`) rather than ad-hoc game-level linear overlays.
+- **Tier 3 (Team & Context Spine):** Permanently close pre-game contextual linear overlays (`EXP-082` + `EXP-085`); retain lean `M0_Base` and pre-register `M0b_Base_Ridge` (`-1.73 bps`, `P = 0.969`) for untouched `2027` confirmation.
+- **Tier 4 (Game Simulation):** Keep `c99-v4.0` + `ADR-069` clean without unvalidated contextual post-hoc shifts.
+- **Tier 5 (Prediction Markets):** Reinforces `EXP-084`: pre-game moneylines are highly efficient against marginal (`~0.5–3 bps`) contextual adjustments; concentrate execution capital on live in-game `KXMLBKS` `0–1 K` underreaction (`EXP-081`) guarded by `mlbr_cvap_predict()` (`mlbr v0.4.6`).

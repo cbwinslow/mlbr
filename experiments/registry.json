@@ -1401,6 +1401,59 @@
     }
   },
   {
+    "id": "EXP-085-RIDGE-MONEYLINE-V3",
+    "title": "Ridge-Regularized Orthogonal Contextual Moneyline Spine v3",
+    "tier": 3,
+    "tier_name": "Level 3: Team BaseRuns & Run Environment",
+    "status": "REJECTED",
+    "updated_at": "2026-12-16 16:50:31 UTC",
+    "summary": "Pre-registered 95% CI promotion gate REJECTED (ADR-084). Compressing EXP-082 7 collinear contextual diffs (max |r|=0.869) into 3 strictly causal orthogonal composites (max |r|=0.095) + explicit-grid selective Ridge (M4_V3_RidgeCtx) eliminated the +4.26 bps collinearity blowup (-0.55 bps [-2.32, +1.15], 8/10 seasons improved on 22,763 OOS games 2016-2025; -3.02 bps [-7.21, +1.18] P=0.922 on locked 2026 Sim-v4 overlay), while M0b_Base_Ridge isolated -1.73 bps [-3.58, +0.09] (P=0.969) from base-spine L2 shrinkage alone. Close Tier-3 pre-game contextual linear overlay line and register M0b_Base_Ridge for untouched 2027 confirmation.",
+    "hypotheses": [
+      "H1: 3 orthogonal causal composites + nested-CV Ridge beat M0_Base with 95% date-clustered CI < 0 across 2016-2025 (22,763 games) -> REJECTED (M4_V3_RidgeCtx -0.55 bps [-2.32, +1.15]; M3_V3_RidgeAll -1.90 bps [-5.46, +1.75]; M0b_Base_Ridge -1.73 bps [-3.58, +0.09]).",
+      "H2: 2015-2025 selective-Ridge contextual overlay (0.73x ABS framing) beats locked 2026 Sim-v4 ADR-069 -> DIRECTIONAL / DIAGNOSTIC (-3.02 bps [-7.21, +1.18], P=0.922)."
+    ],
+    "formulas": {
+      "framing_eb_v3": "CSAA_EB(c,d) = sum_{d<t} 2^(-(t-d)/180)*CSAA / (sum w*n + 300), scaled 0.73x in 2026 ABS",
+      "bp_lev_load_v3": "BPLoad(t,d) = (1/100)*sum_{k=1..3} r_k*(P_low + 1.5*P_hi), r=(1.0,0.60,0.35)",
+      "circadian_east_v3": "EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) [Song 2017]"
+    },
+    "metrics": {
+      "n_games_oos": 22763,
+      "n_dates_oos": 1706,
+      "max_r_v2": 0.8687,
+      "max_r_v3": 0.0953,
+      "m0_base_ll": 0.6765,
+      "m0b_base_ridge_delta_bps": -1.7333,
+      "m0b_base_ridge_p_imp": 0.9692,
+      "m1_v2_glm7_delta_bps": 4.2648,
+      "m2_v3_glm3_delta_bps": -0.0001,
+      "m3_v3_ridge_all_delta_bps": -1.8975,
+      "m4_v3_ridge_ctx_delta_bps": -0.5501,
+      "m4_v3_ridge_ctx_ci_lo": -2.3199,
+      "m4_v3_ridge_ctx_ci_hi": 1.1454,
+      "m4_seasons_improved": 8,
+      "overlay_2026_abs_delta_bps": -3.0202,
+      "overlay_2026_abs_p_imp": 0.9215,
+      "adr": "ADR-084"
+    },
+    "features": [
+      "framing_eb_v3_diff",
+      "bp_lev_load_v3_diff",
+      "circadian_east_v3_diff"
+    ],
+    "artifacts": {
+      "spec": "specs/85_ridge_moneyline_v3.md",
+      "script": "models/85_ridge_moneyline_v3.R",
+      "study": "site/analyses/82_ridge_moneyline_v3.qmd",
+      "workbook": "workbooks/lab82_ridge_moneyline_v3.R",
+      "workbook_qmd": "site/workbooks/lab82_ridge_moneyline_v3.qmd",
+      "summary_json": "models/exp085_summary.json",
+      "gold_ablation": "data/processed/exp085_ridge_ml_v3_ablation.parquet",
+      "gold_coefs": "data/processed/exp085_ridge_ml_v3_coefs.parquet",
+      "gold_overlay_2026": "data/processed/exp085_ridge_ml_v3_2026_overlay.parquet"
+    }
+  },
+  {
     "id": "AUD-064",
     "title": "Leakage-safe transform, interaction & derived-feature screen on the causal moneyline GLM (EXP-062 base)",
     "tier": 4,

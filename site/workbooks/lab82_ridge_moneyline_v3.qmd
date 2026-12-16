@@ -1,0 +1,29 @@
+---
+title: "Lab 82: Ridge-Regularized Orthogonal Contextual Moneyline Spine v3"
+subtitle: "Hands-On Inspection of EXP-085 Ablations, Selective Penalty Grids & 2026 ABS Overlay"
+format:
+  html:
+    toc: true
+---
+
+> **Companion Study:** [Study 82: Ridge Moneyline Spine v3](../analyses/82_ridge_moneyline_v3.qmd) | **Script:** `workbooks/lab82_ridge_moneyline_v3.R`
+
+## Learning Objectives
+1. Inspect the `22,763`-game (`2016–2025`) ablation table separating **base-spine L2 shrinkage (`M0b_Base_Ridge`, `-1.73 bps`)** from **3 orthogonal contextual composites (`M4_V3_RidgeCtx`, `-0.55 bps`)**.
+2. Reproduce the `glmnet` `penalty.factor` grid-boundary trap caught in our Loop-3 audit and verify how an explicit log-spaced `lambda` grid recovers interior optima.
+3. Inspect the locked `2026` `Sim-v4 ADR-069` overlay diagnostic (`-3.02 bps` at `0.73x` ABS framing).
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab82_ridge_moneyline_v3.R
+```
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+proc <- file.path(mlbr::default_lake(), "data", "processed")
+arrow::read_parquet(file.path(proc, "exp085_ridge_ml_v3_ablation.parquet"))
+arrow::read_parquet(file.path(proc, "exp085_ridge_ml_v3_2026_overlay.parquet"))
+```

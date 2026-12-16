@@ -229,6 +229,8 @@ website:
               href: workbooks/lab80_ssw_non_magnus_physics.qmd
             - text: "Lab 81: Venn-Abers Calibration"
               href: workbooks/lab81_venn_abers_conformal_calibration.qmd
+            - text: "Lab 82: Ridge Moneyline Spine v3"
+              href: workbooks/lab82_ridge_moneyline_v3.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -395,6 +397,8 @@ website:
               href: analyses/80_ssw_non_magnus_physics.qmd
             - text: "81. Venn-Abers Calibration (EXP-084)"
               href: analyses/81_venn_abers_conformal_calibration.qmd
+            - text: "82. Ridge Moneyline Spine v3 (EXP-085)"
+              href: analyses/82_ridge_moneyline_v3.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"
