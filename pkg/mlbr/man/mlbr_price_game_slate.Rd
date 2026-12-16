@@ -16,13 +16,15 @@ mlbr_price_game_slate(
   hfa_logit = 0.138,
   beta_temp = 0.714,
   kelly_fraction = 0.25,
-  max_stake = 0.03
+  max_stake = 0.03,
+  uncertainty_shrink = TRUE
 )
 }
 \arguments{
 \item{games}{Non-empty list of game specification lists (same contract as
 \code{\link[=mlbr_simulate_slate]{mlbr_simulate_slate()}}, plus optional \code{home_sp_s2_risk}, \code{away_sp_s2_risk},
-\code{p_mkt_home}, and \code{p_mkt_away}).}
+\code{p_mkt_home}, \code{p_mkt_away}, \code{p_mkt_over}, \code{p_mkt_home_k_over},
+\code{p_mkt_away_k_over}, \code{p_mkt_home_outs_over}, \code{p_mkt_away_outs_over}).}
 
 \item{n_sims}{Optional integer overriding \code{g$config@n_sims}.}
 
@@ -37,7 +39,7 @@ mlbr_price_game_slate(
 \item{outs_threshold}{Integer starter outs threshold (default \code{16L} = Over 15.5 outs).}
 
 \item{run_env_mult}{Positive numeric hit/HR multiplier from
-\code{\link[=mlbr_run_env_mult]{mlbr_run_env_mult()}} (default \code{1.0}).}
+\code{mlbr_run_env_mult()} (default \code{1.0}).}
 
 \item{hfa_logit}{Numeric \code{ADR-069} HFA logit shift (default \code{0.138}).}
 
@@ -46,6 +48,10 @@ mlbr_price_game_slate(
 \item{kelly_fraction}{Numeric fractional Kelly multiplier in \verb{(0, 1]} (default \code{0.25}).}
 
 \item{max_stake}{Numeric per-market bankroll cap in \verb{(0, 0.25]} (default \code{0.03}).}
+
+\item{uncertainty_shrink}{Logical; if \code{TRUE} (default), shrinks raw Kelly
+stakes by \code{edge^2 / (edge^2 + mc_se^2)} where \code{mc_se} is the Monte Carlo
+standard error of \code{p_model}, throttling noisy small-sample edges.}
 }
 \value{
 A \code{tibble} with coherent Tier-4 probabilities and Tier-5 edge/Kelly columns.
@@ -56,5 +62,6 @@ Tier 1/2 (\code{PitcherProfile} & \code{LineupSpec}, plus optional \code{EXP-078
 biomechanical skill-cliff risk), Tier 3 (park factors, orthogonal OAA defense,
 and causal \code{run_env_mult} drift), Tier 4 (\code{c99-v4.0} \code{GameSimulator} +
 \code{ADR-069} logistic temperature calibration), and Tier 5 (coherent ML, F5,
-Totals, Starter K, Starter Outs/IP, and optional Fractional Kelly sizing).
+Totals, Starter K, Starter Outs/IP, and Uncertainty-Aware Multi-Market
+Fractional Kelly sizing per Metel 2018 / Polson 2026).
 }
