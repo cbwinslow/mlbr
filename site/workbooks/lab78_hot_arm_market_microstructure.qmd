@@ -1,0 +1,25 @@
+---
+title: "Lab 78: Live Market Microstructure & Sticky-Quote Underreaction"
+subtitle: "Interactive RStudio Workbook for Study 78 (EXP-081 / ADR-080)"
+categories: [Workbook, Prediction Markets, Microstructure, Kalshi]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+This hands-on workbook pairs with [Study 78: Live Prediction-Market Microstructure & Sticky-Quote Underreaction](../analyses/78_hot_arm_market_microstructure.qmd). Run it locally in RStudio Server via:
+
+```r
+source("workbooks/lab78_hot_arm_market_microstructure.R")
+```
+
+## Learning Objectives
+1. Inspect `ADR-021`-compliant aggregated Overreaction Ratios (`0.55x–0.61x`) across `35,520` locked `2026 H2` `KXMLBKS` inning transitions.
+2. Contrast post-event impulse-response drift after `0–1 K` innings (`+520.6 bps` NO settlement markout) vs. `2+ K` Hot-Arm bursts (`-583.8 bps`).
+3. Verify why `102.5%` of `K5 NO_Only` profits originate in Normal/Cold (`0–1 K`) innings, peaking at `+10.41%` taker ROI in the High-Pitch Hook Zone (`>= 65 P`).
+
+## Mentor Checkpoints
+- **Checkpoint 1:** Why does `OR < 1.0` in both directions falsify the "Hot-Arm Overreaction" narrative?
+- **Checkpoint 2:** How does Foucault, Kozhan & Tham (2016) *Toxic Arbitrage* explain the `-290.8 bps` `+5m` adverse markout on `NO` after a `2+ K` inning?
+- **Checkpoint 3:** Why must any `post-2+K NO veto` be tested strictly prospectively in `2027` using `mlbr_evalue_betting_test()` rather than back-fitted to `2026 H2`?

@@ -4411,5 +4411,51 @@
       "rds": "models/exp076_hook_quadratic_logloss.rds",
       "data": "data/processed/exp076_hook_quad_summary_2026.parquet"
     }
+  },
+  {
+    "id": "EXP-081-HOT-ARM-MARKET-MICROSTRUCTURE",
+    "title": "Live Prediction-Market Microstructure & Hot-Arm Behavioral Overreaction vs. Sticky-Quote Underreaction",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-16 12:06:53 UTC",
+    "summary": "ADR-080. Pre-registered Hot-Arm Overreaction (OR > 1.0) decisively REJECTED across 50,710 locked 2026 H2 KXMLBKS 1-min candles (OR = 0.580x [0.552, 0.607], p=0.000). Discovered symmetric sticky-quote UNDERREACTION (Foucault 2016): 0-1 K innings leave YES quotes stale high (+520.6 bps NO settle) generating 102.5% of NO_Only profits (+9.32% to +10.41% taker ROI), while 2+ K bursts lose -1.29% to -5.77% ROI.",
+    "hypotheses": [
+      "Live KXMLBKS bettors overreact to 2+ K Hot-Arm innings (OR = dp_mkt / dp_Bayes > 1.0).",
+      "Decompose K5 NO_Only settlement alpha across Hot-Arm bursts vs. Normal/Cold innings and High-Pitch Hook Zones."
+    ],
+    "formulas": {
+      "overreaction_ratio": "OR(b) = E[dp_mkt | b] / E[dp_Bayes | b]",
+      "excess_shift_bps": "10000 * E[dp_mkt - dp_Bayes | b]",
+      "no_markout": "mid_t - mid_{t+h} (and mid_t - y_out at settlement)"
+    },
+    "metrics": {
+      "n_h2_quotes": 50710,
+      "n_h2_dates": 107,
+      "n_transitions": 35520,
+      "or_hot_arm_2plus_k": 0.5799,
+      "or_hot_arm_ci_lo": 0.5516,
+      "or_hot_arm_ci_hi": 0.6072,
+      "or_cold_0k": 0.5491,
+      "excess_cold_0k_bps": 601.85,
+      "excess_hot_2plus_k_bps": -767.92,
+      "no_settle_markout_cold_bps": 520.58,
+      "no_settle_markout_hot_bps": -583.8,
+      "no_roi_cold_low_pitch_pct": 9.32,
+      "no_roi_cold_hook_zone_pct": 10.41,
+      "no_roi_hot_low_pitch_pct": -1.29,
+      "no_roi_hot_hook_zone_pct": -5.77,
+      "pnl_share_normal_cold_pct": 102.52
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/81_hot_arm_market_microstructure.md",
+      "script": "models/81_hot_arm_market_microstructure.R",
+      "overreaction": "data/processed/exp081_hot_arm_overreaction_ratio.parquet",
+      "impulse_response": "data/processed/exp081_hot_arm_impulse_response.parquet",
+      "alpha_attribution": "data/processed/exp081_hot_arm_alpha_attribution.parquet",
+      "study": "site/analyses/78_hot_arm_market_microstructure.qmd",
+      "workbook": "workbooks/lab78_hot_arm_market_microstructure.R"
+    }
   }
 ]

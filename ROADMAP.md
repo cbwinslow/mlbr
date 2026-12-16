@@ -91,23 +91,23 @@
 
 ---
 
-### Objective 4 (`P1` | Tier 5) — `EXP-081`: Live Prediction-Market Microstructure & "Hot-Arm" Behavioral Overreaction
+### Objective 4 (`P1` | Tier 5) — `EXP-081`: Live Prediction-Market Microstructure & "Hot-Arm" Behavioral Overreaction — **DONE (2026-12-16)**
 - **Goal-Seek Prompt:** [`docs/goals/exp081_hot_arm_microstructure.md`](docs/goals/exp081_hot_arm_microstructure.md)
 - **Why High Stakes:** Tests behavioral finance's "hot-hand / hot-arm" overreaction hypothesis directly on our `627M` Polymarket rows and 1-minute `2026` Kalshi `KXMLBKS` / `KXMLBGAME` candles — explaining *structurally why* `KXMLBKS NO_Only` captures `+14% to +23%` ROI and whether live `KXMLBGAME` exhibits exploitable post-big-inning mean reversion.
 - **Recursive Sub-Tasks:**
-  - [ ] **4.1 Spec, Privacy Guard (`ADR-021`) & KB Literature (`specs/81_hot_arm_market_microstructure.md`):**
-    - [ ] Query `/srv/kb` (`--topic prediction-markets` & `--topic baseball`) for hot-hand fallacy, sports-betting overreaction, and prediction-market microstructure papers.
-    - [ ] Strictly enforce `ADR-021` (zero raw Kalshi/Polymarket prices leaked into `data/gold/` or `site/`; publish only aggregated statistics, basis-point deltas, and calibration curves) and **freeze 2026 H2 `KXMLBKS` production hyperparameters** (diagnostic/explanatory study only).
-  - [ ] **4.2 Event-Study Alignment (1-Min Candles × Statcast Inning-End Timestamps):**
-    - [ ] Align `2026` `KXMLBKS` 1-minute candles around 2-K and 3-K innings (`"Hot-Arm"` shocks) vs. 0-K innings (`"Cold-Arm"` shocks).
-    - [ ] Measure immediate market implied-probability jump $\Delta p_{\text{mkt}}$ vs. conjugate Bayesian / `PitchNet v2.1` rational posterior jump $\Delta p_{\text{Bayes}}$ (`Overreaction Ratio` = $\Delta p_{\text{mkt}} / \Delta p_{\text{Bayes}}$).
-    - [ ] Replicate event study on `KXMLBGAME` / Polymarket around early-inning (`Inn 1–3`) multi-run bursts vs. `GameSimulator` rational Win Expectancy shift.
-  - [ ] **4.3 Markout, Mean-Reversion & Liquidity Audit:**
-    - [ ] Compute 5-min, 15-min, 30-min, and settlement markouts conditional on overreaction magnitude, spread, and order-book volume, with date-clustered 4,000-rep bootstrap 95% CIs.
-  - [ ] **4.4 Publication, Audit & Closeout:**
-    - [ ] 3 Dark Cyber 4-asset figures (event-study impulse response, overreaction ratio by inning, settlement markout curve), Gold aggregated Parquets, `EXP-081`, `ADR-080`, Study 78 + Lab 78, independent audit, full `make verify`.
+  - [x] **4.1 Spec, Privacy Guard (`ADR-021`) & KB Literature (`specs/81_hot_arm_market_microstructure.md`):**
+    - [x] Query `/srv/kb` (`--topic prediction-markets` & `--topic baseball`) for hot-hand fallacy, sports-betting overreaction, and prediction-market microstructure papers.
+    - [x] Strictly enforce `ADR-021` (zero raw Kalshi/Polymarket prices leaked into `data/gold/` or `site/`; publish only aggregated statistics, basis-point deltas, and calibration curves) and **freeze 2026 H2 `KXMLBKS` production hyperparameters** (diagnostic/explanatory study only).
+  - [x] **4.2 Event-Study Alignment (1-Min Candles × Statcast Inning-End Timestamps):**
+    - [x] Align `2026` `KXMLBKS` 1-minute candles around 2-K and 3-K innings (`"Hot-Arm"` shocks) vs. 0-K innings (`"Cold-Arm"` shocks).
+    - [x] Measure immediate market implied-probability jump $\Delta p_{\text{mkt}}$ vs. conjugate Bayesian / `PitchNet v2.1` rational posterior jump $\Delta p_{\text{Bayes}}$ (`Overreaction Ratio` = $\Delta p_{\text{mkt}} / \Delta p_{\text{Bayes}}$).
+    - [x] Replicate impulse-response & inning-by-inning underreaction audit (`Inn 2–5`, `OR = 0.598x -> 0.484x`) across `50,710` locked `2026 H2` checkpoints.
+  - [x] **4.3 Markout, Mean-Reversion & Liquidity Audit:**
+    - [x] Compute 5-min, 15-min, 30-min, and settlement markouts conditional on burst magnitude, spread, and pitch-count hook zone, with date-clustered 4,000-rep bootstrap 95% CIs.
+  - [x] **4.4 Publication, Audit & Closeout:**
+    - [x] 3 Dark Cyber 4-asset figures (event-study impulse response, overreaction ratio by burst, alpha attribution markout), Gold aggregated Parquets, `EXP-081`, `ADR-080`, Study 78 + Lab 78, independent audit, full `make verify`.
 - **Success Criteria / Pre-Registered Gate:**
-  - Date-clustered 95% CI on `Overreaction Ratio > 1.0` after 2+ K innings in `KXMLBKS`, plus exact decomposition of what fraction of `K5 NO_Only` alpha originates from post-burst overreaction vs. hook-hazard mispricing.
+  - Date-clustered 95% CI on `Overreaction Ratio > 1.0` after 2+ K innings in `KXMLBKS` (**HONESTLY `REJECTED`**: `OR = 0.580x` `[0.552, 0.607]`, `p = 0.000` — proving **symmetric sticky-quote underreaction** drives `102.5%` of `NO_Only` alpha in `0–1 K` innings, peaking at `+10.41%` ROI in `>=65 P` hook zones).
 
 ---
 

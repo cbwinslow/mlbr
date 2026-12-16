@@ -1,0 +1,88 @@
+---
+title: "Study 78: Live Prediction-Market Microstructure & Sticky-Quote Underreaction"
+subtitle: "Testing the 'Hot-Arm' Overreaction Hypothesis Across 50,710 Locked 2026 H2 KXMLBKS 1-Minute Candles (EXP-081 / ADR-080)"
+categories: [Prediction Markets, Microstructure, Behavioral Finance, Kalshi, Q-CRISP]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-081` / `ADR-080` — Pre-Registered "Hot-Arm Overreaction" Gate: `REJECTED` → Exact Opposite Mechanism Discovered):** Evaluating **50,710 locked `2026 H2` Kalshi `KXMLBKS` 1-minute candle checkpoints (`35,520` consecutive-inning transitions across `107` game dates)** against our strictly frozen `2026 H1`-trained `PitchNet v2.1` hook-survival posterior (`ADR-075`; zero raw prices exported per `ADR-021`), we **decisively falsified** the behavioral "Hot-Arm Overreaction" hypothesis (`Overreaction Ratio = 0.580x`, 95% date-clustered CI `[0.552, 0.607]`, `p(OR > 1) = 0.000`). Instead, live `KXMLBKS` exhibits **symmetric sticky-quote UNDERREACTION (`OR = 0.47x–0.61x` across all burst bins, ~42% sluggishness in BOTH directions)**: after `0-K` cold innings, YES quotes lag **`+601.8 bps` stale TOO HIGH** (pooled `0–1 K` NO settlement markout = **`+520.6 bps`**, `p = 1.000`), driving **`102.5%` of all `NO_Only` profits** (`+9.32%` to `+10.41%` taker ROI); whereas after `2+ K` Hot-Arm bursts, YES quotes lag **`-767.9 bps` stale TOO LOW** (`-290.8 bps` NO markout in +5m, `-583.8 bps` at settlement, `p = 0.000`), causing post-burst `NO` entries to **lose `-1.29%` to `-5.77%` taker ROI** (`-2.5%` drag on total PnL).
+
+---
+
+## 1. Literature Grounding (`/srv/kb`) & Governance (`ADR-021` / `ADR-075`)
+
+Prior behavioral and microstructure research (`[Green 2017, 9a3f3c32b6aa76c4]`, `[Foucault 2016, 9d52bb2a2249e548]`, `[Walsh 2024, b46fb72415837aac]`, `[Wilkens 2021, c87f5bd573aafebe]`) poses two competing structural explanations for live sports prediction-market alpha:
+
+1. **Behavioral Overreaction ("Hot-Arm Fallacy"):** Retail bettors chase 2-K and 3-K innings, pushing YES prices *above* rational Bayesian posteriors (`OR > 1.0`), which then mean-revert downward.
+2. **Microstructure Sticky-Quote Underreaction (Foucault 2016 *Toxic Arbitrage*):** Passive quotes update sluggishly (`OR < 1.0`) to discrete inning-end information shocks, leaving stale YES quotes too *high* after `0-K` innings and too *low* after `2+ K` innings.
+
+All rational posteriors `p_model` were generated strictly out-of-sample from the frozen `2026 H1`-trained `fit_live_hook_survival` (`UNIFIED_V21_TERMS`, zero `2026 H2` tuning per `ADR-075`), and all published assets contain strictly aggregated statistics (`n >= 106` per cell, zero raw Kalshi prices per `ADR-021`).
+
+---
+
+## 2. Overreaction Ratio Across Inning Strikeout Bursts (`35,520` Transitions)
+
+| Inning Burst (`k_in_inning`) | `n_obs` | `n_dates` | Market Shift $\Delta p_{\text{mkt}}$ (bps) | Rational Shift $\Delta p_{\text{Bayes}}$ (bps) | Excess Shift (bps) | `OR = Δp_mkt / Δp_Bayes` (95% CI) |
+|:---|---:|---:|---:|---:|---:|:---|
+| **`0 K` (Cold)** | `13,535` | `101` | `-732.9` | `-1,334.7` | **`+601.8`** | **`0.549x`** `[0.527, 0.571]` |
+| **`1 K` (Normal)** | `14,813` | `104` | `+84.2` | `+179.8` | `-95.6` | **`0.468x`** `[0.326, 0.606]` |
+| **`2 K` (Hot-Arm)** | `6,232` | `104` | `+932.7` | `+1,634.8` | **`-702.1`** | **`0.571x`** `[0.538, 0.602]` |
+| **`3+ K` (Electric)** | `940` | `85` | `+1,904.2` | `+3,108.4` | **`-1,204.2`** | **`0.613x`** `[0.577, 0.649]` |
+| **Hot-Arm Pooled (`2+ K`)** | `7,172` | `105` | `+1,060.0` | `+1,827.9` | **`-767.9`** | **`0.580x`** `[0.552, 0.607]` |
+
+Every single burst bin exhibits **~40–45% underreaction (`OR ≈ 0.55x–0.61x`)**, intensifying in later innings (`Inn 2`: `0.598x` → `Inn 5`: `0.484x`, excess `-943 bps`).
+
+![EXP-081 Market Excess Shift and Overreaction Ratio](../assets/fig_81_overreaction_ratio_by_inning.png)
+
+<iframe src="../assets/fig_81_overreaction_ratio_by_inning.html" width="100%" height="480" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. Post-Event Impulse Response & Markout Dynamics (`+5m` → Settlement)
+
+Because quotes update sluggishly, subsequent prices **drift toward the rational posterior** rather than mean-reverting:
+
+| Regime | `+5m` NO Markout (bps) | `+15m` NO Markout (bps) | `+30m` NO Markout (bps) | Settlement NO Markout (bps) | `p_boot(>0)` |
+|:---|---:|---:|---:|---:|---:|
+| **Normal/Cold (`0–1 K`)** | **`+208.4`** `[+190, +227]` | **`+103.2`** `[+76, +129]` | **`+275.4`** `[+224, +324]` | **`+520.6`** `[+401, +638]` | **`1.000`** |
+| **Hot-Arm Burst (`2+ K`)** | **`-290.8`** `[-332, -249]` | **`-247.9`** `[-296, -199]` | **`-239.3`** `[-314, -163]` | **`-583.8`** `[-742, -422]` | **`0.000`** |
+
+![EXP-081 Impulse Response Markout Curve](../assets/fig_81_hot_arm_impulse_response.png)
+
+---
+
+## 4. Exact Alpha Attribution of `K5 NO_Only` (`n = 10,257` Active Signals)
+
+Stratifying active `NO` signals (`mid - p_model >= 5%`, `spread <= 12c`) across Burst Regime × Pitch-Count Hook Zone (`<65 P` vs. `>=65 P`):
+
+| Regime × Hook Zone | Signals (`%`) | Mean Mid Settle (bps) | Mean Taker PnL (bps) | Realized Taker ROI | Share of Total PnL |
+|:---|---:|---:|---:|---:|---:|
+| **Normal/Cold (`0–1 K`) \| Low-Pitch (`<65 P`)** | `8,030` (`78.3%`) | `+825.1` | `+569.2` | **`+9.32%`** | **`+89.6%`** |
+| **Normal/Cold (`0–1 K`) \| High-Pitch (`>=65 P`)** | `884` (`8.6%`) | `+1,049.9` | `+745.8` | **`+10.41%`** | **`+12.9%`** |
+| **Hot-Arm (`2+ K`) \| Low-Pitch (`<65 P`)** | `1,237` (`12.1%`) | `+175.2` | `-70.8` | **`-1.29%`** | **`-1.7%`** |
+| **Hot-Arm (`2+ K`) \| High-Pitch (`>=65 P`)** | `106` (`1.0%`) | `-91.0` | `-386.8` | **`-5.77%`** | **`-0.8%`** |
+
+**`102.5%` of all realized `NO_Only` profits originate in Normal/Cold (`0–1 K`) innings**, with peak taker ROI (**`+10.41%`**, `+745.8 bps`) when stale `0–1 K` quotes coincide with the **High-Pitch Hook Zone (`>= 65 P`)**. Conversely, fading Hot-Arm (`2+ K`) innings loses money across both pitch zones (`-1.29%` to `-5.77%` ROI).
+
+![EXP-081 NO_Only Alpha Attribution](../assets/fig_81_alpha_attribution_markout.png)
+
+---
+
+## 5. Microstructure Synthesis (Foucault 2016 *Toxic Arbitrage*)
+
+These results unify our live execution rules under one clean microstructure principle:
+1. **Why Taker `NO` Works After `0–1 K` Innings:** Passive market makers fail to mark YES quotes down fast enough (`+602 bps` stale after `0 K`), letting our faster `PitchNet v2.1` + hook-hazard posterior pick off stale liquidity (`+208 bps` within 5 minutes, `+521 bps` at settlement).
+2. **Why `NO` Fails After `2+ K` Innings:** The exact same 42% market sluggishness leaves YES quotes `-768 bps` *too low* (`-1,204 bps` after `3+ K`), exposing `NO` entries to immediate `-291 bps` adverse drift.
+3. **2027 Paper-Trading Hypothesis (Strictly Frozen for `2026 H2` per `ADR-075`):** In `2027` live paper trading (`EXP-082` + `mlbr_evalue_betting_test()`), test a **post-2+K NO veto** (and optional `3+ K` YES-taker sleeve) without touching `2026 H2` parameters.
+
+---
+
+## 6. Reproducibility & Student Work-Along Lab
+
+- **Pipeline:** `Rscript models/81_hot_arm_market_microstructure.R --full`
+- **Gold Aggregated Artifacts (`ADR-021` compliant):** `data/processed/exp081_hot_arm_{overreaction_ratio,impulse_response,alpha_attribution,by_inning}.parquet`
+- **Hands-On Lab:** [Lab 78: Live Market Microstructure & Sticky-Quote Underreaction](../workbooks/lab78_hot_arm_market_microstructure.qmd) (`workbooks/lab78_hot_arm_market_microstructure.R`)
