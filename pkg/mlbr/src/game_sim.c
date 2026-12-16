@@ -2,8 +2,11 @@
 #include <Rinternals.h>
 #include <Rmath.h>
 #include <R_ext/Rdynload.h>
+#include <math.h>
+#include <stdlib.h>
 
-#define MLBR_SIM_ENGINE_VERSION "c99-v3.0"
+#define MLBR_SIM_ENGINE_V3 "c99-v3.0"
+#define MLBR_SIM_ENGINE_V4 "c99-v4.0"
 
 static void check_finite_doubles(SEXP x, const char *label) {
   const double *p = REAL(x);
@@ -29,6 +32,62 @@ static inline double clamp_d(double x, double lo, double hi) {
   if (x < lo) return lo;
   if (x > hi) return hi;
   return x;
+}
+
+static inline double logistic_c(double eta) {
+  if (eta >= 0.0) {
+    double z = exp(-eta);
+    return 1.0 / (1.0 + z);
+  } else {
+    double z = exp(eta);
+    return z / (1.0 + z);
+  }
+}
+
+/* Strictly causal 2021-2024 empirical End-of-Inning hook hazard (finished_inn==1, SPEC-79) */
+static inline double eval_hook_eoi_c(double p_eff, int inning, int cum_runs, int abs_diff) {
+  double dp = p_eff - 60.0;
+  double eta = -8.707589860
+               + 0.061669449 * p_eff
+               + 0.001527389 * dp * dp
+               + 0.272192778 * (double)inning
+               + 0.272022621 * (double)cum_runs
+               + 0.018247676 * (double)abs_diff;
+  return logistic_c(eta);
+}
+
+/* Strictly causal 2021-2024 empirical Mid-Inning hook hazard (SPEC-79) */
+static inline double eval_hook_mid_c(double p_eff, int inning, int cum_runs, int reached) {
+  double eta = -10.30661590
+               + 0.08259563 * p_eff
+               - 0.07936443 * (double)inning
+               + 0.23719128 * (double)cum_runs
+               + 1.49408378 * (double)reached;
+  return logistic_c(eta);
+}
+
+/* Strictly causal 2021-2024 event-conditional pitches-per-PA draw (SPEC-79) */
+static inline int draw_pa_pitches_c(int ev) {
+  int base_p;
+  double lam;
+  if (ev == 0) {        /* SO: mean 4.852, min 3 */
+    base_p = 3; lam = 1.852299;
+  } else if (ev == 1) { /* BB: mean 5.425, min 4 */
+    base_p = 4; lam = 1.424961;
+  } else if (ev == 2) { /* HR: mean 3.350, min 1 */
+    base_p = 1; lam = 2.349911;
+  } else if (ev == 3) { /* 1B: mean 3.363, min 1 */
+    base_p = 1; lam = 2.363002;
+  } else if (ev == 4) { /* 2B: mean 3.352, min 1 */
+    base_p = 1; lam = 2.351770;
+  } else if (ev == 5) { /* 3B: mean 3.445, min 1 */
+    base_p = 1; lam = 2.444730;
+  } else {              /* OUT: mean 3.374, min 1 */
+    base_p = 1; lam = 2.373643;
+  }
+  int p = base_p + (int)rpois(lam);
+  if (p > 15) p = 15;
+  return p;
 }
 
 static inline double log5_c(double p, double b, double l) {
@@ -101,21 +160,29 @@ static void build_lineup_cdf_c(
   }
 }
 
-/* Simulate one half-inning; updates *slot_io, *sp_bf_io, *sp_k_io, returns runs. */
+/* Simulate one half-inning (supports both c99-v3.0 pa_v3 and c99-v4.0 pitch_hook_v4).
+ * When use_v4_hook == 0, consumes the exact c99-v3.0 RNG stream bit-for-bit. */
 static int sim_half_inning_c(
     const double *sp_cdf_tto, /* 3 * 63 if use_tto else 63 */
-    const double *bp_cdf,     /* 63 */
+    const double *bp_cdf,     /* 63 (or 126 when use_lev_bp: [0..62]=low, [63..125]=high) */
     int *slot_io, int *sp_bf_io, int hook_bf, int *sp_k_io,
-    int start_ghost, int walkoff_target, int use_tto) {
+    int *sp_outs_io, int *sp_pitches_io, int *sp_runs_io, int *sp_pulled_io,
+    int inning, int fld_score_start, int bat_score_start,
+    int start_ghost, int walkoff_target, int use_tto,
+    int use_v4_hook, int use_lev_bp, double sp_leash_shift) {
 
   int outs = 0, runs = 0;
   int b1 = 0, b2 = start_ghost ? 1 : 0, b3 = 0;
   int slot = *slot_io;
   int sp_bf = *sp_bf_io;
   int sp_k = 0;
+  int sp_outs = *sp_outs_io;
+  int sp_pitches = *sp_pitches_io;
+  int sp_runs = *sp_runs_io;
+  int sp_pulled = *sp_pulled_io;
 
   while (outs < 3) {
-    int use_sp = (sp_bf < hook_bf);
+    int use_sp = use_v4_hook ? (!sp_pulled) : (sp_bf < hook_bf);
     const double *row;
     if (use_sp) {
       int tto_idx = 0;
@@ -126,7 +193,8 @@ static int sim_half_inning_c(
       row = sp_cdf_tto + tto_idx * 63 + slot * 7;
       sp_bf++;
     } else {
-      row = bp_cdf + slot * 7;
+      int high_lev = use_lev_bp && (inning >= 7) && (abs(fld_score_start - (bat_score_start + runs)) <= 3);
+      row = bp_cdf + (high_lev ? 63 : 0) + slot * 7;
     }
 
     double u = unif_rand();
@@ -138,6 +206,9 @@ static int sim_half_inning_c(
     else if (u <= row[4]) ev = 4; /* 2B  */
     else if (u <= row[5]) ev = 5; /* 3B  */
     else                  ev = 6; /* OUT */
+
+    int outs_before = outs;
+    int runs_before = runs;
 
     if (ev == 0) {
       outs++;
@@ -208,6 +279,27 @@ static int sim_half_inning_c(
       b1 = 0; b2 = 0; b3 = 1;
     }
 
+    int d_outs = outs - outs_before;
+    int d_runs = runs - runs_before;
+    if (use_sp) {
+      sp_outs += d_outs;
+      sp_runs += d_runs;
+      if (use_v4_hook) {
+        sp_pitches += draw_pa_pitches_c(ev);
+        if (outs < 3) {
+          if (sp_pitches >= 130) {
+            sp_pulled = 1;
+          } else {
+            int reached = (ev >= 1 && ev <= 5) ? 1 : 0;
+            double p_mid = eval_hook_mid_c((double)sp_pitches + sp_leash_shift, inning, sp_runs, reached);
+            if (unif_rand() < p_mid) {
+              sp_pulled = 1;
+            }
+          }
+        }
+      }
+    }
+
     slot = (slot + 1) % 9;
 
     if (walkoff_target > 0 && runs >= walkoff_target) {
@@ -218,9 +310,26 @@ static int sim_half_inning_c(
     }
   }
 
+  /* End-of-inning hook check in c99-v4.0 (decides whether SP returns next inning) */
+  if (use_v4_hook && !sp_pulled) {
+    if (sp_pitches >= 120 || inning >= 9) {
+      sp_pulled = 1;
+    } else {
+      int abs_diff = abs(fld_score_start - (bat_score_start + runs));
+      double p_eoi = eval_hook_eoi_c((double)sp_pitches + sp_leash_shift, inning, sp_runs, abs_diff);
+      if (unif_rand() < p_eoi) {
+        sp_pulled = 1;
+      }
+    }
+  }
+
   *slot_io = slot;
   *sp_bf_io = sp_bf;
   *sp_k_io += sp_k;
+  *sp_outs_io = sp_outs;
+  *sp_pitches_io = sp_pitches;
+  *sp_runs_io = sp_runs;
+  *sp_pulled_io = sp_pulled;
   return runs;
 }
 
@@ -259,8 +368,9 @@ SEXP C_sim_mlb_games(
     error("C_sim_mlb_games: home_hooks and away_hooks must be integer vectors of length n_sim.");
   }
   if (!isReal(s_hbp_cdf) || !isReal(s_abp_cdf) ||
-      LENGTH(s_hbp_cdf) != 63 || LENGTH(s_abp_cdf) != 63) {
-    error("C_sim_mlb_games: bullpen CDF matrices must be numeric (double) of length 63.");
+      (LENGTH(s_hbp_cdf) != 63 && LENGTH(s_hbp_cdf) != 126) ||
+      (LENGTH(s_abp_cdf) != 63 && LENGTH(s_abp_cdf) != 126)) {
+    error("C_sim_mlb_games: bullpen CDF matrices must be numeric (double) of length 63 or 126.");
   }
   if (!isInteger(s_alu_hand) || !isInteger(s_hlu_hand) ||
       !isReal(s_alu_k) || !isReal(s_alu_bb) || !isReal(s_alu_hr) ||
@@ -273,6 +383,34 @@ SEXP C_sim_mlb_games(
       LENGTH(s_hlu_hr) != 9 || LENGTH(s_hlu_1b) != 9 || LENGTH(s_hlu_2b) != 9 || LENGTH(s_hlu_3b) != 9) {
     error("C_sim_mlb_games: all lineup attribute vectors must have valid types and length 9.");
   }
+  /* cfg vector:
+   *   [0..11]: pk_k, pk_hr, pk_hit, h_def, a_def, plat_k, plat_hr, lg_k, lg_bb, lg_hr, ghost, use_tto
+   *   [12]   : (optional) home_hfa_mult
+   *   [13..16]: (optional v4) use_v4_hook, use_lev_bp, home_sp_leash_shift, away_sp_leash_shift */
+  int cfg_len = LENGTH(s_cfg);
+  if (!isReal(s_cfg) || (cfg_len != 12 && cfg_len != 13 && cfg_len != 17)) {
+    error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12, 13, or 17.");
+  }
+
+  check_valid_ints(s_hsp_hand, "s_hsp_hand");
+  check_valid_ints(s_asp_hand, "s_asp_hand");
+  check_valid_ints(s_home_hooks, "s_home_hooks");
+  check_valid_ints(s_away_hooks, "s_away_hooks");
+  check_valid_ints(s_alu_hand, "s_alu_hand");
+  check_valid_ints(s_hlu_hand, "s_hlu_hand");
+  check_finite_doubles(s_hsp_k, "s_hsp_k"); check_finite_doubles(s_hsp_bb, "s_hsp_bb");
+  check_finite_doubles(s_hsp_hr, "s_hsp_hr"); check_finite_doubles(s_hsp_babip, "s_hsp_babip");
+  check_finite_doubles(s_asp_k, "s_asp_k"); check_finite_doubles(s_asp_bb, "s_asp_bb");
+  check_finite_doubles(s_asp_hr, "s_asp_hr"); check_finite_doubles(s_asp_babip, "s_asp_babip");
+  check_finite_doubles(s_hbp_cdf, "s_hbp_cdf"); check_finite_doubles(s_abp_cdf, "s_abp_cdf");
+  check_finite_doubles(s_alu_k, "s_alu_k"); check_finite_doubles(s_alu_bb, "s_alu_bb");
+  check_finite_doubles(s_alu_hr, "s_alu_hr"); check_finite_doubles(s_alu_1b, "s_alu_1b");
+  check_finite_doubles(s_alu_2b, "s_alu_2b"); check_finite_doubles(s_alu_3b, "s_alu_3b");
+  check_finite_doubles(s_hlu_k, "s_hlu_k"); check_finite_doubles(s_hlu_bb, "s_hlu_bb");
+  check_finite_doubles(s_hlu_hr, "s_hlu_hr"); check_finite_doubles(s_hlu_1b, "s_hlu_1b");
+  check_finite_doubles(s_hlu_2b, "s_hlu_2b"); check_finite_doubles(s_hlu_3b, "s_hlu_3b");
+  check_finite_doubles(s_cfg, "s_cfg");
+
   int hsp_hand = INTEGER(s_hsp_hand)[0];
   int asp_hand = INTEGER(s_asp_hand)[0];
   double hsp_babip = REAL(s_hsp_babip)[0];
@@ -306,28 +444,6 @@ SEXP C_sim_mlb_games(
   const double *hlu_2b = REAL(s_hlu_2b);
   const double *hlu_3b = REAL(s_hlu_3b);
 
-  /* cfg vector: [pk_k, pk_hr, pk_hit, h_def, a_def, plat_k, plat_hr, lg_k, lg_bb, lg_hr, ghost, use_tto, (optional) home_hfa_mult] */
-  if (!isReal(s_cfg) || (LENGTH(s_cfg) != 12 && LENGTH(s_cfg) != 13)) {
-    error("C_sim_mlb_games: s_cfg must be a numeric (double) vector of length 12 or 13.");
-  }
-  check_valid_ints(s_hsp_hand, "s_hsp_hand");
-  check_valid_ints(s_asp_hand, "s_asp_hand");
-  check_valid_ints(s_home_hooks, "s_home_hooks");
-  check_valid_ints(s_away_hooks, "s_away_hooks");
-  check_valid_ints(s_alu_hand, "s_alu_hand");
-  check_valid_ints(s_hlu_hand, "s_hlu_hand");
-  check_finite_doubles(s_hsp_k, "s_hsp_k"); check_finite_doubles(s_hsp_bb, "s_hsp_bb");
-  check_finite_doubles(s_hsp_hr, "s_hsp_hr"); check_finite_doubles(s_hsp_babip, "s_hsp_babip");
-  check_finite_doubles(s_asp_k, "s_asp_k"); check_finite_doubles(s_asp_bb, "s_asp_bb");
-  check_finite_doubles(s_asp_hr, "s_asp_hr"); check_finite_doubles(s_asp_babip, "s_asp_babip");
-  check_finite_doubles(s_hbp_cdf, "s_hbp_cdf"); check_finite_doubles(s_abp_cdf, "s_abp_cdf");
-  check_finite_doubles(s_alu_k, "s_alu_k"); check_finite_doubles(s_alu_bb, "s_alu_bb");
-  check_finite_doubles(s_alu_hr, "s_alu_hr"); check_finite_doubles(s_alu_1b, "s_alu_1b");
-  check_finite_doubles(s_alu_2b, "s_alu_2b"); check_finite_doubles(s_alu_3b, "s_alu_3b");
-  check_finite_doubles(s_hlu_k, "s_hlu_k"); check_finite_doubles(s_hlu_bb, "s_hlu_bb");
-  check_finite_doubles(s_hlu_hr, "s_hlu_hr"); check_finite_doubles(s_hlu_1b, "s_hlu_1b");
-  check_finite_doubles(s_hlu_2b, "s_hlu_2b"); check_finite_doubles(s_hlu_3b, "s_hlu_3b");
-  check_finite_doubles(s_cfg, "s_cfg");
   const double *cfg = REAL(s_cfg);
   double pk_k = cfg[0], pk_hr = cfg[1], pk_hit = cfg[2];
   double h_def = cfg[3], a_def = cfg[4];
@@ -335,14 +451,22 @@ SEXP C_sim_mlb_games(
   double lg_k = cfg[7], lg_bb = cfg[8], lg_hr = cfg[9];
   int ghost   = (int)cfg[10];
   int use_tto = (int)cfg[11];
-  double home_hfa = (LENGTH(s_cfg) == 13) ? cfg[12] : 1.0;
+  double home_hfa = (cfg_len >= 13) ? cfg[12] : 1.0;
+  int use_v4_hook = (cfg_len == 17) ? (int)cfg[13] : 0;
+  int use_lev_bp  = (cfg_len == 17) ? (int)cfg[14] : 0;
+  double hsp_leash_shift = (cfg_len == 17) ? cfg[15] : 0.0;
+  double asp_leash_shift = (cfg_len == 17) ? cfg[16] : 0.0;
+
   if (home_hfa <= 0.0) error("C_sim_mlb_games: home_hfa_mult must be > 0.");
+  if (use_lev_bp && (LENGTH(s_hbp_cdf) != 126 || LENGTH(s_abp_cdf) != 126)) {
+    error("C_sim_mlb_games: leverage_bullpen=TRUE requires length-126 bullpen CDF matrices.");
+  }
 
   const double tto_k[3]   = {1.04, 1.00, 0.92};
   const double tto_hr[3]  = {0.94, 1.00, 1.10};
   const double tto_hit[3] = {0.97, 1.00, 1.05};
 
-  SEXP out = PROTECT(allocVector(VECSXP, 7));
+  SEXP out = PROTECT(allocVector(VECSXP, 11));
   SEXP v_ar  = PROTECT(allocVector(INTSXP, n_sim));
   SEXP v_hr  = PROTECT(allocVector(INTSXP, n_sim));
   SEXP v_ar5 = PROTECT(allocVector(INTSXP, n_sim));
@@ -350,6 +474,10 @@ SEXP C_sim_mlb_games(
   SEXP v_ak  = PROTECT(allocVector(INTSXP, n_sim));
   SEXP v_hk  = PROTECT(allocVector(INTSXP, n_sim));
   SEXP v_inn = PROTECT(allocVector(INTSXP, n_sim));
+  SEXP v_ao  = PROTECT(allocVector(INTSXP, n_sim));
+  SEXP v_ho  = PROTECT(allocVector(INTSXP, n_sim));
+  SEXP v_ap  = PROTECT(allocVector(INTSXP, n_sim));
+  SEXP v_hp  = PROTECT(allocVector(INTSXP, n_sim));
 
   int *p_ar  = INTEGER(v_ar);
   int *p_hr  = INTEGER(v_hr);
@@ -358,6 +486,10 @@ SEXP C_sim_mlb_games(
   int *p_ak  = INTEGER(v_ak);
   int *p_hk  = INTEGER(v_hk);
   int *p_inn = INTEGER(v_inn);
+  int *p_ao  = INTEGER(v_ao);
+  int *p_ho  = INTEGER(v_ho);
+  int *p_ap  = INTEGER(v_ap);
+  int *p_hp  = INTEGER(v_hp);
 
   double hsp_cdf_tto[3 * 63];
   double asp_cdf_tto[3 * 63];
@@ -400,6 +532,10 @@ SEXP C_sim_mlb_games(
     int a_slot = 0, h_slot = 0;
     int h_sp_bf = 0, a_sp_bf = 0;
     int h_sp_k = 0, a_sp_k = 0;
+    int h_sp_outs = 0, a_sp_outs = 0;
+    int h_sp_pitches = 0, a_sp_pitches = 0;
+    int h_sp_runs = 0, a_sp_runs = 0;
+    int h_sp_pulled = 0, a_sp_pulled = 0;
     int a_r = 0, h_r = 0, a_r5 = 0, h_r5 = 0;
     int h_hook = home_hooks[s], a_hook = away_hooks[s];
 
@@ -407,7 +543,9 @@ SEXP C_sim_mlb_games(
     while (1) {
       int is_extra = (inn >= 10);
       a_r += sim_half_inning_c(hsp_cdf_tto, hbp_cdf, &a_slot, &h_sp_bf, h_hook, &h_sp_k,
-                               is_extra && ghost, 0, use_tto);
+                               &h_sp_outs, &h_sp_pitches, &h_sp_runs, &h_sp_pulled,
+                               inn, h_r, a_r, is_extra && ghost, 0, use_tto,
+                               use_v4_hook, use_lev_bp, hsp_leash_shift);
 
       if (inn == 9 && h_r > a_r) {
         break;
@@ -415,7 +553,9 @@ SEXP C_sim_mlb_games(
 
       int wo_target = (inn >= 9) ? (a_r - h_r + 1) : 0;
       h_r += sim_half_inning_c(asp_cdf_tto, abp_cdf, &h_slot, &a_sp_bf, a_hook, &a_sp_k,
-                               is_extra && ghost, wo_target, use_tto);
+                               &a_sp_outs, &a_sp_pitches, &a_sp_runs, &a_sp_pulled,
+                               inn, a_r, h_r, is_extra && ghost, wo_target, use_tto,
+                               use_v4_hook, use_lev_bp, asp_leash_shift);
 
       if (inn == 5) {
         a_r5 = a_r;
@@ -438,6 +578,10 @@ SEXP C_sim_mlb_games(
     p_ak[s]  = a_sp_k;
     p_hk[s]  = h_sp_k;
     p_inn[s] = inn;
+    p_ao[s]  = a_sp_outs;
+    p_ho[s]  = h_sp_outs;
+    p_ap[s]  = a_sp_pitches;
+    p_hp[s]  = h_sp_pitches;
   }
   PutRNGstate();
 
@@ -448,8 +592,12 @@ SEXP C_sim_mlb_games(
   SET_VECTOR_ELT(out, 4, v_ak);
   SET_VECTOR_ELT(out, 5, v_hk);
   SET_VECTOR_ELT(out, 6, v_inn);
+  SET_VECTOR_ELT(out, 7, v_ao);
+  SET_VECTOR_ELT(out, 8, v_ho);
+  SET_VECTOR_ELT(out, 9, v_ap);
+  SET_VECTOR_ELT(out, 10, v_hp);
 
-  SEXP nms = PROTECT(allocVector(STRSXP, 7));
+  SEXP nms = PROTECT(allocVector(STRSXP, 11));
   SET_STRING_ELT(nms, 0, mkChar("away_runs"));
   SET_STRING_ELT(nms, 1, mkChar("home_runs"));
   SET_STRING_ELT(nms, 2, mkChar("away_r5"));
@@ -457,10 +605,15 @@ SEXP C_sim_mlb_games(
   SET_STRING_ELT(nms, 4, mkChar("away_sp_k"));
   SET_STRING_ELT(nms, 5, mkChar("home_sp_k"));
   SET_STRING_ELT(nms, 6, mkChar("innings"));
+  SET_STRING_ELT(nms, 7, mkChar("away_sp_outs"));
+  SET_STRING_ELT(nms, 8, mkChar("home_sp_outs"));
+  SET_STRING_ELT(nms, 9, mkChar("away_sp_pitches"));
+  SET_STRING_ELT(nms, 10, mkChar("home_sp_pitches"));
   setAttrib(out, R_NamesSymbol, nms);
-  setAttrib(out, install("sim_engine_version"), mkString(MLBR_SIM_ENGINE_VERSION));
+  setAttrib(out, install("sim_engine_version"),
+            mkString(use_v4_hook ? MLBR_SIM_ENGINE_V4 : MLBR_SIM_ENGINE_V3));
 
-  UNPROTECT(9);
+  UNPROTECT(13);
   return out;
 }
 
@@ -490,9 +643,26 @@ SEXP C_build_lineup_cdf(
   return out;
 }
 
+/* Diagnostic entry point for exact 1e-12 R-vs-C hook-hazard parity testing (SPEC-79). */
+SEXP C_eval_hook_hazard(SEXP s_p_eff, SEXP s_inning, SEXP s_cum_runs, SEXP s_abs_diff, SEXP s_reached) {
+  if (!isReal(s_p_eff) || LENGTH(s_p_eff) != 1 ||
+      !isInteger(s_inning) || LENGTH(s_inning) != 1 ||
+      !isInteger(s_cum_runs) || LENGTH(s_cum_runs) != 1 ||
+      !isInteger(s_abs_diff) || LENGTH(s_abs_diff) != 1 ||
+      !isInteger(s_reached) || LENGTH(s_reached) != 1) {
+    error("C_eval_hook_hazard: scalar numeric/integer arguments required.");
+  }
+  SEXP out = PROTECT(allocVector(REALSXP, 2));
+  REAL(out)[0] = eval_hook_eoi_c(REAL(s_p_eff)[0], INTEGER(s_inning)[0], INTEGER(s_cum_runs)[0], INTEGER(s_abs_diff)[0]);
+  REAL(out)[1] = eval_hook_mid_c(REAL(s_p_eff)[0], INTEGER(s_inning)[0], INTEGER(s_cum_runs)[0], INTEGER(s_reached)[0]);
+  UNPROTECT(1);
+  return out;
+}
+
 static const R_CallMethodDef CallEntries[] = {
   {"C_sim_mlb_games",    (DL_FUNC) &C_sim_mlb_games,    30},
   {"C_build_lineup_cdf", (DL_FUNC) &C_build_lineup_cdf, 10},
+  {"C_eval_hook_hazard", (DL_FUNC) &C_eval_hook_hazard,  5},
   {NULL, NULL, 0}
 };
 

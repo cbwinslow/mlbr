@@ -167,14 +167,37 @@ GameSimulator <- R6::R6Class(
       cfg_vals_adef$park_hit_factor <- cfg_vals$park_hit_factor * self$config@away_def_factor * self$config@home_hfa_mult
       cfg_vals_adef$park_hr_factor  <- cfg_vals$park_hr_factor * self$config@home_hfa_mult
 
-      cdf_home_bp <- .build_lineup_cdf_fast(
-        self$home_bp@hand, self$home_bp@k_rate, self$home_bp@bb_rate,
-        self$home_bp@hr_rate, self$home_bp@babip, away_lu, cfg_vals_hdef
-      )
-      cdf_away_bp <- .build_lineup_cdf_fast(
-        self$away_bp@hand, self$away_bp@k_rate, self$away_bp@bb_rate,
-        self$away_bp@hr_rate, self$away_bp@babip, home_lu, cfg_vals_adef
-      )
+      use_v4_hook <- identical(self$config@sim_mode, "pitch_hook_v4")
+      use_lev_bp  <- isTRUE(self$config@leverage_bullpen)
+
+      build_bp_vec <- function(bp_prof, lu, cv) {
+        if (!use_lev_bp) {
+          cdf <- .build_lineup_cdf_fast(bp_prof@hand, bp_prof@k_rate, bp_prof@bb_rate,
+                                        bp_prof@hr_rate, bp_prof@babip, lu, cv)
+          return(as.numeric(t(cdf)))
+        }
+        # Empirical 2021-2024 low-leverage vs high-leverage reliever splits (SPEC-79)
+        cdf_lo <- .build_lineup_cdf_fast(
+          bp_prof@hand,
+          min(max(bp_prof@k_rate  * 0.959, 0.02), 0.70),
+          min(max(bp_prof@bb_rate * 0.957, 0.01), 0.35),
+          min(max(bp_prof@hr_rate * 1.043, 0.002), 0.18),
+          min(max(bp_prof@babip   * 1.007, 0.15), 0.45),
+          lu, cv
+        )
+        cdf_hi <- .build_lineup_cdf_fast(
+          bp_prof@hand,
+          min(max(bp_prof@k_rate  * 1.048, 0.02), 0.70),
+          min(max(bp_prof@bb_rate * 1.051, 0.01), 0.35),
+          min(max(bp_prof@hr_rate * 0.950, 0.002), 0.18),
+          min(max(bp_prof@babip   * 0.991, 0.15), 0.45),
+          lu, cv
+        )
+        c(as.numeric(t(cdf_lo)), as.numeric(t(cdf_hi)))
+      }
+
+      hbp_cdf_vec <- build_bp_vec(self$home_bp, away_lu, cfg_vals_hdef)
+      abp_cdf_vec <- build_bp_vec(self$away_bp, home_lu, cfg_vals_adef)
 
       prop_unc <- isTRUE(self$config@propagate_uncertainty)
 
@@ -194,6 +217,8 @@ GameSimulator <- R6::R6Class(
       }
 
       enc_hand <- function(h) match(h, c("R", "L", "S")) - 1L
+      hsp_leash_shift <- 3.90 * (22.5 - hsp_mbf)
+      asp_leash_shift <- 3.90 * (22.5 - asp_mbf)
       cfg_c <- as.numeric(c(
         cfg_vals$park_k_factor, cfg_vals$park_hr_factor, cfg_vals$park_hit_factor,
         self$config@home_def_factor, self$config@away_def_factor,
@@ -201,7 +226,11 @@ GameSimulator <- R6::R6Class(
         cfg_vals$lg_so, cfg_vals$lg_bb, cfg_vals$lg_hr,
         as.integer(isTRUE(self$config@extra_innings_ghost)),
         as.integer(isTRUE(self$config@tto_fatigue)),
-        as.numeric(self$config@home_hfa_mult)
+        as.numeric(self$config@home_hfa_mult),
+        as.integer(use_v4_hook),
+        as.integer(use_lev_bp),
+        as.numeric(hsp_leash_shift),
+        as.numeric(asp_leash_shift)
       ))
 
       c_res <- .Call(
@@ -212,7 +241,7 @@ GameSimulator <- R6::R6Class(
         as.integer(enc_hand(asp_hand)), as.numeric(ak_draws), as.numeric(abb_draws),
         as.numeric(ahr_draws), as.numeric(asp_babip),
         as.integer(home_hooks), as.integer(away_hooks),
-        as.numeric(t(cdf_home_bp)), as.numeric(t(cdf_away_bp)),
+        hbp_cdf_vec, abp_cdf_vec,
         as.integer(enc_hand(away_lu$hand)), as.numeric(away_lu$k_rate), as.numeric(away_lu$bb_rate),
         as.numeric(away_lu$hr_rate), as.numeric(away_lu$single_rate), as.numeric(away_lu$double_rate), as.numeric(away_lu$triple_rate),
         as.integer(enc_hand(home_lu$hand)), as.numeric(home_lu$k_rate), as.numeric(home_lu$bb_rate),
@@ -226,7 +255,11 @@ GameSimulator <- R6::R6Class(
       home_f5   <- c_res$home_r5
       away_sp_k <- c_res$away_sp_k
       home_sp_k <- c_res$home_sp_k
-      innings_played <- c_res$innings
+      innings_played  <- c_res$innings
+      away_sp_outs    <- c_res$away_sp_outs
+      home_sp_outs    <- c_res$home_sp_outs
+      away_sp_pitches <- c_res$away_sp_pitches
+      home_sp_pitches <- c_res$home_sp_pitches
 
       p_home_win <- mean(home_runs > away_runs)
       tot <- away_runs + home_runs
@@ -256,6 +289,12 @@ GameSimulator <- R6::R6Class(
           sd_away_sp_k = stats::sd(away_sp_k),
           mean_home_sp_k = mean(home_sp_k),
           sd_home_sp_k = stats::sd(home_sp_k),
+          mean_away_sp_outs = mean(away_sp_outs),
+          sd_away_sp_outs = stats::sd(away_sp_outs),
+          mean_home_sp_outs = mean(home_sp_outs),
+          sd_home_sp_outs = stats::sd(home_sp_outs),
+          mean_away_sp_pitches = mean(away_sp_pitches),
+          mean_home_sp_pitches = mean(home_sp_pitches),
           draws = tibble::tibble(
             away_runs = away_runs,
             home_runs = home_runs,
@@ -265,6 +304,10 @@ GameSimulator <- R6::R6Class(
             f5_total = f5_tot,
             away_sp_k = away_sp_k,
             home_sp_k = home_sp_k,
+            away_sp_outs = away_sp_outs,
+            home_sp_outs = home_sp_outs,
+            away_sp_pitches = away_sp_pitches,
+            home_sp_pitches = home_sp_pitches,
             innings = innings_played
           )
         ),

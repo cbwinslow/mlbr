@@ -217,6 +217,8 @@ website:
               href: workbooks/lab74_pecota_bio_aging_cliffs.qmd
             - text: "Lab 75: PECOTA-Bio v2 Competing-Risks & Velocity Slopes"
               href: workbooks/lab75_pecota_bio_v2_competing_risks.qmd
+            - text: "Lab 76: Sim-v4 Pitch-Count & Hook-Hazard C99 Engine"
+              href: workbooks/lab76_sim_v4_pitch_count_hook_engine.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -371,6 +373,8 @@ website:
               href: analyses/74_pecota_bio_aging_cliffs.qmd
             - text: "Study 75: PECOTA-Bio v2 Competing-Risks Skill Cliffs & ISO Bridge"
               href: analyses/75_pecota_bio_v2_competing_risks.qmd
+            - text: "Study 76: Sim-v4 Pitch-Count & Hook-Hazard C99 Simulator"
+              href: analyses/76_sim_v4_pitch_count_hook_engine.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

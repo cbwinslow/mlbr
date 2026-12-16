@@ -1,0 +1,41 @@
+---
+title: "Lab 76: Sim-v4 (c99-v4.0) — Pitch-Count & Hook-Hazard Coupled Simulator Lab"
+subtitle: "Interactive RStudio Work-Along Companion to Study 76 (EXP-079 / ADR-078)"
+categories: [Workbook, Simulation, C99 Engine, Hook Hazard]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+## Lab Overview
+
+In this work-along lab (`workbooks/lab76_sim_v4_pitch_count_hook_engine.R`), you will:
+
+1. Verify exact **`1e-12` C99-vs-R parity** on `C_eval_hook_hazard` for both non-overlapping End-of-Inning and Mid-Inning quadratic hook hazards.
+2. Simulate a head-to-head `4,000`-game `c99-v4.0` comparison between a **High-K/High-BB strikeout arm** and a **Pitch-to-Contact arm** with identical `mean_bf = 22.5`, observing how event-conditional pitch counts naturally pull the strikeout arm earlier.
+3. Audit `data/processed/exp079_sim_v4_summary.parquet` across all `2,429` locked `2026` MLB regular-season games (`-262 bps` Starter Outs CRPS, `p = 1.000`; `-34.8 bps` Starter K CRPS, `p = 0.990`; `83.8` vs. `83.3` actual pitches).
+
+## Runnable Script (`workbooks/lab76_sim_v4_pitch_count_hook_engine.R`)
+
+```r
+# Run directly from the mlbr project root:
+#   Rscript workbooks/lab76_sim_v4_pitch_count_hook_engine.R
+
+library(mlbr)
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+exp79_sum <- arrow::read_parquet(file.path(lake, "data/processed/exp079_sim_v4_summary.parquet"))
+exp79_sum |> select(engine, metric, v3_val, v4_val, delta, ci_lo, ci_hi, p_improve, pass_gate)
+```
+
+## Mentor Checkpoints
+
+1. **Non-Overlapping Conditional Hazards:** Why did fitting EOI strictly on `finished_inn == 1` cut Val 2025 EOI LogLoss from `0.2316` to `0.1788` and fix the `-4.2` pitch under-prediction?
+2. **Pitch Efficiency & Longevity:** Even with identical `mean_bf = 22.5`, why does the pitch-to-contact starter record more outs in `c99-v4.0` than the high-K/high-BB starter?
+3. **Props vs. Moneyline Impact:** Why does dynamic hook coupling yield massive gains on Starter Outs (`-262 bps`, `p = 1.000`) and Starter K (`-34.8 bps`, `p = 0.990`) while leaving Full-Game Win LogLoss neutral (`+3.7 bps`)?
+
+## Related Study
+- [Study 76: Sim-v4 — Pitch-Count & Hook-Hazard Coupled C99 Monte Carlo Game Simulator](../analyses/76_sim_v4_pitch_count_hook_engine.qmd)

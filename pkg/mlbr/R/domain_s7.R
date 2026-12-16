@@ -177,6 +177,10 @@ LineupSpec <- S7::new_class(
 #' @param home_def_factor Home team defensive BABIP multiplier (`< 1` = elite defense, default `1.0`).
 #' @param away_def_factor Away team defensive BABIP multiplier (`< 1` = elite defense, default `1.0`).
 #' @param home_hfa_mult Optional in-engine home batting HR/hit multiplier (`1.0` = neutral, `~1.035` = ~53.4% HFA, default `1.0`).
+#' @param sim_mode Simulation engine mode: `"pa_v3"` (default, static BF hook, `c99-v3.0`) or
+#'   `"pitch_hook_v4"` (dynamic event-conditional pitch-count accumulation & quadratic EOI/mid-inning hook hazard, `c99-v4.0`).
+#' @param leverage_bullpen Logical; split bullpen into empirical high-leverage (`inning >= 7 & |score_diff| <= 3`)
+#'   vs. low-leverage tiers (default `FALSE`).
 #' @param league_rates Named 7-element league PA event rate vector summing to `1.0`.
 #' @export
 SimConfig <- S7::new_class(
@@ -195,6 +199,8 @@ SimConfig <- S7::new_class(
     home_def_factor = S7::new_property(S7::class_numeric, default = 1.0),
     away_def_factor = S7::new_property(S7::class_numeric, default = 1.0),
     home_hfa_mult = S7::new_property(S7::class_numeric, default = 1.0),
+    sim_mode = S7::new_property(S7::class_character, default = "pa_v3"),
+    leverage_bullpen = S7::new_property(S7::class_logical, default = FALSE),
     league_rates = S7::new_property(S7::class_numeric, default = quote(mlbr_league_pa_rates()))
   ),
   validator = function(self) {
@@ -215,6 +221,12 @@ SimConfig <- S7::new_class(
         length(self@away_def_factor) != 1L || length(self@home_hfa_mult) != 1L ||
         any(!is.finite(pf_vec)) || any(pf_vec <= 0)) {
       return("Park, defense, and HFA factors must be single strictly positive finite numbers.")
+    }
+    if (length(self@sim_mode) != 1L || !(self@sim_mode %in% c("pa_v3", "pitch_hook_v4"))) {
+      return("@sim_mode must be 'pa_v3' or 'pitch_hook_v4'.")
+    }
+    if (length(self@leverage_bullpen) != 1L || is.na(self@leverage_bullpen)) {
+      return("@leverage_bullpen must be a single non-NA logical.")
     }
     req_names <- c("SO", "BB", "HR", "1B", "2B", "3B", "OUT")
     if (!identical(names(self@league_rates), req_names) ||

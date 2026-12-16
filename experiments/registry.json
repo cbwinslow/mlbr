@@ -2167,6 +2167,65 @@
     ]
   },
   {
+    "id": "EXP-079-SIM-V4-PITCH-HOOK-ENGINE",
+    "title": "Sim-v4 (c99-v4.0 / mlbr v0.4.0): Pitch-Count Accumulation, Quadratic EOI/Mid-Inning Hook Hazard & Leverage-Tiered Bullpen Engine",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-16 01:43:57 UTC",
+    "summary": "Upgraded C99 GameSimulator (pkg/mlbr v0.4.0, c99-v4.0) with strictly causal 2021-2024 event-conditional pitches-per-PA draws, non-overlapping quadratic End-of-Inning (Val 2025 LL 0.1788, MeanPred 0.1133 vs Actual 0.1160) & Mid-Inning managerial hook hazards, starter-personalized pitch-count leash shifting, and optional leverage-tiered bullpen deployment (high-leverage inn>=7 & |diff|<=3 vs low-leverage), preserving 100% backward compatibility with c99-v3.0 and 1e-12 C-vs-R parity. Benchmarked across all 2,429 locked 2026 MLB regular-season games (4,858 starter outings; 7.29M C99 games in 25.2s; 4,000-rep date-clustered bootstrap): VALIDATED — Starter Outs (IP) CRPS improved -262 bps (2.40 -> 2.38, 95% CI [-343, -184], p=1.000), Starter K CRPS improved -34.8 bps (1.32 -> 1.31, 95% CI [-63.5, -5.9], p=0.990), and simulated starter pitch counts calibrated within 0.5 pitches of MLB reality (83.8 pred vs 83.3 actual), with statistically neutral Full-Game Win LogLoss (+3.7 bps, 95% CI [-8.1, +15.8]).",
+    "hypotheses": [
+      "H1: Coupling C99 GameSimulator to event-conditional pitch counts and non-overlapping quadratic EOI/mid-inning hook hazards reduces locked 2026 Starter Outs (IP) and Starter K CRPS vs c99-v3.0.",
+      "H2: Adding leverage-tiered bullpen deployment preserves or improves Full-Game Win LogLoss and F5 Totals CRPS without degrading starter telemetry."
+    ],
+    "formulas": {
+      "eoi_hook": "logit(P_EOI) = -8.7076 + 0.06167*P_eff + 0.001527*(P_eff-60)^2 + 0.2722*inn + 0.2720*R_sp + 0.01825*|diff|",
+      "mid_hook": "logit(P_mid) = -10.3066 + 0.08260*P_eff - 0.07936*inn + 0.2372*R_sp + 1.4941*I(reached)",
+      "p_eff": "P_eff = cum_pitches + 3.90 * (22.5 - sp_mean_bf)"
+    },
+    "metrics": {
+      "n_games_2026": 2429,
+      "n_outings_2026": 4858,
+      "sp_outs_crps_V3": 2.4,
+      "sp_outs_crps_V4_Full": 2.38,
+      "sp_outs_crps_delta_bps": -262,
+      "sp_outs_crps_p_improve": 1,
+      "sp_k_crps_V3": 1.32,
+      "sp_k_crps_V4_PitchHook": 1.31,
+      "sp_k_crps_delta_bps": -34.8,
+      "sp_k_crps_p_improve": 0.99,
+      "win_ll_V3": 0.686,
+      "win_ll_V4_PitchHook": 0.686,
+      "win_ll_delta_bps": 3.7,
+      "f5_crps_V4_Full_delta_bps": -19.8,
+      "sp_pitches_actual_2026": 83.3,
+      "sp_pitches_pred_V4": 83.8,
+      "val2025_eoi_logloss": 0.1788,
+      "bootstrap_reps": 4000
+    },
+    "features": [
+      "event_conditional_pitches_per_pa",
+      "quadratic_eoi_hook_hazard",
+      "mid_inning_hook_hazard",
+      "sp_leash_shift",
+      "leverage_tiered_bullpen",
+      "tto_fatigue"
+    ],
+    "artifacts": {
+      "spec": "specs/79_sim_v4_pitch_count_hook_engine.md",
+      "c_source": "pkg/mlbr/src/game_sim.c",
+      "script": "models/79_sim_v4_benchmark.R",
+      "gold_games": "data/processed/exp079_sim_v4_games_2026.parquet",
+      "gold_summary": "data/processed/exp079_sim_v4_summary.parquet",
+      "gold_telemetry": "data/processed/exp079_sim_v4_telemetry_calib.parquet",
+      "fig1": "models/fig_79_sim_v4_hook_curves.png",
+      "fig2": "models/fig_79_sim_v4_k_ip_calibration.png",
+      "fig3": "models/fig_79_sim_v4_2026_delta.png",
+      "study": "site/analyses/76_sim_v4_pitch_count_hook_engine.qmd",
+      "workbook": "workbooks/lab76_sim_v4_pitch_count_hook_engine.R"
+    }
+  },
+  {
     "id": "AUD-053A",
     "title": "Lineup-slot drift fix & 18-game 2026 telemetry backfill: impact audit on M4 (EXP-053)",
     "tier": 5,

@@ -18,6 +18,8 @@ SimConfig(
   home_def_factor = 1,
   away_def_factor = 1,
   home_hfa_mult = 1,
+  sim_mode = "pa_v3",
+  leverage_bullpen = FALSE,
   league_rates = mlbr_league_pa_rates()
 )
 }
@@ -48,6 +50,12 @@ SimConfig(
 \item{away_def_factor}{Away team defensive BABIP multiplier (\verb{< 1} = elite defense, default \code{1.0}).}
 
 \item{home_hfa_mult}{Optional in-engine home batting HR/hit multiplier (\code{1.0} = neutral, \code{~1.035} = ~53.4\% HFA, default \code{1.0}).}
+
+\item{sim_mode}{Simulation engine mode: \code{"pa_v3"} (default, static BF hook, \code{c99-v3.0}) or
+\code{"pitch_hook_v4"} (dynamic event-conditional pitch-count accumulation & quadratic EOI/mid-inning hook hazard, \code{c99-v4.0}).}
+
+\item{leverage_bullpen}{Logical; split bullpen into empirical high-leverage (\verb{inning >= 7 & |score_diff| <= 3})
+vs. low-leverage tiers (default \code{FALSE}).}
 
 \item{league_rates}{Named 7-element league PA event rate vector summing to \code{1.0}.}
 }

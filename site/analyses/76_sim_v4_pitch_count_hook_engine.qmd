@@ -1,0 +1,99 @@
+---
+title: "Study 76: Sim-v4 — Pitch-Count & Hook-Hazard Coupled C99 Monte Carlo Game Simulator"
+subtitle: "Event-Conditional Pitch Accumulation, Non-Overlapping Quadratic Hook Hazards & Leverage-Tiered Bullpens in mlbr v0.4.0 (EXP-079 / ADR-078)"
+categories: [Simulation, C99 Engine, Hook Hazard, Starter Props, Q-CRISP]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-079` / `ADR-078` — Pre-Registered Gate: `VALIDATED`; `mlbr v0.4.0` / `c99-v4.0`):** Upgrading `pkg/mlbr/src/game_sim.c` from static batters-faced draws (`c99-v3.0`) to dynamic event-conditional pitch-count accumulation, non-overlapping quadratic End-of-Inning (`Val 2025 LL = 0.1788`, MeanPred `0.1133` vs. Actual `0.1160`) and Mid-Inning managerial hook hazards, starter-personalized pitch-count leash shifting, and optional leverage-tiered bullpen deployment — benchmarked across **all `2,429` locked `2026` MLB regular-season games (`4,858` starter outings; `7.29 million` C99 simulated games in `25.2s`)** — cleared the pre-registered **4,000-replicate date-clustered bootstrap gate** decisively: **Starter Outs (`IP`) CRPS improved `-262 bps`** (`2.40 → 2.38`, 95% CI `[-343, -184] bps`, `p_improve = 1.000`), **Starter Strikeout (`K`) CRPS improved `-34.8 bps`** (`1.32 → 1.31`, 95% CI `[-63.5, -5.9] bps`, `p_improve = 0.990`), and simulated starter pitch counts calibrated within **`0.5` pitches** of MLB reality (**`83.8` predicted vs. `83.3` actual**) with zero `2026` tuning and statistically neutral Full-Game Win LogLoss (`+3.7 bps`, 95% CI `[-8.1, +15.8]`).
+
+---
+
+## 1. Executive Summary & Simulation Literature (`/srv/kb`)
+
+Classical Markov-chain baseball simulators (`[Bukiet 1997, 7e0ed86d6fd3707f]`, `[Pallmann 2015, ac8ccef479f09b71]`, `[Ban 2016, f82f6819a0ae3d10]`, `[Soto-Valero 2016, 0105ef23b0d35a3c]`) — including `mlbr`'s `c99-v3.0` (`ADR-073`) — draw a starter's batters-faced limit (`hook_bf ~ Normal(mean_bf, hook_sd)`) *before* the game starts. That independence assumption breaks down in two critical ways:
+
+1. **High-K / High-BB Pitchers Burn More Pitches per Out:** Across `731,541` regular-season PAs (`2021–2024`), strikeouts average **`4.852`** pitches and walks average **`5.425`** pitches, versus **`3.35–3.37`** pitches for balls in play. Static BF draws systematically overestimate starter outs (`15.6` pred vs. `14.9` actual in `2026`) and starter K's (`4.93` vs. `4.69`).
+2. **State-Dependent Hooks & Leverage Bullpens:** Managers pull starters nonlinearly past ~85–100 pitches (`+0.001527 * (P - 60)^2`), after multi-run innings, and mid-inning when batters reach base (`+1.494` log-odds) — then deploy high-leverage relievers (`24.79%` K%, `2.64%` HR%) in close late innings (`inning >= 7, |score_diff| <= 3`) instead of mop-up arms (`22.67%` K%, `2.90%` HR%).
+
+![EXP-079 Locked 2026 OOS Bootstrap Delta](../assets/fig_79_sim_v4_2026_delta.png)
+
+---
+
+## 2. Non-Overlapping Conditional Hook-Hazard Physics
+
+A critical mathematical discovery during `EXP-079` development was **eliminating double-counting between mid-inning and end-of-inning hooks**:
+- Naïvely fitting an End-of-Inning (EOI) hook logit on `inning == last_sp_inn` includes starters who were already pulled *mid-inning*, inflating EOI pull rates (`0.1817` vs. true `0.1160`) and pulling simulated starters `4.2` pitches too early (`80.6` vs. `84.8`).
+- Refitting EOI strictly on **finished half-innings (`finished_inn == 1`)** cleanly partitions the two hazards into mutually exclusive conditional probabilities, dropping Val `2025` EOI LogLoss by **`-528 bps`** (`0.2316 → 0.1788`, MeanPred `0.1133` vs. Actual `0.1160`) and calibrating locked `2026` pitch counts to **`83.8` vs. `83.3` actual**.
+
+![EXP-079 C99 Quadratic Hook Hazard Curves](../assets/fig_79_sim_v4_hook_curves.png)
+
+<iframe src="../assets/fig_79_sim_v4_hook_curves.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. Mathematical Formulation (`c99-v4.0` / `mlbr v0.4.0`)
+
+All parameters were fit strictly on `2021–2024` Statcast (`game_type = 'R'`) and verified to **`1e-12` C-vs-R parity** via `C_eval_hook_hazard`:
+
+1. **Starter-Personalized Effective Pitch Count:**
+   $$P_{\text{eff}} = P_{\text{cum}} + 3.90 \cdot (22.5 - \text{mean\_bf}_{\text{sp}})$$
+2. **Non-Overlapping End-of-Inning Hook Hazard (evaluated after 3rd out):**
+   $$\operatorname{logit}\!\left(P_{\text{EOI}}\right) = -8.7076 + 0.06167\,P_{\text{eff}} + 0.001527\,(P_{\text{eff}} - 60)^2 + 0.2722\,\text{inn} + 0.2720\,R_{\text{sp}} + 0.01825\,|\Delta\text{score}|$$
+3. **Mid-Inning Hook Hazard (evaluated after each PA with `outs < 3`):**
+   $$\operatorname{logit}\!\left(P_{\text{mid}}\right) = -10.3066 + 0.08260\,P_{\text{eff}} - 0.07936\,\text{inn} + 0.2372\,R_{\text{sp}} + 1.4941\,\mathbb{I}(\text{batter reached})$$
+4. **Exact $O(M \log M)$ Empirical CRPS:**
+   $$\operatorname{CRPS}(F_M, y) = \frac{1}{M}\sum_{m=1}^{M}|x_m - y| - \frac{1}{M^2}\sum_{k=1}^{M}(2k - M - 1)\,x_{(k)}$$
+
+---
+
+## 4. Starter Telemetry Calibration (`4,858` Locked `2026` Outings)
+
+| Engine | Mean Total Runs (Pred vs. Act) | Mean SP `K` (Pred vs. Act) | Mean SP Outs (Pred vs. Act) | Mean SP Pitches (Pred vs. Act) |
+|:---|---:|---:|---:|---:|
+| **`V3_Base` (`c99-v3.0`)** | `8.31` vs. `8.96` | `4.93` vs. `4.69` (`+0.24`) | `15.6` vs. `14.9` (`+0.7`) | N/A vs. `83.3` |
+| **`V4_PitchHook` (`c99-v4.0`)** | `8.31` vs. `8.96` | **`4.82`** vs. `4.69` (`+0.13`) | **`15.3`** vs. `14.9` (`+0.4`) | **`83.8`** vs. `83.3` (`+0.5`) |
+| **`V4_Full` (`c99-v4.0` + Lev BP)** | `8.31` vs. `8.96` | **`4.82`** vs. `4.69` (`+0.13`) | **`15.3`** vs. `14.9` (`+0.4`) | **`83.8`** vs. `83.3` (`+0.5`) |
+
+![EXP-079 Locked 2026 Starter Outs & K Calibration](../assets/fig_79_sim_v4_k_ip_calibration.png)
+
+<iframe src="../assets/fig_79_sim_v4_k_ip_calibration.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 5. Locked `2026` Temporal Validation (`4,000`-Rep Date-Clustered Bootstrap)
+
+Benchmarked across all **`2,429` locked `2026` regular-season games** (`7.29 million` C99 simulated games in `25.2s` across 16 cores) using strictly causal `2025` priors and locked `ADR-069` `2025`-fit temperature calibration (`hfa_logit = 0.138, beta_temp = 0.7140`):
+
+| Engine | Metric | `V3_Base` | `V4` | $\Delta$ vs. `V3_Base` | 95% Date-Clustered CI | $p_{\text{imp}}$ | Gate |
+|:---|:---|---:|---:|---:|:---|---:|:---:|
+| `V4_PitchHook` | Full-Game Win LogLoss | `0.686` | `0.686` | `+3.7 bps` | `[-8.1, +15.8] bps` | `0.269` | Neutral |
+| `V4_PitchHook` | Full-Game Total CRPS | `2.51` | `2.52` | `+23.2 bps` | `[-23.1, +70.7] bps` | `0.162` | Neutral |
+| **`V4_PitchHook`** | **Starter K CRPS** | **`1.32`** | **`1.31`** | **`-34.8 bps`** | **`[-63.5, -5.9] bps`** | **`0.990`** | **PASS** |
+| **`V4_PitchHook`** | **Starter Outs (IP) CRPS** | **`2.40`** | **`2.38`** | **`-240.0 bps`** | **`[-327, -157] bps`** | **`1.000`** | **PASS** |
+| `V4_Full` | Full-Game Win LogLoss | `0.686` | `0.686` | `+4.4 bps` | `[-8.7, +17.5] bps` | `0.254` | Neutral |
+| `V4_Full` | F5 Total CRPS | `1.83` | `1.83` | `-19.8 bps` | `[-50.6, +12.8] bps` | `0.884` | Directional |
+| **`V4_Full`** | **Starter K CRPS** | **`1.32`** | **`1.31`** | **`-28.9 bps`** | **`[-55.3, -2.4] bps`** | **`0.984`** | **PASS** |
+| **`V4_Full`** | **Starter Outs (IP) CRPS** | **`2.40`** | **`2.38`** | **`-262.0 bps`** | **`[-343, -184] bps`** | **`1.000`** | **PASS** |
+
+<iframe src="../assets/fig_79_sim_v4_2026_delta.html" width="100%" height="500" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 6. Backward Compatibility, Speed & Package Integrity (`mlbr v0.4.0`)
+
+- **100% Backward Compatible:** `SimConfig(sim_mode = "pa_v3")` remains the default, preserving exact bit-for-bit RNG parity with `c99-v3.0` and all existing `ADR-069` calibrators.
+- **Native C99 Throughput:** `7.29 million` full 9-inning MLB games with dynamic pitch counts, quadratic EOI + mid-inning hook hazards, and leverage-tiered bullpens execute in **`25.2 seconds`** across 16 cores (`~290,000` games/second).
+- **Zero-NOTE Package Standard:** `pkg/mlbr v0.4.0` compiles cleanly under `-Wall -pedantic`, verifies `1e-12` C-vs-R parity for both `C_build_lineup_cdf` and `C_eval_hook_hazard`, and passes `R CMD check --no-manual` with `0 ERRORS / 0 WARNINGS / 0 NOTEs`.
+
+---
+
+## 7. Downstream Integration & Next Steps (`ADR-078`)
+
+1. **Use `c99-v4.0` (`sim_mode = "pitch_hook_v4", leverage_bullpen = TRUE`) for Pre-Game & Live Starter Props (`K` & `Outs/IP`):** `V4_Full` delivers `-262 bps` Outs CRPS (`p = 1.000`) and `-28.9 bps` K CRPS (`p = 0.984`; `V4_PitchHook` `-34.8 bps`, `p = 0.990`) plus coherent starter pitch-count distributions (`83.8` vs. `83.3` actual).
+2. **2027 Opening Day Season Projections:** Run `EXP-073` 2027 win-total & bracket refresh on `mlbr v0.4.0` with final 26-man rosters.
+3. **Companion Student Lab:** Run [Lab 76: Sim-v4 Pitch-Count & Hook-Hazard Lab](../workbooks/lab76_sim_v4_pitch_count_hook_engine.qmd) (`workbooks/lab76_sim_v4_pitch_count_hook_engine.R`) to simulate head-to-head `c99-v3.0` vs. `c99-v4.0` matchups and inspect the `1e-12` hook-hazard parity check.

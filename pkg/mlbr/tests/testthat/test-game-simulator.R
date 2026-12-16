@@ -299,3 +299,50 @@ test_that("C_build_lineup_cdf matches R .build_lineup_cdf_fast to 1e-12 (review 
   expect_gt(sim_hfa$p_home_win, 0.515)
   expect_gt(sim_hfa$p_home_f5, sim_hfa$p_away_f5)
 })
+
+
+test_that("c99-v4.0 pitch-count & hook-hazard engine matches R hook formulas to 1e-12 and obeys physical invariants", {
+  # 1. Exact 1e-12 C-vs-R parity for EOI and mid-inning hook hazards (SPEC-79)
+  cases <- list(
+    list(p = 65.0, inn = 4L, r = 1L, d = 1L, rch = 0L),
+    list(p = 92.5, inn = 6L, r = 3L, d = 2L, rch = 1L),
+    list(p = 108.0, inn = 7L, r = 0L, d = 5L, rch = 0L)
+  )
+  for (cc in cases) {
+    c_val <- .Call("C_eval_hook_hazard", cc$p, cc$inn, cc$r, cc$d, cc$rch, PACKAGE = "mlbr")
+    r_eoi <- stats::plogis(-8.707589860 + 0.061669449 * cc$p + 0.001527389 * (cc$p - 60.0)^2 +
+                           0.272192778 * cc$inn + 0.272022621 * cc$r + 0.018247676 * cc$d)
+    r_mid <- stats::plogis(-10.30661590 + 0.08259563 * cc$p - 0.07936443 * cc$inn +
+                           0.23719128 * cc$r + 1.49408378 * cc$rch)
+    expect_equal(c_val[1], r_eoi, tolerance = 1e-12)
+    expect_equal(c_val[2], r_mid, tolerance = 1e-12)
+  }
+
+  # 2. SimConfig validation on sim_mode and leverage_bullpen
+  expect_error(SimConfig(sim_mode = "invalid_v99"), "sim_mode")
+  expect_error(SimConfig(leverage_bullpen = NA), "leverage_bullpen")
+
+  # 3. Full c99-v4.0 simulation invariants, pitch/outs telemetry, speed, and monotonicity
+  mk_lu <- function(tm) LineupSpec(team = tm, batters = lapply(1:9, function(i) BatterProfile(name = paste0(tm, i))))
+  lu_a <- mk_lu("AWY"); lu_h <- mk_lu("HOM")
+  sp_short <- PitcherProfile(name = "ShortLeash", mean_bf = 16.0, k_rate = 0.22)
+  sp_work  <- PitcherProfile(name = "Workhorse",  mean_bf = 25.5, k_rate = 0.26)
+  bp <- PitcherProfile(name = "BP", k_rate = 0.24)
+
+  sim_v4 <- GameSimulator$new(
+    away_sp = sp_short, home_sp = sp_work, away_bp = bp, home_bp = bp,
+    away_lineup = lu_a, home_lineup = lu_h,
+    config = SimConfig(n_sims = 3000L, seed = 79L, sim_mode = "pitch_hook_v4",
+                       tto_fatigue = TRUE, leverage_bullpen = TRUE)
+  )$simulate()
+
+  expect_equal(sim_v4$sim_engine_version, "c99-v4.0")
+  expect_true(all(sim_v4$draws$home_sp_pitches > 0L & sim_v4$draws$home_sp_pitches <= 145L))
+  expect_true(all(sim_v4$draws$away_sp_pitches > 0L & sim_v4$draws$away_sp_pitches <= 145L))
+  expect_true(all(sim_v4$draws$home_sp_outs >= 0L & sim_v4$draws$home_sp_outs <= 27L))
+  # Workhorse (mean_bf=25.5) must record strictly more outs and pitches than ShortLeash (16.0)
+  expect_gt(sim_v4$mean_home_sp_outs, sim_v4$mean_away_sp_outs + 2.5)
+  expect_gt(sim_v4$mean_home_sp_pitches, sim_v4$mean_away_sp_pitches + 8.0)
+  # Realistic MLB starter pitch count range (~75-100 pitches for workhorse)
+  expect_true(sim_v4$mean_home_sp_pitches > 70 && sim_v4$mean_home_sp_pitches < 110)
+})

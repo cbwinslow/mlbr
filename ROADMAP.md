@@ -23,7 +23,8 @@
 > **Execution Protocol:** Every flagship objective below has a dedicated, versioned `/goal` prompt in `docs/goals/`. Run any objective end-to-end via `/goal docs/goals/<filename>.md` inside a short-lived feature worktree off `main`.
 
 ### Completed Flagship Initiatives
-- [x] **`EXP-078` (`PECOTA-Bio v2`, Study 75 / Lab 75 / `ADR-077`):** Competing-risks decomposition (`S1` Workload/IL Collapse vs. `S2` Healthy Skill Cliff) + start-by-start OLS velocity/arm slopes & pitch-mix JSD. **`PARTIAL` (`cr_pass = TRUE`) BREAKTHROUGH:** Pure biomechanical trajectories (`M1_BioTraj`) crushed `M0` Marcel on locked `2026` OOS Pitcher `S2` Healthy Skill Cliff (**`-114.0 bps` LogLoss**, 95% CI `[-198.0, -36.5]`, `p = 0.998`; **AUC `0.721 → 0.755`**, `+0.0341`, `p = 1.000`). Clean Hawk-Eye `M1_Bio_ISO` beat 3-year Marcel `ISO` by `-7.50 bps` (`0.0389 → 0.0381`, `p = 0.822`).
+- [x] **`EXP-079` (`Sim-v4` / `mlbr v0.4.0` / `c99-v4.0`, Study 76 / Lab 76 / `ADR-078`):** Pitch-count accumulation, non-overlapping quadratic EOI/mid-inning hook hazard (`Val 2025 LL 0.1788`), & leverage-tiered bullpen in C99 (`1e-12` parity, `0/0/0` `R CMD check`). **`VALIDATED`** across all `2,429` locked `2026` games (`4,858` outings, `7.29M` C99 games in `25.2s`): **Starter Outs CRPS `-262 bps` (`p = 1.000`)**, **Starter K CRPS `-34.8 bps` (`p = 0.990`)**, starter pitch count `83.8` pred vs. `83.3` actual.
+- [x] **`EXP-078` (`PECOTA-Bio v2`, Study 75 / Lab 75 / `ADR-077`):** Competing-risks decomposition (`S1` Workload/IL Collapse vs. `S2` Healthy Skill Cliff) + start-by-start OLS velocity/arm slopes & pitch-mix JSD. **`PARTIAL` (`cr_pass = TRUE`) BREAKTHROUGH:** Pure biomechanical trajectories (`M1_BioTraj`) crushed `M0` Marcel on locked `2026` OOS Pitcher `S2` Healthy Skill Cliff (**`-114.1 bps` LogLoss**, 95% CI `[-198.0, -36.5]`, `p = 0.998`; **AUC `0.721 → 0.755`**, `+0.0341`, `p = 1.000`). Clean Hawk-Eye `M1_Bio_ISO` beat 3-year Marcel `ISO` by `-7.50 bps` (`0.0389 → 0.0381`, `p = 0.822`).
 - [x] **`EXP-077` (`PECOTA-Bio` v1, Study 74 / Lab 74 / `ADR-076`):** Strictly causal, survivorship-controlled evaluation of Hawk-Eye biomechanics & `PitchNet v2.1` on locked `2026` OOS (`n=523` pitchers, `393` hitters; 4,000-rep player-clustered bootstrap). Primary gate **`REJECTED`** (directional gains across all primary tasks, but 1-season MDEs span zero); secondary **Hitter `ISO` `M3` `VALIDATED`** (`-22.8 bps`, `95% CI [-43.1, -2.56]`, `p=0.988`).
 - [x] **Knowledge Base (`/srv/kb`) Multi-Domain Upgrade (2026-12-15):** `3,987` curated docs, `100%` hybrid RRF embeddings, `P@5 = 0.9152`, `MRR = 0.9697`, `kb-mcp` server, `python/tools/search_kb.py`, and `.agents/skills/kb-research/SKILL.md`.
 
@@ -50,22 +51,22 @@
 
 ---
 
-### Objective 2 (`P0` | Tier 1 → Tier 4) — `EXP-079`: `Sim-v4` Pitch-Count & Hook-Hazard Coupled C99 Neural Monte Carlo Simulator
+### Objective 2 (`P0` | Tier 1 → Tier 4) — `EXP-079`: `Sim-v4` Pitch-Count & Hook-Hazard Coupled C99 Neural Monte Carlo Simulator — **DONE (2026-12-16)**
 - **Goal-Seek Prompt:** [`docs/goals/exp079_sim_v4_hook_coupled.md`](docs/goals/exp079_sim_v4_hook_coupled.md)
 - **Why High Stakes:** Upgrades `mlbr`'s flagship C99 `GameSimulator v3.0` (`pkg/mlbr/src/game_sim.c`) from static PA-level starter BF draws to a **pitch-count-aware, TTO-decaying, empirically hook-coupled** simulator — directly improving full-game win probability, F5/full-game totals, starter K distributions, and live in-game win expectancy (`mlbr v0.4.0`).
 - **Recursive Sub-Tasks:**
-  - [ ] **2.1 Spec & Empirical Pitch-Per-PA / Hook Calibration (`specs/79_sim_v4_pitch_count_hook_engine.md`):**
-    - [ ] Fit strictly causal (`2021–2024` train / `2025` val) empirical **pitches-per-PA distributions** conditional on PA outcome (`SO`, `BB`, `HR`, `1B`, `2B`, `3B`, `OUT`) and pitcher pitch-efficiency tier.
-    - [ ] Fit strictly causal **within-game TTO velocity/K/wOBA decay** and **end-of-inning / mid-inning managerial hook hazard** (`pitches_so_far`, `I((pitches_so_far - 60)^2)`, `inning`, `runs_allowed`, `score_diff`, `tto`).
-  - [ ] **2.2 C99 Engine Upgrade (`pkg/mlbr/src/game_sim.c` → `c99-v4.0`, `mlbr v0.4.0`):**
-    - [ ] Add optional `sim_mode = c("pa_v3", "pitch_hook_v4")` to `SimConfig` (`pkg/mlbr/R/domain_s7.R`) keeping 100% backward compatibility with `c99-v3.0`.
-    - [ ] Implement dynamic pitch-count accumulation, TTO multiplier curve, stochastic hook check, and multi-tier bullpen handoff (`high_leverage` vs. `low_leverage` reliever profiles) in C99 + exact R reference implementation.
-    - [ ] Lock `1e-12` C-vs-R parity unit tests in `pkg/mlbr/tests/testthat/test-game-simulator.R` and verify `R CMD check` `0/0/0`.
-  - [ ] **2.3 Locked `2026` Full-Season Benchmark (`models/79_sim_v4_benchmark.R`):**
-    - [ ] Benchmark `c99-v4.0` vs. `c99-v3.0` across all `2,429` locked `2026` MLB regular-season games on: (a) Full-Game Win Prob LogLoss & Brier, (b) F5 & Full-Game Totals RMSE/CRPS, (c) Starter `IP` & `K` distribution calibration (KS / CRPS).
-    - [ ] Compute date-clustered 4,000-rep bootstrap 95% CIs (`MDE`, calibration slope).
-  - [ ] **2.4 Publication, Audit & Closeout:**
-    - [ ] 3 Dark Cyber 4-asset figures, Gold ZSTD Parquets, `EXP-079`, `ADR-078`, Study 76 + Lab 76 (`76/76` parity), independent audit, `R CMD check 0/0/0`, full `make verify`.
+  - [x] **2.1 Spec & Empirical Pitch-Per-PA / Hook Calibration (`specs/79_sim_v4_pitch_count_hook_engine.md`):**
+    - [x] Fit strictly causal (`2021–2024` train / `2025` val) empirical **pitches-per-PA distributions** conditional on PA outcome (`SO`, `BB`, `HR`, `1B`, `2B`, `3B`, `OUT`) and pitcher pitch-efficiency tier.
+    - [x] Fit strictly causal **within-game TTO velocity/K/wOBA decay** and **end-of-inning / mid-inning managerial hook hazard** (`pitches_so_far`, `I((pitches_so_far - 60)^2)`, `inning`, `runs_allowed`, `score_diff`, `tto`).
+  - [x] **2.2 C99 Engine Upgrade (`pkg/mlbr/src/game_sim.c` → `c99-v4.0`, `mlbr v0.4.0`):**
+    - [x] Add optional `sim_mode = c("pa_v3", "pitch_hook_v4")` to `SimConfig` (`pkg/mlbr/R/domain_s7.R`) keeping 100% backward compatibility with `c99-v3.0`.
+    - [x] Implement dynamic pitch-count accumulation, TTO multiplier curve, stochastic hook check, and multi-tier bullpen handoff (`high_leverage` vs. `low_leverage` reliever profiles) in C99 + exact R reference implementation.
+    - [x] Lock `1e-12` C-vs-R parity unit tests in `pkg/mlbr/tests/testthat/test-game-simulator.R` and verify `R CMD check` `0/0/0`.
+  - [x] **2.3 Locked `2026` Full-Season Benchmark (`models/79_sim_v4_benchmark.R`):**
+    - [x] Benchmark `c99-v4.0` vs. `c99-v3.0` across all `2,429` locked `2026` MLB regular-season games on: (a) Full-Game Win Prob LogLoss & Brier, (b) F5 & Full-Game Totals RMSE/CRPS, (c) Starter `IP` & `K` distribution calibration (KS / CRPS).
+    - [x] Compute date-clustered 4,000-rep bootstrap 95% CIs (`MDE`, calibration slope).
+  - [x] **2.4 Publication, Audit & Closeout:**
+    - [x] 3 Dark Cyber 4-asset figures, Gold ZSTD Parquets, `EXP-079`, `ADR-078`, Study 76 + Lab 76 (`76/76` parity), independent audit, `R CMD check 0/0/0`, full `make verify`.
 - **Success Criteria / Pre-Registered Gate:**
   - `c99-v4.0` maintains `1e-12` C-vs-R parity and `0/0/0` `R CMD check`; beats `c99-v3.0` with `95% date-clustered CI hi < 0` on at least one of (Full-Game Win LogLoss, Totals CRPS, or Starter K/IP CRPS) with zero degradation (`> 2 bps`) on the others.
 

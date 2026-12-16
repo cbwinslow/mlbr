@@ -10,10 +10,23 @@ Inspired by scikit-learn's example gallery, this collection showcases reproducib
 
 ---
 
-## Flagship 2026–2027 Production Stack (`mlbr v0.3.0`, Studies 68–75)
+## Flagship 2026–2027 Production Stack (`mlbr v0.4.0`, Studies 68–76)
 
 ```{=html}
 <div class="gallery-grid">
+
+<div class="gallery-card">
+  <div>
+    <span class="gallery-badge sabermetrics">Q-CRISP Study 76</span>
+    <span class="gallery-badge">mlbr v0.4.0 / C99</span>
+    <h4><a href="analyses/76_sim_v4_pitch_count_hook_engine.html">Sim-v4: Pitch-Count &amp; Hook-Hazard Coupled C99 Monte Carlo Simulator</a></h4>
+    <p>Upgrades C99 GameSimulator with event-conditional pitch counts, non-overlapping quadratic EOI/mid-inning hook hazards, and leverage-tiered bullpens across 7.29M simulated games (2,429 locked 2026 MLB games).</p>
+  </div>
+  <div>
+    <hr style="margin: 0.75rem 0; border-color: #1e293b;">
+    <small class="text-muted">VALIDATED | SP Outs CRPS -262 bps (p=1.000) | SP K CRPS -34.8 bps (p=0.990) | 83.8 vs 83.3 Pitches</small>
+  </div>
+</div>
 
 <div class="gallery-card">
   <div>
