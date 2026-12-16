@@ -149,3 +149,13 @@
 - [ ] **PyTorch ONNX Export Modernization:** Migrate `torch.onnx.export(..., dynamo=True)` in `python/pitchnet/model_v2*.py` when upgrading PyTorch to clear deprecation warnings.
 - [ ] **PitchNet `v2.2` Silver Column Cleanup (Post-2027):** Rename legacy `pn21_next_*` / `pn21_csw_cum` columns in Silver when rebuilding PitchNet v2.2.
 - [ ] **Optional `/srv/kb` Follow-Ups:** Register `kb-mcp` in global Antigravity MCP config (`~/.gemini/`) and run `kb ingest-local` for remaining ~150 uningested local files.
+
+
+---
+
+## 5. Wave 2 — Cross-Disciplinary Frontier Objectives (`EXP-083..085` | 6-Loop Goal-Seek Looper)
+
+- **Framework:** [`docs/GOAL_SEEK_LOOPER.md`](docs/GOAL_SEEK_LOOPER.md) (KB/OpenAlex Research → Spec/Build/Verify → Free-Tier 2nd-Opinion Audit → Proactive Improvement → Macro 5-Tier Impact → `pro`/Carbon Escalation).
+- [x] **Objective 6 (`P0` | Tier 1 Physics) — `EXP-083`: Seam-Shifted Wake Non-Magnus Physics Residuals** ([`docs/goals/exp083_ssw_non_magnus_physics.md`](docs/goals/exp083_ssw_non_magnus_physics.md)) — **DONE (2026-12-16, `VALIDATED`: `-9.17 bps` GB|BIP, `-9.15 bps` Whiff|Swing `P(imp)=1.000`, de-confounded YoY `r=0.875`, Study 80 + Lab 80, `ADR-082`)**
+- [ ] **Objective 7 (`P0` | Tier 4/5 Calibration) — `EXP-084`: Venn-Abers Conformal Calibration & Abstention on `Sim-v4`** ([`docs/goals/exp084_venn_abers_conformal_calibration.md`](docs/goals/exp084_venn_abers_conformal_calibration.md))
+- [ ] **Objective 8 (`P1` | Tier 3 v3) — `EXP-085`: Ridge-Regularized Orthogonal Contextual Moneyline Spine v3** ([`docs/goals/exp085_ridge_moneyline_v3.md`](docs/goals/exp085_ridge_moneyline_v3.md))

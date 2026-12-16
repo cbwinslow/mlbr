@@ -1,0 +1,144 @@
+{
+  "mode": "full",
+  "clock_convention": "ATAN2(-pfx_x, pfx_z)",
+  "ff_median_axis_err_deg": 8.6456,
+  "yoy_r_ssw_in": 0.8803,
+  "yoy_r_ssw_resid": 0.8752,
+  "yoy_r_ssw_deg": 0.8437,
+  "n_yoy_pairs": 1695,
+  "ssw_by_pitch_type": [
+    {
+      "pitch_type": "ST",
+      "n_pitches": 264977,
+      "mean_abs_ssw_deg": 32.0699,
+      "mean_abs_ssw_in": 7.3641,
+      "mean_signed_ssw_in": 3.9571
+    },
+    {
+      "pitch_type": "SI",
+      "n_pitches": 707113,
+      "mean_abs_ssw_deg": 19.3794,
+      "mean_abs_ssw_in": 5.6505,
+      "mean_signed_ssw_in": 2.5836
+    },
+    {
+      "pitch_type": "FS",
+      "n_pitches": 111498,
+      "mean_abs_ssw_deg": 22.4884,
+      "mean_abs_ssw_in": 4.2921,
+      "mean_signed_ssw_in": 3.1718
+    },
+    {
+      "pitch_type": "FC",
+      "n_pitches": 345802,
+      "mean_abs_ssw_deg": 27.9604,
+      "mean_abs_ssw_in": 3.9136,
+      "mean_signed_ssw_in": -1.5864
+    },
+    {
+      "pitch_type": "CH",
+      "n_pitches": 491537,
+      "mean_abs_ssw_deg": 14.7867,
+      "mean_abs_ssw_in": 3.7881,
+      "mean_signed_ssw_in": 1.1396
+    },
+    {
+      "pitch_type": "SL",
+      "n_pitches": 686222,
+      "mean_abs_ssw_deg": 32.6667,
+      "mean_abs_ssw_in": 3.1082,
+      "mean_signed_ssw_in": -0.0985
+    },
+    {
+      "pitch_type": "FF",
+      "n_pitches": 1475977,
+      "mean_abs_ssw_deg": 10.1159,
+      "mean_abs_ssw_in": 2.9999,
+      "mean_signed_ssw_in": -1.0121
+    },
+    {
+      "pitch_type": "CU",
+      "n_pitches": 306135,
+      "mean_abs_ssw_deg": 13.268,
+      "mean_abs_ssw_in": 2.785,
+      "mean_signed_ssw_in": 0.1224
+    }
+  ],
+  "oos_2026": [
+    {
+      "target": "Ground-Ball | BIP (LogLoss)",
+      "n_test": 121293,
+      "n_pitchers": 823,
+      "metric_m0": 0.6574,
+      "metric_m1": 0.6565,
+      "delta_bps": -9.1696,
+      "ci_lo_bps": -12.0755,
+      "ci_hi_bps": -6.2236,
+      "p_improve": 1
+    },
+    {
+      "target": "Whiff | Swing (LogLoss)",
+      "n_test": 332045,
+      "n_pitchers": 823,
+      "metric_m0": 0.5466,
+      "metric_m1": 0.5457,
+      "delta_bps": -9.1483,
+      "ci_lo_bps": -11.1656,
+      "ci_hi_bps": -7.0976,
+      "p_improve": 1
+    },
+    {
+      "target": "Run Value (RMSE rel bps)",
+      "n_test": 694977,
+      "n_pitchers": 824,
+      "metric_m0": 0.2212,
+      "metric_m1": 0.2212,
+      "delta_bps": -0.631,
+      "ci_lo_bps": -0.929,
+      "ci_hi_bps": -0.3427,
+      "p_improve": 1
+    }
+  ],
+  "top5_2026": [
+    {
+      "game_year": 2026,
+      "pitcher": 670990,
+      "n_pitches": 1410,
+      "mean_abs_ssw_in": 7.1201,
+      "mean_abs_ssw_deg": 25.7416,
+      "player_name": "Yohan Ramírez"
+    },
+    {
+      "game_year": 2026,
+      "pitcher": 677865,
+      "n_pitches": 1314,
+      "mean_abs_ssw_in": 7.0523,
+      "mean_abs_ssw_deg": 25.9967,
+      "player_name": "Justin Bruihl"
+    },
+    {
+      "game_year": 2026,
+      "pitcher": 689254,
+      "n_pitches": 1034,
+      "mean_abs_ssw_in": 6.6925,
+      "mean_abs_ssw_deg": 30.3991,
+      "player_name": "Mason Fluharty"
+    },
+    {
+      "game_year": 2026,
+      "pitcher": 660825,
+      "n_pitches": 1128,
+      "mean_abs_ssw_in": 6.6518,
+      "mean_abs_ssw_deg": 22.7439,
+      "player_name": "Eduard Bazardo"
+    },
+    {
+      "game_year": 2026,
+      "pitcher": 594580,
+      "n_pitches": 1073,
+      "mean_abs_ssw_in": 6.5123,
+      "mean_abs_ssw_deg": 26.4667,
+      "player_name": "Sam Moll"
+    }
+  ]
+}

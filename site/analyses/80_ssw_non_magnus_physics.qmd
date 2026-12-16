@@ -1,0 +1,87 @@
+---
+title: "Study 80: Seam-Shifted Wake (SSW) Non-Magnus Physics Residuals"
+subtitle: "Isolating Asymmetric Boundary-Layer Break from Hawk-Eye Spin Axis Across 4.52M Pitches (EXP-083 / ADR-082)"
+categories: [Fluid Dynamics, Seam-Shifted Wake, Hawk-Eye, Stuff+, Q-CRISP]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-083` / `ADR-082` — Pre-Registered Gate: `VALIDATED` — 3-for-3 at `P(improve) = 1.000`):** Grounded in wind-tunnel PIV and CFD fluid dynamics (`[Smith 2024, b59eb52c60890187]`, `[Issakhanian 2025, 79c0332c3d50d464]`, `[Healey 2021, 99665a423d7c8e85]`), decomposing Hawk-Eye `spin_axis` against observed movement angle (`ATAN2(-pfx_x, pfx_z) + 180°`, verified `8.65°` median error on 4-seam fastballs) across **4.52M regular-season pitches (`2020–2026`)** — trained strictly on `3,004,967` `2020–2024` pitches and evaluated on **`694,977` locked `2026` OOS pitches (`824` pitchers, `4,000`-rep pitcher-clustered bootstrap)** — **cleared every locked `2026` OOS gate above a full total-movement Stuff baseline (`M0`)**: **Ground-Ball | BIP LogLoss `-9.17 bps`** (`[-12.1, -6.22]`, **`P(improve) = 1.000`**), **Whiff | Swing LogLoss `-9.15 bps`** (`[-11.2, -7.10]`, **`P(improve) = 1.000`**), and **Run Value RMSE `-0.631 bps`** (`[-0.929, -0.343]`, `P(improve) = 1.000`, practically small). Crucially, after our free-tier `opencode/deepseek-v4.1-flash-free` audit challenged potential total-movement confounding, **de-confounded residualized SSW (`ssw_resid_in`, controlling for `|pfx|` and `pitch_type:p_throws`) remained `r = 0.875` sticky year-over-year** (`n = 1,695` pairs; raw `r = 0.880`, axis deviation `r = 0.844`).
+
+---
+
+## 1. Fluid Dynamics Literature (`/srv/kb`) & Hawk-Eye Clock Verification
+
+Classical Magnus aerodynamics (`[Watts 1987, 750182038b449aab]`) assumes lateral and vertical pitch break aligns strictly with the spin-axis vector. Recent wind-tunnel PIV (`[Smith 2024, b59eb52c60890187]`), 3D CFD (`[Issakhanian 2025, 79c0332c3d50d464]`), and Hawk-Eye side-force studies (`[Healey 2021, 99665a423d7c8e85]`) prove that asymmetric seam orientation triggers early boundary-layer separation on one side of the ball, creating a **non-Magnus Seam-Shifted Wake (SSW)** force orthogonal to the Magnus vector:
+
+$$\theta_{\text{mov}} = \operatorname{mod}\!\left(\operatorname{atan2}(-p_x, p_z)\cdot\frac{180}{\pi} + 180,\; 360\right), \qquad \Delta\theta_{\text{SSW}} = \operatorname{mod}\!\left(\theta_{\text{mov}} - \text{spin\_axis} + 540,\; 360\right) - 180$$
+$$M_{\perp} = 12 \cdot \sqrt{p_x^2 + p_z^2}\cdot \sin\!\left(\Delta\theta_{\text{SSW}}\cdot\frac{\pi}{180}\right).$$
+
+---
+
+## 2. Full-Population Non-Magnus SSW Break by Pitch Type (`2020–2026`)
+
+| Pitch Type | `n_pitches` | Mean $|\Delta\theta_{\text{SSW}}|$ (`deg`) | Mean $|M_{\perp}|$ (`in`) | Mean Signed $M_{\perp}$ (`in`) |
+|:---|---:|---:|---:|---:|
+| **Sweeper (`ST`)** | `264,977` | `32.1°` | **`7.36 in`** | `+3.96 in` |
+| **Sinker (`SI`)** | `707,113` | `19.4°` | **`5.65 in`** | `+2.58 in` |
+| **Splitter (`FS`)** | `111,498` | `22.5°` | **`4.29 in`** | `+3.17 in` |
+| **Cutter (`FC`)** | `345,802` | `28.0°` | `3.91 in` | `-1.59 in` |
+| **Changeup (`CH`)** | `491,537` | `14.8°` | `3.79 in` | `+1.14 in` |
+| **Slider (`SL`)** | `686,222` | `32.7°` | `3.11 in` | `-0.10 in` |
+| **4-Seam (`FF`)** | `1,475,977` | `10.1°` | `3.00 in` | `-1.01 in` |
+| **Curveball (`CU`)** | `306,135` | `13.3°` | `2.79 in` | `+0.12 in` |
+
+![EXP-083 Non-Magnus SSW Break by Pitch Type](../assets/fig_83_ssw_by_pitch_type.png)
+
+<iframe src="../assets/fig_83_ssw_by_pitch_type.html" width="100%" height="460" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. Locked `2026` OOS Validation (`3.00M` Train → `694,977` Locked `2026` Test)
+
+Comparing **`M0` (Total-Movement Stuff Baseline: velocity + `pfx_x` + `pfx_z` + spin + extension + pitch type + platoon + count)** vs. **`M1` (+SSW Non-Magnus Physics)** with `4,000`-rep pitcher-clustered bootstrap (`824` pitchers; `18,052` incomplete/missing-`delta_run_exp` pitches excluded from the `713,029` raw 2026 count):
+
+| Locked `2026` Target | `n_test` | `M0` Loss | `M1` (+SSW) Loss | Delta (`bps`) | 95% Pitcher-Clustered CI | `P(improve)` |
+|:---|---:|---:|---:|---:|:---|---:|
+| **Ground-Ball \| BIP (LogLoss)** | `121,293` | `0.6573` | **`0.6564`** | **`-9.17 bps`** | `[-12.1, -6.22]` | **`1.000`** |
+| **Whiff \| Swing (LogLoss)** | `332,045` | `0.5468` | **`0.5459`** | **`-9.15 bps`** | `[-11.2, -7.10]` | **`1.000`** |
+| **Run Value (RMSE rel bps)** | `694,977` | `0.2212` | `0.2212` | `-0.631 bps` | `[-0.929, -0.343]` | **`1.000`** |
+
+![EXP-083 Locked 2026 OOS Improvement](../assets/fig_83_ssw_oos_2026_delta.png)
+
+---
+
+## 4. De-Confounded Pitcher YoY Stickiness & Top 2026 SSW Leaders
+
+Responding to our `opencode/deepseek-v4.1-flash-free` audit, we tested whether pitcher YoY stickiness survived after residualizing `abs_ssw_in` against total movement (`|pfx|`) and `(pitch_type, p_throws)` mix:
+- **Raw `abs_ssw_in` YoY:** **`r = 0.880`** (`n = 1,695` qualified pairs)
+- **De-Confounded Residual `ssw_resid_in` YoY:** **`r = 0.875`** (proving genuine, movement-orthogonal seam-orientation talent!)
+- **Axis Deviation `abs_ssw_deg` YoY:** **`r = 0.844`**
+
+Top 2026 SSW Non-Magnus Leaders ($\ge 1,000$ pitches): **Yohan Ramírez** (`7.12 in`, `25.7°`), **Justin Bruihl** (`7.05 in`, `26.0°`), **Mason Fluharty** (`6.69 in`, `30.4°`), **Eduard Bazardo** (`6.65 in`, `22.7°`), **Sam Moll** (`6.51 in`, `26.5°`).
+
+![EXP-083 Pitcher YoY SSW Stickiness](../assets/fig_83_ssw_yoy_stickiness.png)
+
+---
+
+## 5. Macro 5-Tier Cross-Impact Analysis (`docs/GOAL_SEEK_LOOPER.md` Loop 5)
+
+| `mlbr` Tier | Concrete Downstream Propagation of `EXP-083` SSW Physics |
+|:---|:---|
+| **Tier 1 (`Stuff+` / `PitchNet`)** | Promote `ssw_axis_diff_deg`, `ssw_non_magnus_in`, and de-confounded `ssw_resid_in` into Silver `v_statcast_features` (`2020–2026`) as orthogonal shape descriptors (`-9.2 bps` GB & Whiff). |
+| **Tier 2 (`PECOTA-Bio` / Projections)** | Use EB-shrunk `ssw_resid_in` (`r = 0.875` YoY) to forecast pitcher `GB%` and `HR/FB` suppression without double-counting raw movement. |
+| **Tier 3 (Team & Park Context)** | High-SSW sinker/sweeper staffs suppress air-ball HR rates disproportionately in hitter-friendly HR parks (`park_hr_factor` interaction). |
+| **Tier 4 (`c99-v4.0` `GameSimulator`)** | Feeding SSW-adjusted `GB%` / `K%` into `PitcherProfile` improves BIP outcome mix (fewer HR/XBH on sinkers/splitters), refining F5 and Full-Game Totals. |
+| **Tier 5 (Prediction Markets)** | Route SSW edge strictly to **GB/HR-linked Totals and K-props**; do NOT claim direct per-pitch Run Value edge (`-0.63 bps` is practically tiny). |
+
+---
+
+## 6. Reproducibility & Student Work-Along Lab
+
+- **Pipeline:** `Rscript models/83_ssw_non_magnus_physics.R --full`
+- **Gold Artifacts:** `data/processed/exp083_ssw_{oos_2026,by_pitch_type,leaders_2026}.parquet`
+- **Hands-On Lab:** [Lab 80: Seam-Shifted Wake Non-Magnus Physics](../workbooks/lab80_ssw_non_magnus_physics.qmd) (`workbooks/lab80_ssw_non_magnus_physics.R`)

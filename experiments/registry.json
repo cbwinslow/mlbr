@@ -577,6 +577,48 @@
     }
   },
   {
+    "id": "EXP-083-SSW-NON-MAGNUS-PHYSICS",
+    "title": "Seam-Shifted Wake (SSW) Non-Magnus Physics Residuals Across 4.52M Hawk-Eye Pitches",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-16 12:57:42 UTC",
+    "summary": "ADR-082. Verified Hawk-Eye spin_axis clock convention (ATAN2(-pfx_x, pfx_z)+180, 8.65 deg FF error). Trained on 3,004,967 pitches (2020-2024), tested on 694,977 locked 2026 OOS pitches (824 pitchers, 4,000-rep pitcher-clustered bootstrap): cleared 3/3 targets at P(improve)=1.000 (GB|BIP -9.17 bps, Whiff|Swing -9.15 bps, RV RMSE -0.631 bps). De-confounded residualized SSW YoY r=0.875 (audited via free-tier deepseek-v4.1-flash-free).",
+    "hypotheses": [
+      "Non-Magnus Seam-Shifted Wake break improves locked 2026 OOS Ground-Ball|BIP and Whiff|Swing LogLoss above a full total-movement Stuff baseline.",
+      "De-confounded residualized SSW (ssw_resid_in) is a sticky YoY pitcher talent (r > 0.65)."
+    ],
+    "formulas": {
+      "theta_mov": "MOD(DEGREES(ATAN2(-pfx_x, pfx_z)) + 180 + 360, 360)",
+      "ssw_non_magnus_in": "12 * sqrt(pfx_x^2 + pfx_z^2) * sin(radians(ssw_deg))"
+    },
+    "metrics": {
+      "n_train_2020_2024": 3004967,
+      "n_test_2026": 694977,
+      "n_pitchers_2026": 824,
+      "oos_gb_bip_delta_bps": -9.17,
+      "oos_whiff_swing_delta_bps": -9.15,
+      "oos_rv_rmse_delta_bps": -0.631,
+      "p_improve_all_3": 1,
+      "yoy_r_ssw_raw": 0.88,
+      "yoy_r_ssw_resid": 0.875,
+      "yoy_r_ssw_deg": 0.844,
+      "st_mean_ssw_in": 7.36,
+      "si_mean_ssw_in": 5.65
+    },
+    "features": [],
+    "artifacts": {
+      "looper": "docs/GOAL_SEEK_LOOPER.md",
+      "spec": "specs/83_ssw_non_magnus_physics.md",
+      "script": "models/83_ssw_non_magnus_physics.R",
+      "oos_2026": "data/processed/exp083_ssw_oos_2026.parquet",
+      "by_pitch_type": "data/processed/exp083_ssw_by_pitch_type.parquet",
+      "leaders_2026": "data/processed/exp083_ssw_leaders_2026.parquet",
+      "study": "site/analyses/80_ssw_non_magnus_physics.qmd",
+      "workbook": "workbooks/lab80_ssw_non_magnus_physics.R"
+    }
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,

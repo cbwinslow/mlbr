@@ -794,3 +794,14 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   1. **Record Pre-Registered Contextual Gate as `REJECTED` & Retain `M0` (`EXP-063`) as Production Tier-3 Baseline:** Catcher Framing was the only positive-direction block (`-0.41 bps`, 95% CI `[-2.54, +1.71]`, `p = 0.651`; full-sample `z = +2.41`, `p = 0.016`), while unregularized Bullpen (`+2.36 bps`), Travel/Rest (`+3.31 bps`, `[+0.61, +6.06]`), and Full `M4` (`+5.05 bps`) degraded OOS LogLoss via estimation variance.
   2. **Apply `0.73x` ABS Attenuation to Pre-2026 Catcher Framing Priors:** Cross-catcher shadow-zone CSAA SD fell **`-27.0%`** from `207.2 bps` (`2021–2025` mean) to `151.4 bps` under the `2026` ABS challenge regime.
 - **Consequences:** Tier-3 moneyline models stay lean and variance-free, avoiding noisy travel/bullpen overfitting while accurately discounting pre-2026 catcher framing priors for `2027` projections.
+
+
+### ADR-082: Seam-Shifted Wake Non-Magnus Physics (`EXP-083`) — Validate & Approve De-Confounded SSW Residuals (`ssw_resid_in`) for Tier-1 `Stuff+` & Tier-4 `Sim-v4` GB/Whiff Mix
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** `EXP-083` (`specs/83_ssw_non_magnus_physics.md`, `models/83_ssw_non_magnus_physics.R`, Study 80) decomposed Hawk-Eye `spin_axis` vs. movement angle (`ATAN2(-pfx_x, pfx_z) + 180°`, `8.65°` median error on `FF`) across `4.52M` regular-season pitches (`2020–2026`), trained on `3,004,967` `2020–2024` pitches and evaluated on `694,977` locked `2026` OOS pitches (`824` pitchers, `4,000`-rep pitcher-clustered bootstrap), audited via free-tier `opencode/deepseek-v4.1-flash-free`.
+- **Decision:**
+  1. **Validate `EXP-083` (`VALIDATED`):** Adding SSW non-Magnus physics above a full total-movement baseline (`M0`) beat `M0` on all 3 locked `2026` targets at `P(improve) = 1.000`: **Ground-Ball | BIP LogLoss `-9.17 bps`** `[-12.1, -6.22]`, **Whiff | Swing LogLoss `-9.15 bps`** `[-11.2, -7.10]`, and **Run Value RMSE `-0.631 bps`** `[-0.929, -0.343]`.
+  2. **Require De-Confounded `ssw_resid_in` for Tier-2 / Silver Promotion:** Per `deepseek-v4.1-flash-free`'s audit, raw `abs_ssw_in` shares variance with total movement `|pfx|`. Residualizing against `|pfx|` and `pitch_type:p_throws` still yields **`r = 0.875` YoY stickiness** (`n = 1,695` pairs), clearing promotion for Silver `v_statcast_features` and Tier-2 `GB%`/K% projections.
+  3. **Establish 6-Loop Goal-Seek Looper (`docs/GOAL_SEEK_LOOPER.md`) & Wave 2 (`EXP-083..085`):** Standardize `/srv/kb` + OpenAlex research, free-tier second-opinion review (`free_model_router.py`), proactive improvement, Macro 5-tier impact analysis, and `pro`/Carbon escalation across all future `/goal` runs.
+- **Consequences:** Tier-1 physics gains a validated non-Magnus shape axis (`ST 7.36 in`, `SI 5.65 in`, `FS 4.29 in`) that flows cleanly into `Stuff+`, `GB%` projections, and `c99-v4.0` BIP mix.

@@ -1,0 +1,25 @@
+---
+title: "Lab 80: Seam-Shifted Wake Non-Magnus Physics Residuals"
+subtitle: "Interactive RStudio Workbook for Study 80 (EXP-083 / ADR-082)"
+categories: [Workbook, Fluid Dynamics, Seam-Shifted Wake, Hawk-Eye]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+This hands-on workbook pairs with [Study 80: Seam-Shifted Wake Non-Magnus Physics Residuals](../analyses/80_ssw_non_magnus_physics.qmd). Run it locally in RStudio Server via:
+
+```r
+source("workbooks/lab80_ssw_non_magnus_physics.R")
+```
+
+## Learning Objectives
+1. Verify the Statcast/Hawk-Eye `spin_axis` vs. movement-angle convention (`ATAN2(-pfx_x, pfx_z) + 180°`).
+2. Inspect non-Magnus SSW break across pitch types (`ST 7.36 in`, `SI 5.65 in`, `FS 4.29 in` vs. `FF 3.00 in`) and de-confounded YoY stickiness (`r = 0.875`).
+3. Trace how Tier-1 SSW physics propagates across all 5 tiers of `mlbr` (`Stuff+` → `PECOTA-Bio` → `c99-v4.0` → K-props & Totals).
+
+## Mentor Checkpoints
+- **Checkpoint 1:** Why do Sweepers and Sinkers exhibit 2x more non-Magnus break than 4-Seam Fastballs?
+- **Checkpoint 2:** Why should Tier-5 markets route SSW primarily to K-props and GB/HR-linked Totals?
+- **Checkpoint 3:** Why was residualizing `ssw_resid_in` against `|pfx|` critical before confirming true YoY stickiness?
