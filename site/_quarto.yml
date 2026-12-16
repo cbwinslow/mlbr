@@ -223,6 +223,8 @@ website:
               href: workbooks/lab77_sequencing_entropy_plus.qmd
             - text: "Lab 78: Market Microstructure"
               href: workbooks/lab78_hot_arm_market_microstructure.qmd
+            - text: "Lab 79: Moneyline Spine v2"
+              href: workbooks/lab79_moneyline_context_v2.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -383,6 +385,8 @@ website:
               href: analyses/77_sequencing_entropy_plus.qmd
             - text: "78. Market Microstructure (EXP-081)"
               href: analyses/78_hot_arm_market_microstructure.qmd
+            - text: "79. Moneyline Spine v2 (EXP-082)"
+              href: analyses/79_moneyline_context_v2.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

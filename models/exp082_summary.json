@@ -1,0 +1,162 @@
+{
+  "mode": "full",
+  "n_total_games": 25191,
+  "n_oos_games": 22763,
+  "n_oos_dates": 1706,
+  "ablation": [
+    {
+      "model": "M0_Base",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6765,
+      "brier": 0.2418,
+      "auc": 0.5966,
+      "delta_ll_bps": 0,
+      "ci_lo_bps": 0,
+      "ci_hi_bps": 0
+    },
+    {
+      "model": "M1_Framing",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6765,
+      "brier": 0.2418,
+      "auc": 0.5969,
+      "delta_ll_bps": -0.364,
+      "ci_lo_bps": -2.5391,
+      "ci_hi_bps": 1.7676,
+      "p_improve": 0.6348
+    },
+    {
+      "model": "M2_Bullpen",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6767,
+      "brier": 0.2419,
+      "auc": 0.596,
+      "delta_ll_bps": 2.3644,
+      "ci_lo_bps": -1.6809,
+      "ci_hi_bps": 6.4325,
+      "p_improve": 0.121
+    },
+    {
+      "model": "M3_Travel",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.6768,
+      "brier": 0.242,
+      "auc": 0.5957,
+      "delta_ll_bps": 3.3051,
+      "ci_lo_bps": 0.6122,
+      "ci_hi_bps": 6.0644,
+      "p_improve": 0.0095
+    },
+    {
+      "model": "M4_Full",
+      "n_games": 22763,
+      "n_dates": 1706,
+      "logloss": 0.677,
+      "brier": 0.242,
+      "auc": 0.5953,
+      "delta_ll_bps": 5.0852,
+      "ci_lo_bps": -0.1455,
+      "ci_hi_bps": 10.5371,
+      "p_improve": 0.0285
+    }
+  ],
+  "abs_framing_diag": [
+    {
+      "game_year": 2021,
+      "n_catchers": 80,
+      "sd_csaa_bps": 197.0313,
+      "iqr_csaa_bps": 269.4282,
+      "regime": "2021-2025 Human Zone"
+    },
+    {
+      "game_year": 2022,
+      "n_catchers": 82,
+      "sd_csaa_bps": 229.0249,
+      "iqr_csaa_bps": 348.5288,
+      "regime": "2021-2025 Human Zone"
+    },
+    {
+      "game_year": 2023,
+      "n_catchers": 78,
+      "sd_csaa_bps": 219.2539,
+      "iqr_csaa_bps": 372.4906,
+      "regime": "2021-2025 Human Zone"
+    },
+    {
+      "game_year": 2024,
+      "n_catchers": 77,
+      "sd_csaa_bps": 196.9099,
+      "iqr_csaa_bps": 241.8447,
+      "regime": "2021-2025 Human Zone"
+    },
+    {
+      "game_year": 2025,
+      "n_catchers": 77,
+      "sd_csaa_bps": 193.6535,
+      "iqr_csaa_bps": 227.3734,
+      "regime": "2021-2025 Human Zone"
+    },
+    {
+      "game_year": 2026,
+      "n_catchers": 87,
+      "sd_csaa_bps": 151.449,
+      "iqr_csaa_bps": 206.9048,
+      "regime": "2026 ABS Challenge"
+    }
+  ],
+  "m4_coefs": [
+    {
+      "term": "framing_diff",
+      "estimate": 1.0689,
+      "se": 0.4436,
+      "z_val": 2.4097,
+      "p_val": 0.016
+    },
+    {
+      "term": "bp_pitches_1d_diff",
+      "estimate": -0.0459,
+      "se": 0.04,
+      "z_val": -1.1489,
+      "p_val": 0.2506
+    },
+    {
+      "term": "bp_pitches_3d_diff",
+      "estimate": -0.0179,
+      "se": 0.0299,
+      "z_val": -0.5999,
+      "p_val": 0.5486
+    },
+    {
+      "term": "bp_hi_lev_3d_diff",
+      "estimate": 0.0746,
+      "se": 0.0406,
+      "z_val": 1.8369,
+      "p_val": 0.0662
+    },
+    {
+      "term": "travel_km_diff",
+      "estimate": -0.017,
+      "se": 0.0314,
+      "z_val": -0.5415,
+      "p_val": 0.5881
+    },
+    {
+      "term": "tz_shift_diff",
+      "estimate": 0.0219,
+      "se": 0.0376,
+      "z_val": 0.5831,
+      "p_val": 0.5598
+    },
+    {
+      "term": "consec_days_diff",
+      "estimate": -0.0032,
+      "se": 0.0029,
+      "z_val": -1.0867,
+      "p_val": 0.2772
+    }
+  ]
+}

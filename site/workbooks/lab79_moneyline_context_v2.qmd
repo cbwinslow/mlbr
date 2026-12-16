@@ -1,0 +1,25 @@
+---
+title: "Lab 79: Historical Moneyline Spine v2 (Framing, Bullpen & Travel)"
+subtitle: "Interactive RStudio Workbook for Study 79 (EXP-082 / ADR-081)"
+categories: [Workbook, Moneyline, Catcher Framing, ABS, Travel]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+---
+
+This hands-on workbook pairs with [Study 79: Historical Moneyline Spine v2](../analyses/79_moneyline_context_v2.qmd). Run it locally in RStudio Server via:
+
+```r
+source("workbooks/lab79_moneyline_context_v2.R")
+```
+
+## Learning Objectives
+1. Inspect the nested rolling OOS moneyline ablation across `22,763` MLB games (`2016–2025`, `4,000`-rep date-clustered bootstrap).
+2. Quantify the **`-27.0%` drop** in catcher framing skill dispersion under the `2026` ABS challenge system (`207.2 bps → 151.4 bps`).
+3. Diagnose bias–variance trade-offs when adding weak contextual predictors (bullpen pitch counts, travel km, timezone shift) to a strong parsimonious baseline (`M0`).
+
+## Mentor Checkpoints
+- **Checkpoint 1:** Why does a statistically significant catcher framing effect (`z = +2.41`) translate to only `-0.41 bps` in single-game moneyline LogLoss?
+- **Checkpoint 2:** How should `2027` game models attenuate historical pre-2026 catcher framing priors?
+- **Checkpoint 3:** Why does unregularized GLM parameter variance cause `M2_Bullpen` and `M3_Travel` to degrade OOS LogLoss?

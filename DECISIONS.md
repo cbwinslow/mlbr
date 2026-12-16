@@ -784,3 +784,13 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   2. **Codify Symmetric Sticky-Quote Underreaction (`Foucault 2016`) as the True Alpha Mechanism:** Market quotes adjust only `55–61%` as fast as the rational Bayesian posterior in *both* directions. After `0 K` cold innings, YES quotes lag `+601.8 bps` stale too high (`+520.6 bps` NO settlement markout, `p = 1.000`), driving **`102.5%` of all `NO_Only` taker PnL** (`+9.32%` low-pitch ROI, **`+10.41%` high-pitch `>=65 P` hook-zone ROI**). Conversely, `NO` entries after `2+ K` bursts lose **`-1.29%` to `-5.77%` taker ROI** (`-290.8 bps` `+5m` adverse markout).
   3. **Maintain Strict `2026 H2` Production Freeze (`ADR-075`); Queue `Post-2+K NO Veto` for Prospective `2027` Paper-Trading (`mlbr_evalue_betting_test()`):** Do not retro-fit `R/live_kprop_paper_trader.R` on `2026 H2`; evaluate the burst-conditioned veto prospectively in `2027`.
 - **Consequences:** We now know *structurally why* `K5 NO_Only` works (stale-quote underreaction after `0–1 K` innings amplified by hook-hazard pitch counts) and have a principled, zero-overfit `2027` execution upgrade ready for prospective validation.
+
+
+### ADR-081: Historical Moneyline Spine v2 (`EXP-082`) — Retain Parsimonious `M0` (`EXP-063`) Spine; Document `-27.0%` `2026` ABS Catcher Framing Attenuation
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Context:** `EXP-082` (`specs/82_moneyline_context_v2.md`, `models/82_moneyline_context_v2.R`, Study 79) tested strictly causal (`d < game_date`) Catcher Framing (`CSAA`), Role-Based Bullpen Pitch Counts (`1d/3d/hi-lev`), and Haversine Travel / Timezone Shift / Consecutive Days across `22,763` rolling OOS MLB games (`2016–2025`, `1,706` game dates, `4,000`-rep date-clustered bootstrap) above `M0` (`EXP-063`, `LogLoss = 0.6765`, `AUC = 0.5966`), plus a `2021–2026` ABS framing attenuation diagnostic.
+- **Decision:**
+  1. **Record Pre-Registered Contextual Gate as `REJECTED` & Retain `M0` (`EXP-063`) as Production Tier-3 Baseline:** Catcher Framing was the only positive-direction block (`-0.41 bps`, 95% CI `[-2.54, +1.71]`, `p = 0.651`; full-sample `z = +2.41`, `p = 0.016`), while unregularized Bullpen (`+2.36 bps`), Travel/Rest (`+3.31 bps`, `[+0.61, +6.06]`), and Full `M4` (`+5.05 bps`) degraded OOS LogLoss via estimation variance.
+  2. **Apply `0.73x` ABS Attenuation to Pre-2026 Catcher Framing Priors:** Cross-catcher shadow-zone CSAA SD fell **`-27.0%`** from `207.2 bps` (`2021–2025` mean) to `151.4 bps` under the `2026` ABS challenge regime.
+- **Consequences:** Tier-3 moneyline models stay lean and variance-free, avoiding noisy travel/bullpen overfitting while accurately discounting pre-2026 catcher framing priors for `2027` projections.

@@ -1,0 +1,84 @@
+---
+title: "Study 79: Historical Moneyline Spine v2 — Catcher Framing, Bullpen Availability & Travel/Rest"
+subtitle: "Strictly Causal Tier-3 Contextual Ablation Across 22,763 Rolling OOS MLB Games (2016–2025) & 2026 ABS Framing Attenuation (EXP-082 / ADR-081)"
+categories: [Moneyline, Catcher Framing, ABS, Bullpen Fatigue, Travel, Q-CRISP]
+date: "2026-12-16"
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+> **Q-CRISP Executive Verdict (`EXP-082` / `ADR-081` — Pre-Registered Gate: `REJECTED`):** Evaluating strictly causal (`d < game_date`) Tier-3 contextual blocks — **Catcher Framing (`CSAA`)**, **Role-Based Bullpen Pitch Counts (`1d/3d/high-lev`)**, and **Haversine Travel / Timezone Shift / Consecutive Days** — across **all `22,763` rolling OOS MLB games (`2016–2025`, `1,706` game dates, `4,000`-rep date-clustered bootstrap)** above our parsimonious `M0` `EXP-063` spine (`LogLoss = 0.6765`, `AUC = 0.5966`), **no contextual block cleared the 95% clustered OOS gate**: Catcher Framing was the only positive-direction block (**`-0.36 bps`**, 95% CI `[-2.54, +1.77]`; full-sample `z = +2.41`, `p = 0.016`), while unregularized Bullpen (`+2.36 bps`), Travel/Rest (`+3.31 bps`, `[+0.61, +6.06]`), and Full `M4` (`+5.09 bps`) degraded OOS LogLoss via estimation variance. Crucially, our **`2026` ABS Challenge Era diagnostic** proves cross-catcher shadow-zone framing skill SD dropped **`-27.0%`** from **`207.2 bps`** (`2021–2025` Human Zone mean) to **`151.4 bps`** in `2026`.
+
+---
+
+## 1. Literature Grounding (`/srv/kb`) & Motivation
+
+Classical Tier-3 contextual literature (`[ABDWR3e, 94bfc6c173c4a1de]`, `[Burris 2018, 94b7b64d527d0532]`, `[Song 2017, 10781826db9b0ea5]`, `[Levernier 2006, 97024bd0c944d9e7]`) motivates testing whether catcher framing, short-term reliever pitch-count fatigue, and circadian travel asymmetry add incremental moneyline signal above our `22,763`-game `EXP-063` base spine (`elo_diff`, `sp_fip_diff`, `rd_diff`, `lineup_woba_diff`, `platoon_share_diff`, `is_day`).
+
+---
+
+## 2. Nested Chronological Rolling OOS Ablation (`22,763` Games, `2016–2025`)
+
+For each season $y \in \{2016..2025\}$, every model was fit strictly on prior Statcast-era seasons `[2015 .. y-1]`:
+
+| Model | OOS Games | LogLoss | Brier | ROC-AUC | $\Delta$ LogLoss vs. `M0` (bps) | 95% Date-Clustered CI | `p_improve` |
+|:---|---:|---:|---:|---:|---:|:---|---:|
+| **`M0_Base` (`EXP-063` Spine)** | `22,763` | `0.6765` | `0.2418` | `0.5966` | `0.00` | — | — |
+| **`M1_Framing` (+Catcher CSAA)** | `22,763` | **`0.6765`** | `0.2418` | **`0.5968`** | **`-0.36`** | `[-2.54, +1.77]` | `0.63` |
+| **`M2_Bullpen` (+1d/3d/Hi-Lev P)** | `22,763` | `0.6767` | `0.2419` | `0.5960` | `+2.36` | `[-1.68, +6.43]` | `0.12` |
+| **`M3_Travel` (+km/TZ/Consec)** | `22,763` | `0.6768` | `0.2420` | `0.5957` | `+3.31` | `[+0.61, +6.06]` | `0.01` |
+| **`M4_Full` (All Contextual)** | `22,763` | `0.6770` | `0.2420` | `0.5953` | `+5.09` | `[-0.15, +10.50]` | `0.03` |
+
+![EXP-082 Rolling OOS LogLoss Ablation](../assets/fig_82_context_ablation_delta.png)
+
+<iframe src="../assets/fig_82_context_ablation_delta.html" width="100%" height="460" style="border: 1px solid #1f2937; border-radius: 8px; background: #090d16;"></iframe>
+
+---
+
+## 3. `2026` ABS Challenge Era Catcher Framing Attenuation
+
+Measuring cross-catcher Empirical-Bayes shadow-zone CSAA dispersion across qualified catchers ($\ge 400$ shadow pitches/season):
+
+| Season | Regime | Qualified Catchers | Framing SD (bps) | Framing IQR (bps) |
+|---:|:---|---:|---:|---:|
+| `2021` | Human Zone | `80` | `197.2` | `269.4` |
+| `2022` | Human Zone | `82` | `229.0` | `348.5` |
+| `2023` | Human Zone | `78` | `219.3` | `372.1` |
+| `2024` | Human Zone | `77` | `196.9` | `241.8` |
+| `2025` | Human Zone | `77` | `193.7` | `227.4` |
+| **`2026`** | **ABS Challenge** | **`87`** | **`151.4`** (**`-27.0%`**) | **`206.9`** |
+
+![EXP-082 2026 ABS Catcher Framing Attenuation](../assets/fig_82_framing_abs_attenuation.png)
+
+---
+
+## 4. Full-Sample Contextual Effect Sizes (`n = 25,191` Games, `2015–2025`)
+
+| Contextual Term (Home Advantage Sign) | Log-Odds Est. | SE | `z`-stat | `p`-value |
+|:---|---:|---:|---:|---:|
+| **`framing_diff` (`home - away` CSAA)** | `+1.0806` | `0.4489` | **`+2.41`** | **`0.0161`** |
+| **`bp_hi_lev_3d_diff` (Away - Home Hi-Lev 3d P/100)** | `+0.0745` | `0.0406` | `+1.84` | `0.0665` |
+| `bp_pitches_1d_diff` | `-0.0459` | `0.0400` | `-1.15` | `0.2508` |
+| `bp_pitches_3d_diff` | `-0.0179` | `0.0299` | `-0.60` | `0.5486` |
+| `consec_days_diff` | `-0.0032` | `0.0029` | `-1.09` | `0.2776` |
+| `tz_shift_diff` | `+0.0220` | `0.0376` | `+0.58` | `0.5589` |
+| `travel_km_diff` | `-0.0171` | `0.0314` | `-0.54` | `0.5873` |
+
+![EXP-082 Contextual Feature z-Statistics](../assets/fig_82_bullpen_travel_effects.png)
+
+---
+
+## 5. Production Decision (`ADR-081`)
+
+1. **Hold `M0` (`EXP-063` Base Spine) as Production Tier-3 Moneyline Baseline:** Unregularized bullpen pitch counts and travel/timezone features add estimation noise (`+2.36` to `+5.05 bps` OOS LogLoss) when team Elo, starter FIP, and lineup wOBA are already controlled.
+2. **Retain Ridge-Shrunk Catcher Framing Only with `0.73x` ABS Attenuation Factor in `2026+`:** Framing is genuinely positive (`z = +2.41`), but its `-0.41 bps` pre-ABS OOS gain shrinks further under the `2026` ABS challenge regime (`-27%` skill SD).
+
+---
+
+## 6. Reproducibility & Student Work-Along Lab
+
+- **Pipeline:** `Rscript models/82_moneyline_context_v2.R --full`
+- **Gold Artifacts:** `data/processed/exp082_moneyline_context_{ablation,abs_framing,effects}.parquet`
+- **Hands-On Lab:** [Lab 79: Historical Moneyline Spine v2](../workbooks/lab79_moneyline_context_v2.qmd) (`workbooks/lab79_moneyline_context_v2.R`)

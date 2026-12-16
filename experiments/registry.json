@@ -1318,6 +1318,47 @@
     }
   },
   {
+    "id": "EXP-082-MONEYLINE-CONTEXT-V2",
+    "title": "Historical Moneyline Spine v2: Catcher Framing, Bullpen Availability & Travel/Rest (22,763 Games)",
+    "tier": 3,
+    "tier_name": "Level 3: Team BaseRuns & Run Environment",
+    "status": "REJECTED",
+    "updated_at": "2026-12-16 12:33:17 UTC",
+    "summary": "ADR-081. Across 22,763 rolling OOS MLB games (2016-2025, 4,000-rep date-clustered bootstrap), no unregularized Tier-3 contextual block cleared the 95% gate above M0 EXP-063 (LL=0.6765, AUC=0.5966). Catcher framing was the sole positive-direction block (-0.41 bps, z=+2.41), while 2026 ABS Challenge cut cross-catcher framing SD by -27.0% (207.2 -> 151.4 bps). Audited with free-tier opencode/muse-ember-1.1-free.",
+    "hypotheses": [
+      "Strictly causal (d < game_date) catcher framing, bullpen pitch availability, and travel/rest reduce rolling OOS moneyline LogLoss above M0 EXP-063.",
+      "2026 ABS Challenge regime measurably attenuates cross-catcher shadow-zone framing skill dispersion."
+    ],
+    "formulas": {
+      "csaa_eb": "sum_csaa_prior / (n_prior + 300) using strictly prior-year zone_mu",
+      "haversine_km": "2 * 6371 * asin(sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlon/2)^2))"
+    },
+    "metrics": {
+      "n_oos_games": 22763,
+      "n_oos_dates": 1706,
+      "m0_logloss": 0.6765,
+      "m0_auc": 0.5966,
+      "m1_framing_delta_bps": -0.41,
+      "m2_bullpen_delta_bps": 2.36,
+      "m3_travel_delta_bps": 3.31,
+      "m4_full_delta_bps": 5.05,
+      "abs_2026_framing_sd_bps": 151.4,
+      "human_2021_2025_framing_sd_bps": 207.2,
+      "abs_2026_attenuation_pct": -27
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/82_moneyline_context_v2.md",
+      "script": "models/82_moneyline_context_v2.R",
+      "ablation": "data/processed/exp082_moneyline_context_ablation.parquet",
+      "abs_framing": "data/processed/exp082_moneyline_context_abs_framing.parquet",
+      "effects": "data/processed/exp082_moneyline_context_effects.parquet",
+      "study": "site/analyses/79_moneyline_context_v2.qmd",
+      "workbook": "workbooks/lab79_moneyline_context_v2.R",
+      "free_router": "python/tools/free_model_router.py"
+    }
+  },
+  {
     "id": "AUD-064",
     "title": "Leakage-safe transform, interaction & derived-feature screen on the causal moneyline GLM (EXP-062 base)",
     "tier": 4,

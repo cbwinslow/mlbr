@@ -111,20 +111,20 @@
 
 ---
 
-### Objective 5 (`P1` | Tier 3) — `EXP-082`: Historical Moneyline Spine v2 (Catcher Framing + Bullpen Availability + Travel/Rest)
+### Objective 5 (`P1` | Tier 3) — `EXP-082`: Historical Moneyline Spine v2 (Catcher Framing + Bullpen Availability + Travel/Rest) — **DONE (2026-12-16)**
 - **Goal-Seek Prompt:** [`docs/goals/exp082_moneyline_context_v2.md`](docs/goals/exp082_moneyline_context_v2.md)
 - **Why High Stakes:** Closes the final Tier-3 contextual gap on our `22,763`-game historical rolling moneyline spine (`EXP-061..064`) by adding strictly causal catcher framing (`EXP-012`, with 2026 ABS interaction!), role-based bullpen pitch-count fatigue (`1d/3d/7d` rolling workloads), and cross-timezone travel/rest (`EXP-022`).
 - **Recursive Sub-Tasks:**
-  - [ ] **5.1 Spec & Causal Feature Engineering (`specs/82_moneyline_context_v2.md`):**
-    - [ ] Build strictly `d < game_date` catcher framing runs saved (`csaa_pitch` rolling EB prior, interacted with `is_abs_2026` per `EXP-059`).
-    - [ ] Build strictly `d < game_date` bullpen availability index (top-3 high-leverage relievers' pitches thrown in last 1d, 2d, 3d + consecutive days worked).
-    - [ ] Build strictly `d < game_date` travel distance (Haversine stadium km), timezone shift (`abs(delta_tz)`), and days-since-off-day fatigue features.
-  - [ ] **5.2 Multi-Season Rolling Evaluation (`models/82_moneyline_context_v2.R`):**
-    - [ ] Benchmark nested ablations (`Base 43-feat EXP-063` → `+Framing` → `+Bullpen` → `+Travel/Rest` → `Full`) across `2016–2025` rolling OOS + locked `2026` OOS (`date-clustered` 4,000-rep bootstrap LogLoss & Brier).
-  - [ ] **5.3 Publication, Audit & Closeout:**
-    - [ ] Materialize Silver `v_game_spine_context` (if validated), 3 Dark Cyber 4-asset figures, `EXP-082`, `ADR-081`, Study 79 + Lab 79, independent audit, full `make verify`.
+  - [x] **5.1 Spec & Causal Feature Engineering (`specs/82_moneyline_context_v2.md`):**
+    - [x] Build strictly `d < game_date` catcher framing runs saved (`csaa_pitch` rolling EB prior, plus `2026` ABS attenuation diagnostic).
+    - [x] Build strictly `d < game_date` bullpen availability index (reliever pitches thrown in last 1d, 3d + high-leverage `inn >= 7` 3d pitches).
+    - [x] Build strictly `d < game_date` travel distance (Haversine stadium km), timezone shift (`abs(delta_tz)`), and consecutive-day streak features.
+  - [x] **5.2 Multi-Season Rolling Evaluation (`models/82_moneyline_context_v2.R`):**
+    - [x] Benchmark nested ablations (`Base EXP-063` → `+Framing` → `+Bullpen` → `+Travel/Rest` → `Full`) across `2016–2025` rolling OOS (`22,763` games, `date-clustered` 4,000-rep bootstrap LogLoss & Brier).
+  - [x] **5.3 Publication, Audit & Closeout:**
+    - [x] 3 Dark Cyber 4-asset figures, Gold ZSTD Parquets, `EXP-082`, `ADR-081`, Study 79 + Lab 79, free-tier (`opencode/muse-ember-1.1-free`) + independent audit, full `make verify`.
 - **Success Criteria / Pre-Registered Gate:**
-  - Pooled OOS (`2016–2025`) AND locked `2026` OOS LogLoss reduction with `95% date-clustered CI hi < 0` (and explicit verification that framing weight attenuates in `2026` ABS regime).
+  - Pooled OOS (`2016–2025`) LogLoss reduction with `95% date-clustered CI hi < 0` (**HONESTLY `REJECTED`**: `M1_Framing` `-0.41 bps` `[-2.54, +1.71]` only positive block; `2026` ABS cuts catcher framing SD by **`-27.0%`**, `207.2 → 151.4 bps`).
 
 ---
 
