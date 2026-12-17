@@ -197,3 +197,30 @@ test_that("mlbr_cvap_fit/predict pools K folds via geometric mean with provenanc
   expect_error(mlbr_cvap_fit(1:10, rep(0:1, 5)), "length >= 20")
   expect_error(mlbr_cvap_predict(list(), s_new), "mlbr_cvap")
 })
+
+test_that("mlbr_clustered_evalue_test preserves martingale null under within-cluster duplication", {
+  set.seed(85)
+  # 200 independent clusters, each duplicated 5x identically (perfect within-cluster correlation)
+  y_c <- rbinom(200, 1, 0.5)
+  y_dup <- rep(y_c, each = 5L)
+  p_dup <- rep(0.5, length(y_dup))
+  cid <- rep(seq_len(200), each = 5L)
+
+  ev_1 <- mlbr_evalue_betting_test(y_c, rep(0.5, 200), lambda_bet = 0.02)
+  ev_c <- mlbr_clustered_evalue_test(y_dup, p_dup, cluster_id = cid, lambda_bet = 0.02)
+
+  # Exact invariance to within-cluster identical duplication
+  expect_equal(ev_c$e_value, ev_1$e_value, tolerance = 1e-12)
+  expect_equal(ev_c$n_clusters, 200L)
+  expect_equal(ev_c$mean_bets_per_cluster, 5.0)
+  expect_true(ev_c$anytime_p >= 0 && ev_c$anytime_p <= 1)
+
+  # Detects genuine edge across independent clusters
+  y_edge <- rep(rbinom(300, 1, 0.65), each = 3L)
+  ev_pos <- mlbr_clustered_evalue_test(y_edge, rep(0.5, 900), cluster_id = rep(1:300, each = 3L), lambda_bet = 0.05)
+  expect_gt(ev_pos$e_value, 20.0)
+  expect_lt(ev_pos$anytime_p, 0.05)
+
+  # Fail-fast validation
+  expect_error(mlbr_clustered_evalue_test(c(0, 1), c(0.5, 0.5), c(1, NA)), "no NAs")
+})

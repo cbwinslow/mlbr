@@ -121,6 +121,105 @@ mlbr_evalue_betting_test <- function(outcomes,
   )
 }
 
+#' Start/Game-Clustered Linear Composite Shafer Martingale E-Value Test
+#'
+#' Computes an anytime-valid Shafer betting martingale (`ADR-085`) when multiple
+#' simultaneously settled or correlated contracts share the same underlying
+#' event cluster (e.g., multiple strike rungs of the same pitcher-start or
+#' ML/Total/Prop legs of the same game). Within each cluster \eqn{c}, individual
+#' net relative returns are aggregated linearly with normalized non-negative
+#' weights \eqn{\sum_{i \in c} w_i = 1} and total per-cluster bankroll fraction
+#' \eqn{f \in (0, 1)}:
+#' \deqn{M_c = 1 + f \sum_{i \in c} w_i \frac{y_i - p_i}{p_i}, \qquad E_T^{\text{clus}} = \prod_{c=1}^{C} M_c.}
+#' By linearity of expectation, \eqn{E[M_c \mid F_{c-1}] \le 1} under the
+#' efficient-market null regardless of arbitrary within-cluster correlation,
+#' preserving Ville's inequality across independent clusters.
+#'
+#' @param outcomes Numeric or logical vector of binary contract settlements (`0`/`1`).
+#' @param p_mkt Numeric vector of executable market entry costs strictly in `(0, 1)`.
+#' @param cluster_id Vector identifying independent event clusters (e.g.,
+#'   `paste(game_pk, sp_mlbam)` or `game_pk`), ordered chronologically (or
+#'   ordered by `time_order` when supplied).
+#' @param lambda_bet Total fractional bankroll risk per cluster in `(0, 1)`
+#'   (default `0.02`, matching `ADR-045`).
+#' @param weights Optional non-negative within-cluster weights matching
+#'   `outcomes` (normalized to sum to 1 within each cluster; defaults to equal
+#'   weights `1 / m_c`).
+#' @param time_order Optional sortable vector (e.g., `game_date` or timestamp)
+#'   used to order clusters chronologically by their earliest observation.
+#' @return A list with `e_value`, `max_e_value`, `anytime_p`, `log_wealth`,
+#'   `n_clusters`, `n_bets`, `mean_bets_per_cluster`, `cluster_ids`, and
+#'   `e_trajectory`.
+#' @export
+mlbr_clustered_evalue_test <- function(outcomes,
+                                       p_mkt,
+                                       cluster_id,
+                                       lambda_bet = 0.02,
+                                       weights = NULL,
+                                       time_order = NULL) {
+  if (is.logical(outcomes)) outcomes <- as.numeric(outcomes)
+  n <- length(outcomes)
+  if (!is.numeric(outcomes) || n == 0L || any(!is.finite(outcomes)) || any(!(outcomes %in% c(0, 1)))) {
+    stop("mlbr_clustered_evalue_test(): `outcomes` must be a non-empty binary (0/1) vector.", call. = FALSE)
+  }
+  if (!is.numeric(p_mkt) || length(p_mkt) != n || any(!is.finite(p_mkt)) || any(p_mkt <= 0 | p_mkt >= 1)) {
+    stop("mlbr_clustered_evalue_test(): `p_mkt` must match `outcomes` and lie strictly in (0, 1).", call. = FALSE)
+  }
+  if (length(cluster_id) != n || any(is.na(cluster_id))) {
+    stop("mlbr_clustered_evalue_test(): `cluster_id` must match `outcomes` with no NAs.", call. = FALSE)
+  }
+  if (!is.numeric(lambda_bet) || length(lambda_bet) != 1L || !is.finite(lambda_bet) ||
+      lambda_bet <= 0 || lambda_bet >= 1) {
+    stop("mlbr_clustered_evalue_test(): `lambda_bet` must be a single number strictly in (0, 1).", call. = FALSE)
+  }
+  if (is.null(weights)) {
+    w_vec <- rep(1.0, n)
+  } else {
+    w_vec <- as.numeric(weights)
+    if (length(w_vec) != n || any(!is.finite(w_vec)) || any(w_vec < 0)) {
+      stop("mlbr_clustered_evalue_test(): `weights` must be finite and non-negative.", call. = FALSE)
+    }
+  }
+  if (!is.null(time_order)) {
+    if (length(time_order) != n || any(is.na(time_order))) {
+      stop("mlbr_clustered_evalue_test(): `time_order` must match `outcomes` with no NAs.", call. = FALSE)
+    }
+    ord <- order(time_order)
+    outcomes <- outcomes[ord]
+    p_mkt <- p_mkt[ord]
+    cluster_id <- cluster_id[ord]
+    w_vec <- w_vec[ord]
+  }
+
+  cid_chr <- as.character(cluster_id)
+  u_cid <- unique(cid_chr)
+  idx_list <- split(seq_len(n), factor(cid_chr, levels = u_cid))
+  rel_ret <- (outcomes - p_mkt) / p_mkt
+
+  m_fac <- vapply(idx_list, function(ii) {
+    wi <- w_vec[ii]
+    sw <- sum(wi)
+    if (sw <= 0) return(1.0)
+    wn <- wi / sw
+    max(1.0 + lambda_bet * sum(wn * rel_ret[ii]), 1e-12)
+  }, numeric(1L))
+
+  log_traj <- cumsum(log(m_fac))
+  e_traj <- exp(log_traj)
+  max_e <- max(1.0, max(e_traj))
+  list(
+    e_value = unname(e_traj[length(e_traj)]),
+    max_e_value = unname(max_e),
+    anytime_p = unname(min(1.0, 1.0 / max_e)),
+    log_wealth = unname(log_traj[length(log_traj)]),
+    n_clusters = as.integer(length(u_cid)),
+    n_bets = as.integer(n),
+    mean_bets_per_cluster = n / length(u_cid),
+    cluster_ids = u_cid,
+    e_trajectory = unname(e_traj)
+  )
+}
+
 #' Correlation-Adjusted Multi-Market Kelly Portfolio Sizing
 #'
 #' Adjusts independent fractional Kelly stakes `f_ind` across multiple markets
