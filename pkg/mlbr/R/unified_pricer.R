@@ -516,9 +516,40 @@ mlbr_venn_abers_predict <- function(object, newdata, p_mkt = NULL, round_digits 
     }
   }
 
-  cal_s <- object$scores
+  cal_s <- if (!is.null(round_digits)) round(object$scores, as.integer(round_digits)) else object$scores
   cal_y <- object$labels
-  n_cal <- object$n_cal
+
+  # Aggregate identical calibration scores into exact weighted PAVA blocks (O(m) vs O(n_cal))
+  ord_c <- order(cal_s)
+  cs <- cal_s[ord_c]
+  cy <- cal_y[ord_c]
+  is_new <- c(TRUE, diff(cs) > 0)
+  grp <- cumsum(is_new)
+  u_cal_s <- cs[is_new]
+  u_cal_w <- as.numeric(tabulate(grp))
+  u_cal_sy <- as.numeric(rowsum(cy, grp, reorder = FALSE))
+
+  wpava_at <- function(sy, w, target_idx) {
+    n <- length(sy)
+    bs <- numeric(n)
+    bw <- numeric(n)
+    b_end <- integer(n)
+    top <- 0L
+    for (j in seq_len(n)) {
+      top <- top + 1L
+      bs[top] <- sy[j]
+      bw[top] <- w[j]
+      b_end[top] <- j
+      while (top > 1L && (bs[top - 1L] / bw[top - 1L]) > (bs[top] / bw[top])) {
+        bs[top - 1L] <- bs[top - 1L] + bs[top]
+        bw[top - 1L] <- bw[top - 1L] + bw[top]
+        b_end[top - 1L] <- b_end[top]
+        top <- top - 1L
+      }
+    }
+    k <- which(b_end[seq_len(top)] >= target_idx)[1L]
+    bs[k] / bw[k]
+  }
 
   eval_s <- if (!is.null(round_digits)) round(as.numeric(newdata), as.integer(round_digits)) else as.numeric(newdata)
   u_s <- unique(eval_s)
@@ -528,19 +559,16 @@ mlbr_venn_abers_predict <- function(object, newdata, p_mkt = NULL, round_digits 
 
   for (i in seq_len(n_u)) {
     sv <- u_s[i]
-    # Insert sv into already-sorted cal_s via findInterval
-    pos_lo <- findInterval(sv, cal_s, left.open = TRUE)  # before ties -> conservative p0
-    pos_hi <- findInterval(sv, cal_s, left.open = FALSE) # after ties  -> conservative p1
+    pos_lo <- findInterval(sv, u_cal_s, left.open = TRUE)  # before ties -> conservative p0
+    pos_hi <- findInterval(sv, u_cal_s, left.open = FALSE) # after ties  -> conservative p1
 
-    # Augment with (sv, 0) at pos_lo + 1
-    y0 <- append(cal_y, 0.0, after = pos_lo)
-    iso0 <- stats::isoreg(seq_len(n_cal + 1L), y0)
-    p0_u[i] <- iso0$yf[pos_lo + 1L]
+    sy0 <- append(u_cal_sy, 0.0, after = pos_lo)
+    w0  <- append(u_cal_w,  1.0, after = pos_lo)
+    p0_u[i] <- wpava_at(sy0, w0, pos_lo + 1L)
 
-    # Augment with (sv, 1) at pos_hi + 1
-    y1 <- append(cal_y, 1.0, after = pos_hi)
-    iso1 <- stats::isoreg(seq_len(n_cal + 1L), y1)
-    p1_u[i] <- iso1$yf[pos_hi + 1L]
+    sy1 <- append(u_cal_sy, 1.0, after = pos_hi)
+    w1  <- append(u_cal_w,  1.0, after = pos_hi)
+    p1_u[i] <- wpava_at(sy1, w1, pos_hi + 1L)
   }
 
   idx <- match(eval_s, u_s)

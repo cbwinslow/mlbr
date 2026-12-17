@@ -4649,5 +4649,63 @@
       "study": "site/analyses/78_hot_arm_market_microstructure.qmd",
       "workbook": "workbooks/lab78_hot_arm_market_microstructure.R"
     }
+  },
+  {
+    "id": "EXP-086-LIVE-KXMLBKS-CVAP-EXECUTION",
+    "title": "Live In-Game KXMLBKS CVAP Abstention & 0-1 K Sticky-Quote Execution Engine",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-17 00:09:04 UTC",
+    "summary": "CVAP increment & start-clustered Shafer E>20 gate REJECTED (ADR-085); shipped mlbr v0.4.7 exact weighted PAVA (~500x speedup, 0/0/0 R CMD check). On 50,654 locked 2026 H2 KXMLBKS quotes (107 dates, strict ADR-075 H1-only fit & ADR-021 privacy), M4_CVAP_H1 cut ECE 0.0070->0.0060 (6.1x tighter than Kalshi_Mid 0.0369) and all 5 NO_Only policies achieved strictly positive executable Fee+1c-Slip Net Taker ROI (P0 +5.71% [+2.47,+8.72], P3 +5.88% [+2.73,+8.83], exploratory P1/P4 +11.59% [+6.85,+16.42] DD -2.32%). However, CVAP vetoed 0 paper orders (P4===P1), valid start-clustered Shafer E_clus=2.37-2.82 < 20 over a single half-season, and hook-zone thresholds (<=1K, >=65P) were discovered on 2026 H2 in EXP-081 (frozen for untouched 2027 H1). Start-clustered linear composite Shafer martingales are now mandatory for all Tier-5 evaluations.",
+    "hypotheses": [
+      "H1: 5-fold date-clustered CVAP improves H2 live KXMLBKS calibration -> SUPPORTED on ECE (0.0070 -> 0.0060, width=0.0039, fold_sd=0.0063; LL 0.4271 vs 0.4273).",
+      "H2: CVAP + 0-1K hook zone clears Net Taker ROI CI>0, valid start-clustered Shafer E_clus>20, and reduces DD via CVAP -> REJECTED (ROI CI>0 passes, but CVAP vetoes 0 paper orders, P4===P1, and valid E_clus=2.37-2.82 < 20)."
+    ],
+    "formulas": {
+      "start_clustered_shafer": "M_c = 1 + f * mean_{i in c}((y_i - c_eff_i)/c_eff_i), E_clus = prod_c M_c (f=0.02)",
+      "taker_net_cost": "c_eff = (1 - yes_bid) + 0.01 + min(0.07*p*(1-p), 0.02)"
+    },
+    "metrics": {
+      "h1_n_quotes": 54035,
+      "h2_n_quotes": 50654,
+      "h2_n_dates": 107,
+      "kalshi_mid_ece": 0.0369,
+      "m4_raw_ece": 0.007,
+      "m4_cvap_ece": 0.006,
+      "p0_n_starts": 1293,
+      "p0_taker_net_roi_pct": 5.7109,
+      "p0_paper_roi_pct": 13.6774,
+      "p0_paper_max_dd_pct": -10.0651,
+      "p0_shafer_e_clus": 2.3688,
+      "p3_taker_net_roi_pct": 5.8845,
+      "p3_shafer_e_clus": 2.5659,
+      "p1_p4_n_starts": 301,
+      "p1_p4_taker_net_roi_pct": 11.5873,
+      "p1_p4_paper_roi_pct": 24.1041,
+      "p1_p4_paper_max_dd_pct": -2.3231,
+      "p1_p4_shafer_e_clus": 2.8186,
+      "adr": "ADR-085"
+    },
+    "features": [
+      "p_model",
+      "p_cvap",
+      "cvap_p0_min",
+      "cvap_p1_max",
+      "cvap_fold_sd",
+      "is_low_k_inn",
+      "is_hook_zone"
+    ],
+    "artifacts": {
+      "spec": "specs/86_live_kxmlbks_cvap_execution.md",
+      "script": "models/86_live_kxmlbks_cvap_execution.R",
+      "study": "site/analyses/83_live_kxmlbks_cvap_execution.qmd",
+      "workbook": "workbooks/lab83_live_kxmlbks_cvap_execution.R",
+      "workbook_qmd": "site/workbooks/lab83_live_kxmlbks_cvap_execution.qmd",
+      "summary_json": "models/exp086_summary.json",
+      "gold_policies": "data/processed/exp086_kxmlbks_cvap_policies.parquet",
+      "gold_calibration": "data/processed/exp086_kxmlbks_cvap_calibration.parquet",
+      "gold_equity_evalue": "data/processed/exp086_kxmlbks_cvap_equity_evalue.parquet"
+    }
   }
 ]

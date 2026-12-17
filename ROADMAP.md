@@ -167,5 +167,5 @@
 ## 6. Wave 3 — Live Alpha Execution & 5-Tier Portfolio Unification (`EXP-086..087`)
 
 - **Framework:** [`docs/GOAL_SEEK_LOOPER.md`](docs/GOAL_SEEK_LOOPER.md) (all 6 loops, strict `ADR-075` 2026 H2 freeze & `ADR-021` privacy).
-- [ ] **Objective 9 (`P0` | Tier 5 Live Execution) — `EXP-086`: Live In-Game `KXMLBKS` CVAP Abstention & `0–1 K` Sticky-Quote Execution Engine** ([`docs/goals/exp086_live_kxmlbks_cvap_execution.md`](docs/goals/exp086_live_kxmlbks_cvap_execution.md))
+- [x] **Objective 9 (`P0` | Tier 5 Live Execution) — `EXP-086`: Live In-Game `KXMLBKS` CVAP Abstention & `0–1 K` Sticky-Quote Execution Engine** ([`docs/goals/exp086_live_kxmlbks_cvap_execution.md`](docs/goals/exp086_live_kxmlbks_cvap_execution.md)) — **DONE (2026-12-16, `mlbr v0.4.7` `0/0/0` 500× weighted PAVA: H2 `ECE=0.0060`; Net Taker ROI `+5.71%` `[+2.47, +8.72]` / exploratory `P1` `+11.59%` DD `-2.32%`; CVAP increment gate `REJECTED` with valid start-clustered Shafer `E_clus=2.37-2.82`; Study 83 + Lab 83, `ADR-085`)**
 - [ ] **Objective 10 (`P0` | Tier 1→5 Unification) — `EXP-087`: Unified 5-Tier Slate Pricer & Correlated Multi-Market Portfolio Backtest** ([`docs/goals/exp087_unified_5tier_portfolio.md`](docs/goals/exp087_unified_5tier_portfolio.md))

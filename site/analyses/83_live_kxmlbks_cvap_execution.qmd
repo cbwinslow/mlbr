@@ -1,0 +1,73 @@
+---
+title: "Study 83: Live In-Game KXMLBKS CVAP Abstention & 0–1 K Sticky-Quote Execution (EXP-086)"
+subtitle: "500x Weighted-PAVA CVAP (mlbr v0.4.7), Executable Fee+Slippage Taker ROI & Start-Clustered Shafer Martingales"
+format:
+  html:
+    toc: true
+---
+
+> **Experiment:** `EXP-086-LIVE-KXMLBKS-CVAP-EXECUTION` | **Tier:** 5 (Live Prediction Market Execution) | **Status:** `REJECTED` (CVAP Increment & Start-Clustered $E > 20$ Gate) | **ADR:** `ADR-085` | **Package:** `mlbr v0.4.7` (`0/0/0`) | **Companion Lab:** [Lab 83](../workbooks/lab83_live_kxmlbks_cvap_execution.qmd)
+
+## 1. Executive Summary & Pre-Registered Gate
+
+`EXP-086` evaluates whether combining our two strongest Tier-5 primitives—`EXP-081`'s `0–1 K` hook-zone (`>= 65 P`) sticky-quote underreaction and `mlbr v0.4.7`'s date-clustered Cross-Venn-Abers (`mlbr_cvap_fit()` / `mlbr_cvap_predict()`, upgraded with exact block-aggregated weighted PAVA for a **~500× speedup** on `n_cal = 54,035`)—improves locked `2026 H2` `KXMLBKS` live strikeout execution under strict **`ADR-075`** (`2026 H1`-only training/CVAP calibration; single read-only `2026 H2` audit across `50,654` quotes and `107` dates) and **`ADR-021`** (zero raw tickers/prices exported).
+
+- **Pre-Registered Gate Verdict (`REJECTED`, `ADR-085`):**
+  1. **Calibration Win:** On `50,654` locked `2026 H2` live quotes, `M4_CVAP_H1` cut Expected Calibration Error from `0.0070` (`M4_Raw`) to **`0.0060`** (**6.1× tighter** than `Kalshi_Mid` at `0.0369`), with razor-tight `mean_width = 0.0039` and `mean_fold_sd = 0.0063`.
+  2. **Executable Net Taker Alpha Survives Fees + 1¢ Slippage:** All 5 `NO_Only` policies achieved strictly positive date-clustered 95% CI executable Net Taker ROI (`P0`: **`+5.71%`** `[+2.47%, +8.72%]`; `P3_CVAP_Envelope`: **`+5.88%`** `[+2.73%, +8.83%]`; exploratory `P1/P4`: **`+11.59%`** `[+6.85%, +16.42%]`, Paper Replay **`+24.10%`**, Max DD **`-2.32%`**).
+  3. **Why the Gate is Honestly `REJECTED` (Loop-3/4 Audit Findings):**
+     - **CVAP Increment is Inert on `T5` (`edge >= 5¢`):** Because `CVAP`'s H1 width (`0.0039`) is an order of magnitude narrower than `T5`'s `5¢` edge threshold, `P2` vetoed only `2/6,837` quotes, `P3` vetoed `73/6,837` quotes (`0` paper orders changed), and **`P4 ≡ P1` to every digit**.
+     - **Start-Clustered Shafer Martingale ($E_T^{\text{clus}} < 20$):** Naive per-quote Shafer compounding ($E \sim 10^{28}$) violates the martingale filtration across simultaneous strikes of the same pitcher-start. After collapsing to a **strictly valid linear composite per independent pitcher-start** (`f = 0.02`, fee + `1¢` slippage Taker), $E_T^{\text{clus}} = 2.37\text{–}2.82$ ($p_{\text{anytime}} = 0.33\text{–}0.37$) across `301–1,293` independent starts—positive wealth growth, but short of $E > 20$ over a single half-season.
+     - **H2 Hook-Zone Discovery Hygiene:** Because `k_in_inning <= 1, pitches >= 65` was discovered on `2026 H2` in `EXP-081`, `P1/P4` is explicitly labeled **exploratory** and frozen for untouched **`2027 H1`** prospective confirmation.
+
+---
+
+## 2. Locked `2026 H2` Calibration Audit (`n = 50,654` Quotes, `107` Dates)
+
+| Predictor | Quotes | LogLoss | Brier | ECE | Mean Width | Mean Fold SD |
+|---|---:|---:|---:|---:|---:|---:|
+| `Kalshi_Mid` | `50,654` | `0.4518` | `0.1456` | `0.0369` | — | — |
+| `M4_Raw` (H1-only) | `50,654` | **`0.4271`** | **`0.1386`** | `0.0070` | — | — |
+| `M4_CVAP_H1` (`mlbr v0.4.7`) | `50,654` | `0.4273` | `0.1387` | **`0.0060`** | `0.0039` | `0.0063` |
+
+![EXP-086 CVAP Reliability](../assets/fig_86_cvap_reliability_width.png)
+
+---
+
+## 3. Executable Policy Benchmark & Start-Clustered Shafer Martingales
+
+For each independent pitcher-start cluster $c = (\text{game\_pk}, \text{sp\_mlbam})$, the strictly valid linear composite martingale factor is:
+$$M_c = 1 + f \sum_{i \in c} \frac{1}{m_c} \frac{y_i^{\text{NO}} - c_i^{\text{eff}}}{c_i^{\text{eff}}}, \qquad E_T^{\text{clus}} = \prod_{c=1}^{n_{\text{starts}}} M_c, \qquad f = 0.02$$
+where $c_i^{\text{eff}} = (1 - \text{yes\_bid}_i) + 0.01 + \text{fee}_{\text{Kalshi}}$ is the executable fee- and `1¢`-slippage-adjusted NO Taker cost. Linearity guarantees $\mathbb{E}[M_c \mid \mathcal{F}_{c-1}] \le 1$ under the efficient-market null regardless of arbitrary within-start strike correlation.
+
+| Policy | Starts ($n_c$) | Net Taker ROI (Fee+1¢) | 95% Date-Clustered CI | Maker UB ROI | Paper ROI (`1¢` slip) | Paper Max DD | $E_T^{\text{clus}}$ (Taker) | 1-Bet $E_T$ |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| `P0_M4_PointEdge` | `1,293` | `+5.71%` | `[+2.47%, +8.72%]` | `+15.66%` | `+13.68%` | `-10.07%` | `2.37` | `1.61` |
+| `P1_HookZone_01K`* | `301` | `+11.59%` | `[+6.88%, +16.31%]` | `+19.84%` | `+24.10%` | **`-2.32%`** | `2.82` | `2.85` |
+| `P2_CVAP_Mean` | `1,293` | `+5.73%` | `[+2.41%, +8.81%]` | `+15.68%` | `+13.68%` | `-10.07%` | `2.38` | `1.69` |
+| `P3_CVAP_Envelope` | `1,289` | `+5.88%` | `[+2.73%, +8.83%]` | `+15.83%` | `+13.68%` | `-10.07%` | `2.57` | `1.81` |
+| `P4_CVAP_HookZone`* | `301` | `+11.59%` | `[+6.85%, +16.42%]` | `+19.84%` | `+24.10%` | **`-2.32%`** | `2.82` | `2.85` |
+
+*\*`P1` and `P4` (`P4 ≡ P1`) are exploratory re-confirmations of `EXP-081`'s `2026 H2` hook-zone discovery; prospective confirmation requires untouched `2027 H1`.*
+
+![EXP-086 Policy ROI & Drawdown](../assets/fig_86_cvap_policy_roi_drawdown.png)
+
+![EXP-086 Start-Clustered Shafer Trajectories](../assets/fig_86_shafer_evalue_equity_trajectories.png)
+
+<iframe src="../assets/fig_86_shafer_evalue_equity_trajectories.html" width="100%" height="480" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 4. Infrastructure & Adversarial Audit Wins (`mlbr v0.4.7` + `muse-ember-1.1-free`)
+
+1. **`mlbr v0.4.7` Exact Weighted-PAVA Engine (~500× Speedup):** Replaced raw-vector `stats::isoreg()` loops inside `mlbr_venn_abers_predict()` with exact block-aggregated weighted PAVA, cutting `54,035`-quote 5-fold CVAP runtime from `>13 min` to `<2s` while passing `R CMD check --no-manual` (`0/0/0`) and all `62/62` `unified-pricer` assertions.
+2. **Retracted Invalid Unclustered $E$-Values:** Loop-3 audit (`opencode/muse-ember-1.1-free`) proved per-quote Shafer compounding across simultaneous strikes violates the martingale filtration. Start-clustered linear composite $E_T^{\text{clus}}$ is now the mandatory `mlbr` Tier-5 standard (`ADR-085`).
+3. **Executable Net Taker Headline:** Included exact Kalshi taker fees + `1¢` slippage in headline ROI and demoted unmodeled Maker fills (`1 - yes_ask`) to a labeled upper-bound sensitivity.
+
+---
+
+## 5. Macro 5-Tier Cross-Impact Analysis
+
+- **Tier 1–2 (Pitch & Player):** `PitchNet v2.1` + `M4` hook survival continues to beat live `KXMLBKS` mid-prices by `-247 bps` LogLoss (`0.4271` vs `0.4518`).
+- **Tier 3–4 (Game Spine & Sim-v4):** Confirms `ADR-083` & `ADR-084`: pre-game moneylines are efficient, while live in-game pitch-count / hook-survival strikeout markets exhibit persistent structural mispricing.
+- **Tier 5 (Execution & Risk):** Keep `T5_NO_Only` (`M4_Raw`) as the primary production live engine (`+5.71%` Net Taker ROI, `+13.68%` paper replay); retain `mlbr_cvap_predict()` (`v0.4.7`) as an ultra-fast diagnostic / low-edge abstention layer; freeze `P1` (`<=1 K, >=65 P`) for untouched `2027 H1` prospective testing; and mandate start-clustered Shafer $E_T^{\text{clus}}$ across all future Tier-5 studies (`EXP-087+`).

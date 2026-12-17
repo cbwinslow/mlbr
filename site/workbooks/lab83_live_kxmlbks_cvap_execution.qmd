@@ -1,0 +1,28 @@
+---
+title: "Lab 83: Live KXMLBKS CVAP Abstention & Start-Clustered Shafer Martingales"
+subtitle: "Hands-On Inspection of EXP-086 Policies, Weighted-PAVA Speed & Clustered E-Values"
+format:
+  html:
+    toc: true
+---
+
+> **Companion Study:** [Study 83: Live KXMLBKS CVAP Execution](../analyses/83_live_kxmlbks_cvap_execution.qmd) | **Script:** `workbooks/lab83_live_kxmlbks_cvap_execution.R`
+
+## Learning Objectives
+1. Inspect the locked `2026 H2` `ADR-021`-safe policy table comparing executable Net Taker ROI (`+5.71%` to `+11.59%`), paper-trader drawdown (`-10.07%` vs `-2.32%`), and **start-clustered Shafer E-values** (`E_clus = 2.37–2.82`).
+2. Understand why simultaneous strikes of the same pitcher-start require a linear per-start composite martingale rather than unclustered per-quote compounding.
+3. Benchmark `mlbr v0.4.7`'s exact block-aggregated weighted-PAVA `mlbr_cvap_predict()` on `50,000` calibration points.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab83_live_kxmlbks_cvap_execution.R
+```
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+proc <- file.path(mlbr::default_lake(), "data", "processed")
+arrow::read_parquet(file.path(proc, "exp086_kxmlbks_cvap_policies.parquet"))
+```
