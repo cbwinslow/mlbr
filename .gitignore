@@ -31,11 +31,12 @@ data/
 # Local agent tooling (Serena MCP project state)
 .serena/
 
-# Quarto build cache
+# Quarto build cache & rendered site output (deployed to gh-pages via `make deploy-site`)
 .quarto/
 */.quarto/
 _freeze/
 */_freeze/
+site/docs/
 Rplots.pdf
 
 # Python artifacts
