@@ -1,0 +1,29 @@
+---
+title: "Lab 84: Variance-Stabilized Sqrt/Log Projections & Live KXMLBKS Latency Frontier"
+subtitle: "Hands-On Inspection of mlbr v0.4.9 mlbr_vst_fit/predict() & 5x5 Execution Stress Matrix"
+format:
+  html:
+    toc: true
+---
+
+> **Companion Study:** [Study 84: VST Projections & Latency Frontier](../analyses/84_sqrt_fip_and_latency_execution.qmd) | **Script:** `workbooks/lab84_sqrt_fip_and_latency_execution.R`
+
+## Learning Objectives
+1. Inspect the 9-season (`2017–2025`) + locked `2026` Tier-2 VST benchmark proving `sqrt(FIP)` + unbiased variance correction beats raw linear `FIP` by `-18.15 bps` (`P = 0.9988`).
+2. Compare `mlbr_vst_predict()` against naive $\hat{\mu}^2$ back-transformation to observe Jensen bias removal firsthand.
+3. Inspect the frozen-cohort `5×5` `KXMLBKS` Latency × Slippage frontier justifying the `<= 2¢` IOC slippage and `<= 60s` latency guardrail.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab84_sqrt_fip_and_latency_execution.R
+```
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+proc <- file.path(mlbr::default_lake(), "data", "processed")
+arrow::read_parquet(file.path(proc, "exp088_vst_tier2_benchmark.parquet"))
+arrow::read_parquet(file.path(proc, "exp088_kxmlbks_latency_slippage_frontier.parquet"))
+```

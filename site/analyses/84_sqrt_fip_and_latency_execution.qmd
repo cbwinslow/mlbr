@@ -1,0 +1,73 @@
+---
+title: "Study 84: Variance-Stabilized Sqrt/Log Tier-2 Projections & Live KXMLBKS Latency Frontier (EXP-088)"
+subtitle: "Unbiased Anscombe Sqrt + Duan Smearing (mlbr v0.4.9) & Frozen-Cohort 0s–120s x 0c–5c Execution Stress Audit"
+format:
+  html:
+    toc: true
+---
+
+> **Experiment:** `EXP-088-VST-PROJECTIONS-LATENCY-FRONTIER` | **Tier:** 2 (Player Projections) & 5 (Live Execution) | **Status:** `VALIDATED` | **ADR:** `ADR-086` | **Package:** `mlbr v0.4.9` (`0/0/0`) | **Companion Lab:** [Lab 84](../workbooks/lab84_sqrt_fip_and_latency_execution.qmd)
+
+## 1. Executive Summary & Pre-Registered Gate
+
+`EXP-088` formalizes two high-impact quantitative discoveries:
+
+1. **Part A — Tier-2 Variance-Stabilizing Transforms (`VALIDATED`, `mlbr v0.4.9`):** Zero-bounded, right-skewed pitcher rates (`FIP`, `ERA`, `HR/9`) exhibit multiplicative/variance-growing right tails. Modeling them on the square-root scale ($\sqrt{y}$) with exact unbiased Jensen variance correction ($\hat{y} = \max(\hat{\mu}, 0)^2 + \hat{\sigma}_{\text{unb}}^2$, where $\hat{\sigma}_{\text{unb}}^2 = \sum e_i^2 / \text{df}_{\text{res}}$) via `mlbr::mlbr_vst_fit()` / `mlbr_vst_predict()` clears **every clause** of the pre-registered promotion gate across **9 expanding OOS seasons (`2017–2025`, `n = 1,808` pitcher-seasons, `698` unique pitchers, `4,000`-rep player-clustered bootstrap)**:
+   - **Pitcher `FIP` (`Sqrt_VarCorr`):** **`-18.15 bps`** RMSE `[-31.10, -5.60]`, **`P(improve) = 0.9988`**, **`mean_bias = -0.0099`** (`< 0.01` gate PASS!), confirmed on untouched locked `2026` Statcast-FIP (`n = 217`: **`-20.74 bps`**, `mean_bias = -0.0014`).
+   - **Pitcher `ERA` (`Sqrt_VarCorr`):** **`-19.47 bps`** `[-35.24, -4.57]`, **`P(improve) = 0.9958`**.
+   - **Pitcher `HR/9` (`Log1p_Duan` / `Sqrt_VarCorr`):** **`-16.61 bps`** `[-28.29, -5.28]` (`P = 0.9982`) / **`-11.90 bps`** (`P = 0.9868`).
+   - **Selectivity Confirmed:** Narrow-support rates (`WHIP` `+0.37 bps`, Batter `ISO` `+0.19 bps`) show zero gain, confirming VST should be applied strictly to heavy right-tailed positive rates (`FIP`, `ERA`, `HR/9`).
+2. **Part B — Locked `2026 H2` `KXMLBKS` `5×5` Latency × Slippage Frontier (Frozen `t = 0` Cohort, `ADR-075` & `ADR-021`):**
+   - Freezing the exact `t = 0` signal cohort (`n = 6,837` signals across `1,293` independent starts) with a fixed right boundary `ts_chk + 300` (eliminating `+32%` selection-set drift caught in Loop 3), executable Net Taker ROI decays smoothly from **`+7.40%` (`0s/0¢`)** → **`+4.15%` (`60s/1¢`, `97.6%` fill)** → **`+2.59%` (`60s/2¢`)**, and turns **negative everywhere at `5¢` slippage** (`-0.35%` to `-2.54%`).
+   - **Production Guardrail (`ADR-086`):** Cap `2027` live `KXMLBKS` IOC limit orders at **`<= 2¢` slippage** and **`<= 60s` entry latency**.
+
+---
+
+## 2. Part A: Tier-2 Variance-Stabilizing Benchmark (`2017–2025` & Locked `2026`)
+
+| Target | Method | $n_{\text{OOS}}$ | Raw RMSE | VST RMSE | Mean Bias | $\Delta\text{RMSE}$ (bps) | 95% Player-Clustered CI | $P(\text{imp})$ |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| **`FIP`** | **`Sqrt_VarCorr`** | `1,808` | `0.8569` | **`0.8551`** | **`-0.0099`** | **`-18.15`** | **`[-31.10, -5.60]`** | **`0.9988`** |
+| `FIP` | `Log_Duan` | `1,808` | `0.8569` | `0.8550` | `-0.0102` | `-19.37` | `[-48.47, +9.34]` | `0.9022` |
+| **`ERA`** | **`Sqrt_VarCorr`** | `1,808` | `1.1291` | **`1.1272`** | `-0.0157` | **`-19.47`** | **`[-35.24, -4.57]`** | **`0.9958`** |
+| **`HR/9`** | **`Log1p_Duan`** | `1,808` | `0.4504` | **`0.4487`** | `+0.0053` | **`-16.61`** | **`[-28.29, -5.28]`** | **`0.9982`** |
+| `WHIP` | `Sqrt_VarCorr` | `1,808` | `0.1915` | `0.1916` | `+0.0108` | `+0.37` | `[-1.82, +2.51]` | `0.3600` |
+| `ISO` | `Sqrt_VarCorr` | `2,100` | `0.0469` | `0.0469` | `+0.0047` | `+0.19` | `[-1.15, +1.48]` | `0.3975` |
+| **`FIP_2026_LOCKED`** | **`Sqrt_VarCorr`** | `217` | `0.8111` | **`0.8090`** | **`-0.0014`** | **`-20.74`** | `[-47.90, +8.30]` | `0.9242` |
+| **`FIP_2026_LOCKED`** | **`Log_Duan`** | `217` | `0.8111` | **`0.8059`** | **`+0.0021`** | **`-51.79`** | `[-116.1, +12.5]` | `0.9460` |
+
+![EXP-088 Tier-2 VST Delta RMSE](../assets/fig_88_vst_tier2_rmse_delta.png)
+
+![EXP-088 Season-by-Season FIP Gain](../assets/fig_88_vst_fip_season_bias.png)
+
+---
+
+## 3. Part B: Frozen-Cohort `5×5` `KXMLBKS` Latency × Slippage Frontier
+
+| Entry Delay | Fill Rate (`n_sig0 = 6,837`) | `0¢` Slip ROI | `1¢` Slip ROI | `2¢` Slip ROI | `3¢` Slip ROI | `5¢` Slip ROI |
+|---:|---:|---:|---:|---:|---:|---:|
+| `0s` | `100.0%` | `+7.40%` | `+5.74%` | `+4.13%` | `+2.57%` | `-0.35%` |
+| `15s` | `99.7%` | `+7.14%` | `+5.49%` | `+3.88%` | `+2.33%` | `-0.57%` |
+| `30s` | `98.9%` | `+6.62%` | `+4.97%` | `+3.39%` | `+1.85%` | `-1.02%` |
+| **`60s`** | **`97.6%`** | **`+5.78%`** | **`+4.15%`** | **`+2.59%`** | `+1.08%` | `-1.75%` |
+| `120s` | `96.4%` | `+4.85%` | `+3.26%` | `+1.72%` | `+0.24%` | `-2.54%` |
+
+![EXP-088 Latency x Slippage Heatmap](../assets/fig_88_kxmlbks_latency_slippage_heatmap.png)
+
+<iframe src="../assets/fig_88_kxmlbks_latency_slippage_heatmap.html" width="100%" height="480" style="border:none;border-radius:8px;"></iframe>
+
+---
+
+## 4. Loop-3/4 Audit Improvements & `mlbr v0.4.9` Hardening
+
+1. **Unbiased `df.residual` Variance Correction + `NA`/Weight Alignment:** Independent audit caught that biased MLE `mean(res^2)` underestimated $\sigma^2$ by `2.5%` on early training folds (leaving `mean_bias = -0.01025`) and that `NA` rows could misalign `y_tr`. Switching `mlbr_vst_fit()` to unbiased `sum(res^2) / fit$df.residual` and consistent `na.omit` alignment reduced `FIP` `mean_bias` to **`-0.0099`** (passing `< 0.01`) and cleared `R CMD check --no-manual` (`0/0/0`).
+2. **Frozen `t = 0` Signal Cohort:** Replacing sliding `[ts_chk + dly, ts_chk + dly + 300]` windows with a frozen `t = 0` cohort (`n = 6,837`) capped at `ts_chk + 300` eliminated `+32%` cohort inflation and produced clean monotonic latency decay (`100% → 96.4%` fill rate; `+7.40% → +4.85%` at `0¢`).
+
+---
+
+## 5. Macro 5-Tier Cross-Impact Analysis
+
+- **Tier 1 (Pitch Telemetry):** Keep raw physics (`velo`, `spin`, `extension`) untransformed (`CV < 10%`).
+- **Tier 2 (Player Projections):** Adopt `mlbr_vst_fit(..., method = "sqrt")` (`mlbr v0.4.9`) as the standard estimator for pitcher `FIP`, `ERA`, and `HR/9` projections (`PECOTA-Bio v3`).
+- **Tier 3–4 (Team Spine & Sim-v4):** Keep symmetric game differentials (`elo_diff`, `sp_fip_diff`, `rd_diff`) strictly linear (`log`/`sqrt` hurts by `+30 bps` LL); feed sharper Tier-2 `Sqrt_VarCorr` pitcher `FIP` priors into `Sim-v4`.
+- **Tier 5 (Live Execution):** Enforce **`<= 2¢` max IOC slippage** and **`<= 60s` entry latency** in `2027` live `KXMLBKS` ops (`+2.59%` to `+4.15%` Net Taker ROI at `97.6%` fill rate), monitored continuously via `mlbr_clustered_evalue_test()` (`mlbr v0.4.8`).

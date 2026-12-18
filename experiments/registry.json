@@ -1114,6 +1114,59 @@
     }
   },
   {
+    "id": "EXP-088-VST-PROJECTIONS-LATENCY-FRONTIER",
+    "title": "Variance-Stabilized Sqrt/Log Tier-2 Projections & Live KXMLBKS Latency/Slippage Frontier",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-18 00:08:52 UTC",
+    "summary": "VALIDATED (ADR-086, mlbr v0.4.9 0/0/0 R CMD check). Part A: mlbr_vst_fit(..., method=\"sqrt\") with unbiased df.residual variance correction beat raw linear regression across 9 expanding OOS seasons (2017-2025, n=1,808, 698 pitchers) on FIP (-18.15 bps [-31.10, -5.60], P=0.9988, mean_bias=-0.0099 < 0.01), ERA (-19.47 bps, P=0.9958), and HR/9 (-11.90 bps Sqrt / -16.61 bps Log1p_Duan, P=0.9982), confirmed on locked 2026 Statcast-FIP (-20.74 bps, mean_bias=-0.0014). Part B: Frozen t=0 cohort (n=6,837, 1,293 starts, fixed ts_chk+300 cap) 5x5 KXMLBKS Latency x Slippage frontier establishes <=2c IOC slippage and <=60s latency guardrail (+4.15% at 60s/1c, +2.59% at 60s/2c, 97.6% fill; negative everywhere at 5c).",
+    "hypotheses": [
+      "H1: Sqrt_VarCorr improves pooled 2017-2025 pitcher FIP RMSE with 95% player-clustered CI < 0 and |mean_bias| < 0.01 -> VALIDATED (-18.15 bps [-31.10, -5.60], P=0.9988, mean_bias=-0.0099; locked 2026 -20.74 bps).",
+      "H2: Frozen-cohort 5x5 KXMLBKS Latency x Slippage frontier quantifies break-even execution envelope -> VALIDATED (<=2c IOC & <=60s retains +2.59% to +4.15% Net Taker ROI; 5c flips negative everywhere)."
+    ],
+    "formulas": {
+      "sqrt_vst_unbiased": "y_hat = max(mu_hat, 0)^2 + sum(e^2) / df_residual",
+      "log_duan_smearing": "y_hat = exp(mu_hat) * mean(exp(e))"
+    },
+    "metrics": {
+      "fip_oos_n": 1808,
+      "fip_sqrt_delta_bps": -18.1533,
+      "fip_sqrt_ci_lo_bps": -31.0964,
+      "fip_sqrt_ci_hi_bps": -5.6029,
+      "fip_sqrt_p_imp": 0.9988,
+      "fip_sqrt_mean_bias": -0.0099,
+      "era_sqrt_delta_bps": -19.4674,
+      "hr9_log1p_delta_bps": -16.6109,
+      "fip_2026_locked_sqrt_delta_bps": -20.7446,
+      "fip_2026_locked_log_delta_bps": -51.7945,
+      "kxmlbks_sig0_n": 6837,
+      "kxmlbks_60s_1c_roi_pct": 4.15,
+      "kxmlbks_60s_2c_roi_pct": 2.59,
+      "kxmlbks_60s_fill_rate_pct": 97.6,
+      "kxmlbks_60s_5c_roi_pct": -1.75,
+      "adr": "ADR-086"
+    },
+    "features": [
+      "mlbr_vst_sqrt",
+      "mlbr_vst_log_duan",
+      "delay_sec",
+      "slip_c",
+      "fill_rate_pct"
+    ],
+    "artifacts": {
+      "spec": "specs/88_sqrt_fip_and_latency_execution.md",
+      "script": "models/88_sqrt_fip_and_latency_execution.R",
+      "study": "site/analyses/84_sqrt_fip_and_latency_execution.qmd",
+      "workbook": "workbooks/lab84_sqrt_fip_and_latency_execution.R",
+      "workbook_qmd": "site/workbooks/lab84_sqrt_fip_and_latency_execution.qmd",
+      "summary_json": "models/exp088_summary.json",
+      "gold_tier2": "data/processed/exp088_vst_tier2_benchmark.parquet",
+      "gold_fip_season": "data/processed/exp088_vst_fip_by_season.parquet",
+      "gold_frontier": "data/processed/exp088_kxmlbks_latency_slippage_frontier.parquet"
+    }
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,

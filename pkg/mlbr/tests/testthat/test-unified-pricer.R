@@ -224,3 +224,37 @@ test_that("mlbr_clustered_evalue_test preserves martingale null under within-clu
   # Fail-fast validation
   expect_error(mlbr_clustered_evalue_test(c(0, 1), c(0.5, 0.5), c(1, NA)), "no NAs")
 })
+
+test_that("mlbr_vst_fit/predict removes Jensen bias on sqrt and log zero-bounded targets", {
+  set.seed(88)
+  n <- 2000L
+  x <- rnorm(n)
+  # Multiplicative log-normal zero-bounded response
+  y_log <- exp(1.2 + 0.25 * x + rnorm(n, 0, 0.3))
+  # Sqrt-normal zero-bounded response
+  y_sq  <- (2.0 + 0.3 * x + rnorm(n, 0, 0.4))^2
+  df <- data.frame(x = x, y_log = y_log, y_sq = y_sq)
+
+  f_log <- mlbr_vst_fit(y_log ~ x, data = df[1:1500, ], method = "log")
+  p_log <- mlbr_vst_predict(f_log, df[1501:2000, ])
+  expect_s3_class(f_log, "mlbr_vst")
+  expect_gt(f_log$smear_factor, 1.0)
+  expect_lt(abs(mean(p_log) - mean(df$y_log[1501:2000])), 0.12)
+
+  f_sq <- mlbr_vst_fit(y_sq ~ x, data = df[1:1500, ], method = "sqrt")
+  p_sq <- mlbr_vst_predict(f_sq, df[1501:2000, ])
+  expect_gt(f_sq$resid_var, 0.0)
+  expect_lt(abs(mean(p_sq) - mean(df$y_sq[1501:2000])), 0.15)
+
+  # NA alignment & weighted fit check
+  df_na <- df[1:200, ]
+  df_na$x[c(5, 17, 42)] <- NA_real_
+  f_na <- mlbr_vst_fit(y_sq ~ x, data = df_na, method = "sqrt", weights = rep(1.0, 200))
+  expect_equal(f_na$n_train, 197L)
+  expect_length(mlbr_vst_predict(f_na, df[201:210, ]), 10L)
+
+  # Fail-fast checks
+  expect_error(mlbr_vst_fit(y ~ x, data = data.frame(x = 1:20, y = c(-1, rep(1, 19))), method = "sqrt"), "non-negative")
+  expect_error(mlbr_vst_fit(y ~ x, data = data.frame(x = 1:20, y = c(0, rep(1, 19))), method = "log"), "strictly positive")
+  expect_error(mlbr_vst_predict(list(), df), "mlbr_vst")
+})

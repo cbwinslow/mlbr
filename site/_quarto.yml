@@ -233,6 +233,8 @@ website:
               href: workbooks/lab82_ridge_moneyline_v3.qmd
             - text: "Lab 83: Live KXMLBKS CVAP Execution"
               href: workbooks/lab83_live_kxmlbks_cvap_execution.qmd
+            - text: "Lab 84: VST Projections & Latency"
+              href: workbooks/lab84_sqrt_fip_and_latency_execution.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -403,6 +405,8 @@ website:
               href: analyses/82_ridge_moneyline_v3.qmd
             - text: "83. Live KXMLBKS CVAP Execution (EXP-086)"
               href: analyses/83_live_kxmlbks_cvap_execution.qmd
+            - text: "84. VST Projections & Latency (EXP-088)"
+              href: analyses/84_sqrt_fip_and_latency_execution.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

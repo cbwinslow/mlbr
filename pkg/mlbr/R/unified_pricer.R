@@ -898,3 +898,114 @@ mlbr_cvap_predict <- function(object, newdata, p_mkt = NULL, margin = 0.0,
   }
   out
 }
+
+
+#' Fit a Variance-Stabilizing Transform (VST) Linear Model for Zero-Bounded Targets
+#'
+#' Fits an OLS regression on a transformed zero-bounded target \eqn{g(y)} using
+#' `method = "raw"`, `"sqrt"` (Anscombe/square-root variance stabilization),
+#' `"log"`, or `"log1p"`, and stores the exact training-set Jensen bias
+#' correction factor (`resid_var` for `"sqrt"`, Duan's nonparametric smearing
+#' estimator `mean(exp(e))` for `"log"` / `"log1p"`) so [mlbr_vst_predict()]
+#' returns unbiased original-scale expectations (`EXP-088`).
+#'
+#' @param formula A model formula with a non-negative response on the LHS
+#'   (strictly positive for `method = "log"`).
+#' @param data A `data.frame` containing the training observations.
+#' @param method Character scalar: one of `"sqrt"`, `"log"`, `"log1p"`, or `"raw"`.
+#' @param weights Optional numeric vector of observation weights passed to [stats::lm()].
+#' @return An S3 object of class `"mlbr_vst"` containing `fit`, `method`,
+#'   `smear_factor`, `resid_var`, `response_name`, and `n_train`.
+#' @export
+mlbr_vst_fit <- function(formula, data, method = c("sqrt", "log", "log1p", "raw"), weights = NULL) {
+  method <- match.arg(method)
+  if (!inherits(formula, "formula")) {
+    stop("mlbr_vst_fit(): `formula` must be a valid R formula.", call. = FALSE)
+  }
+  if (!is.data.frame(data) || nrow(data) < 10L) {
+    stop("mlbr_vst_fit(): `data` must be a data.frame with at least 10 rows.", call. = FALSE)
+  }
+  mf <- stats::model.frame(formula, data = data, na.action = stats::na.omit)
+  na_idx <- stats::na.action(mf)
+  dat_fit <- if (is.null(na_idx)) data else data[-as.integer(na_idx), , drop = FALSE]
+  y_raw <- stats::model.response(mf)
+  if (!is.numeric(y_raw) || length(y_raw) < 10L || any(!is.finite(y_raw))) {
+    stop("mlbr_vst_fit(): response must be finite numeric with >= 10 complete rows.", call. = FALSE)
+  }
+  if (method == "log" && any(y_raw <= 0)) {
+    stop("mlbr_vst_fit(): `method = 'log'` requires strictly positive response values.", call. = FALSE)
+  }
+  if (method %in% c("sqrt", "log1p") && any(y_raw < 0)) {
+    stop(sprintf("mlbr_vst_fit(): `method = '%s'` requires non-negative response values.", method), call. = FALSE)
+  }
+
+  resp_name <- as.character(formula[[2L]])
+  y_tr <- switch(method,
+    raw   = y_raw,
+    sqrt  = sqrt(y_raw),
+    log   = log(y_raw),
+    log1p = log1p(y_raw)
+  )
+  dat_fit$.mlbr_vst_y <- y_tr
+  f_tr <- stats::update(formula, .mlbr_vst_y ~ .)
+  w_num <- if (is.null(weights)) {
+    NULL
+  } else {
+    w_all <- as.numeric(weights)
+    if (length(w_all) != nrow(data)) stop("mlbr_vst_fit(): `weights` must match `nrow(data)`.", call. = FALSE)
+    if (is.null(na_idx)) w_all else w_all[-as.integer(na_idx)]
+  }
+  fit <- if (is.null(w_num)) {
+    stats::lm(f_tr, data = dat_fit)
+  } else {
+    do.call(stats::lm, list(formula = f_tr, data = dat_fit, weights = w_num))
+  }
+  res <- stats::residuals(fit)
+  df_res <- max(as.numeric(fit$df.residual), 1.0)
+  if (is.null(w_num)) {
+    smear_val <- if (method %in% c("log", "log1p")) mean(exp(res)) else 1.0
+    rvar_val  <- sum(res^2) / df_res
+  } else {
+    wn <- w_num / sum(w_num)
+    smear_val <- if (method %in% c("log", "log1p")) sum(wn * exp(res)) else 1.0
+    rvar_val  <- sum(wn * res^2) * (length(res) / df_res)
+  }
+  structure(
+    list(
+      fit = fit,
+      method = method,
+      smear_factor = smear_val,
+      resid_var = rvar_val,
+      response_name = resp_name,
+      n_train = length(res)
+    ),
+    class = "mlbr_vst"
+  )
+}
+
+
+#' Predict Original-Scale Expectations from a Variance-Stabilizing Transform Model
+#'
+#' Back-transforms predictions from an `"mlbr_vst"` object to the original target
+#' scale with exact Jensen bias correction:
+#' - `"sqrt"`: \eqn{\hat{y} = \max(\hat{\mu}, 0)^2 + \hat{\sigma}_e^2}
+#' - `"log"`: \eqn{\hat{y} = \exp(\hat{\mu}) \cdot \overline{\exp(e)}} (Duan smearing)
+#' - `"log1p"`: \eqn{\hat{y} = \max(\exp(\hat{\mu}) \cdot \overline{\exp(e)} - 1, 0)}
+#' - `"raw"`: \eqn{\hat{y} = \hat{\mu}}
+#'
+#' @param object An `"mlbr_vst"` object from [mlbr_vst_fit()].
+#' @param newdata A `data.frame` of new observations to score.
+#' @return Numeric vector of original-scale predictions.
+#' @export
+mlbr_vst_predict <- function(object, newdata) {
+  if (!inherits(object, "mlbr_vst")) {
+    stop("mlbr_vst_predict(): `object` must be an 'mlbr_vst' object.", call. = FALSE)
+  }
+  eta <- as.numeric(stats::predict(object$fit, newdata = newdata))
+  switch(object$method,
+    raw   = eta,
+    sqrt  = pmax(eta, 0.0)^2 + object$resid_var,
+    log   = exp(eta) * object$smear_factor,
+    log1p = pmax(exp(eta) * object$smear_factor - 1.0, 0.0)
+  )
+}
