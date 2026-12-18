@@ -4760,5 +4760,59 @@
       "gold_calibration": "data/processed/exp086_kxmlbks_cvap_calibration.parquet",
       "gold_equity_evalue": "data/processed/exp086_kxmlbks_cvap_equity_evalue.parquet"
     }
+  },
+  {
+    "id": "EXP-087-UNIFIED-5TIER-PORTFOLIO",
+    "title": "Unified 5-Tier Slate Pricer & Correlated Multi-Market Portfolio Backtest",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-18 00:43:44 UTC",
+    "summary": "Strict S3 R1 pre-registered gate REJECTED (18.90% < 20% DD reduction, log_calmar 18.03 < 23.39), while S2_Corr_Epistemic is adopted as default multi-market allocator (ADR-087). Across 2,429 locked 2026 Sim-v4 games (1,281 H1 fit -> 1,148 locked H2 test) and 5 correlated markets (Total O8.5 <-> F5 O4.5 r=+0.539, SP Outs <-> SP K r=+0.266, SP Outs <-> F5 r=-0.268), S2_Corr_Epistemic beat S0_Indep_Kelly in R1 on Max DD (-17.2%, -25.66%->-21.25%), CVaR95 (-10.13%->-9.12%), annualized log_calmar (23.39->24.40), and game-clustered Shafer E_clus (49.30->56.70, p=0.0176). In realistic efficient markets (R2_Realistic_90_10), S3_Corr_Epistemic_CVAP slashed Max DD by -41.1% (-2.00%->-1.18%), anchored alongside real-price KXMLBGAME ML efficiency (EXP-084).",
+    "hypotheses": [
+      "H1: Within-game 5-market outcomes show strong correlation -> SUPPORTED (Total<->F5 +0.539, Outs<->K +0.266, Outs<->F5 -0.268).",
+      "H2: S3_Corr_Epistemic_CVAP achieves >=20% DD reduction and Calmar >= S0 on R1 -> REJECTED on R1 (18.90%, log_calmar 18.03 vs 23.39), while S2_Corr_Epistemic wins R1 (log_calmar 24.40, E_clus 56.70) and S3 cuts R2 realistic DD by -41.1%."
+    ],
+    "formulas": {
+      "corr_kelly": "mlbr_correlated_kelly(f_ind, corr_h1 * outer(sgn, sgn), max_game_exposure = 0.05)",
+      "epistemic_quad": "5-point Gauss-Hermite quadrature shrinkage (epistemic_se = 0.025)",
+      "game_clustered_shafer": "mlbr_clustered_evalue_test(..., cluster_id = game_pk, lambda_bet = 0.05)"
+    },
+    "metrics": {
+      "h1_n_games": 1281,
+      "h2_n_games": 1148,
+      "corr_tot_f5": 0.539,
+      "corr_outs_k": 0.266,
+      "corr_outs_f5": -0.268,
+      "r1_s0_max_dd_pct": -25.6647,
+      "r1_s2_max_dd_pct": -21.245,
+      "r1_s2_log_calmar": 24.4031,
+      "r1_s2_shafer_e": 56.6963,
+      "r1_s3_dd_red_pct": 18.904,
+      "r2_s0_max_dd_pct": -2.0039,
+      "r2_s3_max_dd_pct": -1.18,
+      "r2_s3_dd_red_pct": 41.1,
+      "adr": "ADR-087"
+    },
+    "features": [
+      "p_home_cal",
+      "pred_total",
+      "pred_f5",
+      "home_sp_k_pred",
+      "home_sp_outs_pred",
+      "corr_h1",
+      "cvap_envelope"
+    ],
+    "artifacts": {
+      "spec": "specs/87_unified_5tier_portfolio.md",
+      "script": "models/87_unified_5tier_portfolio.R",
+      "study": "site/analyses/85_unified_5tier_portfolio.qmd",
+      "workbook": "workbooks/lab85_unified_5tier_portfolio.R",
+      "workbook_qmd": "site/workbooks/lab85_unified_5tier_portfolio.qmd",
+      "summary_json": "models/exp087_summary.json",
+      "gold_corr": "data/processed/exp087_5tier_corr_matrix_h1.parquet",
+      "gold_summary": "data/processed/exp087_5tier_portfolio_summary_h2.parquet",
+      "gold_daily": "data/processed/exp087_5tier_daily_equity_h2.parquet"
+    }
   }
 ]

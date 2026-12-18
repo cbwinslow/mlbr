@@ -1,0 +1,28 @@
+---
+title: "Lab 85: Unified 5-Tier Slate Pricer & Correlated Multi-Market Portfolio"
+subtitle: "Hands-On Inspection of EXP-087 5x5 Correlations, 3-Regime Risk Controls & Correlated Kelly"
+format:
+  html:
+    toc: true
+---
+
+> **Companion Study:** [Study 85: Unified 5-Tier Portfolio](../analyses/85_unified_5tier_portfolio.qmd) | **Script:** `workbooks/lab85_unified_5tier_portfolio.R`
+
+## Learning Objectives
+1. Inspect the empirical `2026 H1` `5×5` within-game outcome correlation matrix (`Total O8.5 ↔ F5 O4.5 = +0.539`).
+2. Compare `S0_Indep_Kelly` through `S3_Corr_Epistemic_CVAP` across all 3 market regimes (`R1` High-Alpha, `R2` Realistic Efficient, `R3` Zero-Alpha Stress).
+3. Run `mlbr::mlbr_correlated_kelly()` on correlated `Total O8.5 + F5 O4.5` stakes and observe automatic overlap deflation.
+
+## Run the Workbook
+
+```bash
+Rscript workbooks/lab85_unified_5tier_portfolio.R
+```
+
+```{r}
+#| eval: false
+library(mlbr)
+library(arrow)
+proc <- file.path(mlbr::default_lake(), "data", "processed")
+arrow::read_parquet(file.path(proc, "exp087_5tier_portfolio_summary_h2.parquet"))
+```
