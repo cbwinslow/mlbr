@@ -7,7 +7,7 @@ export MLBR_LAKE_ROOT ?= $(CURDIR)
 R := Rscript
 CHECK_DIR ?= /tmp/mlbr-rcheck
 
-.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render schedule-snapshot install roadmap-status
+.PHONY: help verify test test-pkg test-r test-py check proof crosswalks manifest guardrails coverage ingest-dry render deploy-site schedule-snapshot install roadmap-status
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -55,8 +55,11 @@ schedule-snapshot: ## Store today's dated schedule copy (SEASONS=2026,2027; defa
 install: ## Install pkg/mlbr from the working tree
 	R CMD INSTALL pkg/mlbr
 
-render: ## Render the Quarto site to site/docs
+render: ## Render the Quarto site to site/docs (untracked build output)
 	quarto render site/
+
+deploy-site: ## Render locally and publish site/docs/ to the gh-pages branch (DEPLOY_DRY_RUN=1, SKIP_RENDER=1)
+	DEPLOY_DRY_RUN="$(or $(DEPLOY_DRY_RUN),0)" SKIP_RENDER="$(or $(SKIP_RENDER),0)" bash ops/deploy_site_gh_pages.sh
 
 .PHONY: data-dictionary data-dictionary-test
 DD_PAGES := site/data_dictionary.qmd site/data_dictionary/bronze.qmd site/data_dictionary/silver.qmd site/data_dictionary/gold.qmd site/data_dictionary/conventions.qmd

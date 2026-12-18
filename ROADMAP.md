@@ -2,7 +2,7 @@
 
 > Canonical living plan & progress tracker for the **5-Tier Hierarchical MLB Quantitative Platform**
 > (`Atomic Pitch Telemetry → Player Projections → Team BaseRuns → Game Simulation → Prediction Market Valuation`).
-> Last updated: **2026-12-15** (`main @ 212e4c5` | `36/36` proofs | `74/74` Study–Lab parity | `165/165` Quarto pages).
+> Last updated: **2026-12-18** (`main @ a999e80` | `36/36` proofs | `85/85` Study–Lab parity | `187/187` Quarto pages).
 
 ---
 
@@ -145,7 +145,7 @@
 
 ## 4. Platform, Repo & CI Hygiene Backlog (`P2`)
 
-- [ ] **GitHub Actions Quarto Deployment:** Move rendered `site/docs/` (~406 MB) out of tracked git history into a GH Actions `gh-pages` workflow so feature worktrees spin up in `< 2s`.
+- [x] **Quarto Site Deployment (`site/docs/` untracked, `ADR-088`):** Removed rendered `site/docs/` (~486 MB, 542 files) from the `main` index and gitignored it; published locally via `make deploy-site` → orphan `gh-pages` branch (`ops/deploy_site_gh_pages.sh`) because 63 executable qmds require the local data lake. Historical blobs remain in git history; history rewrite deferred.
 - [ ] **PyTorch ONNX Export Modernization:** Migrate `torch.onnx.export(..., dynamo=True)` in `python/pitchnet/model_v2*.py` when upgrading PyTorch to clear deprecation warnings.
 - [ ] **PitchNet `v2.2` Silver Column Cleanup (Post-2027):** Rename legacy `pn21_next_*` / `pn21_csw_cum` columns in Silver when rebuilding PitchNet v2.2.
 - [x] **Register `kb-mcp` in Antigravity MCP config** (live & verified across all 7 tools).

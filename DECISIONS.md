@@ -858,3 +858,15 @@ Building on `ADR-043` (`EXP-045`, which retired live passive makers after `-10c`
   1. **Adopt `S2_Corr_Epistemic` (`mlbr_correlated_kelly()` + `epistemic_se = 0.025`) as Default Multi-Market Sizer:** Using the H1 `5×5` outcome correlation matrix (`Total↔F5 = +0.539`, `Outs↔K = +0.266`, `Outs↔F5 = -0.268`), `S2` beats `S0_Indep_Kelly` in `R1` on Max DD (`-17.2%`, `-25.66% → -21.25%`), daily `CVaR95` (`-10.13% → -9.12%`), annualized `log_calmar` (`23.39 → 24.40`), and game-clustered Shafer $E_T^{\text{clus}}$ (`49.30 → 56.70`, `p = 0.0176`).
   2. **Record `S3_Corr_Epistemic_CVAP` Strict `R1` Gate as `REJECTED` & Reserve `CVAP` for Efficient Markets:** `S3` fell short of the `R1` gate (`18.90% < 20%` DD reduction, `log_calmar 18.03 < 23.39`), but slashed Max DD by **`-41.1%`** in realistic efficient markets (`R2_Realistic_90_10`: `-2.00% → -1.18%`) and cut zero-alpha stress volume in half (`R3`: `6 → 3` bets).
 - **Consequences:** Completes Wave 3 (`3/3`, 100%) and establishes a cohesive, zero-leakage Tier 1→5 architecture ready for `2027` Opening Day.
+
+
+### ADR-088: Quarto Site Build Artifacts Untracked & Deployed via Local Render → `gh-pages`
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Rendered `site/docs/` (`486 MB`, `542` tracked files) was committed on every site render (~18k-line diff commits) and inflated the git pack to `342 MiB`, slowing worktree creation/merges. The existing `.github/workflows/pages.yml` deployed the tracked `site/docs/` directory via GitHub Pages Actions. However, `63` `site/**/*.qmd` pages execute R chunks that read the local Parquet data lake, so a stock GitHub-hosted Actions runner cannot render the site from scratch.
+- **Decision:**
+  1. **Untrack `site/docs/` on `main` & gitignore It:** `git rm -r --cached site/docs`; the rendered directory is a local build artifact only. Update `site/AGENTS.md` + `ops/README.md` (`ADR-088`).
+  2. **Publish via Local Render → `gh-pages` (`make deploy-site`):** `ops/deploy_site_gh_pages.sh` runs `quarto render site/` locally (on `cbwdellr720`, with data lake access), adds `.nojekyll`, copies `site/docs/` into an orphan/temp `gh-pages` worktree (preserving `CNAME`), commits, and pushes `gh-pages`. Supports `DEPLOY_DRY_RUN=1` (stage only) and `SKIP_RENDER=1` (reuse existing render).
+  3. **Remove `.github/workflows/pages.yml`:** One-time owner action: GitHub repo **Settings → Pages → Source = Deploy from a branch → `gh-pages` root**. Keep `.github/workflows/ci.yml` unchanged (no data-lake dependency for tests).
+  4. **Defer History Rewrite:** Existing history retains the old `site/docs/` blobs (`~342 MiB` pack); purge with `git filter-repo` only later after coordinating all clones/worktrees (requires force-push).
+- **Consequences:** Future commits no longer include HTML artifacts, `main` working tree stays small, and the site reliably renders against the local lake; deploys are explicit local `make deploy-site` runs rather than automatic on push.

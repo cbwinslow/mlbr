@@ -41,3 +41,18 @@ systemctl --user enable --now mlbr-live-timestamps-ingest.timer
 ```
 
 Backfill a range by hand with `--end-date YYYY-MM-DD --days N` (add `--dry-run` to only count games).
+
+## Quarto Site Deployment (`make deploy-site`, `ADR-088`)
+
+Rendered `site/docs/` is **not tracked** on `main` (gitignored build output). The Quarto site has `63` pages with executable R chunks that read the local data lake, so it is rendered on `cbwdellr720` and published to the `gh-pages` branch:
+
+```bash
+make render                       # quarto render site/ -> site/docs/
+make deploy-site                  # render + commit & push site/docs/ to gh-pages
+make deploy-site DEPLOY_DRY_RUN=1 # render + stage a gh-pages commit without pushing
+make deploy-site SKIP_RENDER=1    # push an existing site/docs/ render
+```
+
+One-time owner action in GitHub: **Settings → Pages → Source = Deploy from a branch → `gh-pages` / `/ (root)`**. The old tracked-`site/docs` `.github/workflows/pages.yml` workflow was removed. `ops/deploy_site_gh_pages.sh` adds `.nojekyll`, preserves `CNAME`, and refuses to deploy if `site/docs/` is ever tracked again.
+
+In a feature worktree (`data/` is not checked out), run deploy from the canonical root `/mnt/storage/Rprojects/mlbr` or link the shared lake first: `ln -s /mnt/storage/Rprojects/mlbr/data data` (remove the symlink before committing).
