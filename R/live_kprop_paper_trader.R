@@ -97,6 +97,9 @@ validate_trader_config <- function(cfg) {
   if (is.na(cfg$slippage_c) || cfg$slippage_c < 0 || cfg$slippage_c > 5) {
     stop("Invalid --slippage-c: must be in [0, 5].", call. = FALSE)
   }
+  if (identical(cfg$mode, "live") && cfg$slippage_c > 2) {
+    stop("ADR-086 LIVE GUARDRAIL VIOLATION: --slippage-c must be <= 2 in live mode (EXP-088 proved ROI turns negative at 5c and 95% CI crosses 0 at 3c).", call. = FALSE)
+  }
   if (is.na(cfg$min_vol_20m) || cfg$min_vol_20m < 0) {
     stop("Invalid --min-vol-20m: must be non-NA and >= 0.", call. = FALSE)
   }

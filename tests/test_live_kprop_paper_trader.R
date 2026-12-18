@@ -974,3 +974,9 @@ test_that("--unified-v21 live poll cycle blends M4 + Pure-ONNX PitchNet v2.1 and
   expect_true(is.na(out_fb$orders$p_u21[1]))
   expect_equal(out_fb$orders$p_model[1], out_fb$orders$p_m4[1], tolerance = 1e-12)
 })
+
+test_that("ADR-086 live guardrail enforces --slippage-c <= 2 in live mode while allowing replay stress up to 5c", {
+  expect_no_error(parse_cli_args(c("--mode", "live", "--slippage-c", "2")))
+  expect_error(parse_cli_args(c("--mode", "live", "--slippage-c", "3")), "ADR-086 LIVE GUARDRAIL VIOLATION")
+  expect_no_error(parse_cli_args(c("--mode", "replay", "--slippage-c", "5")))
+})

@@ -4,7 +4,7 @@ These `systemd` user-unit templates run `R/live_kprop_paper_trader.R` in strictl
 
 - **Zero Auth Keys / Zero Live Orders:** Uses only public read-only MLB StatsAPI and Kalshi public market endpoints (`api.elections.kalshi.com/trade-api/v2/markets`).
 - **Privacy Guard (`ADR-021`):** Writes ledgers exclusively to gitignored `data/paper_trading/`.
-- **Risk & Depth Guardrails:** `T5`, `NO_Only`, `0.02x` Kelly, `0.50%` per-checkpoint cap, `25%` causal intraday max-daily-risk, `+1c` slippage, and top-of-book `yes_bid_size_fp` / `yes_ask_size_fp` depth capping.
+- **Risk & Depth Guardrails:** `T5`, `NO_Only`, `0.02x` Kelly, `0.50%` per-checkpoint cap, `25%` causal intraday max-daily-risk, `+1c` default slippage with hard `<= 2c` live IOC cap & `<= 60s` latency budget (`ADR-086`), top-of-book `yes_bid_size_fp` / `yes_ask_size_fp` depth capping, and start-clustered Shafer martingale monitoring (`mlbr_clustered_evalue_test()`, `ADR-085`).
 
 ## Optional Installation on `cbwdellr720` (User Service)
 
