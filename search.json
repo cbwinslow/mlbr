@@ -18214,5 +18214,149 @@
       "Q-CRISP Research Series",
       "Study 17: Batter HR & Total Bases Props"
     ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html",
+    "href": "analyses/88_cross_market_s2_portfolio.html",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "",
+    "text": "Experiment ID: EXP-091 | Spec: specs/91_cross_market_s2_portfolio.md | ADR: ADR-091 | Companion Lab: Lab 88 Privacy & Execution Guardrails: Strictly ADR-021 compliant (zero raw Kalshi tickers or raw contract prices published); canonical ADR-023 0.5x taker fee (+1.0x sensitivity); ADR-085 game_pk-clustered inference; ADR-090 Q_max = 25 live depth cap.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#business-quantitative-objective",
+    "href": "analyses/88_cross_market_s2_portfolio.html#business-quantitative-objective",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "1. Business & Quantitative Objective",
+    "text": "1. Business & Quantitative Objective\nEXP-087 (ADR-087) validated the S2_Corr_Epistemic portfolio allocator on a synthetic -105 vigged 5-market benchmark, while EXP-090 (ADR-090) validated live KXMLBKS (M4 T5_NO_Only) on real 2026 Kalshi quotes. Before deploying capital in 2027, we must answer three concrete production questions on real 2026 Kalshi markets:\n\nPre-Game Efficiency (Gate 1): Does our Tier 4 Sim-v4 (V4_Full) pre-game moneyline engine beat real 2026 Kalshi KXMLBGAME quotes (Open T-60m and Close T-1m) on Log-Loss, Brier Score, Closing-Line Value (CLV), and executable Net ROI after canonical taker fees?\nCross-Market Coupling (Gate 2): What is the true empirical correlation between pre-game KXMLBGAME outcomes/PnLs and live KXMLBKS M4 T5_NO_Only outcomes/PnLs on the exact same game_pk (signed by pitcher venue) and calendar date?\nUnified Allocation (Gate 3): Does combining pre-game KXMLBGAME with live KXMLBKS on a shared $10,000 bankroll (5% per-game / 50% daily causal caps) improve or degrade Calmar, Sharpe, and Max Drawdown?",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#data-universe-zero-leakage-causal-audit",
+    "href": "analyses/88_cross_market_s2_portfolio.html#data-universe-zero-leakage-causal-audit",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "2. Data Universe & Zero-Leakage Causal Audit",
+    "text": "2. Data Universe & Zero-Leakage Causal Audit\n\nPre-Game KXMLBGAME Universe: Joined 2,361 / 2,429 (97.2%) regular-season 2026 games (exp079_sim_v4_games_2026.parquet, V4_Full) to finalized 2026 Kalshi KXMLBGAME markets with 0 result mismatches (H1 = 1,253 games &lt; 2026-07-01, locked H2 = 1,108 games &gt;= 2026-07-01; median closing spread = 1.0¢).\nAdversarial Audit Protections: Filtered v_mlbmeta_schedule to Final/Completed Early, anchored pre-game quote cutoffs at pmin(sched_fp, actual_fp) to eliminate suspended-game in-play contamination, excluded ambiguous n_mlb != n_kalshi doubleheader pairs strictly causally, and used direct leg asks without cross-leg asynchronous tightening.\nLive KXMLBKS Universe: Canonical EXP-090 operating point (M4 T5_NO_Only, 20s operational delay, 1¢ IOC slippage, Q_max = 25, 2,850 deduplicated H2 live signals across 895 games).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#methodology-causal-h1-market-efficiency-gate",
+    "href": "analyses/88_cross_market_s2_portfolio.html#methodology-causal-h1-market-efficiency-gate",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "3. Methodology & Causal H1 Market-Efficiency Gate",
+    "text": "3. Methodology & Causal H1 Market-Efficiency Gate\nStrictly on H1 (n = 1,253), we fit: 1. 5-fold date-clustered CVAP (mlbr::mlbr_cvap_fit) on Sim-v4 p_home_cal. 2. Log-odds Market-Prior Blend weight \\(\\alpha_{\\text{H1}} \\in [0, 1]\\) minimizing H1 OOF Log-Loss (\\(\\alpha_{\\text{H1}} = 0.105\\), assigning 89.5% weight to Kalshi_Open_60m). 3. Causal H1 Market-Efficiency Gate: Allocates capital to KXMLBGAME in H2 only if H1 OOF executable net ROI &gt; 0 AND H1 Sim-v4 CVAP beats or ties Kalshi_Open_60m Log-Loss. On H1, Sim-v4 CVAP trailed Kalshi_Open_60m (0.6908 vs 0.6857 Log-Loss, -0.29% ROI, -148 bps CLV) → Gate automatically triggered ABSTAIN.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#gate-1-locked-h2-kxmlbgame-efficiency-clv-results",
+    "href": "analyses/88_cross_market_s2_portfolio.html#gate-1-locked-h2-kxmlbgame-efficiency-clv-results",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "4. Gate 1 — Locked H2 KXMLBGAME Efficiency & CLV Results",
+    "text": "4. Gate 1 — Locked H2 KXMLBGAME Efficiency & CLV Results\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nModel\nGames\nLog-Loss\nDelta LL (bps)\n95% CI (bps)\nBrier\nECE\n\n\n\n\nSim_v4_Cal\n1108\n0.6822\n109.4\n[+36.3, +184.8]\n0.2446\n0.0230\n\n\nSim_v4_CVAP\n1108\n0.6833\n120.9\n[+45.1, +198.9]\n0.2452\n0.0267\n\n\nKalshi_Open_60m\n1108\n0.6714\n1.2\n[-6.1, +8.4]\n0.2394\n0.0193\n\n\nKalshi_Close_1m\n1108\n0.6713\n0.0\n[+0.0, +0.0]\n0.2393\n0.0179\n\n\nMarket_Prior_Blend\n1108\n0.6718\n5.2\n[-5.9, +15.9]\n0.2396\n0.0110\n\n\n\n\n\n\n\n\n\n\n\nExecutable KXMLBGAME CLV & Net ROI Audit (1¢ IOC):\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWindow\nFee\nMin Edge (%)\nBets\nCLV (bps)\nNet ROI (%)\n95% CI\nShafer E\n\n\n\n\nOpen_T60m\nADR023_0.5x\n2\n544\n-160.98\n-8.96\n[-18.6%, +0.6%]\n0.30\n\n\nClose_T1m\nADR023_0.5x\n2\n556\n-156.83\n-9.38\n[-18.4%, +0.2%]\n0.29\n\n\nOpen_T60m\nStandard_1.0x\n2\n461\n-158.84\n-12.42\n[-22.3%, -2.1%]\n0.27\n\n\nClose_T1m\nStandard_1.0x\n2\n470\n-156.01\n-13.05\n[-22.9%, -2.6%]\n0.25\n\n\nOpen_T60m\nADR023_0.5x\n4\n365\n-160.62\n-12.08\n[-24.2%, +0.2%]\n0.36\n\n\nClose_T1m\nADR023_0.5x\n4\n374\n-155.95\n-11.10\n[-22.9%, +0.7%]\n0.38\n\n\nOpen_T60m\nStandard_1.0x\n4\n312\n-158.73\n-14.38\n[-27.1%, -1.6%]\n0.36\n\n\nClose_T1m\nStandard_1.0x\n4\n318\n-155.90\n-14.53\n[-27.4%, -1.7%]\n0.35\n\n\n\n\n\n\nFinding: Kalshi_Close_1m (0.6714 Log-Loss) decisively beats Sim_v4_Cal (0.6821, +109 bps [+36, +185 bps]) and Sim_v4_CVAP (0.6833, +121 bps). Every executable KXMLBGAME slice yields negative CLV (-156 to -161 bps) and negative Net ROI (-9.0% to -13.4%). Pre-game KXMLBGAME is semi-strong efficient (ABSTAIN).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#gate-2-empirical-cross-market-correlation-kxmlbgame-vs.-kxmlbks",
+    "href": "analyses/88_cross_market_s2_portfolio.html#gate-2-empirical-cross-market-correlation-kxmlbgame-vs.-kxmlbks",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "5. Gate 2 — Empirical Cross-Market Correlation (KXMLBGAME vs. KXMLBKS)",
+    "text": "5. Gate 2 — Empirical Cross-Market Correlation (KXMLBGAME vs. KXMLBKS)\n\n\n\n\n\n\n\n\n\n\n\nScope\nPairs\nPearson r\n95% Bootstrap CI\n\n\n\n\nSame_Game_PitcherTeam_Win_vs_KUnder\n1237\n-0.0694\n[-0.126, -0.014]\n\n\nSame_Game_Traded_ROI\n427\n0.0369\n[-0.057, +0.130]\n\n\nSame_Date_Traded_ROI\n86\n-0.0680\n[-0.341, +0.245]\n\n\n\n\n\n\nPhysical Coupling Caught by Adversarial Audit: Signing same-game win residuals by pitcher venue (is_home_sp) reveals a statistically significant negative correlation \\(r = -0.0694\\) [-0.126, -0.015] (n = 1,237 starter-games): when a starter goes UNDER on strikeouts (early hook / diminished stuff), his team’s win probability falls.\nPortfolio Orthogonality: At the traded-ROI level (where both sides of ML and both starters’ K-Unders fire), same-game (\\(r = +0.037\\)) and same-date (\\(r = -0.068\\)) ROI correlations are near zero—confirming structural diversification potential if and only if a genuinely positive-EV pre-game ML signal is developed in the future.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#gate-3-unified-10000-causal-s2-portfolio-backtest",
+    "href": "analyses/88_cross_market_s2_portfolio.html#gate-3-unified-10000-causal-s2-portfolio-backtest",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "6. Gate 3 — Unified $10,000 Causal S2 Portfolio Backtest",
+    "text": "6. Gate 3 — Unified $10,000 Causal S2 Portfolio Backtest\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nPortfolio\nOrders\nGames\nStaked (\\()| Net PnL (\\))\nNet ROI (%)\n95% CI\nMax DD (%)\nCalmar\nSharpe\n\n\n\n\n\nP0_ML_Only\n544\n544\n5766.89\n-516.89\n-8.96\n[-18.86%, +0.40%]\n-6.06\n-0.85\n-2.88\n\n\nP1_KProp_Only\n2841\n893\n41781.08\n3958.92\n9.48\n[+5.74%, +13.29%]\n-3.47\n11.42\n5.61\n\n\nP2_Combined_Naive\n3385\n1011\n47545.45\n3441.55\n7.24\n[+3.58%, +10.73%]\n-4.45\n7.74\n4.69\n\n\nP3_Combined_S2_Gated\n2841\n893\n41781.08\n3958.92\n9.48\n[+5.55%, +13.34%]\n-3.47\n11.42\n5.61\n\n\n\n\n\n\n\n\n\n\n\n\nKey Result: Naive cross-market mixing (P2_Combined_Naive) bled -$517 of live KXMLBKS alpha into efficient pre-game KXMLBGAME, cutting Calmar by -32.3% (11.42 → 7.74) and Sharpe by -16.5% (5.61 → 4.69). P3_Combined_S2_Gated automatically honored the causal H1 Efficiency Gate (ABSTAIN on KXMLBGAME) and preserved 100% of KXMLBKS performance (+$3,959, +9.48% ROI [+5.55%, +13.34%], -3.47% Max DD, Calmar = 11.42).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "analyses/88_cross_market_s2_portfolio.html#macro-5-tier-cross-impact-production-rule-adr-091",
+    "href": "analyses/88_cross_market_s2_portfolio.html#macro-5-tier-cross-impact-production-rule-adr-091",
+    "title": "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)",
+    "section": "7. Macro 5-Tier Cross-Impact & Production Rule (ADR-091)",
+    "text": "7. Macro 5-Tier Cross-Impact & Production Rule (ADR-091)\n\nTier 1–3 (Telemetry → Projections → Context): Sim-v4 pre-game win probabilities are well-calibrated (ECE = 0.020) but lack intraday lineup/injury news priced into Kalshi’s 1.0¢-wide closing line (+109 bps Log-Loss gap).\nTier 4 (Game Simulation): Use KXMLBGAME closing mid as a sharp external benchmark (Market_Prior_Blend alpha = 0.105 achieves ECE = 0.0117) when calibrating pre-game priors.\nTier 5 (Live Markets — ADR-091): Mandate an H1/Rolling Market-Efficiency Gate before activating any market leg in the S2 portfolio. For 2027 Opening Day, allocate 100% of live Tier-5 risk capital to KXMLBKS (M4 T5_NO_Only, Q_max = 25, &lt;= 2¢ IOC) and set w_KXMLBGAME = 0 until a pre-game signal clears positive OOS CLV and beats Kalshi_Open_60m Log-Loss.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "88. Cross-Market S2 Portfolio (EXP-091)"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab88_cross_market_s2_portfolio.html",
+    "href": "workbooks/lab88_cross_market_s2_portfolio.html",
+    "title": "Lab 88: Cross-Market S2 Portfolio — KXMLBGAME Efficiency & KXMLBKS Diversification",
+    "section": "",
+    "text": "Runnable Script: workbooks/lab88_cross_market_s2_portfolio.R | Companion Study: Study 88",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 88: Cross-Market S2 Portfolio"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab88_cross_market_s2_portfolio.html#learning-objectives",
+    "href": "workbooks/lab88_cross_market_s2_portfolio.html#learning-objectives",
+    "title": "Lab 88: Cross-Market S2 Portfolio — KXMLBGAME Efficiency & KXMLBKS Diversification",
+    "section": "Learning Objectives",
+    "text": "Learning Objectives\n\nAudit real-market efficiency on 1,108 locked 2026 H2 Kalshi KXMLBGAME pre-game moneyline markets using paired game-clustered Log-Loss bootstrap and Closing-Line Value (CLV).\nUnderstand sign-cancellation in cross-market correlation and why pitcher-venue signing (is_home_sp) reveals true physical coupling (\\(r = -0.0694\\)) between starter strikeout unders and team wins.\nVerify why a causal H1 Market-Efficiency Gate (ADR-091) protects live KXMLBKS S2 bankroll Calmar (11.42 vs 7.74 for naive mixing).",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 88: Cross-Market S2 Portfolio"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab88_cross_market_s2_portfolio.html#walkthrough-code",
+    "href": "workbooks/lab88_cross_market_s2_portfolio.html#walkthrough-code",
+    "title": "Lab 88: Cross-Market S2 Portfolio — KXMLBGAME Efficiency & KXMLBKS Diversification",
+    "section": "Walkthrough Code",
+    "text": "Walkthrough Code\nRscript workbooks/lab88_cross_market_s2_portfolio.R\n\n\nCode\n.libPaths(c(\"/mnt/storage/R/library\", .libPaths()))\nlibrary(mlbr)\nlibrary(arrow)\nlibrary(dplyr)\nlibrary(knitr)\n\nlake &lt;- mlbr::default_lake()\nscoring &lt;- arrow::read_parquet(file.path(lake, \"data/processed/exp091_kxmlbgame_scoring.parquet\"))\ncorr    &lt;- arrow::read_parquet(file.path(lake, \"data/processed/exp091_cross_market_corr.parquet\"))\nport    &lt;- arrow::read_parquet(file.path(lake, \"data/processed/exp091_portfolio_summary.parquet\"))\n\nkable(scoring |&gt; select(model, log_loss, delta_ll_vs_close, brier, ece), digits = 4)\n\n\n\n\n\nmodel\nlog_loss\ndelta_ll_vs_close\nbrier\nece\n\n\n\n\nSim_v4_Cal\n0.6822\n0.0109\n0.2446\n0.0230\n\n\nSim_v4_CVAP\n0.6833\n0.0121\n0.2452\n0.0267\n\n\nKalshi_Open_60m\n0.6714\n0.0001\n0.2394\n0.0193\n\n\nKalshi_Close_1m\n0.6713\n0.0000\n0.2393\n0.0179\n\n\nMarket_Prior_Blend\n0.6718\n0.0005\n0.2396\n0.0110\n\n\n\n\n\nCode\nkable(corr, digits = 4)\n\n\n\n\n\n\n\n\n\n\n\n\nscope\nn_pairs\npearson_r\nci_lo\nci_hi\n\n\n\n\nSame_Game_PitcherTeam_Win_vs_KUnder\n1237\n-0.0694\n-0.1260\n-0.0145\n\n\nSame_Game_Traded_ROI\n427\n0.0369\n-0.0572\n0.1303\n\n\nSame_Date_Traded_ROI\n86\n-0.0680\n-0.3410\n0.2450\n\n\n\n\n\nCode\nkable(port |&gt; select(portfolio, n_orders, net_pnl, net_roi_pct, max_dd_pct, calmar, sharpe_ann), digits = 2)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nportfolio\nn_orders\nnet_pnl\nnet_roi_pct\nmax_dd_pct\ncalmar\nsharpe_ann\n\n\n\n\nP0_ML_Only\n544\n-516.89\n-8.96\n-6.06\n-0.85\n-2.88\n\n\nP1_KProp_Only\n2841\n3958.92\n9.48\n-3.47\n11.42\n5.61\n\n\nP2_Combined_Naive\n3385\n3441.55\n7.24\n-4.45\n7.74\n4.69\n\n\nP3_Combined_S2_Gated\n2841\n3958.92\n9.48\n-3.47\n11.42\n5.61",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 88: Cross-Market S2 Portfolio"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab88_cross_market_s2_portfolio.html#key-takeaway",
+    "href": "workbooks/lab88_cross_market_s2_portfolio.html#key-takeaway",
+    "title": "Lab 88: Cross-Market S2 Portfolio — KXMLBGAME Efficiency & KXMLBKS Diversification",
+    "section": "Key Takeaway",
+    "text": "Key Takeaway\nNever mix an unverified or synthetic-backtested leg into a live portfolio: P2_Combined_Naive sacrificed -$517 and -32.3% Calmar by betting into efficient 1.0¢-spread KXMLBGAME markets, while P3_Combined_S2_Gated automatically abstained based strictly on H1 out-of-sample evidence.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 88: Cross-Market S2 Portfolio"
+    ]
   }
 ]
