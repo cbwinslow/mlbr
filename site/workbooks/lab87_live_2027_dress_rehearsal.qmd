@@ -1,0 +1,25 @@
+---
+title: "Lab 87: 2027 Live Feed-Lag, Depth Capacity & S2 Dress Rehearsal"
+subtitle: "Student Code-Along Companion to Study 87 (EXP-090 / ADR-090)"
+date: "2026-12-22"
+categories: [Workbook, Tier 5 Markets, Microstructure, 2027 Pre-Flight]
+---
+
+## Overview
+
+In this workbook you will audit the `EXP-090` (`2027` Live Dress Rehearsal) Gold frontier tables, verify `ADR-087` quadrature epistemic shrinkage from first principles, and inspect why `Q_max = 25–50` contracts is the Calmar-optimal live depth cap under realistic book-walking slippage.
+
+- **Runnable Script:** `workbooks/lab87_live_2027_dress_rehearsal.R`
+- **Full Study:** [Study 87 — 2027 Live Dress Rehearsal](../analyses/87_live_2027_dress_rehearsal.qmd)
+
+## Run the Lab
+
+```bash
+Rscript workbooks/lab87_live_2027_dress_rehearsal.R
+```
+
+## Key Mentor Checkpoints
+
+1. **Feed-Lag vs. Slippage Boundary:** Compare `2¢` IOC (`+3.58%` `[+0.29%]` at `60s`) against `3¢` IOC (crosses zero at `15s`).
+2. **Quadrature Shrinkage:** Verify `edge^2 / (edge^2 + se^2)` attenuates marginal `2¢` edges by `61%` while preserving `89%` of high-conviction `8¢` edges.
+3. **Capacity vs. Drawdown:** Explain why scaling `Q_max` from `25` to `100` contracts pushes effective slippage past `ADR-086`'s `2¢` threshold and quadruples Max DD.

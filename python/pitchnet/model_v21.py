@@ -126,21 +126,44 @@ def export_pitchnet_v21_onnx(
     dummy_cat = torch.zeros(2, 8, len(model_eval.cat_names), dtype=torch.long)
     dummy_ctx = torch.zeros(2, 8, 3, dtype=torch.float32)
 
-    torch.onnx.export(
-        model_eval,
-        (dummy_num, dummy_cat, dummy_ctx),
-        str(onnx_path),
-        input_names=["x_num", "x_cat", "next_ctx"],
-        output_names=["bin_logits", "bip_logits", "next_pitch_logits"],
-        dynamic_axes={
-            "x_num": {0: "batch", 1: "seq_len"},
-            "x_cat": {0: "batch", 1: "seq_len"},
-            "next_ctx": {0: "batch", 1: "seq_len"},
-            "bin_logits": {0: "batch", 1: "seq_len"},
-            "bip_logits": {0: "batch", 1: "seq_len"},
-            "next_pitch_logits": {0: "batch", 1: "seq_len"},
-        },
-        opset_version=opset_version,
-        dynamo=False,
-    )
+    import importlib.util
+    import warnings
+
+    if importlib.util.find_spec("onnxscript") is not None:
+        batch_dim = torch.export.Dim("batch", min=1)
+        seq_dim = torch.export.Dim("seq_len", min=1)
+        torch.onnx.export(
+            model_eval,
+            (dummy_num, dummy_cat, dummy_ctx),
+            str(onnx_path),
+            input_names=["x_num", "x_cat", "next_ctx"],
+            output_names=["bin_logits", "bip_logits", "next_pitch_logits"],
+            dynamic_shapes=(
+                {0: batch_dim, 1: seq_dim},
+                {0: batch_dim, 1: seq_dim},
+                {0: batch_dim, 1: seq_dim},
+            ),
+            opset_version=max(opset_version, 18),
+            dynamo=True,
+        )
+    else:
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", category=DeprecationWarning)
+            torch.onnx.export(
+                model_eval,
+                (dummy_num, dummy_cat, dummy_ctx),
+                str(onnx_path),
+                input_names=["x_num", "x_cat", "next_ctx"],
+                output_names=["bin_logits", "bip_logits", "next_pitch_logits"],
+                dynamic_axes={
+                    "x_num": {0: "batch", 1: "seq_len"},
+                    "x_cat": {0: "batch", 1: "seq_len"},
+                    "next_ctx": {0: "batch", 1: "seq_len"},
+                    "bin_logits": {0: "batch", 1: "seq_len"},
+                    "bip_logits": {0: "batch", 1: "seq_len"},
+                    "next_pitch_logits": {0: "batch", 1: "seq_len"},
+                },
+                opset_version=opset_version,
+                dynamo=False,
+            )
     return onnx_path

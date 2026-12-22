@@ -1,0 +1,160 @@
+{
+  "experiment": "EXP-089",
+  "mode": "full",
+  "elapsed_sec": 138.8,
+  "gate_pitcher_fip": false,
+  "gate_batter_iso": true,
+  "gate_team_crps": true,
+  "overall_status": "PARTIAL_OR_REJECTED",
+  "oos_benchmark": [
+    {
+      "domain": "Pitcher_FIP_2023_2026",
+      "model": "M1a_VST_Sqrt",
+      "n_oos": 1289,
+      "n_players": 615,
+      "rmse_base": 0.8654,
+      "rmse_cand": 0.8656,
+      "mae_base": 0.6483,
+      "mae_cand": 0.6488,
+      "bias_base": -0.0966,
+      "bias_cand": -0.097,
+      "delta_rmse_bps": 1.5554,
+      "ci_lo_bps": -11.0193,
+      "ci_hi_bps": 14.0715,
+      "p_improve": 0.3958
+    },
+    {
+      "domain": "Pitcher_FIP_2023_2026",
+      "model": "M1b_PECOTA_Bio_v3",
+      "n_oos": 1289,
+      "n_players": 615,
+      "rmse_base": 0.8654,
+      "rmse_cand": 0.8631,
+      "mae_base": 0.6483,
+      "mae_cand": 0.6482,
+      "bias_base": -0.0966,
+      "bias_cand": -0.0961,
+      "delta_rmse_bps": -27.2402,
+      "ci_lo_bps": -61.114,
+      "ci_hi_bps": 8.4099,
+      "p_improve": 0.9352
+    },
+    {
+      "domain": "Pitcher_FIP_Locked_2026",
+      "model": "M1b_PECOTA_Bio_v3",
+      "n_oos": 322,
+      "n_players": 322,
+      "rmse_base": 0.8793,
+      "rmse_cand": 0.8729,
+      "mae_base": 0.6674,
+      "mae_cand": 0.663,
+      "bias_base": -0.1302,
+      "bias_cand": -0.1249,
+      "delta_rmse_bps": -72.5433,
+      "ci_lo_bps": -145.8291,
+      "ci_hi_bps": 0.7885,
+      "p_improve": 0.972
+    },
+    {
+      "domain": "Pitcher_HRBF_2023_2026",
+      "model": "M1b_PECOTA_Bio_v3",
+      "n_oos": 1289,
+      "n_players": 615,
+      "rmse_base": 0.0113,
+      "rmse_cand": 0.0112,
+      "mae_base": 0.0087,
+      "mae_cand": 0.0086,
+      "bias_base": -0.0005,
+      "bias_cand": -0.0004,
+      "delta_rmse_bps": -124.2015,
+      "ci_lo_bps": -182.4905,
+      "ci_hi_bps": -65.1368,
+      "p_improve": 1
+    },
+    {
+      "domain": "Batter_ISO_Locked_2026",
+      "model": "M1_HawkEye_ISO",
+      "n_oos": 321,
+      "n_players": 321,
+      "rmse_base": 0.0397,
+      "rmse_cand": 0.0385,
+      "mae_base": 0.0313,
+      "mae_cand": 0.0303,
+      "bias_base": 0.0015,
+      "bias_cand": 0.0024,
+      "delta_rmse_bps": -316.2817,
+      "ci_lo_bps": -563.2161,
+      "ci_hi_bps": -57.9722,
+      "p_improve": 0.9915
+    }
+  ],
+  "backtest_2026": [
+    {
+      "model": "M0_Baseline",
+      "n_teams": 30,
+      "rmse_wins": 9.3115,
+      "mae_wins": 7.2421,
+      "r2_wins": 0.3245,
+      "spearman": 0.5078,
+      "cov80": 0.6,
+      "mean_crps": 5.447
+    },
+    {
+      "model": "M1_PECOTA_Bio_v3",
+      "n_teams": 30,
+      "rmse_wins": 9.1383,
+      "mae_wins": 7.0841,
+      "r2_wins": 0.2896,
+      "spearman": 0.4923,
+      "cov80": 0.6667,
+      "mean_crps": 5.2821
+    }
+  ],
+  "top5_2027": [
+    {
+      "team": "LAD",
+      "division": "NL West",
+      "mean_wins": 93.5511,
+      "wins_073": 98.0954,
+      "delta_wins_vs_073": -4.5443,
+      "p_playoffs": 0.9395,
+      "p_ws": 0.2386
+    },
+    {
+      "team": "MIL",
+      "division": "NL Central",
+      "mean_wins": 86.9651,
+      "wins_073": 89.0264,
+      "delta_wins_vs_073": -2.0613,
+      "p_playoffs": 0.7092,
+      "p_ws": 0.0685
+    },
+    {
+      "team": "SEA",
+      "division": "AL West",
+      "mean_wins": 86.8464,
+      "wins_073": 87.4978,
+      "delta_wins_vs_073": -0.6514,
+      "p_playoffs": 0.7515,
+      "p_ws": 0.0944
+    },
+    {
+      "team": "PHI",
+      "division": "NL East",
+      "mean_wins": 86.3516,
+      "wins_073": 88.2878,
+      "delta_wins_vs_073": -1.9362,
+      "p_playoffs": 0.6646,
+      "p_ws": 0.0592
+    },
+    {
+      "team": "AZ",
+      "division": "NL West",
+      "mean_wins": 85.347,
+      "wins_073": 81.9549,
+      "delta_wins_vs_073": 3.3921,
+      "p_playoffs": 0.6075,
+      "p_ws": 0.0399
+    }
+  ]
+}

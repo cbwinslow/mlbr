@@ -1,0 +1,25 @@
+---
+title: "Lab 86: PECOTA-Bio v3 — Unified 2027 Projections & Proper CRPS"
+subtitle: "Student Code-Along Companion to Study 86 (EXP-089 / ADR-089)"
+date: "2026-12-22"
+categories: [Workbook, Tier 2 Projections, Proper Scoring, 2027 Bracket]
+---
+
+## Overview
+
+In this workbook you will inspect the audited `EXP-089` (`PECOTA-Bio v3`) Gold tables, verify the exact $O(n \log n)$ empirical **CRPS** proper scoring rule from first principles, and compare the refreshed `2027` 30-team win totals and 12-team playoff odds against `EXP-073`.
+
+- **Runnable Script:** `workbooks/lab86_pecota_bio_v3_2027_refresh.R`
+- **Full Study:** [Study 86 — PECOTA-Bio v3 2027 Refresh](../analyses/86_pecota_bio_v3_2027_refresh.qmd)
+
+## Run the Lab
+
+```bash
+Rscript workbooks/lab86_pecota_bio_v3_2027_refresh.R
+```
+
+## Key Mentor Checkpoints
+
+1. **Signal-to-Noise Across Targets:** Why do `HR/BF` (`-124.2 bps`) and Hawk-Eye `ISO` (`-316.3 bps`) respond more strongly than pooled 3-outcome `FIP` (`-27.2 bps`)?
+2. **Proper Scoring & CRN:** Verify `emp_crps(c(0, 1), 0.5) == 0.25` and trace why Common Random Numbers isolate true roster lift (`CRPS 5.45 → 5.28 W`).
+3. **Postseason Ace & Seed Leverage:** Explain why `LAD` remains the `23.9%` WS favorite despite regressing from `98.1` to `93.6` projected regular-season wins.

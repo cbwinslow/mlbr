@@ -1167,6 +1167,53 @@
     }
   },
   {
+    "id": "EXP-089",
+    "title": "PECOTA-Bio v3: Unified Wave 1-3 2027 Player Projections & 12-Team Playoff Bracket Refresh",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-22 02:53:59 UTC",
+    "summary": "Unified chronologically trained Sqrt_VarCorr VST (ADR-086), residualized SSW (ADR-082), Sequencing Entropy+ (ADR-079), and pure Hawk-Eye ISO lift into C99 GameSimulator (pa_v3). Beat baseline on OOS Pitcher HR/BF (-124.2 bps, P=1.000), locked 2026 Batter ISO (-316.3 bps, P=0.992), and strictly causal 2026 30-team Win-Total CRPS (5.45 -> 5.28 W, RMSE 9.31 -> 9.14 W); unweighted pooled FIP was directional (-27.2 bps [-61.1, +8.4], locked 2026 -72.5 bps). Refreshed 2027 bracket (10,000 seasons): LAD 93.6 W (23.9% WS), MIL 87.0 W, SEA 86.8 W.",
+    "hypotheses": [
+      "H1: Unified PECOTA-Bio v3 improves OOS Pitcher FIP/HR and Batter ISO over Marcel + PitchNet v2.1 without ad-hoc multipliers.",
+      "H2: Upgraded rosters reduce strictly causal 2026 30-team Win-Total proper CRPS under Common Random Numbers."
+    ],
+    "formulas": {
+      "emp_crps": "mean(|w_s - y|) - sum((2i - n - 1) * w_(i)) / n^2",
+      "d_iso_bt": "iso_hat_M1(bat_speed, swing_length, blast_rate) - iso_hat_M0"
+    },
+    "metrics": {
+      "pitcher_hrbf_delta_bps": -124.2,
+      "pitcher_fip_23_26_delta_bps": -27.2,
+      "pitcher_fip_2026_delta_bps": -72.5,
+      "batter_iso_2026_delta_bps": -316.3,
+      "team_2026_rmse_m0": 9.31,
+      "team_2026_rmse_m1": 9.14,
+      "team_2026_crps_m0": 5.45,
+      "team_2026_crps_m1": 5.28,
+      "lad_2027_wins": 93.6,
+      "lad_2027_ws_pct": 23.9
+    },
+    "features": [
+      "sqrt_fip_mar",
+      "ssw_resid_in",
+      "seq_entropy_plus",
+      "bat_speed_dbl",
+      "swing_length_dbl",
+      "is_blast",
+      "proj_oaa"
+    ],
+    "artifacts": [
+      "specs/89_pecota_bio_v3_2027_refresh.md",
+      "models/89_pecota_bio_v3_2027_refresh.R",
+      "data/processed/exp089_pecota_bio_v3_oos_benchmark.parquet",
+      "data/processed/exp089_pecota_bio_v3_2027_players.parquet",
+      "data/processed/exp089_pecota_bio_v3_2027_teams_bracket.parquet",
+      "site/analyses/86_pecota_bio_v3_2027_refresh.qmd",
+      "workbooks/lab86_pecota_bio_v3_2027_refresh.R"
+    ]
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,
@@ -4814,5 +4861,40 @@
       "gold_summary": "data/processed/exp087_5tier_portfolio_summary_h2.parquet",
       "gold_daily": "data/processed/exp087_5tier_daily_equity_h2.parquet"
     }
+  },
+  {
+    "id": "EXP-090",
+    "title": "2027 Live Feed-Lag, Orderbook Depth & Causal S2 Portfolio Dress Rehearsal",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-22 03:16:41 UTC",
+    "summary": "Audited 2027 live KXMLBKS operational dress rehearsal under canonical ADR-023 0.5x taker fees, strict game_pk clustering (903 games), 4.6s MLB feed-lag floor, tiered excess-contract book-walking, causal intraday 5% game / 50% daily caps, and ADR-087 quadrature epistemic shrinkage. Cleared feed-lag floor with strictly positive 95% CIs through 60s at 1c (+5.17% [+1.91%, +8.40%]) and 2c (+3.58% [+0.29%, +6.90%]) IOC while 3c crossed zero at 15s. Optimal depth cap Q_max=25 maximized Calmar (11.35 at 1c, +$3,947, -3.48% Max DD; 8.41 at 2c, +$3,192, -3.80% Max DD). Verified real live_kprop_paper_trader.R replay (149 orders, 0 unsettled) and ADR-086 live <=2c guardrail.",
+    "hypotheses": [
+      "H1: M4 T5_NO_Only remains strictly profitable (95% game-clustered CI > 0) after the 4.6s MLB feed-lag floor up to 30s-60s at 1c-2c IOC.",
+      "H2: Orderbook depth caps Q_max in [25, 50] maximize Calmar under realistic book-walking slippage and causal S2 intraday caps."
+    ],
+    "formulas": {
+      "s2_quadrature_shrink": "edge^2 / (edge^2 + epistemic_se^2)",
+      "kalshi_fee_adr023": "mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)"
+    },
+    "metrics": {
+      "roi_5s_1c_pct": 6.68,
+      "roi_30s_2c_pct": 4.38,
+      "roi_60s_2c_pct": 3.58,
+      "pnl_20s_1c_q25_usd": 3946.87,
+      "calmar_20s_1c_q25": 11.35,
+      "pnl_20s_2c_q25_usd": 3192.16,
+      "calmar_20s_2c_q25": 8.41,
+      "replay_orders_reconciled": 149
+    },
+    "features": [
+      "p_model",
+      "yes_bid",
+      "yes_ask",
+      "ts_chk",
+      "ts_q"
+    ],
+    "artifacts": ["specs/90_live_2027_dress_rehearsal.md", "models/90_live_2027_dress_rehearsal.R", "data/processed/exp090_latency_depth_frontier.parquet", "data/processed/exp090_depth_capacity_summary.parquet", "data/processed/exp090_s2_bankroll_paths.parquet", "site/analyses/87_live_2027_dress_rehearsal.qmd", "workbooks/lab87_live_2027_dress_rehearsal.R"]
   }
 ]

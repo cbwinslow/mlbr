@@ -1,0 +1,77 @@
+---
+title: "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal"
+subtitle: "EXP-090 — Surviving the 4.6s MLB Feed-Lag Floor, Tiered Book-Walking Capacity & Automated EOD Reconciliation"
+date: "2026-12-22"
+categories: [Tier 5 Markets, Live Execution, Microstructure, S2 Portfolio, 2027 Pre-Flight]
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+## 1. Executive Summary & Q-CRISP Verdict
+
+`EXP-090` executes the final pre-season operational dress rehearsal for `2027` live `KXMLBKS` trading, uniting the `4.6s` MLB feed-lag finding (`docs/NOTES_FROM_MLBPY.md`), canonical `ADR-023` `0.5x` Kalshi taker fees (`mlbr::kalshi_taker_fee()`), `ADR-085` game-clustered inference, `ADR-086` `<= 2¢` IOC guardrails, `ADR-087` quadrature epistemic Kelly sizing, and a real end-to-end replay of `R/live_kprop_paper_trader.R`.
+
+- **Pre-Registered Verdict (`VALIDATED` — All 3 Operational Gates Passed):**
+  1. **Feed-Lag Floor Survival (`5s–60s`, `1¢–2¢` IOC, `903` games, `4,000`-rep game-clustered bootstrap):**
+     - `5s` (`4.6s` feed-lag floor) @ `1¢` IOC: **`+6.68%`** `[+3.35%, +9.86%]` (`100%` fill)
+     - `5s` @ `2¢` IOC: **`+5.04%`** `[+1.69%, +8.12%]` (`99.8%` fill)
+     - `30s` @ `1¢` IOC: **`+6.00%`** `[+2.82%, +9.30%]` (`98.8%` fill)
+     - `30s` @ `2¢` IOC: **`+4.38%`** `[+1.13%, +7.56%]` (`98.4%` fill)
+     - `60s` @ `2¢` IOC: **`+3.58%`** `[+0.29%, +6.90%]` (`96.6%` fill) — whereas `3¢` IOC crosses zero at `15s` (`ci_lo = -0.002%`), independently reconfirming `ADR-086`'s hard `<= 2¢` live boundary.
+  2. **Calmar-Optimal Orderbook Depth Cap (`20s` delay, `$10,000` Causal `S2_Corr_Epistemic` Bankroll, `1` best-edge strike/inning):**
+     - **`Q_max = 25` contracts** maximizes risk-adjusted efficiency: **`+$3,947` (`+39.5%` bankroll, `9.44%` ROI, `-3.48%` Max DD, `11.35` Calmar)** at `1¢` IOC, and **`+$3,192` (`+31.9%` bankroll, `7.80%` ROI, `-3.80%` Max DD, `8.41` Calmar)** at `2¢` IOC.
+     - Scaling to `Q_max = 100` walks the book to `3.11¢` effective slippage, nearly quadrupling Max DD (`-3.80% → -14.94%`) and dropping Calmar from `8.41` to `6.54`.
+  3. **End-to-End `R/live_kprop_paper_trader.R` Dress Rehearsal (`PASS`):** Confirmed `ADR-086` blocks `--mode live --slippage-c 3` while allowing `live <= 2¢` and `replay <= 5¢`, and reconciled `149` deduplicated paper orders (`2026-07-01..2026-07-05`, `$6,472` staked, `+$1,110` net PnL) with `0` settlement discrepancies.
+
+---
+
+## 2. Literature & Microstructure Grounding
+
+- **Foucault / Latency Adverse Selection (`/srv/kb`):** Informed market makers reprice ~`4.6s` ahead of official MLB StatsAPI play-end stamps; taker strategies must clear both spread+fee and stale-quote pick-off.
+- **Shafer (2021) & `ADR-085`:** Game-clustered linear composite martingales (`game_pk` clusters, cost-weighted via `weights = c_eff`) preserve anytime-valid inference across correlated innings and opposing starters.
+- **Note on Candle Granularity:** `kalshi_candle` is 1-minute resolution, so sub-minute delays (`0s`, `5s`, `15s`, `30s`) only shift fills when `ts_chk + dly` crosses a minute boundary—making live tick-level logging a high-priority `2027` telemetry add-on.
+
+---
+
+## 3. Feed-Lag & IOC Slippage Frontier (Game-Clustered 95% CI)
+
+![EXP-090 Feed-Lag & IOC Slippage ROI](../../models/fig_90_feedlag_slippage_roi.png)
+
+---
+
+## 4. Orderbook Depth Capacity & Causal `S2_Corr_Epistemic` Trajectory
+
+![EXP-090 Orderbook Depth Capacity Frontier](../../models/fig_90_depth_capacity_frontier.png)
+
+![EXP-090 Causal S2 Dress Rehearsal Equity](../../models/fig_90_s2_dress_rehearsal_equity.png)
+
+| Base IOC | Depth Cap ($Q_{\max}$) | Eff. Slippage | Orders | Staked (USD) | Net P&L (USD) | Net ROI | Max DD | Ann. Sharpe | Calmar |
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1¢` | `10` | `1.00¢` | 2,841 | \$16,777 | +\$1,568 | `+9.34%` | `-1.50%` | `5.57` | `10.44` |
+| **`1¢`** | **`25`** | **`1.00¢`** | **2,841** | **\$41,793** | **+\$3,947** | **`+9.44%`** | **`-3.48%`** | **`5.59`** | **`11.35`** |
+| `1¢` | `50` | `1.25¢` | 2,841 | \$83,592 | +\$7,542 | `+9.02%` | `-6.76%` | `5.33` | `11.15` |
+| `1¢` | `100` | `2.12¢` | 2,842 | \$168,752 | +\$12,703 | `+7.53%` | `-14.09%` | `4.57` | `9.02` |
+| `2¢` | `10` | `2.00¢` | 2,780 | \$16,543 | +\$1,261 | `+7.62%` | `-1.71%` | `4.67` | `7.38` |
+| **`2¢`** | **`25`** | **`2.00¢`** | **2,780** | **\$40,931** | **+\$3,192** | **`+7.80%`** | **`-3.80%`** | **`4.78`** | **`8.41`** |
+| `2¢` | `50` | `2.25¢` | 2,781 | \$81,408 | +\$6,013 | `+7.39%` | `-7.18%` | `4.55` | `8.38` |
+| `2¢` | `100` | `3.11¢` | 2,781 | \$163,105 | +\$9,773 | `+5.99%` | `-14.94%` | `3.81` | `6.54` |
+
+---
+
+## 5. Adversarial Audit Hardening
+
+An independent read-only audit caught and resolved 2 blocking and 3 major items before final runs:
+1. Replaced full-start intraday `cl_sum` scaling with strictly causal sequential `ts_q` budget accumulators (`5%` per `game_pk`, `50%` daily cap).
+2. Replaced tautological settlement checks with a live `R/live_kprop_paper_trader.R --mode replay --slippage-c 2` subprocess run and exact bankroll reconciliation.
+3. Applied book-walking slippage strictly to actual excess contracts `> 25` rather than penalizing small orders by `Q_max`.
+4. Switched to canonical `mlbr::kalshi_taker_fee(..., multiplier = 0.5)` (`ADR-023`) and exact `ADR-087` quadrature epistemic shrinkage `edge^2 / (edge^2 + se^2)` with 1 best-edge strike/inning.
+
+---
+
+## 6. Reproducibility & Companion Lab
+
+- **Script:** `models/90_live_2027_dress_rehearsal.R --full`
+- **Gold Parquets (`ADR-021` compliant, zero raw tickers/prices):** `exp090_latency_depth_frontier.parquet`, `exp090_depth_capacity_summary.parquet`, `exp090_s2_bankroll_paths.parquet`
+- **Companion Lab:** [Lab 87: 2027 Live Dress Rehearsal](../workbooks/lab87_live_2027_dress_rehearsal.qmd) (`workbooks/lab87_live_2027_dress_rehearsal.R`).

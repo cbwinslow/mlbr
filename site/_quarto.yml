@@ -237,6 +237,10 @@ website:
               href: workbooks/lab84_sqrt_fip_and_latency_execution.qmd
             - text: "Lab 85: Unified 5-Tier Portfolio"
               href: workbooks/lab85_unified_5tier_portfolio.qmd
+            - text: "Lab 86: PECOTA-Bio v3 & 2027 Bracket"
+              href: workbooks/lab86_pecota_bio_v3_2027_refresh.qmd
+            - text: "Lab 87: 2027 Live Dress Rehearsal"
+              href: workbooks/lab87_live_2027_dress_rehearsal.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -411,6 +415,10 @@ website:
               href: analyses/84_sqrt_fip_and_latency_execution.qmd
             - text: "85. Unified 5-Tier Portfolio (EXP-087)"
               href: analyses/85_unified_5tier_portfolio.qmd
+            - text: "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+              href: analyses/86_pecota_bio_v3_2027_refresh.qmd
+            - text: "87. 2027 Live Dress Rehearsal (EXP-090)"
+              href: analyses/87_live_2027_dress_rehearsal.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

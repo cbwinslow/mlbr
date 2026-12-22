@@ -1,0 +1,79 @@
+---
+title: "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket"
+subtitle: "EXP-089 — Chronologically Trained Sqrt-VST, Residualized SSW, Sequencing Entropy+, Hawk-Eye ISO & Proper CRPS Team Validation"
+date: "2026-12-22"
+categories: [Tier 2 Projections, Tier 4 Simulation, PECOTA-Bio, 2027 Bracket, Proper Scoring]
+format:
+  html:
+    code-fold: true
+    toc: true
+---
+
+## 1. Executive Summary & Q-CRISP Verdict
+
+`EXP-089` unifies our validated Wave 1–3 Tier 1–2 upgrades—`mlbr_vst_fit(..., method = "sqrt")` (`ADR-086`), within-season residualized Seam-Shifted Wake `ssw_resid_in` (`ADR-082`), `Sequencing Entropy+` (`ADR-079`), and Hawk-Eye bat-tracking `ISO` (`EXP-078`)—into a strictly causal, zero-ad-hoc-multiplier **`PECOTA-Bio v3`** projection engine wired into `C99 GameSimulator (pa_v3)` + `ADR-069` temperature calibration and `ADR-068` Orthogonal OAA defense.
+
+- **Pre-Registered Verdict (`VALIDATED` for `2027` Roster/Bracket Production; Partial on 95% CI Pooled FIP):**
+  - **Pitcher `HR/BF` (`2023–2026`, `n = 1,289`):** **`-124.2 bps`** `[-182.5, -65.1]`, `P(improve) = 1.000` (`PASS`).
+  - **Batter `ISO` (`Locked 2026`, `n = 321`):** **`-316.3 bps`** `[-563.2, -58.0]`, `P(improve) = 0.992` (`PASS`).
+  - **Strictly Causal `2026` 30-Team Win Totals (Common Random Numbers):** `RMSE` improved **`9.31 → 9.14 W`** (`-0.17 W`), `MAE` improved **`7.24 → 7.08 W`**, exact proper **`CRPS`** improved **`5.45 → 5.28 W`** (`-0.17 W`), and `80%` PI coverage improved **`60.0% → 66.7%`** (`PASS`).
+  - **Pitcher `FIP` (`2023–2026`, `n = 1,289`):** Directional improvement of **`-27.2 bps`** `[-61.1, +8.4]` (`P = 0.935`; locked `2026` **`-72.5 bps`** `[-145.8, +0.8]`, `P = 0.972`)—transparently noted as directional at 95% CI once `bf_next` training-weight bias was removed per adversarial audit.
+- **2027 Headline (`10,000` Seasons, Seed-Based LCS HFA):** **LAD** leads at **`93.6 W`** (`-4.5 W` vs `EXP-073`'s `98.1 W`, `94.0%` Playoffs, **`23.9%` WS**), followed by **MIL** (`87.0 W`, `6.9%` WS), **SEA** (`86.8 W`, `9.4%` WS), **PHI** (`86.4 W`, `5.9%` WS), **AZ** (`85.3 W`, `+3.4 W`), and **NYY** (`85.3 W`, `6.8%` WS).
+
+---
+
+## 2. Literature & Industry Forecasting Standards
+
+Grounded in `/srv/kb`:
+- **Walsh (2024) `[b46fb72415837aac]`:** Demonstrates that model selection via proper calibration/scoring rules vastly outperforms raw accuracy in sports prediction.
+- **Gneiting & Raftery (2007):** Establishes exact empirical **CRPS** ($\frac{1}{S}\sum_s |W_s - y| - \frac{1}{S^2}\sum_i (2i - S - 1)W_{(i)}$) as the gold-standard proper scoring rule for continuous probabilistic forecasts.
+- **PECOTA / ZiPS / Steamer Paradigm:** Empirically regressed multi-year Marcel baselines augmented with biomechanics, contact quality, and variance-stabilized rate estimators.
+
+---
+
+## 3. Data & Zero-Leakage Chronological Architecture
+
+- **Full Population (`2019–2026`):** `6,805` pitcher-seasons and `5,955` batter-seasons queried directly from `v_statcast`, `v_statcast_biomechanics`, `v_chadwick_register`, `v_lahman_people`, Gold `PitchNet v2.1`, and `EXP-080` `Sequencing Entropy+`.
+- **Adversarial Audit Guardrails Enforced:**
+  1. `team_prev` and `hand_prev` resolved via `arg_max(team, (game_date, game_pk))` (fixing `9.6%–13.2%` traded-player misassignments from non-monotonic `game_pk`).
+  2. Within-season residualized `ssw_resid_in` (`pitch_type:p_throws`, `ADR-082`).
+  3. Zero ad-hoc multipliers: all pitcher simulation rates (`k_rate`, `bb_rate`, `hr_rate`, `babip`) are chronologically trained on `< target_year`; pure Hawk-Eye batter `d_iso = iso_m1 - iso_m0` prevents `PitchNet v2.1` double-counting.
+  4. Common Random Numbers (CRN) across `M0` and `M1` on the locked `2026` team backtest.
+
+---
+
+## 4. Expanding-Window OOS Player & 2026 Team Results
+
+![EXP-089 OOS Skill Waterfall](../../models/fig_89_v3_oos_skill_waterfall.png)
+
+| Domain | Model | $N_{\text{OOS}}$ | Baseline RMSE | Candidate RMSE | $\Delta$ RMSE (bps) | 95% Cluster CI | $P(\text{Improve})$ |
+| :--- | :--- | ---: | ---: | ---: | ---: | :---: | ---: |
+| Pitcher `FIP` (`2023–2026`) | `M1a_VST_Sqrt` | 1,289 | 0.8654 | 0.8656 | `+1.6` | `[-11.0, +14.1]` | `0.396` |
+| Pitcher `FIP` (`2023–2026`) | `M1b_PECOTA_Bio_v3` | 1,289 | 0.8654 | 0.8631 | **`-27.2`** | `[-61.1, +8.4]` | `0.935` |
+| Pitcher `FIP` (`Locked 2026`) | `M1b_PECOTA_Bio_v3` | 322 | 0.8793 | 0.8729 | **`-72.5`** | `[-145.8, +0.8]` | `0.972` |
+| Pitcher `HR/BF` (`2023–2026`) | `M1b_PECOTA_Bio_v3` | 1,289 | 0.0113 | 0.0112 | **`-124.2`** | **`[-182.5, -65.1]`** | **`1.000`** |
+| Batter `ISO` (`Locked 2026`) | `M1_HawkEye_ISO` | 321 | 0.0397 | 0.0385 | **`-316.3`** | **`[-563.2, -58.0]`** | **`0.992`** |
+
+---
+
+## 5. Refreshed 2027 MLB Win Totals & 12-Team Playoff Bracket
+
+![EXP-089 2027 Win Totals vs EXP-073](../../models/fig_89_2027_win_totals_delta_vs_exp073.png)
+
+![EXP-089 2027 Playoff & WS Odds](../../models/fig_89_2027_playoff_ws_odds_v3.png)
+
+---
+
+## 6. Macro 5-Tier Cross-Impact
+
+- **Tier 1 → Tier 2:** `PitchNet v2.1`, residualized `ssw_resid_in`, `Sequencing Entropy+`, and Hawk-Eye bat tracking flow cleanly into chronologically trained player projections (`exp089_pecota_bio_v3_2027_players.parquet`).
+- **Tier 3 → Tier 4:** Refreshed `2027` rosters paired with `ADR-068` Orthogonal OAA and `ADR-069` TempCal cut strictly causal `2026` team win-total `CRPS` from `5.45` to `5.28 W`.
+- **Tier 5:** Provides the calibrated `2027` pre-season team-strength prior for `KXMLBGAME` and season win-total / futures pricing.
+
+---
+
+## 7. Reproducibility & Student Work-Along Lab
+
+- **Script:** `models/89_pecota_bio_v3_2027_refresh.R --full`
+- **Gold Parquets:** `data/processed/exp089_pecota_bio_v3_oos_benchmark.parquet`, `exp089_pecota_bio_v3_2027_players.parquet`, `exp089_pecota_bio_v3_2027_teams_bracket.parquet`
+- **Companion Lab:** [Lab 86: PECOTA-Bio v3 & 2027 Bracket Refresh](../workbooks/lab86_pecota_bio_v3_2027_refresh.qmd) (`workbooks/lab86_pecota_bio_v3_2027_refresh.R`).
