@@ -17938,5 +17938,281 @@
       "Q-CRISP Research Series",
       "Study 17: Batter HR & Total Bases Props"
     ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "",
+    "text": "EXP-089 unifies our validated Wave 1–3 Tier 1–2 upgrades—mlbr_vst_fit(..., method = \"sqrt\") (ADR-086), within-season residualized Seam-Shifted Wake ssw_resid_in (ADR-082), Sequencing Entropy+ (ADR-079), and Hawk-Eye bat-tracking ISO (EXP-078)—into a strictly causal, zero-ad-hoc-multiplier PECOTA-Bio v3 projection engine wired into C99 GameSimulator (pa_v3) + ADR-069 temperature calibration and ADR-068 Orthogonal OAA defense.\n\nPre-Registered Verdict (VALIDATED for 2027 Roster/Bracket Production; Partial on 95% CI Pooled FIP):\n\nPitcher HR/BF (2023–2026, n = 1,289): -124.2 bps [-182.5, -65.1], P(improve) = 1.000 (PASS).\nBatter ISO (Locked 2026, n = 321): -316.3 bps [-563.2, -58.0], P(improve) = 0.992 (PASS).\nStrictly Causal 2026 30-Team Win Totals (Common Random Numbers): RMSE improved 9.31 → 9.14 W (-0.17 W), MAE improved 7.24 → 7.08 W, exact proper CRPS improved 5.45 → 5.28 W (-0.17 W), and 80% PI coverage improved 60.0% → 66.7% (PASS).\nPitcher FIP (2023–2026, n = 1,289): Directional improvement of -27.2 bps [-61.1, +8.4] (P = 0.935; locked 2026 -72.5 bps [-145.8, +0.8], P = 0.972)—transparently noted as directional at 95% CI once bf_next training-weight bias was removed per adversarial audit.\n\n2027 Headline (10,000 Seasons, Seed-Based LCS HFA): LAD leads at 93.6 W (-4.5 W vs EXP-073’s 98.1 W, 94.0% Playoffs, 23.9% WS), followed by MIL (87.0 W, 6.9% WS), SEA (86.8 W, 9.4% WS), PHI (86.4 W, 5.9% WS), AZ (85.3 W, +3.4 W), and NYY (85.3 W, 6.8% WS).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#executive-summary-q-crisp-verdict",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#executive-summary-q-crisp-verdict",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "",
+    "text": "EXP-089 unifies our validated Wave 1–3 Tier 1–2 upgrades—mlbr_vst_fit(..., method = \"sqrt\") (ADR-086), within-season residualized Seam-Shifted Wake ssw_resid_in (ADR-082), Sequencing Entropy+ (ADR-079), and Hawk-Eye bat-tracking ISO (EXP-078)—into a strictly causal, zero-ad-hoc-multiplier PECOTA-Bio v3 projection engine wired into C99 GameSimulator (pa_v3) + ADR-069 temperature calibration and ADR-068 Orthogonal OAA defense.\n\nPre-Registered Verdict (VALIDATED for 2027 Roster/Bracket Production; Partial on 95% CI Pooled FIP):\n\nPitcher HR/BF (2023–2026, n = 1,289): -124.2 bps [-182.5, -65.1], P(improve) = 1.000 (PASS).\nBatter ISO (Locked 2026, n = 321): -316.3 bps [-563.2, -58.0], P(improve) = 0.992 (PASS).\nStrictly Causal 2026 30-Team Win Totals (Common Random Numbers): RMSE improved 9.31 → 9.14 W (-0.17 W), MAE improved 7.24 → 7.08 W, exact proper CRPS improved 5.45 → 5.28 W (-0.17 W), and 80% PI coverage improved 60.0% → 66.7% (PASS).\nPitcher FIP (2023–2026, n = 1,289): Directional improvement of -27.2 bps [-61.1, +8.4] (P = 0.935; locked 2026 -72.5 bps [-145.8, +0.8], P = 0.972)—transparently noted as directional at 95% CI once bf_next training-weight bias was removed per adversarial audit.\n\n2027 Headline (10,000 Seasons, Seed-Based LCS HFA): LAD leads at 93.6 W (-4.5 W vs EXP-073’s 98.1 W, 94.0% Playoffs, 23.9% WS), followed by MIL (87.0 W, 6.9% WS), SEA (86.8 W, 9.4% WS), PHI (86.4 W, 5.9% WS), AZ (85.3 W, +3.4 W), and NYY (85.3 W, 6.8% WS).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#literature-industry-forecasting-standards",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#literature-industry-forecasting-standards",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "2. Literature & Industry Forecasting Standards",
+    "text": "2. Literature & Industry Forecasting Standards\nGrounded in /srv/kb: - Walsh (2024) [b46fb72415837aac]: Demonstrates that model selection via proper calibration/scoring rules vastly outperforms raw accuracy in sports prediction. - Gneiting & Raftery (2007): Establishes exact empirical CRPS (\\(\\frac{1}{S}\\sum_s |W_s - y| - \\frac{1}{S^2}\\sum_i (2i - S - 1)W_{(i)}\\)) as the gold-standard proper scoring rule for continuous probabilistic forecasts. - PECOTA / ZiPS / Steamer Paradigm: Empirically regressed multi-year Marcel baselines augmented with biomechanics, contact quality, and variance-stabilized rate estimators.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#data-zero-leakage-chronological-architecture",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#data-zero-leakage-chronological-architecture",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "3. Data & Zero-Leakage Chronological Architecture",
+    "text": "3. Data & Zero-Leakage Chronological Architecture\n\nFull Population (2019–2026): 6,805 pitcher-seasons and 5,955 batter-seasons queried directly from v_statcast, v_statcast_biomechanics, v_chadwick_register, v_lahman_people, Gold PitchNet v2.1, and EXP-080 Sequencing Entropy+.\nAdversarial Audit Guardrails Enforced:\n\nteam_prev and hand_prev resolved via arg_max(team, (game_date, game_pk)) (fixing 9.6%–13.2% traded-player misassignments from non-monotonic game_pk).\nWithin-season residualized ssw_resid_in (pitch_type:p_throws, ADR-082).\nZero ad-hoc multipliers: all pitcher simulation rates (k_rate, bb_rate, hr_rate, babip) are chronologically trained on &lt; target_year; pure Hawk-Eye batter d_iso = iso_m1 - iso_m0 prevents PitchNet v2.1 double-counting.\nCommon Random Numbers (CRN) across M0 and M1 on the locked 2026 team backtest.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#expanding-window-oos-player-2026-team-results",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#expanding-window-oos-player-2026-team-results",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "4. Expanding-Window OOS Player & 2026 Team Results",
+    "text": "4. Expanding-Window OOS Player & 2026 Team Results\n\n\n\nEXP-089 OOS Skill Waterfall\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDomain\nModel\n\\(N_{\\text{OOS}}\\)\nBaseline RMSE\nCandidate RMSE\n\\(\\Delta\\) RMSE (bps)\n95% Cluster CI\n\\(P(\\text{Improve})\\)\n\n\n\n\nPitcher FIP (2023–2026)\nM1a_VST_Sqrt\n1,289\n0.8654\n0.8656\n+1.6\n[-11.0, +14.1]\n0.396\n\n\nPitcher FIP (2023–2026)\nM1b_PECOTA_Bio_v3\n1,289\n0.8654\n0.8631\n-27.2\n[-61.1, +8.4]\n0.935\n\n\nPitcher FIP (Locked 2026)\nM1b_PECOTA_Bio_v3\n322\n0.8793\n0.8729\n-72.5\n[-145.8, +0.8]\n0.972\n\n\nPitcher HR/BF (2023–2026)\nM1b_PECOTA_Bio_v3\n1,289\n0.0113\n0.0112\n-124.2\n[-182.5, -65.1]\n1.000\n\n\nBatter ISO (Locked 2026)\nM1_HawkEye_ISO\n321\n0.0397\n0.0385\n-316.3\n[-563.2, -58.0]\n0.992",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#refreshed-2027-mlb-win-totals-12-team-playoff-bracket",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#refreshed-2027-mlb-win-totals-12-team-playoff-bracket",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "5. Refreshed 2027 MLB Win Totals & 12-Team Playoff Bracket",
+    "text": "5. Refreshed 2027 MLB Win Totals & 12-Team Playoff Bracket\n\n\n\nEXP-089 2027 Win Totals vs EXP-073\n\n\n\n\n\nEXP-089 2027 Playoff & WS Odds",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#macro-5-tier-cross-impact",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#macro-5-tier-cross-impact",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "6. Macro 5-Tier Cross-Impact",
+    "text": "6. Macro 5-Tier Cross-Impact\n\nTier 1 → Tier 2: PitchNet v2.1, residualized ssw_resid_in, Sequencing Entropy+, and Hawk-Eye bat tracking flow cleanly into chronologically trained player projections (exp089_pecota_bio_v3_2027_players.parquet).\nTier 3 → Tier 4: Refreshed 2027 rosters paired with ADR-068 Orthogonal OAA and ADR-069 TempCal cut strictly causal 2026 team win-total CRPS from 5.45 to 5.28 W.\nTier 5: Provides the calibrated 2027 pre-season team-strength prior for KXMLBGAME and season win-total / futures pricing.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "analyses/86_pecota_bio_v3_2027_refresh.html#reproducibility-student-work-along-lab",
+    "href": "analyses/86_pecota_bio_v3_2027_refresh.html#reproducibility-student-work-along-lab",
+    "title": "86. PECOTA-Bio v3: Unified Wave 1–3 2027 Projections & 12-Team Playoff Bracket",
+    "section": "7. Reproducibility & Student Work-Along Lab",
+    "text": "7. Reproducibility & Student Work-Along Lab\n\nScript: models/89_pecota_bio_v3_2027_refresh.R --full\nGold Parquets: data/processed/exp089_pecota_bio_v3_oos_benchmark.parquet, exp089_pecota_bio_v3_2027_players.parquet, exp089_pecota_bio_v3_2027_teams_bracket.parquet\nCompanion Lab: Lab 86: PECOTA-Bio v3 & 2027 Bracket Refresh (workbooks/lab86_pecota_bio_v3_2027_refresh.R).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "86. PECOTA-Bio v3 & 2027 Bracket (EXP-089)"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab86_pecota_bio_v3_2027_refresh.html",
+    "href": "workbooks/lab86_pecota_bio_v3_2027_refresh.html",
+    "title": "Lab 86: PECOTA-Bio v3 — Unified 2027 Projections & Proper CRPS",
+    "section": "",
+    "text": "In this workbook you will inspect the audited EXP-089 (PECOTA-Bio v3) Gold tables, verify the exact \\(O(n \\log n)\\) empirical CRPS proper scoring rule from first principles, and compare the refreshed 2027 30-team win totals and 12-team playoff odds against EXP-073.\n\nRunnable Script: workbooks/lab86_pecota_bio_v3_2027_refresh.R\nFull Study: Study 86 — PECOTA-Bio v3 2027 Refresh",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 86: PECOTA-Bio v3 & 2027 Bracket"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#overview",
+    "href": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#overview",
+    "title": "Lab 86: PECOTA-Bio v3 — Unified 2027 Projections & Proper CRPS",
+    "section": "",
+    "text": "In this workbook you will inspect the audited EXP-089 (PECOTA-Bio v3) Gold tables, verify the exact \\(O(n \\log n)\\) empirical CRPS proper scoring rule from first principles, and compare the refreshed 2027 30-team win totals and 12-team playoff odds against EXP-073.\n\nRunnable Script: workbooks/lab86_pecota_bio_v3_2027_refresh.R\nFull Study: Study 86 — PECOTA-Bio v3 2027 Refresh",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 86: PECOTA-Bio v3 & 2027 Bracket"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#run-the-lab",
+    "href": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#run-the-lab",
+    "title": "Lab 86: PECOTA-Bio v3 — Unified 2027 Projections & Proper CRPS",
+    "section": "Run the Lab",
+    "text": "Run the Lab\nRscript workbooks/lab86_pecota_bio_v3_2027_refresh.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 86: PECOTA-Bio v3 & 2027 Bracket"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#key-mentor-checkpoints",
+    "href": "workbooks/lab86_pecota_bio_v3_2027_refresh.html#key-mentor-checkpoints",
+    "title": "Lab 86: PECOTA-Bio v3 — Unified 2027 Projections & Proper CRPS",
+    "section": "Key Mentor Checkpoints",
+    "text": "Key Mentor Checkpoints\n\nSignal-to-Noise Across Targets: Why do HR/BF (-124.2 bps) and Hawk-Eye ISO (-316.3 bps) respond more strongly than pooled 3-outcome FIP (-27.2 bps)?\nProper Scoring & CRN: Verify emp_crps(c(0, 1), 0.5) == 0.25 and trace why Common Random Numbers isolate true roster lift (CRPS 5.45 → 5.28 W).\nPostseason Ace & Seed Leverage: Explain why LAD remains the 23.9% WS favorite despite regressing from 98.1 to 93.6 projected regular-season wins.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 86: PECOTA-Bio v3 & 2027 Bracket"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html",
+    "href": "analyses/87_live_2027_dress_rehearsal.html",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "",
+    "text": "EXP-090 executes the final pre-season operational dress rehearsal for 2027 live KXMLBKS trading, uniting the 4.6s MLB feed-lag finding (docs/NOTES_FROM_MLBPY.md), canonical ADR-023 0.5x Kalshi taker fees (mlbr::kalshi_taker_fee()), ADR-085 game-clustered inference, ADR-086 &lt;= 2¢ IOC guardrails, ADR-087 quadrature epistemic Kelly sizing, and a real end-to-end replay of R/live_kprop_paper_trader.R.\n\nPre-Registered Verdict (VALIDATED — All 3 Operational Gates Passed):\n\nFeed-Lag Floor Survival (5s–60s, 1¢–2¢ IOC, 903 games, 4,000-rep game-clustered bootstrap):\n\n5s (4.6s feed-lag floor) @ 1¢ IOC: +6.68% [+3.35%, +9.86%] (100% fill)\n5s @ 2¢ IOC: +5.04% [+1.69%, +8.12%] (99.8% fill)\n30s @ 1¢ IOC: +6.00% [+2.82%, +9.30%] (98.8% fill)\n30s @ 2¢ IOC: +4.38% [+1.13%, +7.56%] (98.4% fill)\n60s @ 2¢ IOC: +3.58% [+0.29%, +6.90%] (96.6% fill) — whereas 3¢ IOC crosses zero at 15s (ci_lo = -0.002%), independently reconfirming ADR-086’s hard &lt;= 2¢ live boundary.\n\nCalmar-Optimal Orderbook Depth Cap (20s delay, $10,000 Causal S2_Corr_Epistemic Bankroll, 1 best-edge strike/inning):\n\nQ_max = 25 contracts maximizes risk-adjusted efficiency: +$3,947 (+39.5% bankroll, 9.44% ROI, -3.48% Max DD, 11.35 Calmar) at 1¢ IOC, and +$3,192 (+31.9% bankroll, 7.80% ROI, -3.80% Max DD, 8.41 Calmar) at 2¢ IOC.\nScaling to Q_max = 100 walks the book to 3.11¢ effective slippage, nearly quadrupling Max DD (-3.80% → -14.94%) and dropping Calmar from 8.41 to 6.54.\n\nEnd-to-End R/live_kprop_paper_trader.R Dress Rehearsal (PASS): Confirmed ADR-086 blocks --mode live --slippage-c 3 while allowing live &lt;= 2¢ and replay &lt;= 5¢, and reconciled 149 deduplicated paper orders (2026-07-01..2026-07-05, $6,472 staked, +$1,110 net PnL) with 0 settlement discrepancies.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#executive-summary-q-crisp-verdict",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#executive-summary-q-crisp-verdict",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "",
+    "text": "EXP-090 executes the final pre-season operational dress rehearsal for 2027 live KXMLBKS trading, uniting the 4.6s MLB feed-lag finding (docs/NOTES_FROM_MLBPY.md), canonical ADR-023 0.5x Kalshi taker fees (mlbr::kalshi_taker_fee()), ADR-085 game-clustered inference, ADR-086 &lt;= 2¢ IOC guardrails, ADR-087 quadrature epistemic Kelly sizing, and a real end-to-end replay of R/live_kprop_paper_trader.R.\n\nPre-Registered Verdict (VALIDATED — All 3 Operational Gates Passed):\n\nFeed-Lag Floor Survival (5s–60s, 1¢–2¢ IOC, 903 games, 4,000-rep game-clustered bootstrap):\n\n5s (4.6s feed-lag floor) @ 1¢ IOC: +6.68% [+3.35%, +9.86%] (100% fill)\n5s @ 2¢ IOC: +5.04% [+1.69%, +8.12%] (99.8% fill)\n30s @ 1¢ IOC: +6.00% [+2.82%, +9.30%] (98.8% fill)\n30s @ 2¢ IOC: +4.38% [+1.13%, +7.56%] (98.4% fill)\n60s @ 2¢ IOC: +3.58% [+0.29%, +6.90%] (96.6% fill) — whereas 3¢ IOC crosses zero at 15s (ci_lo = -0.002%), independently reconfirming ADR-086’s hard &lt;= 2¢ live boundary.\n\nCalmar-Optimal Orderbook Depth Cap (20s delay, $10,000 Causal S2_Corr_Epistemic Bankroll, 1 best-edge strike/inning):\n\nQ_max = 25 contracts maximizes risk-adjusted efficiency: +$3,947 (+39.5% bankroll, 9.44% ROI, -3.48% Max DD, 11.35 Calmar) at 1¢ IOC, and +$3,192 (+31.9% bankroll, 7.80% ROI, -3.80% Max DD, 8.41 Calmar) at 2¢ IOC.\nScaling to Q_max = 100 walks the book to 3.11¢ effective slippage, nearly quadrupling Max DD (-3.80% → -14.94%) and dropping Calmar from 8.41 to 6.54.\n\nEnd-to-End R/live_kprop_paper_trader.R Dress Rehearsal (PASS): Confirmed ADR-086 blocks --mode live --slippage-c 3 while allowing live &lt;= 2¢ and replay &lt;= 5¢, and reconciled 149 deduplicated paper orders (2026-07-01..2026-07-05, $6,472 staked, +$1,110 net PnL) with 0 settlement discrepancies.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#literature-microstructure-grounding",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#literature-microstructure-grounding",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "2. Literature & Microstructure Grounding",
+    "text": "2. Literature & Microstructure Grounding\n\nFoucault / Latency Adverse Selection (/srv/kb): Informed market makers reprice ~4.6s ahead of official MLB StatsAPI play-end stamps; taker strategies must clear both spread+fee and stale-quote pick-off.\nShafer (2021) & ADR-085: Game-clustered linear composite martingales (game_pk clusters, cost-weighted via weights = c_eff) preserve anytime-valid inference across correlated innings and opposing starters.\nNote on Candle Granularity: kalshi_candle is 1-minute resolution, so sub-minute delays (0s, 5s, 15s, 30s) only shift fills when ts_chk + dly crosses a minute boundary—making live tick-level logging a high-priority 2027 telemetry add-on.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#feed-lag-ioc-slippage-frontier-game-clustered-95-ci",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#feed-lag-ioc-slippage-frontier-game-clustered-95-ci",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "3. Feed-Lag & IOC Slippage Frontier (Game-Clustered 95% CI)",
+    "text": "3. Feed-Lag & IOC Slippage Frontier (Game-Clustered 95% CI)\n\n\n\nEXP-090 Feed-Lag & IOC Slippage ROI",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#orderbook-depth-capacity-causal-s2_corr_epistemic-trajectory",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#orderbook-depth-capacity-causal-s2_corr_epistemic-trajectory",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "4. Orderbook Depth Capacity & Causal S2_Corr_Epistemic Trajectory",
+    "text": "4. Orderbook Depth Capacity & Causal S2_Corr_Epistemic Trajectory\n\n\n\nEXP-090 Orderbook Depth Capacity Frontier\n\n\n\n\n\nEXP-090 Causal S2 Dress Rehearsal Equity\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nBase IOC\nDepth Cap (\\(Q_{\\max}\\))\nEff. Slippage\nOrders\nStaked (USD)\nNet P&L (USD)\nNet ROI\nMax DD\nAnn. Sharpe\nCalmar\n\n\n\n\n1¢\n10\n1.00¢\n2,841\n$16,777\n+$1,568\n+9.34%\n-1.50%\n5.57\n10.44\n\n\n1¢\n25\n1.00¢\n2,841\n$41,793\n+$3,947\n+9.44%\n-3.48%\n5.59\n11.35\n\n\n1¢\n50\n1.25¢\n2,841\n$83,592\n+$7,542\n+9.02%\n-6.76%\n5.33\n11.15\n\n\n1¢\n100\n2.12¢\n2,842\n$168,752\n+$12,703\n+7.53%\n-14.09%\n4.57\n9.02\n\n\n2¢\n10\n2.00¢\n2,780\n$16,543\n+$1,261\n+7.62%\n-1.71%\n4.67\n7.38\n\n\n2¢\n25\n2.00¢\n2,780\n$40,931\n+$3,192\n+7.80%\n-3.80%\n4.78\n8.41\n\n\n2¢\n50\n2.25¢\n2,781\n$81,408\n+$6,013\n+7.39%\n-7.18%\n4.55\n8.38\n\n\n2¢\n100\n3.11¢\n2,781\n$163,105\n+$9,773\n+5.99%\n-14.94%\n3.81\n6.54",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#adversarial-audit-hardening",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#adversarial-audit-hardening",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "5. Adversarial Audit Hardening",
+    "text": "5. Adversarial Audit Hardening\nAn independent read-only audit caught and resolved 2 blocking and 3 major items before final runs: 1. Replaced full-start intraday cl_sum scaling with strictly causal sequential ts_q budget accumulators (5% per game_pk, 50% daily cap). 2. Replaced tautological settlement checks with a live R/live_kprop_paper_trader.R --mode replay --slippage-c 2 subprocess run and exact bankroll reconciliation. 3. Applied book-walking slippage strictly to actual excess contracts &gt; 25 rather than penalizing small orders by Q_max. 4. Switched to canonical mlbr::kalshi_taker_fee(..., multiplier = 0.5) (ADR-023) and exact ADR-087 quadrature epistemic shrinkage edge^2 / (edge^2 + se^2) with 1 best-edge strike/inning.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "analyses/87_live_2027_dress_rehearsal.html#reproducibility-companion-lab",
+    "href": "analyses/87_live_2027_dress_rehearsal.html#reproducibility-companion-lab",
+    "title": "87. 2027 Live Feed-Lag, Orderbook Depth & S2 Portfolio Dress Rehearsal",
+    "section": "6. Reproducibility & Companion Lab",
+    "text": "6. Reproducibility & Companion Lab\n\nScript: models/90_live_2027_dress_rehearsal.R --full\nGold Parquets (ADR-021 compliant, zero raw tickers/prices): exp090_latency_depth_frontier.parquet, exp090_depth_capacity_summary.parquet, exp090_s2_bankroll_paths.parquet\nCompanion Lab: Lab 87: 2027 Live Dress Rehearsal (workbooks/lab87_live_2027_dress_rehearsal.R).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "87. 2027 Live Dress Rehearsal (EXP-090)"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab87_live_2027_dress_rehearsal.html",
+    "href": "workbooks/lab87_live_2027_dress_rehearsal.html",
+    "title": "Lab 87: 2027 Live Feed-Lag, Depth Capacity & S2 Dress Rehearsal",
+    "section": "",
+    "text": "In this workbook you will audit the EXP-090 (2027 Live Dress Rehearsal) Gold frontier tables, verify ADR-087 quadrature epistemic shrinkage from first principles, and inspect why Q_max = 25–50 contracts is the Calmar-optimal live depth cap under realistic book-walking slippage.\n\nRunnable Script: workbooks/lab87_live_2027_dress_rehearsal.R\nFull Study: Study 87 — 2027 Live Dress Rehearsal",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 87: 2027 Live Dress Rehearsal"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab87_live_2027_dress_rehearsal.html#overview",
+    "href": "workbooks/lab87_live_2027_dress_rehearsal.html#overview",
+    "title": "Lab 87: 2027 Live Feed-Lag, Depth Capacity & S2 Dress Rehearsal",
+    "section": "",
+    "text": "In this workbook you will audit the EXP-090 (2027 Live Dress Rehearsal) Gold frontier tables, verify ADR-087 quadrature epistemic shrinkage from first principles, and inspect why Q_max = 25–50 contracts is the Calmar-optimal live depth cap under realistic book-walking slippage.\n\nRunnable Script: workbooks/lab87_live_2027_dress_rehearsal.R\nFull Study: Study 87 — 2027 Live Dress Rehearsal",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 87: 2027 Live Dress Rehearsal"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab87_live_2027_dress_rehearsal.html#run-the-lab",
+    "href": "workbooks/lab87_live_2027_dress_rehearsal.html#run-the-lab",
+    "title": "Lab 87: 2027 Live Feed-Lag, Depth Capacity & S2 Dress Rehearsal",
+    "section": "Run the Lab",
+    "text": "Run the Lab\nRscript workbooks/lab87_live_2027_dress_rehearsal.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 87: 2027 Live Dress Rehearsal"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab87_live_2027_dress_rehearsal.html#key-mentor-checkpoints",
+    "href": "workbooks/lab87_live_2027_dress_rehearsal.html#key-mentor-checkpoints",
+    "title": "Lab 87: 2027 Live Feed-Lag, Depth Capacity & S2 Dress Rehearsal",
+    "section": "Key Mentor Checkpoints",
+    "text": "Key Mentor Checkpoints\n\nFeed-Lag vs. Slippage Boundary: Compare 2¢ IOC (+3.58% [+0.29%] at 60s) against 3¢ IOC (crosses zero at 15s).\nQuadrature Shrinkage: Verify edge^2 / (edge^2 + se^2) attenuates marginal 2¢ edges by 61% while preserving 89% of high-conviction 8¢ edges.\nCapacity vs. Drawdown: Explain why scaling Q_max from 25 to 100 contracts pushes effective slippage past ADR-086’s 2¢ threshold and quadruples Max DD.",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 87: 2027 Live Dress Rehearsal"
+    ]
   }
 ]
