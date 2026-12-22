@@ -1,0 +1,39 @@
+# `mlbr` Project State & Session Resume Protocol
+
+> **Last Updated:** 2026-12-22
+> **Canonical Workspace:** `/mnt/storage/Rprojects/mlbr` (homelab `cbwdellr720` — never clone on Windows `cbwwin`)
+> **Branch / Sync:** `main` synced with `origin/main` | `pkg/mlbr v0.4.9` (`0/0/0` `R CMD check`) | **87/87** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity
+
+---
+
+## 1. Cold-Start & Post-`/compact` Resume Checklist (Read First!)
+
+When starting a new session or resuming after `/compact`, read these in order before making edits:
+1. **Operating Contract & Invariants:** [`AGENTS.md`](AGENTS.md) (Medallion Bronze/Silver/Gold, Full-Population Mandate, 4-Asset Dark Cyber plots, 1:1 Study ↔ Lab parity, Mandatory 3-part response format).
+2. **Goal-Seek Workflow:** [`docs/GOAL_SEEK_LOOPER.md`](docs/GOAL_SEEK_LOOPER.md) (6-loop Q-CRISP + KB Research + Independent Adversarial Audit + Macro 5-Tier Cross-Impact).
+3. **Settled Architecture Decisions:** Tail of [`DECISIONS.md`](DECISIONS.md) (`ADR-083` through `ADR-090` — CVAP abstention, clustered Shafer martingales, `Sqrt_VarCorr` VST, `<= 2¢` live IOC, `S2_Corr_Epistemic`, `gh-pages` local deploy, `PECOTA-Bio v3`, `Q_max = 25` live depth cap).
+4. **Machine Manifest & Recent Git History:**
+   - Read [`data/manifest/agent_context.json`](data/manifest/agent_context.json) (auto-synced by `R/generate_agent_manifest.R` and `mlbr::lake_log_experiment()`).
+   - Run `git status -sb && git log -n 10 --oneline`.
+5. **Deterministic Verification Gate:** Run `make verify` (runs `proof_lake.R`, `proof_crosswalks()`, `generate_agent_manifest.R`, `test-pkg`, `test-r`, `pytest -q tests/`, and `check_guardrails.py`).
+
+---
+
+## 2. Current 5-Tier Predictive Engine Status (Waves 1–4 Complete)
+
+| Tier | Production Stack | Key Verified Artifacts & ADRs |
+| :--- | :--- | :--- |
+| **Tier 1 (Atomic Telemetry)** | `PitchNet v2.1` + within-season residualized `ssw_resid_in` + `Sequencing Entropy+` + Hawk-Eye Bat Tracking | `v_statcast_features`, `v_statcast_biomechanics`, `ADR-079`, `ADR-082`, `python/pitchnet/model_v2*.py` |
+| **Tier 2 (Player Projections)** | **`PECOTA-Bio v3`** (`mlbr_vst_fit(..., method="sqrt")` + chronologically trained component rates + pure Hawk-Eye `ISO` lift) | `EXP-088` (`ADR-086`), `EXP-089` (`ADR-089`), `data/processed/exp089_pecota_bio_v3_2027_players.parquet` |
+| **Tier 3 (Team & Context)** | `ADR-068` Orthogonal Statcast OAA + 3-yr Park Factors + `(game_date, game_pk)` traded-player attribution | `EXP-089` (`ADR-089`), locked `2026` 30-team proper **CRPS** `5.45 → 5.28 W` |
+| **Tier 4 (Game & Season Sim)** | `C99 GameSimulator` + `ADR-069` TempCal + exact MLB seed-based 12-team playoff bracket | `EXP-089` (`10,000` `2027` seasons: `LAD 93.6 W / 23.9% WS`, `MIL 87.0 W`, `SEA 86.8 W`) |
+| **Tier 5 (Live Markets & Ops)** | `M4 T5_NO_Only` + `S2_Corr_Epistemic` quadrature Kelly + `ADR-086` `<= 2¢` IOC + `ADR-090` `Q_max = 25` (max `50`) + `ADR-085` game-clustered Shafer $E_T^{\text{clus}}$ | `EXP-087` (`ADR-087`), `EXP-090` (`ADR-090`), `R/live_kprop_paper_trader.R` (`149` replay orders, `0` unsettled) |
+
+---
+
+## 3. Next-Up Backlog (`2027` Spring Training & Opening Day)
+
+1. **`2027` Opening Day Roster Refresh:** Re-run `Rscript models/89_pecota_bio_v3_2027_refresh.R --full` once Opening Day 40-man rosters finalize and benchmark against `2027` season win-total futures.
+2. **`EXP-091` Sub-Second Live Tick Logger:** Execute [`docs/goals/exp091_live_tick_microstructure.md`](docs/goals/exp091_live_tick_microstructure.md) during Spring Training `2027` to directly measure `KXMLBKS` L1 feed lag & top-of-book depth.
+3. **Site Publishing (`ADR-088`):** Run `make deploy-site` after any new Q-CRISP study/lab edits to publish `site/docs/` to `gh-pages`.
+4. **KB Maintenance (`P2`):** Ingest remaining ~150 local research files into `/srv/kb` when convenient (read-only from `mlbr`).

@@ -56,3 +56,7 @@ make deploy-site SKIP_RENDER=1    # push an existing site/docs/ render
 One-time owner action in GitHub: **Settings → Pages → Source = Deploy from a branch → `gh-pages` / `/ (root)`**. The old tracked-`site/docs` `.github/workflows/pages.yml` workflow was removed. `ops/deploy_site_gh_pages.sh` adds `.nojekyll`, preserves `CNAME`, and refuses to deploy if `site/docs/` is ever tracked again.
 
 In a feature worktree (`data/` is not checked out), run deploy from the canonical root `/mnt/storage/Rprojects/mlbr` or link the shared lake first: `ln -s /mnt/storage/Rprojects/mlbr/data data` (remove the symlink before committing).
+
+
+## 2027 Live Depth Guardrail (`ADR-090`)
+- `R/live_kprop_paper_trader.R` defaults `--max-contracts` to `25` in `--mode live` and hard-blocks `> 50` contracts (`ADR-090 LIVE DEPTH GUARDRAIL VIOLATION`), preventing book-walking slippage past the `ADR-086` `2¢` IOC boundary.

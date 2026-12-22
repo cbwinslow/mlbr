@@ -980,3 +980,11 @@ test_that("ADR-086 live guardrail enforces --slippage-c <= 2 in live mode while 
   expect_error(parse_cli_args(c("--mode", "live", "--slippage-c", "3")), "ADR-086 LIVE GUARDRAIL VIOLATION")
   expect_no_error(parse_cli_args(c("--mode", "replay", "--slippage-c", "5")))
 })
+
+test_that("ADR-090 live depth guardrail defaults --max-contracts to 25 and enforces <= 50 in live mode", {
+  cfg_def <- parse_cli_args(c("--mode", "live"))
+  expect_equal(cfg_def$max_contracts, 25L)
+  expect_no_error(parse_cli_args(c("--mode", "live", "--max-contracts", "50")))
+  expect_error(parse_cli_args(c("--mode", "live", "--max-contracts", "51")), "ADR-090 LIVE DEPTH GUARDRAIL VIOLATION")
+  expect_no_error(parse_cli_args(c("--mode", "replay", "--max-contracts", "100")))
+})

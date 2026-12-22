@@ -36,6 +36,7 @@ parse_cli_args <- function(args) {
     cap_per_trade  = 0.005,
     max_daily_risk = 0.25,
     slippage_c     = 1.0,
+    max_contracts  = NA_integer_,
     min_vol_20m    = 0.0,
     bankroll_init  = 10000.0,
     dry_run        = TRUE,
@@ -61,6 +62,7 @@ parse_cli_args <- function(args) {
     else if (a == "--cap")            { cfg$cap_per_trade <- as.numeric(val); i <- i + 2L }
     else if (a == "--max-daily-risk") { cfg$max_daily_risk <- as.numeric(val); i <- i + 2L }
     else if (a == "--slippage-c")     { cfg$slippage_c <- as.numeric(val); i <- i + 2L }
+    else if (a == "--max-contracts")  { cfg$max_contracts <- as.integer(val); i <- i + 2L }
     else if (a == "--min-vol-20m")    { cfg$min_vol_20m <- as.numeric(val); i <- i + 2L }
     else if (a == "--bankroll")       { cfg$bankroll_init <- as.numeric(val); i <- i + 2L }
     else if (a == "--out-dir")        { cfg$out_dir <- val; i <- i + 2L }
@@ -99,6 +101,13 @@ validate_trader_config <- function(cfg) {
   }
   if (identical(cfg$mode, "live") && cfg$slippage_c > 2) {
     stop("ADR-086 LIVE GUARDRAIL VIOLATION: --slippage-c must be <= 2 in live mode (EXP-088 proved ROI turns negative at 5c and 95% CI crosses 0 at 3c).", call. = FALSE)
+  }
+  if (is.null(cfg$max_contracts)) cfg$max_contracts <- NA_integer_
+  if (identical(cfg$mode, "live") && is.na(cfg$max_contracts)) {
+    cfg$max_contracts <- 25L
+  }
+  if (!is.na(cfg$max_contracts) && (cfg$max_contracts < 1L || (identical(cfg$mode, "live") && cfg$max_contracts > 50L))) {
+    stop("ADR-090 LIVE DEPTH GUARDRAIL VIOLATION: --max-contracts must be in [1, 50] in live mode (default 25; EXP-090 proved Q_max=100 walks slippage past 2c and quadruples Max DD).", call. = FALSE)
   }
   if (is.na(cfg$min_vol_20m) || cfg$min_vol_20m < 0) {
     stop("Invalid --min-vol-20m: must be non-NA and >= 0.", call. = FALSE)
@@ -243,6 +252,11 @@ size_and_settle_paper_orders <- function(orders_df, cfg) {
           n_c <- depth_cap
           sub$capped_depth[j] <- TRUE
         }
+      }
+      # ADR-090 per-signal contract depth cap (prevents book-walking past 2c IOC boundary)
+      if (!is.null(cfg$max_contracts) && !is.na(cfg$max_contracts) && n_c > cfg$max_contracts) {
+        n_c <- as.integer(cfg$max_contracts)
+        sub$capped_depth[j] <- TRUE
       }
       # Exact order-level Kalshi taker fee rounded up to nearest cent
       fee_ord <- mlbr::kalshi_taker_fee(p_eff, multiplier = cfg$fee_multiplier %||% 0.5, contracts = n_c, round_up = TRUE)
