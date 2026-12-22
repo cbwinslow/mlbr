@@ -60,3 +60,11 @@ In a feature worktree (`data/` is not checked out), run deploy from the canonica
 
 ## 2027 Live Depth Guardrail (`ADR-090`)
 - `R/live_kprop_paper_trader.R` defaults `--max-contracts` to `25` in `--mode live` and hard-blocks `> 50` contracts (`ADR-090 LIVE DEPTH GUARDRAIL VIOLATION`), preventing book-walking slippage past the `ADR-086` `2¢` IOC boundary.
+
+
+## 2027 Spring Training Sub-Second L1 Tick & Pitch-End Logger (`EXP-092`)
+- `R/ingest/log_live_l1_ticks.py` (with template `ops/mlbr-live-l1-ticks.service`) polls public read-only Kalshi L1 top-of-book (`yes_bid`/`yes_ask`/`yes_bid_size_fp`/`yes_ask_size_fp`) and live MLB StatsAPI pitch-end timestamps at `1.0s` cadence (hard rate-limit floor `>= 0.5s`), logging NTP sync status, HTTP `Date` clock skew, and per-pitch empirical feed lag (`first_seen_ts - pitch_end_ts`) to gitignored `data/raw/markets_history/kalshi/live_l1_ticks/` (`ADR-001` ZSTD Parquet, `ADR-021` path-guarded).
+- Smoke-test without writing files:
+  ```bash
+  python3 R/ingest/log_live_l1_ticks.py --series KXMLBKS --max-ticks 2 --dry-run
+  ```

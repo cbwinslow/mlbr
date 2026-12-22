@@ -1,0 +1,23 @@
+[Unit]
+Description=MLBR Sub-Second Read-Only Kalshi L1 & MLB Pitch-End Tick Logger (EXP-092)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=TZ=America/New_York
+# Strictly read-only public REST endpoints; writes ZSTD Parquet to gitignored data/raw/markets_history/kalshi/live_l1_ticks/
+ExecStart=/usr/bin/python3 /mnt/storage/Rprojects/mlbr/R/ingest/log_live_l1_ticks.py \
+  --series KXMLBKS \
+  --poll-sec 1.0 \
+  --flush-sec 30
+Restart=no
+# 13h window covers full East & West Coast Spring Training / Regular Season slates.
+RuntimeMaxSec=46800
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

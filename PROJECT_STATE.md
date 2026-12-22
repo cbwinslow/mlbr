@@ -34,6 +34,6 @@ When starting a new session or resuming after `/compact`, read these in order be
 ## 3. Next-Up Backlog (`2027` Spring Training & Opening Day)
 
 1. **`2027` Opening Day Roster Refresh:** Re-run `Rscript models/89_pecota_bio_v3_2027_refresh.R --full` once Opening Day 40-man rosters finalize and benchmark against `2027` season win-total futures.
-2. **`EXP-092` Sub-Second Live Tick Logger:** Execute [`docs/goals/exp092_live_tick_microstructure.md`](docs/goals/exp092_live_tick_microstructure.md) (build & unit-test pre-season logger before Feb 2027; run empirical analysis during Spring Training `2027`) to directly measure `KXMLBKS` L1 feed lag & top-of-book depth.
+2. **`EXP-092` Sub-Second Live Tick Logger:** Pre-season read-only logger (`R/ingest/log_live_l1_ticks.py`, `ops/mlbr-live-l1-ticks.service`, `tests/test_log_live_l1_ticks.py`) is **built & unit-tested**; enable on Day 1 of Spring Training `2027` and execute [`docs/goals/exp092_live_tick_microstructure.md`](docs/goals/exp092_live_tick_microstructure.md) once live ticks accumulate.
 3. **Site Publishing (`ADR-088`):** Run `make deploy-site` after any new Q-CRISP study/lab edits to publish `site/docs/` to `gh-pages`.
 4. **KB Maintenance (`P2`):** Completed (`150` candidates evaluated, `130` new docs / `187` dual-embedded chunks added to `/srv/kb` on `2026-12-22`).
