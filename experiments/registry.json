@@ -4895,6 +4895,48 @@
       "ts_chk",
       "ts_q"
     ],
-    "artifacts": ["specs/90_live_2027_dress_rehearsal.md", "models/90_live_2027_dress_rehearsal.R", "data/processed/exp090_latency_depth_frontier.parquet", "data/processed/exp090_depth_capacity_summary.parquet", "data/processed/exp090_s2_bankroll_paths.parquet", "site/analyses/87_live_2027_dress_rehearsal.qmd", "workbooks/lab87_live_2027_dress_rehearsal.R"]
+    "artifacts": [
+      "specs/90_live_2027_dress_rehearsal.md",
+      "models/90_live_2027_dress_rehearsal.R",
+      "data/processed/exp090_latency_depth_frontier.parquet",
+      "data/processed/exp090_depth_capacity_summary.parquet",
+      "data/processed/exp090_s2_bankroll_paths.parquet",
+      "site/analyses/87_live_2027_dress_rehearsal.qmd",
+      "workbooks/lab87_live_2027_dress_rehearsal.R"
+    ]
+  },
+  {
+    "id": "EXP-091",
+    "title": "Cross-Market S2 Portfolio: Real Kalshi KXMLBGAME Efficiency, CLV & Live KXMLBKS Diversification Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-22 05:43:47 UTC",
+    "summary": "Audited real 2026 Kalshi KXMLBGAME pre-game efficiency (n_H1=1,253, n_H2=1,108, 0 mismatches), signed same-game KXMLBKS coupling (r=-0.0694 [-0.126,-0.015]), and $10k causal S2 portfolios. KXMLBGAME is semi-strong efficient vs Sim-v4 (Kalshi Close LL 0.6714 vs Sim-v4 0.6821, +109 bps; -8.96% ROI, -161 bps CLV). ADR-091 mandates causal H1 Market-Efficiency Gate (P3_Combined_S2_Gated Calmar 11.42 vs P2_Combined_Naive 7.74).",
+    "hypotheses": [
+      "H1: Sim-v4 CVAP beats real 2026 Kalshi KXMLBGAME pre-game quotes -> REJECTED (KXMLBGAME semi-strong efficient; ABSTAIN)",
+      "H2: Signed starter K-Under residuals correlate negatively with starter team win residuals -> VALIDATED (r=-0.0694 [-0.126,-0.015])",
+      "H3: Causal H1 Market-Efficiency Gate protects live KXMLBKS S2 Calmar -> VALIDATED (11.42 vs 7.74 naive)"
+    ],
+    "formulas": [],
+    "metrics": {
+      "h2_games_matched": 1108,
+      "kalshi_close_ll": 0.6714,
+      "sim_v4_cal_ll": 0.6821,
+      "kxmlbgame_open_roi_pct": -8.96,
+      "kxmlbgame_clv_bps": -161,
+      "signed_sp_team_r": -0.0694,
+      "p2_naive_calmar": 7.74,
+      "p3_gated_calmar": 11.42,
+      "p3_gated_pnl_usd": 3958.92
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/91_cross_market_s2_portfolio.md",
+      "script": "models/91_cross_market_s2_portfolio.R",
+      "study": "site/analyses/88_cross_market_s2_portfolio.qmd",
+      "lab": "workbooks/lab88_cross_market_s2_portfolio.R",
+      "adr": "ADR-091"
+    }
   }
 ]

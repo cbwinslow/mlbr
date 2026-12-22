@@ -241,6 +241,8 @@ website:
               href: workbooks/lab86_pecota_bio_v3_2027_refresh.qmd
             - text: "Lab 87: 2027 Live Dress Rehearsal"
               href: workbooks/lab87_live_2027_dress_rehearsal.qmd
+            - text: "Lab 88: Cross-Market S2 Portfolio"
+              href: workbooks/lab88_cross_market_s2_portfolio.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -419,6 +421,8 @@ website:
               href: analyses/86_pecota_bio_v3_2027_refresh.qmd
             - text: "87. 2027 Live Dress Rehearsal (EXP-090)"
               href: analyses/87_live_2027_dress_rehearsal.qmd
+            - text: "88. Cross-Market S2 Portfolio (EXP-091)"
+              href: analyses/88_cross_market_s2_portfolio.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

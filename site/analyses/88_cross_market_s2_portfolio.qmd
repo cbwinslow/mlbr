@@ -1,0 +1,149 @@
+---
+title: "Study 88: Cross-Market S2 Portfolio — Real Kalshi Pre-Game Moneyline Efficiency & Live K-Prop Diversification (EXP-091)"
+subtitle: "Auditing real 2026 KXMLBGAME efficiency, signed same-game KXMLBKS coupling, and causal H1 efficiency-gated S2 bankroll allocation"
+categories: [Tier 5, Prediction Markets, Portfolio, Calibration, Q-CRISP]
+date: 2026-12-22
+---
+
+> **Experiment ID:** `EXP-091` | **Spec:** `specs/91_cross_market_s2_portfolio.md` | **ADR:** `ADR-091` | **Companion Lab:** [Lab 88](../workbooks/lab88_cross_market_s2_portfolio.qmd)
+> **Privacy & Execution Guardrails:** Strictly `ADR-021` compliant (zero raw Kalshi tickers or raw contract prices published); canonical `ADR-023` `0.5x` taker fee (`+1.0x` sensitivity); `ADR-085` `game_pk`-clustered inference; `ADR-090` `Q_max = 25` live depth cap.
+
+## 1. Business & Quantitative Objective
+
+`EXP-087` (`ADR-087`) validated the `S2_Corr_Epistemic` portfolio allocator on a **synthetic `-105` vigged** 5-market benchmark, while `EXP-090` (`ADR-090`) validated live `KXMLBKS` (`M4 T5_NO_Only`) on real 2026 Kalshi quotes. Before deploying capital in 2027, we must answer three concrete production questions on **real 2026 Kalshi markets**:
+
+1. **Pre-Game Efficiency (`Gate 1`):** Does our Tier 4 `Sim-v4` (`V4_Full`) pre-game moneyline engine beat real 2026 Kalshi `KXMLBGAME` quotes (`Open T-60m` and `Close T-1m`) on Log-Loss, Brier Score, Closing-Line Value (CLV), and executable Net ROI after canonical taker fees?
+2. **Cross-Market Coupling (`Gate 2`):** What is the true empirical correlation between pre-game `KXMLBGAME` outcomes/PnLs and live `KXMLBKS` `M4 T5_NO_Only` outcomes/PnLs on the exact same `game_pk` (signed by pitcher venue) and calendar date?
+3. **Unified Allocation (`Gate 3`):** Does combining pre-game `KXMLBGAME` with live `KXMLBKS` on a shared `$10,000` bankroll (`5%` per-game / `50%` daily causal caps) improve or degrade Calmar, Sharpe, and Max Drawdown?
+
+## 2. Data Universe & Zero-Leakage Causal Audit
+
+- **Pre-Game `KXMLBGAME` Universe:** Joined `2,361 / 2,429` (`97.2%`) regular-season 2026 games (`exp079_sim_v4_games_2026.parquet`, `V4_Full`) to finalized 2026 Kalshi `KXMLBGAME` markets with **0 result mismatches** (`H1 = 1,253` games `< 2026-07-01`, locked `H2 = 1,108` games `>= 2026-07-01`; median closing spread `= 1.0¢`).
+- **Adversarial Audit Protections:** Filtered `v_mlbmeta_schedule` to `Final`/`Completed Early`, anchored pre-game quote cutoffs at `pmin(sched_fp, actual_fp)` to eliminate suspended-game in-play contamination, excluded ambiguous `n_mlb != n_kalshi` doubleheader pairs strictly causally, and used direct leg asks without cross-leg asynchronous tightening.
+- **Live `KXMLBKS` Universe:** Canonical `EXP-090` operating point (`M4 T5_NO_Only`, `20s` operational delay, `1¢` IOC slippage, `Q_max = 25`, `2,850` deduplicated H2 live signals across `895` games).
+
+## 3. Methodology & Causal H1 Market-Efficiency Gate
+
+Strictly on **H1 (`n = 1,253`)**, we fit:
+1. 5-fold date-clustered **CVAP** (`mlbr::mlbr_cvap_fit`) on `Sim-v4` `p_home_cal`.
+2. Log-odds **Market-Prior Blend** weight $\alpha_{\text{H1}} \in [0, 1]$ minimizing H1 OOF Log-Loss ($\alpha_{\text{H1}} = 0.105$, assigning `89.5%` weight to `Kalshi_Open_60m`).
+3. **Causal H1 Market-Efficiency Gate:** Allocates capital to `KXMLBGAME` in H2 **only** if H1 OOF executable net ROI `> 0` AND H1 `Sim-v4 CVAP` beats or ties `Kalshi_Open_60m` Log-Loss. On H1, `Sim-v4 CVAP` trailed `Kalshi_Open_60m` (`0.6908` vs `0.6857` Log-Loss, `-0.29%` ROI, `-148 bps` CLV) → **Gate automatically triggered `ABSTAIN`**.
+
+## 4. Gate 1 — Locked H2 `KXMLBGAME` Efficiency & CLV Results
+
+```{r setup, include=FALSE}
+.libPaths(c("/mnt/storage/R/library", .libPaths()))
+library(mlbr)
+library(arrow)
+library(dplyr)
+library(knitr)
+library(plotly)
+
+lake <- mlbr::default_lake()
+scoring <- arrow::read_parquet(file.path(lake, "data/processed/exp091_kxmlbgame_scoring.parquet"))
+clv     <- arrow::read_parquet(file.path(lake, "data/processed/exp091_kxmlbgame_clv_roi.parquet"))
+corr    <- arrow::read_parquet(file.path(lake, "data/processed/exp091_cross_market_corr.parquet"))
+port    <- arrow::read_parquet(file.path(lake, "data/processed/exp091_portfolio_summary.parquet"))
+eq      <- arrow::read_parquet(file.path(lake, "data/processed/exp091_portfolio_equity.parquet"))
+```
+
+```{r scoring-tbl, echo=FALSE}
+scoring |>
+  mutate(
+    delta_ll_bps = round(10000 * delta_ll_vs_close, 1),
+    ci_bps = sprintf("[%+.1f, %+.1f]", 10000 * delta_ll_ci_lo, 10000 * delta_ll_ci_hi)
+  ) |>
+  select(Model = model, Games = n_games, `Log-Loss` = log_loss,
+         `Delta LL (bps)` = delta_ll_bps, `95% CI (bps)` = ci_bps,
+         Brier = brier, ECE = ece) |>
+  kable(digits = 4)
+```
+
+```{r fig1, echo=FALSE}
+fig1_df <- scoring |>
+  mutate(model = factor(model, levels = rev(model)),
+         ll_bps = 10000.0 * delta_ll_vs_close,
+         lo_bps = 10000.0 * delta_ll_ci_lo,
+         hi_bps = 10000.0 * delta_ll_ci_hi)
+
+plot_ly(fig1_df, x = ~ll_bps, y = ~model, type = "scatter", mode = "markers",
+        marker = list(size = 11, color = ifelse(fig1_df$ll_bps <= 0, "#10b981", "#f43f5e")),
+        error_x = list(type = "data", symmetric = FALSE,
+                       array = fig1_df$hi_bps - fig1_df$ll_bps,
+                       arrayminus = fig1_df$ll_bps - fig1_df$lo_bps, color = "#94a3b8"),
+        text = ~sprintf("%s<br>Log-Loss: %.4f<br>Delta vs Close: %+.1f bps [%.1f, %.1f]",
+                        model, log_loss, ll_bps, lo_bps, hi_bps),
+        hoverinfo = "text") |>
+  layout(
+    title = list(text = "Gate 1: Locked H2 KXMLBGAME Log-Loss vs. Kalshi Close (bps)", font = list(color = "#38bdf8")),
+    paper_bgcolor = "#090d16", plot_bgcolor = "#111827", font = list(color = "#e2e8f0"),
+    xaxis = list(title = "Delta Log-Loss vs. Kalshi T-1m Close (bps, lower = better)", gridcolor = "#1e293b", zerolinecolor = "#f59e0b"),
+    yaxis = list(title = "", gridcolor = "#1e293b")
+  )
+```
+
+**Executable `KXMLBGAME` CLV & Net ROI Audit (`1¢` IOC):**
+
+```{r clv-tbl, echo=FALSE}
+clv |>
+  mutate(roi_ci = sprintf("[%+.1f%%, %+.1f%%]", ci_lo_pct, ci_hi_pct)) |>
+  select(Window = quote_window, Fee = fee_schedule, `Min Edge (%)` = min_edge_pct,
+         Bets = n_bets, `CLV (bps)` = mean_clv_bps, `Net ROI (%)` = net_roi_pct,
+         `95% CI` = roi_ci, `Shafer E` = shafer_e_clus) |>
+  kable(digits = 2)
+```
+
+- **Finding:** `Kalshi_Close_1m` (`0.6714` Log-Loss) decisively beats `Sim_v4_Cal` (`0.6821`, `+109 bps` `[+36, +185 bps]`) and `Sim_v4_CVAP` (`0.6833`, `+121 bps`). Every executable `KXMLBGAME` slice yields **negative CLV (`-156` to `-161 bps`)** and **negative Net ROI (`-9.0%` to `-13.4%`)**. Pre-game `KXMLBGAME` is **semi-strong efficient (`ABSTAIN`)**.
+
+## 5. Gate 2 — Empirical Cross-Market Correlation (`KXMLBGAME` vs. `KXMLBKS`)
+
+```{r corr-tbl, echo=FALSE}
+corr |>
+  mutate(ci = sprintf("[%+.3f, %+.3f]", ci_lo, ci_hi)) |>
+  select(Scope = scope, Pairs = n_pairs, `Pearson r` = pearson_r, `95% Bootstrap CI` = ci) |>
+  kable(digits = 4)
+```
+
+- **Physical Coupling Caught by Adversarial Audit:** Signing same-game win residuals by pitcher venue (`is_home_sp`) reveals a statistically significant negative correlation **$r = -0.0694$** `[-0.126, -0.015]` (`n = 1,237` starter-games): when a starter goes **UNDER** on strikeouts (early hook / diminished stuff), his team's win probability falls.
+- **Portfolio Orthogonality:** At the traded-ROI level (where both sides of ML and both starters' K-Unders fire), same-game ($r = +0.037$) and same-date ($r = -0.068$) ROI correlations are near zero—confirming structural diversification potential *if and only if* a genuinely positive-EV pre-game ML signal is developed in the future.
+
+## 6. Gate 3 — Unified `$10,000` Causal `S2` Portfolio Backtest
+
+```{r port-tbl, echo=FALSE}
+port |>
+  mutate(roi_ci = sprintf("[%+.2f%%, %+.2f%%]", roi_ci_lo_pct, roi_ci_hi_pct)) |>
+  select(Portfolio = portfolio, Orders = n_orders, Games = n_games,
+         `Staked ($)` = total_staked, `Net PnL ($)` = net_pnl,
+         `Net ROI (%)` = net_roi_pct, `95% CI` = roi_ci,
+         `Max DD (%)` = max_dd_pct, Calmar = calmar, Sharpe = sharpe_ann) |>
+  kable(digits = 2)
+```
+
+```{r fig3, echo=FALSE}
+pal_p <- c("P0_ML_Only" = "#f43f5e", "P1_KProp_Only" = "#38bdf8",
+           "P2_Combined_Naive" = "#f59e0b", "P3_Combined_S2_Gated" = "#10b981")
+p3 <- plot_ly()
+for (pf in names(pal_p)) {
+  sub <- eq |> filter(portfolio == pf)
+  p3 <- p3 |> add_trace(
+    data = sub, x = ~game_date, y = ~equity, type = "scatter", mode = "lines",
+    name = pf, line = list(color = pal_p[[pf]], width = 2.5),
+    text = ~sprintf("%s | %s<br>Equity: $%.0f (DD: %.2f%%)", portfolio, game_date, equity, dd_pct),
+    hoverinfo = "text"
+  )
+}
+p3 |> layout(
+  title = list(text = "Gate 3: Locked 2026 H2 Unified $10,000 Causal S2 Portfolio Equity", font = list(color = "#38bdf8")),
+  paper_bgcolor = "#090d16", plot_bgcolor = "#111827", font = list(color = "#e2e8f0"),
+  xaxis = list(title = "2026 H2 Date", gridcolor = "#1e293b"),
+  yaxis = list(title = "Bankroll Equity ($)", gridcolor = "#1e293b")
+)
+```
+
+- **Key Result:** Naive cross-market mixing (`P2_Combined_Naive`) bled **`-$517`** of live `KXMLBKS` alpha into efficient pre-game `KXMLBGAME`, cutting Calmar by **`-32.3%`** (`11.42 → 7.74`) and Sharpe by **`-16.5%`** (`5.61 → 4.69`). **`P3_Combined_S2_Gated`** automatically honored the causal H1 Efficiency Gate (`ABSTAIN` on `KXMLBGAME`) and preserved `100%` of `KXMLBKS` performance (**`+$3,959`**, `+9.48%` ROI `[+5.55%, +13.34%]`, `-3.47%` Max DD, **`Calmar = 11.42`**).
+
+## 7. Macro 5-Tier Cross-Impact & Production Rule (`ADR-091`)
+
+- **Tier 1–3 (Telemetry → Projections → Context):** `Sim-v4` pre-game win probabilities are well-calibrated (`ECE = 0.020`) but lack intraday lineup/injury news priced into Kalshi's `1.0¢`-wide closing line (`+109 bps` Log-Loss gap).
+- **Tier 4 (Game Simulation):** Use `KXMLBGAME` closing mid as a sharp external benchmark (`Market_Prior_Blend` `alpha = 0.105` achieves `ECE = 0.0117`) when calibrating pre-game priors.
+- **Tier 5 (Live Markets — `ADR-091`):** **Mandate an H1/Rolling Market-Efficiency Gate** before activating any market leg in the `S2` portfolio. For `2027 Opening Day`, allocate **`100%` of live Tier-5 risk capital to `KXMLBKS` (`M4 T5_NO_Only`, `Q_max = 25`, `<= 2¢` IOC)** and set `w_KXMLBGAME = 0` until a pre-game signal clears positive OOS CLV and beats `Kalshi_Open_60m` Log-Loss.

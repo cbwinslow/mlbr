@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-12-22
 > **Canonical Workspace:** `/mnt/storage/Rprojects/mlbr` (homelab `cbwdellr720` — never clone on Windows `cbwwin`)
-> **Branch / Sync:** `main` synced with `origin/main` | `pkg/mlbr v0.4.9` (`0/0/0` `R CMD check`) | **87/87** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity
+> **Branch / Sync:** `main` synced with `origin/main` | `pkg/mlbr v0.4.9` (`0/0/0` `R CMD check`) | **88/88** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity
 
 ---
 
@@ -11,7 +11,7 @@
 When starting a new session or resuming after `/compact`, read these in order before making edits:
 1. **Operating Contract & Invariants:** [`AGENTS.md`](AGENTS.md) (Medallion Bronze/Silver/Gold, Full-Population Mandate, 4-Asset Dark Cyber plots, 1:1 Study ↔ Lab parity, Mandatory 3-part response format).
 2. **Goal-Seek Workflow:** [`docs/GOAL_SEEK_LOOPER.md`](docs/GOAL_SEEK_LOOPER.md) (6-loop Q-CRISP + KB Research + Independent Adversarial Audit + Macro 5-Tier Cross-Impact).
-3. **Settled Architecture Decisions:** Tail of [`DECISIONS.md`](DECISIONS.md) (`ADR-083` through `ADR-090` — CVAP abstention, clustered Shafer martingales, `Sqrt_VarCorr` VST, `<= 2¢` live IOC, `S2_Corr_Epistemic`, `gh-pages` local deploy, `PECOTA-Bio v3`, `Q_max = 25` live depth cap).
+3. **Settled Architecture Decisions:** Tail of [`DECISIONS.md`](DECISIONS.md) (`ADR-083` through `ADR-091` — CVAP abstention, clustered Shafer martingales, `Sqrt_VarCorr` VST, `<= 2¢` live IOC, `S2_Corr_Epistemic`, `gh-pages` local deploy, `PECOTA-Bio v3`, `Q_max = 25` live depth cap, `KXMLBGAME` efficiency gate).
 4. **Machine Manifest & Recent Git History:**
    - Read [`data/manifest/agent_context.json`](data/manifest/agent_context.json) (auto-synced by `R/generate_agent_manifest.R` and `mlbr::lake_log_experiment()`).
    - Run `git status -sb && git log -n 10 --oneline`.
@@ -27,13 +27,13 @@ When starting a new session or resuming after `/compact`, read these in order be
 | **Tier 2 (Player Projections)** | **`PECOTA-Bio v3`** (`mlbr_vst_fit(..., method="sqrt")` + chronologically trained component rates + pure Hawk-Eye `ISO` lift) | `EXP-088` (`ADR-086`), `EXP-089` (`ADR-089`), `data/processed/exp089_pecota_bio_v3_2027_players.parquet` |
 | **Tier 3 (Team & Context)** | `ADR-068` Orthogonal Statcast OAA + 3-yr Park Factors + `(game_date, game_pk)` traded-player attribution | `EXP-089` (`ADR-089`), locked `2026` 30-team proper **CRPS** `5.45 → 5.28 W` |
 | **Tier 4 (Game & Season Sim)** | `C99 GameSimulator` + `ADR-069` TempCal + exact MLB seed-based 12-team playoff bracket | `EXP-089` (`10,000` `2027` seasons: `LAD 93.6 W / 23.9% WS`, `MIL 87.0 W`, `SEA 86.8 W`) |
-| **Tier 5 (Live Markets & Ops)** | `M4 T5_NO_Only` + `S2_Corr_Epistemic` quadrature Kelly + `ADR-086` `<= 2¢` IOC + `ADR-090` `Q_max = 25` (max `50`) + `ADR-085` game-clustered Shafer $E_T^{\text{clus}}$ | `EXP-087` (`ADR-087`), `EXP-090` (`ADR-090`), `R/live_kprop_paper_trader.R` (`149` replay orders, `0` unsettled) |
+| **Tier 5 (Live Markets & Ops)** | `M4 T5_NO_Only` + `S2_Corr_Epistemic` quadrature Kelly + `ADR-086` `<= 2¢` IOC + `ADR-090` `Q_max = 25` (max `50`) + `ADR-091` H1 Market-Efficiency Gate (`w_KXMLBGAME = 0`, `100%` to `KXMLBKS`) + `ADR-085` game-clustered Shafer $E_T^{\text{clus}}$ | `EXP-087`, `EXP-090`, `EXP-091` (`ADR-091`), `R/live_kprop_paper_trader.R` |
 
 ---
 
 ## 3. Next-Up Backlog (`2027` Spring Training & Opening Day)
 
 1. **`2027` Opening Day Roster Refresh:** Re-run `Rscript models/89_pecota_bio_v3_2027_refresh.R --full` once Opening Day 40-man rosters finalize and benchmark against `2027` season win-total futures.
-2. **`EXP-091` Sub-Second Live Tick Logger:** Execute [`docs/goals/exp091_live_tick_microstructure.md`](docs/goals/exp091_live_tick_microstructure.md) during Spring Training `2027` to directly measure `KXMLBKS` L1 feed lag & top-of-book depth.
+2. **`EXP-092` Sub-Second Live Tick Logger:** Execute [`docs/goals/exp092_live_tick_microstructure.md`](docs/goals/exp092_live_tick_microstructure.md) (build & unit-test pre-season logger before Feb 2027; run empirical analysis during Spring Training `2027`) to directly measure `KXMLBKS` L1 feed lag & top-of-book depth.
 3. **Site Publishing (`ADR-088`):** Run `make deploy-site` after any new Q-CRISP study/lab edits to publish `site/docs/` to `gh-pages`.
-4. **KB Maintenance (`P2`):** Ingest remaining ~150 local research files into `/srv/kb` when convenient (read-only from `mlbr`).
+4. **KB Maintenance (`P2`):** Completed (`150` candidates evaluated, `130` new docs / `187` dual-embedded chunks added to `/srv/kb` on `2026-12-22`).

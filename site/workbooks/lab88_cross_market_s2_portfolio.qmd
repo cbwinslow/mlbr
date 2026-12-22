@@ -1,0 +1,41 @@
+---
+title: "Lab 88: Cross-Market S2 Portfolio — KXMLBGAME Efficiency & KXMLBKS Diversification"
+subtitle: "Interactive walkthrough for EXP-091 (`workbooks/lab88_cross_market_s2_portfolio.R`)"
+categories: [Workbook, Tier 5, Prediction Markets, Portfolio]
+date: 2026-12-22
+---
+
+> **Runnable Script:** `workbooks/lab88_cross_market_s2_portfolio.R` | **Companion Study:** [Study 88](../analyses/88_cross_market_s2_portfolio.qmd)
+
+## Learning Objectives
+
+1. Audit **real-market efficiency** on `1,108` locked 2026 H2 Kalshi `KXMLBGAME` pre-game moneyline markets using paired game-clustered Log-Loss bootstrap and Closing-Line Value (CLV).
+2. Understand **sign-cancellation in cross-market correlation** and why pitcher-venue signing (`is_home_sp`) reveals true physical coupling ($r = -0.0694$) between starter strikeout unders and team wins.
+3. Verify why a **causal H1 Market-Efficiency Gate** (`ADR-091`) protects live `KXMLBKS` `S2` bankroll Calmar (`11.42` vs `7.74` for naive mixing).
+
+## Walkthrough Code
+
+```r
+Rscript workbooks/lab88_cross_market_s2_portfolio.R
+```
+
+```{r lab88-run, echo=TRUE, message=FALSE, warning=FALSE}
+.libPaths(c("/mnt/storage/R/library", .libPaths()))
+library(mlbr)
+library(arrow)
+library(dplyr)
+library(knitr)
+
+lake <- mlbr::default_lake()
+scoring <- arrow::read_parquet(file.path(lake, "data/processed/exp091_kxmlbgame_scoring.parquet"))
+corr    <- arrow::read_parquet(file.path(lake, "data/processed/exp091_cross_market_corr.parquet"))
+port    <- arrow::read_parquet(file.path(lake, "data/processed/exp091_portfolio_summary.parquet"))
+
+kable(scoring |> select(model, log_loss, delta_ll_vs_close, brier, ece), digits = 4)
+kable(corr, digits = 4)
+kable(port |> select(portfolio, n_orders, net_pnl, net_roi_pct, max_dd_pct, calmar, sharpe_ann), digits = 2)
+```
+
+## Key Takeaway
+
+Never mix an unverified or synthetic-backtested leg into a live portfolio: `P2_Combined_Naive` sacrificed `-$517` and `-32.3%` Calmar by betting into efficient `1.0¢`-spread `KXMLBGAME` markets, while `P3_Combined_S2_Gated` automatically abstained based strictly on H1 out-of-sample evidence.
