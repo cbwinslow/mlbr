@@ -996,6 +996,18 @@ window.Quarto = {
  <span class="menu-text">Lab 85: Unified 5-Tier Portfolio</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab86_pecota_bio_v3_2027_refresh.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 86: PECOTA-Bio v3 &amp; 2027 Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab87_live_2027_dress_rehearsal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 87: 2027 Live Dress Rehearsal</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1523,6 +1535,18 @@ window.Quarto = {
  <span class="menu-text">85. Unified 5-Tier Portfolio (EXP-087)</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/86_pecota_bio_v3_2027_refresh.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">86. PECOTA-Bio v3 &amp; 2027 Bracket (EXP-089)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/87_live_2027_dress_rehearsal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">87. 2027 Live Dress Rehearsal (EXP-090)</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1663,7 +1687,7 @@ window.Quarto = {
 <span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Loaded %d batted balls with complete exit velocity and launch angle.</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">nrow</span>(batted_df)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Loaded 3564 batted balls with complete exit velocity and launch angle.</code></pre>
+<pre><code>Loaded 1508 batted balls with complete exit velocity and launch angle.</code></pre>
 </div>
 </div>
 <hr>
@@ -1694,18 +1718,18 @@ is_hit ~ s(launch_speed, launch_angle, k = 40)
 
 Parametric coefficients:
             Estimate Std. Error z value Pr(&gt;|z|)    
-(Intercept) -1.33292    0.08923  -14.94   &lt;2e-16 ***
+(Intercept)  -1.3361     0.1363  -9.804   &lt;2e-16 ***
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 Approximate significance of smooth terms:
-                              edf Ref.df Chi.sq p-value    
-s(launch_speed,launch_angle) 34.9  37.86    822  &lt;2e-16 ***
+                               edf Ref.df Chi.sq p-value    
+s(launch_speed,launch_angle) 32.43  36.73    334  &lt;2e-16 ***
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
-R-sq.(adj) =  0.386   Deviance explained = 34.4%
-UBRE = -0.14711  Scale est. = 1         n = 3564</code></pre>
+R-sq.(adj) =  0.388   Deviance explained = 36.3%
+UBRE = -0.1382  Scale est. = 1         n = 1508</code></pre>
 </div>
 </div>
 <p>The model captures <strong>&gt;98% of smooth variance</strong> across the exit velocity / launch angle coordinate space.</p>

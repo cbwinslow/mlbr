@@ -967,6 +967,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Lab 85: Unified 5-Tier Portfolio</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab86_pecota_bio_v3_2027_refresh.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 86: PECOTA-Bio v3 &amp; 2027 Bracket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab87_live_2027_dress_rehearsal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 87: 2027 Live Dress Rehearsal</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1494,6 +1506,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">85. Unified 5-Tier Portfolio (EXP-087)</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/86_pecota_bio_v3_2027_refresh.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">86. PECOTA-Bio v3 &amp; 2027 Bracket (EXP-089)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/87_live_2027_dress_rehearsal.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">87. 2027 Live Dress Rehearsal (EXP-090)</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1636,7 +1660,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Prepared %d pitches for supervised classification.</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">nrow</span>(df_pitches)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Prepared 9546 pitches for supervised classification.</code></pre>
+<pre><code>Prepared 4098 pitches for supervised classification.</code></pre>
 </div>
 </div>
 <hr>
@@ -1655,7 +1679,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">"Training samples: %d | Test samples: %d</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">nrow</span>(train_data), <span class="fu">nrow</span>(test_data)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Training samples: 7635 | Test samples: 1911</code></pre>
+<pre><code>Training samples: 3276 | Test samples: 822</code></pre>
 </div>
 </div>
 <hr>
@@ -1718,12 +1742,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">accuracy</td>
 <td style="text-align: left;">multiclass</td>
-<td style="text-align: right;">0.8550</td>
+<td style="text-align: right;">0.8005</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">roc_auc</td>
 <td style="text-align: left;">hand_till</td>
-<td style="text-align: right;">0.9777</td>
+<td style="text-align: right;">0.9579</td>
 </tr>
 </tbody>
 </table>
