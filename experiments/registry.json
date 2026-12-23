@@ -5010,6 +5010,57 @@
       "p3_s2_gated_calmar": 6.157
     },
     "features": [],
-    "artifacts": ["pkg/mlbr/R/market_adapter.R", "pkg/mlbr/tests/testthat/test-market-adapter.R", "specs/94_live_batter_props_microstructure.md", "models/94_live_batter_props_microstructure.R", "models/exp094_summary.json", "site/analyses/90_live_batter_props_microstructure.qmd", "workbooks/lab90_live_batter_props_microstructure.R", "site/workbooks/lab90_live_batter_props_microstructure.qmd"]
+    "artifacts": [
+      "pkg/mlbr/R/market_adapter.R",
+      "pkg/mlbr/tests/testthat/test-market-adapter.R",
+      "specs/94_live_batter_props_microstructure.md",
+      "models/94_live_batter_props_microstructure.R",
+      "models/exp094_summary.json",
+      "site/analyses/90_live_batter_props_microstructure.qmd",
+      "workbooks/lab90_live_batter_props_microstructure.R",
+      "site/workbooks/lab90_live_batter_props_microstructure.qmd"
+    ]
+  },
+  {
+    "id": "EXP-095",
+    "title": "Live In-Game KXMLBTOTAL & KXMLBF5TOTAL Remaining-Runs Survival, Quote-Lag Under-Reaction & S2 Portfolio Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-23 22:06:37 UTC",
+    "summary": "Live KXMLBTOTAL (14.25M candles, 1c spread) and KXMLBF5TOTAL (5.95M candles, 4c spread) are semi-strong efficient for broad half-inning 20s-delay IOC execution (0/24 sleeves pass 5-fold OOF H1 ci_lo > 0 gate; w_live_totals = 0). Same-info-set Kalshi_Live_Mid (ECE 0.0049/0.0041) beat NB_State_Survival (+109.8/+55.2 bps LL) and NB_Market_Blend (+15.5/+21.4 bps). Refuting Simon (2024) overreaction, quotes under-react after 2+-run half-innings (-101 to -118 bps Total; -270 to -285 bps F5 Total, leaving +77.1 bps unconditional Over edge at t+20s on F5). Under strict t=0 Kelly sizing, P3_Combined_S2_Gated preserved 100% of live KXMLBKS performance (+$2,456, +5.89% ROI [+2.05%, +9.73%], Calmar 4.76) while avoiding -$831 naive mixing bleed (Calmar 2.59, -45.6%).",
+    "hypotheses": [
+      "H1: Strictly causal H1-fitted NB remaining-runs survival or live market-prior blend beats same-info-set Kalshi_Live_Mid on locked 2026 H2 Log-Loss.",
+      "H2: Live totals quotes exhibit exploitable overreaction or sticky-quote under-reaction after 2+-run half-innings surviving 20s delay + 0.5x Kalshi fees.",
+      "H3: Adding live totals/F5 under strict t=0 Kelly sizing improves S2 Calmar over KXMLBKS alone or triggers the causal H1 OOF abstention gate."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_games": 2370,
+      "n_checkpoints": 38824,
+      "n_live_quotes": 428899,
+      "kxmlbtotal_nb_diff_ll_bps": 109.79,
+      "kxmlbtotal_blend_diff_ll_bps": 15.47,
+      "kxmlbf5total_nb_diff_ll_bps": 55.16,
+      "kxmlbf5total_blend_diff_ll_bps": 21.42,
+      "kxmlbtotal_blend_both_roi_pct": -4.91,
+      "kxmlbf5total_blend_both_roi_pct": -2.81,
+      "kxmlbf5total_2plus_exec_over_20s_bps": 77.07,
+      "p1_kprop_net_pnl": 2455.5,
+      "p1_kprop_roi_pct": 5.89,
+      "p1_kprop_calmar": 4.76,
+      "p2_naive_net_pnl": 1624.75,
+      "p2_naive_calmar": 2.59,
+      "p3_gated_net_pnl": 2455.5
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/95_live_totals_f5_microstructure.md",
+      "script": "models/95_live_totals_f5_microstructure.R",
+      "summary_json": "models/exp095_summary.json",
+      "study": "site/analyses/91_live_totals_f5_microstructure.qmd",
+      "lab_script": "workbooks/lab91_live_totals_f5_microstructure.R",
+      "lab_qmd": "site/workbooks/lab91_live_totals_f5_microstructure.qmd"
+    }
   }
 ]

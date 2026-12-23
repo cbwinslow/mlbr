@@ -1,0 +1,159 @@
+---
+title: "Study 91: Live In-Game KXMLBTOTAL & KXMLBF5TOTAL Remaining-Runs Survival, Quote-Lag Under-Reaction & S2 Portfolio Audit (EXP-095)"
+subtitle: "Full-Population 2026 Live Microstructure Audit Across 428,899 Half-Inning Quotes — Why Tight Spreads Absorb Transient Scoring-Event Lag"
+date: "2026-12-23"
+categories: [Tier 5, Prediction Markets, Live Microstructure, Totals, F5 Totals, S2 Portfolio, EXP-095]
+---
+
+> [!IMPORTANT]
+> **Executive Verdict (`EXP-095` / `ADR-095`):** Live in-game **`KXMLBTOTAL`** (`14.25M` candles, `1¢` median spread) and **`KXMLBF5TOTAL`** (`5.95M` candles, `4¢` median spread) are **semi-strong efficient for broad `20s`-delay IOC taker execution (`ABSTAIN`, `w_live_totals = 0`)**. Across `2,370` regular-season `2026` games (`38,824` half-inning checkpoints, `428,899` live quote pairs), `Kalshi_Live_Mid` beat both `NB_State_Survival` (`+109.8 bps` / `+55.2 bps` Log-Loss) and `NB_Market_Blend` (`+15.5 bps` / `+21.4 bps`). Refuting `[Simon 2024]` overreaction, live quotes actually exhibit **under-reaction** after `2+`-run half-innings (`-101 bps` Total, `-270 bps` F5 Total at `t = 0`, persisting at `-118 bps` / `-285 bps` at `t + 20s`). However, **0 of 24** executable `20s`-delay sleeves passed our strict 5-fold date-clustered OOF `H1` gate (`h1_oof_roi_ci_lo > 0`), and naive mixing bled **`-$831`** (`Calmar 4.76 → 2.59`, `-45.6%`) on a `$10,000` locked `H2` bankroll — while **`P3_Combined_S2_Gated`** preserved `100%` of live `KXMLBKS` performance (`+$2,456`, `+5.89%` ROI `[+2.05%, +9.73%]`, `Calmar = 4.76`).
+
+---
+
+## 1. Literature Grounding & Research Hypotheses
+
+`EXP-093` (`ADR-093`) proved all four pre-game Kalshi MLB markets (`KXMLBGAME`, `KXMLBTOTAL`, `KXMLBF5TOTAL`, `KXMLBF5`) are semi-strong efficient (`w_pre = 0`), while `EXP-094` (`ADR-094`) found directionally positive live batter prop alpha (`KXMLBHIT +4.07%`, `KXMLBHR +1.29%`) constrained by thin orderbooks (`~400` fills/half-season). `EXP-095` audits the highest-liquidity untested live markets in our `2026` Bronze lake (`KXMLBTOTAL` and `KXMLBF5TOTAL`).
+
+- **Real-Time Sportsbook Overreaction:** `[Simon 2024, 7f7ca4540c1f819a]` (*Inefficient Forecasts at the Sportsbook: An Analysis of Real-Time Betting Line Movement*) documents real-time line overreaction and negative autocorrelation after scoring events. We test whether Kalshi's orderbook exhibits overreaction or sticky-quote under-reaction (`EXP-081` / `ADR-080`).
+- **Sports Market Efficiency Testing:** `[Hegarty 2024, 28d165a26112fee7]`, `[Robbins 2023, cbb78fec754e0584]`, and `[Woodland 1994, fdb4c9bc2e25a5bc]` establish formal log-loss calibration and fee-adjusted betting-strategy efficiency tests.
+
+**Pre-Registered Hypotheses ([Spec 95](../../specs/95_live_totals_f5_microstructure.md)):**
+1. **H1 (Scoring Calibration):** Does a strictly causal `H1`-fitted Negative Binomial remaining-runs survival model (`NB_State_Survival`) or live `NB_Market_Blend` beat same-information-set `Kalshi_Live_Mid` on locked `2026 H2` Log-Loss?
+2. **H2 (Scoring-Event Microstructure):** Do live totals quotes overreact (`mid_bias > 0`) or under-react (`mid_bias < 0`) after `2+`-run half-innings, and does any edge survive `t + 20s` repricing + `ADR-023` `0.5×` Kalshi fees?
+3. **H3 (`S2` Portfolio Gate):** Does adding live `KXMLBTOTAL`/`KXMLBF5TOTAL` under strict `t = 0` Kelly sizing (`Q_max = 25`, `20s` delay, `1¢` IOC) improve Calmar over `P1_KProp_Only`, or does the 5-fold OOF `H1` gate protect bankroll by setting `w_live_totals = 0`?
+
+---
+
+## 2. Data Universe, Causal State Space & `ADR-090`/`ADR-094` Contract
+
+- **Full-Population `2026` Coverage:** `2,429` completed regular-season games (`H1 = 1,281`, locked `H2 = 1,148`), yielding **`38,824` completed half-inning checkpoints** (`half_idx 1..16` for `KXMLBTOTAL`, `1..9` for `KXMLBF5TOTAL`).
+- **Causal Market Matching (`R/market_adapter.R` + `pkg/mlbr v0.5.0`):** `2,370 / 2,429` games (`97.6%`) matched 1-to-1 (`28,928` `KXMLBTOTAL` contracts, `0` primary-line settlement mismatches, `1` tail-strike mismatch; `16,590` `KXMLBF5TOTAL` contracts, `0` mismatches).
+- **Same-Information-Set `q0 → q20` Alignment:** `t = 0` (`ts_q0`) is the first valid two-sided candle closing at or after `t_chk` (`t_chk <= ts_c <= t_chk + 180`), ensuring `Kalshi_Live_Mid` reflects the completed half-inning; `t + 20s` (`ts_q20`) is the first valid two-sided candle at `ts_q0 + 20 <= ts_c <= t_chk + 300`.
+- **Executable `t = 0` Triggers & Sizing (`ADR-090`, `ADR-094`):** All triggers, top-strike selection, deduplication (first entry per `game_pk`), and Kelly contract quantities (`Q_max = 25`, `5%` game cap) are frozen strictly at `t = 0` using `ask0 + mlbr::mlbr_venue_fee("kalshi", ask0, fee_mult = 0.5)`, while realized PnL settles at `t + 20s` fills (`ask_t20 + fee20`).
+
+---
+
+## 3. Gate 1: Calibration & Scoring-Event Quote-Lag Diagnostics (Locked `2026 H2`)
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+library(arrow); library(dplyr); library(knitr)
+proc <- "/mnt/storage/Rprojects/mlbr/data/processed"
+sc <- read_parquet(file.path(proc, "exp095_live_totals_scoring.parquet"))
+sc |>
+  transmute(
+    Market = market, Model = model,
+    `H2 Quotes` = format(n_quotes_h2, big.mark = ","),
+    `Kalshi LL` = round(ll_kalshi_bench, 4),
+    `Model LL` = round(ll_model, 4),
+    `ΔLL (bps)` = sprintf("%+.1f [%+.1f, %+.1f]", diff_ll_bps, ci_lo_bps, ci_hi_bps),
+    `Kalshi ECE` = round(ece_kalshi, 4),
+    `Model ECE` = round(ece_model, 4)
+  ) |>
+  kable(caption = "Table 1: Locked 2026 H2 Calibration vs. Same-Info-Set Kalshi_Live_Mid (4,000-rep Game-Clustered Bootstrap)")
+```
+
+`Kalshi_Live_Mid` is extraordinarily well-calibrated in-game (`ECE = 0.0049` on `KXMLBTOTAL`, `0.0041` on `KXMLBF5TOTAL`) and beats both `NB_State_Survival` and `NB_Market_Blend` on locked `2026 H2` Log-Loss.
+
+### Quote-Lag Under-Reaction at `t = 0` vs. `t + 20s`
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+bias <- read_parquet(file.path(proc, "exp095_overreaction_bias.parquet"))
+bias |>
+  transmute(
+    Market = market, `Runs Last Half` = runs_bucket,
+    Quotes = format(n_quotes, big.mark = ","),
+    `Mid Bias t=0 (bps)` = round(mid_bias_bps, 1),
+    `Mid Bias t+20s (bps)` = round(mid_bias_20s_bps, 1),
+    `Exec Over Edge t=0` = round(exec_over_edge_bps, 1),
+    `Exec Over Edge t+20s` = round(exec_over_edge_20s_bps, 1),
+    `Spread (bps)` = round(mean_spread_bps, 1)
+  ) |>
+  kable(caption = "Table 2: Mid Bias vs. Unconditional Executable Over Net Edge (after Spread + 0.5x Fee) by Runs in Just-Completed Half-Inning")
+```
+
+![Live KXMLBTOTAL & KXMLBF5TOTAL: Quote-Lag Under-Reaction at t=0 vs. Repricing at t+20s](../../models/fig_95_overreaction_bias.png)
+
+**Key Microstructure Discovery:** Live Kalshi totals do **not** overreact to scoring bursts (`[Simon 2024]` is refuted on Kalshi MLB totals). Instead, quotes **under-react** after `2+`-run half-innings (`-100.9 bps` → `-118.3 bps` on `KXMLBTOTAL`; `-269.5 bps` → `-284.5 bps` on `KXMLBF5TOTAL`). On `KXMLBTOTAL`, the `1.36¢` spread + `0.5×` fee still absorbs the entire lag (`-51.1 bps` executable Over edge at `t + 20s`). On `KXMLBF5TOTAL`, `2+`-run innings produce a genuine `+77.1 bps` unconditional executable Over edge at `t + 20s` — though too infrequent (`2,954` quotes across `713` games) to carry broad half-inning trading into positive EV.
+
+---
+
+## 4. Gate 2: `20s`-Delay `1¢`/`2¢` IOC Executable Taker ROI (Locked `2026 H2`)
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+ex <- read_parquet(file.path(proc, "exp095_live_totals_exec_roi.parquet"))
+ex |>
+  filter(fee_mult == 0.5, slip_c == 1L) |>
+  transmute(
+    Market = market, Model = model, Sleeve = sleeve,
+    `Edge >=` = paste0(edge_min_c, "c"),
+    Filled = n_filled,
+    `Fill %` = round(fill_rate_pct, 1),
+    `H2 ROI (%)` = sprintf("%+.2f%% [%+.2f, %+.2f]", roi_pct, roi_ci_lo, roi_ci_hi),
+    `Shafer E` = round(shafer_e, 3),
+    `H1 OOF ROI` = sprintf("%+.2f%% (lo %+.2f)", h1_oof_roi_pct, h1_oof_roi_ci_lo),
+    `H1 Gate` = ifelse(h1_gate_pass, "PASS", "ABSTAIN")
+  ) |>
+  kable(caption = "Table 3: Deduplicated 1st-Entry 20s-Delay 1c IOC Taker ROI (ADR-023 0.5x Fee, Canonical lambda_bet = 0.02 Shafer E-Values)")
+```
+
+![Live KXMLBTOTAL & KXMLBF5TOTAL: 20s-Delay 1c IOC Taker ROI](../../models/fig_95_live_totals_roi.png)
+
+Across all **24 tested configurations** (`1¢`/`2¢` IOC, `0.5×`/`1.0×` fee, `2¢`/`3¢` edge threshold, `YES_Only`/`NO_Only`/`Both`), **0 of 24** passed the 5-fold date-clustered OOF `H1` gate (`h1_oof_roi_ci_lo > 0`). Only `KXMLBF5TOTAL NB_Market_Blend` at `>= 3¢` edge turned slightly positive on locked H2 (`+0.98%` `[-5.83%, +7.88%]`, $E_T = 0.716$, `H1 OOF +0.12%`).
+
+---
+
+## 5. Gate 3: `$10,000` Locked `2026 H2` `S2` Portfolio Integration & Cross-Market Correlation
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+ps <- read_parquet(file.path(proc, "exp095_portfolio_summary.parquet"))
+ps |>
+  transmute(
+    Strategy = strategy, Trades = n_trades,
+    `KXMLBKS` = n_trades_k, `Totals` = n_trades_tot,
+    `Staked ($)` = format(round(total_staked, 0), big.mark = ","),
+    `Net PnL ($)` = ifelse(net_pnl >= 0, paste0("+$", format(round(net_pnl, 0), big.mark = ",")),
+                           paste0("-$", format(round(abs(net_pnl), 0), big.mark = ","))),
+    `ROI (%)` = sprintf("%+.2f%% [%+.2f, %+.2f]", roi_pct, roi_ci_lo, roi_ci_hi),
+    `Max DD` = sprintf("%.2f%%", max_dd_pct),
+    Calmar = round(calmar, 2),
+    Sharpe = round(sharpe, 2)
+  ) |>
+  kable(caption = "Table 4: Locked 2026 H2 $10,000 Live S2 Portfolio (Strict t=0 Kelly Sizing, Q_max=25, 20s Delay, 1c IOC)")
+```
+
+![Locked 2026 H2 $10,000 Live S2 Portfolio Equity Curves](../../models/fig_95_s2_totals_equity.png)
+
+- **Near-Zero Realized Traded-PnL Correlation:** Game-level traded PnL correlation between `KXMLBKS` and live `KXMLBTOTAL` ($r = -0.0006$ `[-0.073, +0.071]`, `n = 709`) and `KXMLBF5TOTAL` ($r = +0.035$ `[-0.036, +0.107]`, `n = 718`) is indistinguishable from zero.
+- **Bankroll Protection:** Naive mixing (`P2_Combined_Naive`) bled **`-$831`** (`+$2,456 → +$1,625`) and slashed Calmar by **`-45.6%`** (`4.76 → 2.59`), whereas **`P3_Combined_S2_Gated`** automatically set `w_live_totals = 0` via the causal H1 OOF gate and preserved `100%` of live `KXMLBKS` performance.
+
+---
+
+## 6. Independent Adversarial Audit & Guardrail Verification
+
+An independent read-only adversarial audit (`0 BLOCKING`, `4 MAJOR`, `6 MINOR`) verified zero H2 temporal leakage and `ADR-021` compliance across all Gold Parquets, and resolved 4 major improvements before final execution:
+1. Restored canonical `ADR-085` Shafer bet fraction (`lambda_bet = 0.02`), eliminating quadratic volatility drag.
+2. Froze `run_live_s2_portfolio()` order eligibility and Kelly contract sizing strictly at `t = 0` (`edge_t0`, `cost_t0`) while settling realized PnL at `t + 20s` fills (`cost_unit`).
+3. Added `t + 20s` counterparts (`mid_bias_20s_bps`, `exec_over_edge_20s_bps`) and game-phase stratification (`exp095_phase_bias.parquet`).
+4. Fixed Plotly subplot layout collisions and added `3¢` edge sensitivity rows.
+
+---
+
+## 7. Production Decision (`ADR-095`) & Next Steps
+
+1. **Declare Live `KXMLBTOTAL` & `KXMLBF5TOTAL` Semi-Strong Efficient for Broad Half-Inning Taker Execution (`ABSTAIN`, `w_live_totals = 0`).**
+2. **Maintain `100%` `2027` Live Cash Allocation in `KXMLBKS` (`M4 T5_NO_Only`, `ADR-090`)**, alongside prospective paper-tracking for `KXMLBHIT`/`KXMLBHR` `NO_Only` (`ADR-094`).
+3. **Optional `2027` Micro-Research:** Test a narrow event-triggered **`KXMLBF5TOTAL` Post-`2+`-Run Inning `Over/YES`** paper-track rule using sub-second live L1 ticks (`EXP-092`) to see whether the `+77.1 bps` `t + 20s` under-reaction survives real sub-second orderbook depth.
+
+*Companion Work-Along Lab:* [Lab 91: Live Totals & F5 Totals Microstructure](../workbooks/lab91_live_totals_f5_microstructure.qmd) (`workbooks/lab91_live_totals_f5_microstructure.R`).
