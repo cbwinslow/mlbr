@@ -1,0 +1,91 @@
+---
+title: "Study 90: Live In-Game Batter Props (KXMLBHIT & KXMLBHR) Remaining-PA Survival & Ghost-Ask Microstructure Audit (EXP-094)"
+subtitle: "Auditing 220,664 Live Post-PA Checkpoints Across Real 2026 Kalshi 1+ Hit & 1+ HR Orderbooks"
+author: "mlbr Quantitative Research"
+date: "2026-12-23"
+categories: [Tier 5, Prediction Markets, Microstructure, Batter Props, Live Trading]
+---
+
+## 1. Executive Summary & Scientific Verdict
+
+Across Studies 88–89 (`ADR-091`, `ADR-093`), we proved that all four major pre-game Kalshi MLB markets (`KXMLBGAME`, `KXMLBTOTAL`, `KXMLBF5TOTAL`, `KXMLBF5`) are semi-strong efficient (`ABSTAIN`), whereas live in-game pitcher strikeouts (`KXMLBKS`) generate positive Net Taker ROI via `Foucault (2016)` post-event sticky-quote underreaction. **`EXP-094`** tests the exact batter-side analogue — **Remaining Plate Appearance (`PA`) Survival** on live in-game **`KXMLBHIT` (`1+ Hit`, `84,660` live checkpoints)** and **`KXMLBHR` (`1+ HR`, `136,004` live checkpoints)** using our newly promoted **`mlbr v0.5.0`** decoupled venue adapter (`mlbr_venue_fee()`, `mlbr_venue_settle()`, `mlbr_strip_public_market_cols()`).
+
+> **Verdict (`VALIDATED` Microstructure Discovery + `PAPER_TRACK` / `w_live_cash = 0` for `2027`):**
+> 1. **Ghost-Ask Wide-Mid Illusion Exposed (`92,090` Locked `2026 H2` Quotes):** Our strictly chronological `H1`-trained 2-stage Remaining-PA Survival model beat `Kalshi_Live_Mid` by **`-287 bps`** (`KXMLBHIT`) and **`-223 bps`** (`KXMLBHR`), while proving that `KXMLBHIT`'s dramatic `+1,331 bps` `0-for-4` mid stale bias is a **ghost-ask illusion** (`mean_bid0 = 0.045 < actual 0.093`). By contrast, `KXMLBHR` `0-for-4` exhibits genuine executable stale-bid overpricing (`mean_bid0 = 0.0261 > actual 0.0167`, `+94 bps`).
+> 2. **Directionally Positive `NO_Only` Taker ROI, Underpowered for Live Cash (`20s` Delay, `1¢` IOC, `ADR-023` `0.5x` Fee):** Triggering strictly on **executable `t = 0` `NO` edge** (`spread0 <= 15¢`, net edge `>= 3¢`, deduplicated to 1st entry per `(game_pk, batter_id)`) yielded **`KXMLBHIT +4.07%` ROI** (`433` fills, `[-4.58%, +12.79%]`, Shafer $E_T = 1.19$; OOF H1 `+8.26%` `[-0.23%, ...]`) and **`KXMLBHR +1.29%` ROI** (`385` fills, `[-2.86%, +5.30%]`, $E_T = 1.10$). Both `YES_Only` sleeves lost (`-3.68%` / `-27.4%`).
+> 3. **Strict Causal OOF H1 Gate Preserves `100%` of Live `KXMLBKS` Calmar (`6.16`):** Requiring `H1` `95% CI lower > 0%` cleanly gated out both batter props (`w_live_cash = 0`), preserving `P1_KProp_Only` (`+$2,864`, `+7.52%` ROI `[+3.38%, +11.65%]`, `-4.65%` Max DD, `Calmar = 6.16`, `Sharpe = 4.21`). Naive mixing (`P2_Combined_Naive`) added `+$314` raw PnL (`+$3,178`) but widened Max DD (`-5.42%`) and cut Calmar (`5.86`). Queue `KXMLBHIT` & `KXMLBHR` `NO_Only` for **prospective `2027` paper-trading** (`mlbr_clustered_evalue_test()`).
+
+---
+
+## 2. Two-Stage Remaining-PA Survival Model & `mlbr v0.5.0` Adapter
+
+- **Population:** `156,257` starting-batter post-PA checkpoints (`inning <= 8`, `pa_num` `1..4`) across `2,429` regular-season `2026` games (`90,044` live 0-Hit checkpoints; `144,823` live 0-HR checkpoints).
+- **Strictly Causal Features (`d < official_date`):** `2025` prior-season + expanding in-season Empirical Bayes `eb_hit_pa` and `eb_hr_pa`, plus 7 game-state variables (`factor(inning_cap)`, `pa_num`, `lineup_slot`, `is_home_bat`, `score_diff_bat`, `blowout_abs`, `is_late_lead_home`).
+- **Two-Stage Survival:** Stage 1 Poisson GLM predicts remaining PAs $\hat{\mu}_{\text{PA,rem}}$; Stage 2 logistic regression maps $z_{\text{surv}} = \text{logit}(1 - (1 - \text{eb\_rate})^{\hat{\mu}_{\text{PA,rem}}})$ + state terms to exact remaining-event probability.
+- **Settlement Audit:** `0.26%` official-scorer Hit↔Error revisions on `KXMLBHIT` (`221 / 84,660`) and `0.01%` on `KXMLBHR` (`15 / 136,004`); all trades grade strictly on Kalshi's actual settlement `y_out` via `mlbr::mlbr_venue_settle("kalshi", ..., fee_mult = 0.5)`.
+
+---
+
+## 3. Gate 1 — Ghost-Ask Mid Illusion vs. Executable Bid Bias
+
+```{r}
+#| label: tbl-gate1-94
+#| echo: false
+suppressPackageStartupMessages({ library(arrow); library(dplyr); library(knitr) })
+lag_df <- read_parquet("../../data/processed/exp094_sticky_quote_lag.parquet") |>
+  select(Market = market, `0-for-k` = pa_num, Quotes = n_quotes,
+         `Mean Mid` = mean_mid0, `Mean Bid` = mean_bid0, `Actual Rate` = actual_hit_rate,
+         `Mid Bias (bps)` = stale_bias_bps, `Exec Bid Bias (bps)` = exec_bid_bias_bps)
+kable(lag_df, digits = 3, caption = "EXP-094 Gate 1: Ghost-Ask Mid Bias vs. Executable Bid Bias Across 0-for-1..0-for-4 (Locked 2026 H2)")
+```
+
+![Gate 1: Ghost-Ask Mid Illusion vs. Executable Bid Bias](../assets/fig_94_sticky_quote_lag.png)
+
+<iframe src="../assets/fig_94_sticky_quote_lag.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+---
+
+## 4. Gate 2 — `20s`-Delay Executable Taker ROI (`ADR-090` / `ADR-023`)
+
+```{r}
+#| label: tbl-gate2-94
+#| echo: false
+ex <- read_parquet("../../data/processed/exp094_live_batter_exec_roi.parquet") |>
+  select(Market = market, Sleeve = sleeve, Filled = n_filled, `Fill (%)` = fill_rate_pct,
+         `ROI (%)` = roi_pct, `CI Lo` = roi_ci_lo, `CI Hi` = roi_ci_hi,
+         `Shafer E` = shafer_e, `OOF H1 ROI` = h1_oof_roi_pct, `H1 Gate` = h1_gate_pass)
+kable(ex, digits = 2, caption = "EXP-094 Gate 2: Deduplicated 20s-Delay Executable Taker ROI (ADR-023 0.5x Fee)")
+```
+
+![Gate 2: 20s-Delay Executable Taker ROI](../assets/fig_94_live_batter_roi.png)
+
+<iframe src="../assets/fig_94_live_batter_roi.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+---
+
+## 5. Gate 3 — `$10,000` Live Multi-Market Portfolio & Macro 5-Tier Impact
+
+```{r}
+#| label: tbl-gate3-94
+#| echo: false
+pt <- read_parquet("../../data/processed/exp094_portfolio_summary.parquet") |>
+  select(Strategy = strategy, Trades = n_trades, `Net PnL ($)` = net_pnl,
+         `ROI (%)` = roi_pct, `Max DD (%)` = max_dd_pct, Calmar = calmar,
+         Sharpe = sharpe, `Shafer E` = shafer_e)
+kable(pt, digits = 2, caption = "EXP-094 Gate 3: Locked 2026 H2 $10,000 Live Multi-Market Portfolio Summary")
+```
+
+![Gate 3: $10,000 Live Multi-Market Equity Curves](../assets/fig_94_s2_live_equity.png)
+
+<iframe src="../assets/fig_94_s2_live_equity.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+---
+
+## 6. Independent Adversarial Audit Trail & Reproducibility
+
+An independent read-only adversarial audit returned **0 BLOCKING**, **4 MAJOR**, and **5 MINOR** findings (all resolved before final publication): deduplicating Gate 2 to first entry per `(game_pk, batter_id)`, requiring `h1_roi_ci_lo > 0` in the OOF H1 gate, plotting Mid vs. Executable Bid bias side-by-side in Figure 1, aligning Spec 94 & Figure 2 labels, renaming `ll_kalshi_bench` to survive `ADR-021` stripping, weighting Gate 2 Shafer E-values, and selecting top `KXMLBKS` strike strictly at `t = 0`.
+
+- **Spec:** `specs/94_live_batter_props_microstructure.md`
+- **Package (`v0.5.0`):** `pkg/mlbr/R/market_adapter.R` (`0/0/0` `R CMD check`)
+- **Script:** `models/94_live_batter_props_microstructure.R --full`
+- **Companion Lab:** [Lab 90: Live Batter Props & Ghost-Ask Microstructure](../workbooks/lab90_live_batter_props_microstructure.qmd)

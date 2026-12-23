@@ -245,6 +245,8 @@ website:
               href: workbooks/lab88_cross_market_s2_portfolio.qmd
             - text: "Lab 89: Multi-Venue Adapters & Totals/F5"
               href: workbooks/lab89_totals_f5_efficiency_and_adapters.qmd
+            - text: "Lab 90: Live Batter Props Microstructure"
+              href: workbooks/lab90_live_batter_props_microstructure.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -427,6 +429,8 @@ website:
               href: analyses/88_cross_market_s2_portfolio.qmd
             - text: "89. Multi-Venue Adapters & Totals/F5 (EXP-093)"
               href: analyses/89_totals_f5_efficiency_and_adapters.qmd
+            - text: "90. Live Batter Props Microstructure (EXP-094)"
+              href: analyses/90_live_batter_props_microstructure.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

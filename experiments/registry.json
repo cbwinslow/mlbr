@@ -4969,6 +4969,47 @@
       "p3_s2_gated_calmar": 7.274
     },
     "features": [],
-    "artifacts": ["specs/93_totals_f5_efficiency_and_adapters.md", "R/market_adapter.R", "tests/test_market_adapter.R", "models/93_totals_f5_efficiency_audit.R", "models/exp093_summary.json", "site/analyses/89_totals_f5_efficiency_and_adapters.qmd", "workbooks/lab89_totals_f5_efficiency_and_adapters.R", "site/workbooks/lab89_totals_f5_efficiency_and_adapters.qmd"]
+    "artifacts": [
+      "specs/93_totals_f5_efficiency_and_adapters.md",
+      "R/market_adapter.R",
+      "tests/test_market_adapter.R",
+      "models/93_totals_f5_efficiency_audit.R",
+      "models/exp093_summary.json",
+      "site/analyses/89_totals_f5_efficiency_and_adapters.qmd",
+      "workbooks/lab89_totals_f5_efficiency_and_adapters.R",
+      "site/workbooks/lab89_totals_f5_efficiency_and_adapters.qmd"
+    ]
+  },
+  {
+    "id": "EXP-094",
+    "title": "mlbr v0.5.0 Multi-Venue Adapter & Live Batter Props (KXMLBHIT / KXMLBHR) Remaining-PA Survival & Ghost-Ask Microstructure Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-23 04:57:48 UTC",
+    "summary": "Promoted 7 venue-agnostic adapter primitives into pkg/mlbr v0.5.0 (0/0/0 R CMD check) and audited 220,664 live post-PA starting-batter checkpoints (84,660 KXMLBHIT, 136,004 KXMLBHR; 92,090 locked H2 quotes). 2-stage Remaining-PA Survival beat Kalshi_Live_Mid by -287 bps (KXMLBHIT) and -223 bps (KXMLBHR), exposing that KXMLBHIT +1,331 bps 0-for-4 mid bias is a ghost-ask illusion (mean_bid0=0.045 < actual 0.093) whereas KXMLBHR 0-for-4 has +94 bps real executable bid bias. Deduplicated 20s-delay 1c IOC NO_Only returned +4.07% (KXMLBHIT, n=433, [-4.58%, +12.79%], E=1.19) and +1.29% (KXMLBHR, n=385, E=1.10); strict OOF H1 CI-lower gate preserved 100% of KXMLBKS Calmar (6.16) and queued both for 2027 paper-tracking.",
+    "hypotheses": [
+      "H1: Remaining-PA Survival beats Kalshi_Live_Mid on locked H2 Log-Loss -> VALIDATED (-287 bps KXMLBHIT, -223 bps KXMLBHR)",
+      "H2: Executable 20s-delay NO_Only clears 95% CI lower > 0% live-cash gate -> REJECTED (directionally positive +4.07% / +1.29%, queued for 2027 paper-tracking)",
+      "H3: Strict OOF H1 CI-lower gate preserves 100% of live KXMLBKS Calmar -> VALIDATED (Calmar 6.16 vs Naive 5.86)"
+    ],
+    "formulas": [],
+    "metrics": {
+      "mlbr_version": "0.5.0",
+      "kxmlbhit_ll_diff_bps": -287,
+      "kxmlbhr_ll_diff_bps": -223,
+      "kxmlbhit_no_1c_roi_pct": 4.07,
+      "kxmlbhr_no_1c_roi_pct": 1.29,
+      "kxmlbhit_shafer_e": 1.19,
+      "kxmlbhr_shafer_e": 1.1,
+      "p1_kprop_pnl": 2863.75,
+      "p1_kprop_calmar": 6.157,
+      "p2_naive_pnl": 3177.56,
+      "p2_naive_calmar": 5.86,
+      "p3_s2_gated_pnl": 2863.75,
+      "p3_s2_gated_calmar": 6.157
+    },
+    "features": [],
+    "artifacts": ["pkg/mlbr/R/market_adapter.R", "pkg/mlbr/tests/testthat/test-market-adapter.R", "specs/94_live_batter_props_microstructure.md", "models/94_live_batter_props_microstructure.R", "models/exp094_summary.json", "site/analyses/90_live_batter_props_microstructure.qmd", "workbooks/lab90_live_batter_props_microstructure.R", "site/workbooks/lab90_live_batter_props_microstructure.qmd"]
   }
 ]
