@@ -1,0 +1,105 @@
+---
+title: "Study 89: Multi-Venue Decoupled Market Adapters & Real 2026 Totals / F5 Efficiency & Cross-Market S2 Audit (EXP-093)"
+subtitle: "Auditing 52,628 Real 2026 Kalshi KXMLBTOTAL, KXMLBF5TOTAL & KXMLBF5 Contracts via a Venue-Agnostic Adapter Layer"
+author: "mlbr Quantitative Research"
+date: "2026-12-23"
+categories: [Tier 5, Prediction Markets, Market Efficiency, Multi-Venue Adapters, Cross-Market S2]
+---
+
+## 1. Executive Summary & Scientific Verdict
+
+Following `EXP-091` (`ADR-091`), which demonstrated that real `2026` Kalshi pre-game Moneyline (`KXMLBGAME`) markets are semi-strong efficient relative to `Sim-v4`, **`EXP-093`** tests whether pre-game **Full-Game Totals (`KXMLBTOTAL`, `28,928` contracts)**, **First-5-Innings Totals (`KXMLBF5TOTAL`, `16,590` contracts)**, or **First-5-Innings 3-Way Winners (`KXMLBF5`, `7,110` contracts)** offer an exploitable Tier-5 leg alongside live in-game `KXMLBKS` (`ADR-090`) — while introducing a **decoupled multi-venue market adapter layer** (`R/market_adapter.R`, `21/21` unit tests passing) ready for international exchanges and sportsbooks (`kalshi`, `polymarket`, `betfair`/`exchange_net`, `pinnacle`/`decimal_book`).
+
+> **Verdict (`VALIDATED` Architecture + `ABSTAIN` on Pre-Game Totals/F5):**
+> 1. **All 3 Pre-Game Totals/F5 Markets Are Semi-Strong Efficient (`ABSTAIN`):** Across `1,109` locked `2026 H2` games (`0` primary-line mismatches, zero `T-1m` look-ahead), `Kalshi_Close_1m` beat `Sim-v4` on every market (`+41.1` to `+84.4 bps` Log-Loss), and standalone `Open_T60m` taker execution (`1¢` IOC, `ADR-023` `0.5x` fee) returned **`-1.73%` (`KXMLBTOTAL`)**, **`-0.63%` (`KXMLBF5TOTAL`)**, and **`-5.66%` (`KXMLBF5_3Way`)** with **`-153` to `-183 bps` CLV** and Shafer $E_T \in [0.43, 0.87] < 1.0$.
+> 2. **Strong Physical Same-Game Coupling Confirmed (`n = 2,050` Starter-Games):** Realized `KXMLBTOTAL` ($r = +0.129$ $[+0.088, +0.169]$) and `KXMLBF5TOTAL` ($r = +0.134$ $[+0.091, +0.176]$) residuals correlate positively with `KXMLBKS_NO` (early scoring knocks starters out), while venue-signed `KXMLBF5` residuals correlate negatively ($r = -0.151$ $[-0.191, -0.108]$ — **2.2× stronger** than full-game ML `-0.0694` in `EXP-091`).
+> 3. **Causal OOF H1 Efficiency Gate Protects 100% of Live `KXMLBKS` Capital:** On a `$10,000` locked `2026 H2` bankroll (symmetric `Q_max = 25`, `20s` live delay, `1¢` IOC), naive mixing (`P2_Combined_Naive`, `+1,333` pre-game trades) bled **`-$577`** and slashed Calmar **`-34.2%`** (`7.27 -> 4.79`). **`P3_Combined_S2_Gated`** tripped the 5-fold OOF `H1` Efficiency Gate on all 3 markets and preserved **`100%` of live `KXMLBKS` performance** (`+$3,165`, `+8.20%` ROI `[+4.05%, +12.26%]`, `-4.35%` Max DD, `Calmar = 7.27`, `Sharpe = 4.74`).
+
+---
+
+## 2. Literature Context & Decoupled Multi-Venue Architecture
+
+Classic baseball betting efficiency studies (`Woodland & Woodland 1994`) and recent real-time line-movement audits (`Simon 2024`, `Hegarty & Whelan 2024`) show that closing prices aggregate injury, weather, and lineup information rapidly, whereas microstructure lags concentrate in thinner live derivatives (`Foucault 2016`).
+
+To ensure `mlbr` generalizes cleanly to international exchanges and sportsbooks without coupling research code to Kalshi tickers, `EXP-093` introduces **`R/market_adapter.R`**:
+- **Canonical Contract Schema:** `venue`, `market_type`, `game_pk`, `official_date`, `t_first_pitch`, `side`, `line`, `contract_id` (internal-only), `outcome`, `open_bid/ask/mid/spread`, `close_bid/ask/mid/spread`.
+- **Pluggable Fee & Settlement Primitives:** `mlbr_venue_fee()` and `mlbr_venue_settle()` support `kalshi` (`ADR-023` `0.5x` upfront taker fee), `polymarket` (CLOB bps), `betfair`/`exchange_net` (win-only net commission), and `pinnacle`/`decimal_book` (vig embedded in `1 / decimal_odds`), with strict fail-fast validation and `mlbr_strip_public_market_cols()` enforcing `ADR-021`.
+
+---
+
+## 3. Data Population, Causal Matching & Chronological Design
+
+- **Population:** `2,429` regular-season `2026` `Sim-v4 (V4_Full)` games (`H1 = 1,281`, locked `H2 = 1,148`), matched causally (`n_mlb == n_ev`, `<= 60 min` `America/New_York` HHMM, `t_first_pitch = pmin(sched_fp, actual_fp)`) to **`2,370` games (`97.6%`)** across `KXMLBTOTAL` (`28,928` contracts), `KXMLBF5TOTAL` (`16,590`), and `KXMLBF5` (`7,110`).
+- **Outcome Verification:** `0` mismatches on all primary pre-game lines across all 3 series (`1 / 28,928` on an alternate in-play `13.5` strike for `game_pk = 823196`).
+- **Strictly Chronological Models (`H1 < 2026-07-01` → Locked `H2 >= 2026-07-01`):**
+  - `KXMLBTOTAL` & `KXMLBF5TOTAL`: `MASS::glm.nb(y_runs ~ log(pred_runs))` (`theta_total = 7.250`, `theta_f5 = 4.437`), exact discrete tail $P(Y > K.5) = 1 - F_{\text{NB}}(\lfloor K.5 \rfloor;\, \hat{\mu}, \hat{\theta}_{H1})$.
+  - `KXMLBF5`: 3-class `nnet::multinom(f5_outcome ~ logit(p_home_cal) + log(pred_f5))`.
+  - **5-Fold Date-Clustered OOF H1 Gate:** All H1 gate metrics (`h1_ll_diff_bps`, `h1_roi_pct`, `h1_clv_bps`) are evaluated strictly out-of-fold on `H1`, and `Open_T60m` primary lines are selected strictly from `T-60m` quotes (`open_spread <= 0.15`, zero `T-1m` look-ahead).
+
+---
+
+## 4. Gate 1 — Locked `2026 H2` Efficiency, CLV & Taker ROI
+
+```{r}
+#| label: tbl-gate1
+#| echo: false
+suppressPackageStartupMessages({ library(arrow); library(dplyr); library(knitr) })
+clv <- read_parquet("../../data/processed/exp093_pregame_clv_roi.parquet") |>
+  filter(fee_regime == "ADR023_0.5x") |>
+  select(Market = market, Bets = n_bets, `ROI (%)` = roi_pct, `CI Lo` = roi_ci_lo, `CI Hi` = roi_ci_hi,
+         `CLV (bps)` = clv_bps, `Shafer E` = shafer_e, `OOF H1 ROI (%)` = h1_roi_pct, `H1 Gate` = h1_gate_pass)
+kable(clv, digits = 2, caption = "EXP-093 Gate 1: Locked 2026 H2 Open_T60m Taker ROI & CLV (ADR-023 0.5x Fee, 1c IOC)")
+```
+
+![Gate 1: Real 2026 H2 Pre-Game Totals & F5 Taker ROI](../assets/fig_93_pregame_efficiency.png)
+
+<iframe src="../assets/fig_93_pregame_efficiency.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+---
+
+## 5. Gate 2 — Physical Cross-Market Coupling with Live `KXMLBKS`
+
+```{r}
+#| label: tbl-gate2
+#| echo: false
+corr <- read_parquet("../../data/processed/exp093_cross_market_corr.parquet") |>
+  select(Pair = pair, Layer = metric, r, `CI Lo` = ci_lo, `CI Hi` = ci_hi, Obs = n_obs, Games = n_clusters)
+kable(corr, digits = 4, caption = "EXP-093 Gate 2: Game-Clustered Cross-Market Residual & Traded-ROI Correlations (Locked 2026 H2)")
+```
+
+![Gate 2: Cross-Market Residual & ROI Coupling](../assets/fig_93_cross_market_corr.png)
+
+<iframe src="../assets/fig_93_cross_market_corr.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+---
+
+## 6. Gate 3 — `$10,000` Causal `S2` Portfolio Backtest & Macro 5-Tier Impact
+
+```{r}
+#| label: tbl-gate3
+#| echo: false
+port <- read_parquet("../../data/processed/exp093_portfolio_summary.parquet") |>
+  select(Strategy = strategy, Trades = n_trades, `Pre-Game` = n_pre_trades,
+         `Net PnL ($)` = net_pnl, `ROI (%)` = roi_pct, `Max DD (%)` = max_dd_pct,
+         Calmar = calmar, Sharpe = sharpe, `Shafer E` = shafer_e)
+kable(port, digits = 2, caption = "EXP-093 Gate 3: Locked 2026 H2 $10,000 Causal S2 Multi-Market Portfolio Summary")
+```
+
+![Gate 3: $10,000 Causal S2 Portfolio Equity Curves](../assets/fig_93_s2_portfolio_equity.png)
+
+<iframe src="../assets/fig_93_s2_portfolio_equity.html" width="100%" height="460" style="border:none;border-radius:8px;background:#090d16;"></iframe>
+
+### Macro 5-Tier Cross-Impact
+- **Tiers 1–4 (`PitchNet v2.1` → `PECOTA-Bio v3` → `Sim-v4`):** `Sim-v4` run-environment predictions (`pred_total`, `pred_f5`) improve `Market_Prior_Blend` Log-Loss slightly vs. `Kalshi_Close_1m` (`-1.78 bps` on `KXMLBTOTAL`, `-7.47 bps` on `KXMLBF5TOTAL`), validating `Sim-v4` as an orthogonal prior anchor.
+- **Tier 5 (Live Capital & Multi-Venue Ops):** All four major pre-game Kalshi MLB markets (`KXMLBGAME`, `KXMLBTOTAL`, `KXMLBF5TOTAL`, `KXMLBF5`) are now audited and gated (`w_pre = 0`), confirming `100%` live capital allocation to in-game `KXMLBKS` (`M4 T5_NO_Only`, `Q_max = 25`, `<= 2¢` IOC) for `2027` Opening Day — while `R/market_adapter.R` unlocks rapid onboarding of Polymarket, Pinnacle, and Betfair feeds.
+
+---
+
+## 7. Independent Adversarial Audit Trail & Reproducibility
+
+An independent read-only adversarial audit caught and resolved 2 blocking items (`ADR-090` 20s delay + `t=0` signal freeze on `KXMLBKS`; removing `T-1m` `close_mid`/`close_spread` look-ahead from `Open_T60m` primary-line selection), 4 major items (5-fold date-clustered OOF `H1` gate; multi-venue adapter fail-fast & Betfair `p_true` fee; `1¢` fallback parsing; symmetric `Q_max = 25` cap + `mlbr_correlated_kelly()`), and 4 minor items.
+
+- **Spec:** `specs/93_totals_f5_efficiency_and_adapters.md`
+- **Adapter & Unit Tests:** `R/market_adapter.R`, `tests/test_market_adapter.R`
+- **Model Script:** `models/93_totals_f5_efficiency_audit.R --full`
+- **Companion Lab:** [Lab 89: Multi-Venue Adapters & Totals/F5 Efficiency](../workbooks/lab89_totals_f5_efficiency_and_adapters.qmd)

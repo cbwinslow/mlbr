@@ -98,6 +98,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-087-UNIFIED-5TIER-PORTFOLIO](registry.json)** | 5 | Unified 5-Tier Slate Pricer & Correlated Multi-Market Portfolio Backtest | `REJECTED` | `corr_kelly`: mlbr_correlated_kelly(f_ind, corr_h1 * oute... | 2026-12-18 |
 | **[EXP-090](registry.json)** | 5 | 2027 Live Feed-Lag, Orderbook Depth & Causal S2 Portfolio Dress Rehearsal | `VALIDATED` | `s2_quadrature_shrink`: edge^2 / (edge^2 + epistemic_se^2) | 2026-12-22 |
 | **[EXP-091](registry.json)** | 5 | Cross-Market S2 Portfolio: Real Kalshi KXMLBGAME Efficiency, CLV & Live KXMLBKS Diversification Audit | `VALIDATED` | h2_games_matched: 1108 | 2026-12-22 |
+| **[EXP-093](registry.json)** | 5 | Decoupled Multi-Venue Market Adapters & Real 2026 KXMLBTOTAL / KXMLBF5TOTAL / KXMLBF5 Efficiency & Cross-Market S2 Audit | `VALIDATED` | matched_games: 2370 | 2026-12-23 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

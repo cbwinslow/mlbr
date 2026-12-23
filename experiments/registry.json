@@ -4938,5 +4938,37 @@
       "lab": "workbooks/lab88_cross_market_s2_portfolio.R",
       "adr": "ADR-091"
     }
+  },
+  {
+    "id": "EXP-093",
+    "title": "Decoupled Multi-Venue Market Adapters & Real 2026 KXMLBTOTAL / KXMLBF5TOTAL / KXMLBF5 Efficiency & Cross-Market S2 Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-23 04:02:33 UTC",
+    "summary": "Built decoupled multi-venue adapter (R/market_adapter.R, 21/21 unit tests) for Kalshi/Polymarket/Betfair/Pinnacle and audited 52,628 real 2026 Kalshi pre-game Totals & F5 contracts across 2,370 games (0 primary mismatches). All 3 markets are semi-strong efficient vs Sim-v4 (Open_T60m ROI -0.63% to -5.66%, CLV -153 to -183 bps, OOF H1 Gate = FALSE). Confirmed strong physical coupling with live KXMLBKS_NO (Total r=+0.129, F5 Total r=+0.134, venue-signed F5 r=-0.151). Causal S2_Gated portfolio preserved 100% of live KXMLBKS performance (+$3,165, +8.20% ROI, Calmar 7.27 vs Naive 4.79).",
+    "hypotheses": [
+      "H1: Pre-game KXMLBTOTAL, KXMLBF5TOTAL, or KXMLBF5 beats Kalshi_Close_1m or achieves positive Open_T60m ROI/CLV -> REJECTED (ABSTAIN)",
+      "H2: Realized Totals/F5 residuals exhibit physical same-game coupling with live KXMLBKS_NO -> VALIDATED (r=+0.129 / +0.134 / -0.151)",
+      "H3: Causal OOF H1 Market-Efficiency Gate + decoupled adapter preserves 100% of live KXMLBKS capital -> VALIDATED (+$3,165, Calmar 7.27)"
+    ],
+    "formulas": [],
+    "metrics": {
+      "matched_games": 2370,
+      "kxmlbtotal_h2_roi_pct": -1.73,
+      "kxmlbf5total_h2_roi_pct": -0.63,
+      "kxmlbf5_3way_h2_roi_pct": -5.66,
+      "corr_total_kno": 0.129,
+      "corr_f5total_kno": 0.134,
+      "corr_f5signed_kno": -0.151,
+      "p1_kprop_pnl": 3164.66,
+      "p1_kprop_calmar": 7.274,
+      "p2_naive_pnl": 2587.71,
+      "p2_naive_calmar": 4.785,
+      "p3_s2_gated_pnl": 3164.66,
+      "p3_s2_gated_calmar": 7.274
+    },
+    "features": [],
+    "artifacts": ["specs/93_totals_f5_efficiency_and_adapters.md", "R/market_adapter.R", "tests/test_market_adapter.R", "models/93_totals_f5_efficiency_audit.R", "models/exp093_summary.json", "site/analyses/89_totals_f5_efficiency_and_adapters.qmd", "workbooks/lab89_totals_f5_efficiency_and_adapters.R", "site/workbooks/lab89_totals_f5_efficiency_and_adapters.qmd"]
   }
 ]

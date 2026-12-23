@@ -243,6 +243,8 @@ website:
               href: workbooks/lab87_live_2027_dress_rehearsal.qmd
             - text: "Lab 88: Cross-Market S2 Portfolio"
               href: workbooks/lab88_cross_market_s2_portfolio.qmd
+            - text: "Lab 89: Multi-Venue Adapters & Totals/F5"
+              href: workbooks/lab89_totals_f5_efficiency_and_adapters.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -423,6 +425,8 @@ website:
               href: analyses/87_live_2027_dress_rehearsal.qmd
             - text: "88. Cross-Market S2 Portfolio (EXP-091)"
               href: analyses/88_cross_market_s2_portfolio.qmd
+            - text: "89. Multi-Venue Adapters & Totals/F5 (EXP-093)"
+              href: analyses/89_totals_f5_efficiency_and_adapters.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

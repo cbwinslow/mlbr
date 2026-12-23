@@ -1,0 +1,49 @@
+---
+title: "Lab 89: Multi-Venue Market Adapters & Totals/F5 Efficiency Audit"
+subtitle: "Hands-On Companion to Study 89 (EXP-093)"
+author: "mlbr Quantitative Research"
+date: "2026-12-23"
+categories: [Lab, Tier 5, Multi-Venue Adapters, Market Efficiency]
+---
+
+## Learning Objectives
+
+In this workbook you will:
+1. Test `R/market_adapter.R` across four international venue fee models (`kalshi`, `polymarket`, `betfair`, `pinnacle`) and convert European decimal odds into canonical `[0, 1]` binary contracts.
+2. Audit `ADR-021`-clean Gold Parquets from `EXP-093` across `KXMLBTOTAL`, `KXMLBF5TOTAL`, and `KXMLBF5`.
+3. Verify why the strictly causal 5-fold OOF `H1` Market-Efficiency Gate (`ADR-091`) protects `100%` of live `KXMLBKS` capital from naive pre-game mixing.
+
+**Runnable script:** `Rscript workbooks/lab89_totals_f5_efficiency_and_adapters.R`
+
+## 1. Multi-Venue Fee & Decimal-Odds Adapter Exercise
+
+```{r}
+suppressPackageStartupMessages({ library(mlbr); library(arrow); library(dplyr); library(tibble) })
+source("../../R/market_adapter.R")
+
+venues <- c("kalshi", "polymarket", "betfair", "pinnacle")
+tibble(
+  venue = venues,
+  expected_fee = vapply(venues, function(v) mlbr_venue_fee(v, 0.55, p_true = 0.60), numeric(1L)),
+  win_pnl_10   = vapply(venues, function(v) mlbr_venue_settle(v, 0.55, 1L, qty = 10)$pnl, numeric(1L)),
+  loss_pnl_10  = vapply(venues, function(v) mlbr_venue_settle(v, 0.55, 0L, qty = 10)$pnl, numeric(1L))
+)
+```
+
+## 2. Locked `2026 H2` Totals & F5 Efficiency vs. Causal `S2` Portfolio
+
+```{r}
+lake <- mlbr::default_lake()
+read_parquet(file.path(lake, "data/processed/exp093_pregame_clv_roi.parquet")) |>
+  filter(fee_regime == "ADR023_0.5x") |>
+  select(market, n_bets, roi_pct, clv_bps, shafer_e, h1_roi_pct, h1_gate_pass)
+```
+
+```{r}
+read_parquet(file.path(lake, "data/processed/exp093_portfolio_summary.parquet")) |>
+  select(strategy, n_trades, n_pre_trades, net_pnl, roi_pct, max_dd_pct, calmar, sharpe)
+```
+
+## Checkpoint Questions
+1. Why does `KXMLBF5_Signed` exhibit `2.2x` stronger negative correlation with `KXMLBKS_NO` ($r = -0.151$) than full-game `KXMLBGAME` ($r = -0.069$ in Study 88)?
+2. Why did `mlbr_venue_fee("betfair", 0.55, p_true = 0.60)` require `p_true` whereas `kalshi` depends only on executable entry price `p`?
