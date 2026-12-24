@@ -246,3 +246,21 @@ def test_end_to_end_mock_logger_writes_zstd_parquet(tmp_path: Path) -> None:
     assert len(m_files) == 1
     assert pq.read_table(k_files[0]).num_rows == 2
     assert pq.read_table(m_files[0]).num_rows == 1
+
+
+def test_parse_args_multi_series_2027_queue(tmp_path: Path) -> None:
+    cfg = mod.parse_args(
+        [
+            "--lake-root",
+            str(tmp_path),
+            "--series",
+            "KXMLBKS,KXMLBHIT,KXMLBHR,KXMLBF5TOTAL,KXMLBGAME",
+            "--date",
+            "2027-03-01",
+            "--poll-sec",
+            "1.0",
+            "--dry-run",
+        ]
+    )
+    assert cfg.series == ("KXMLBKS", "KXMLBHIT", "KXMLBHR", "KXMLBF5TOTAL", "KXMLBGAME")
+    assert cfg.dry_run is True

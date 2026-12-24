@@ -1,0 +1,52 @@
+---
+title: "Lab 92: Live In-Game KXMLBGAME (Moneyline) Win-Expectancy & S2 Audit"
+subtitle: "Interactive Work-Along Walkthrough for Study 92 (EXP-096 / ADR-096)"
+date: "2026-12-24"
+categories: [Workbooks, Tier 5, Live Microstructure, Moneyline, EXP-096]
+---
+
+> **Runnable Script:** [`workbooks/lab92_live_moneyline_we_microstructure.R`](../../workbooks/lab92_live_moneyline_we_microstructure.R)  
+> **Companion Research Study:** [Study 92: Live In-Game KXMLBGAME Audit](../analyses/92_live_moneyline_we_microstructure.qmd)
+
+## Learning Objectives
+1. Understand why naive i.i.d. GLM Wald $p$-values across ~16 half-innings per game overstate significance by 3–4× compared to game-clustered Liang-Zeger sandwich SEs.
+2. Diagnose collinear market-minus-model extrapolation (`1.235 logit_mid0 - 0.263 logit_we`) when combining a sharp live market quote with a coarser state model.
+3. Verify the complete `2026` Tier-5 Market-Efficiency Map and confirm why `P3_Combined_S2_Gated` keeps `100%` of `2027` live cash in `KXMLBKS`.
+
+## Step 1: Load `EXP-096` Gold Parquets & Inspect Calibration
+
+```{r}
+#| message: false
+#| warning: false
+library(arrow); library(dplyr); library(knitr)
+proc <- "/mnt/storage/Rprojects/mlbr/data/processed"
+
+scoring <- read_parquet(file.path(proc, "exp096_live_ml_scoring.parquet"))
+swing   <- read_parquet(file.path(proc, "exp096_swing_bias.parquet"))
+exec    <- read_parquet(file.path(proc, "exp096_live_ml_exec_roi.parquet"))
+port    <- read_parquet(file.path(proc, "exp096_portfolio_summary.parquet"))
+
+kable(scoring |> select(market, model, n_quotes_h2, ll_kalshi_bench, ll_model, diff_ll_bps, ece_kalshi, ece_model), digits = 4)
+```
+
+## Step 2: Inspect Scoring-Swing Bias (`t = 0` vs `t + 20s`)
+
+```{r}
+#| message: false
+#| warning: false
+kable(swing |> select(swing_bucket, n_quotes, mid_bias_bps, mid_bias_20s_bps, exec_home_edge_20s_bps, exec_away_edge_20s_bps, mean_spread_bps), digits = 1)
+```
+
+## Step 3: Verify `20s`-Delay `1¢` IOC Execution & `$10,000` `S2` Portfolio Gate
+
+```{r}
+#| message: false
+#| warning: false
+kable(exec |> filter(fee_mult == 0.5, slip_c == 1L) |>
+        select(model, sleeve, edge_min_c, n_filled, fill_rate_pct, roi_pct, roi_ci_lo, roi_ci_hi, shafer_e, h1_gate_pass), digits = 3)
+kable(port, digits = 2)
+```
+
+## Checkpoint Questions
+1. Why did `sp_hook_diff` jump from naive $p = 0.0196$ to game-clustered $p = 0.3066$?
+2. Why does `WE_Market_Blend` fail the live-cash gate despite a `+6.40%` locked H2 point estimate?

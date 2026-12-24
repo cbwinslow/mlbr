@@ -101,6 +101,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-093](registry.json)** | 5 | Decoupled Multi-Venue Market Adapters & Real 2026 KXMLBTOTAL / KXMLBF5TOTAL / KXMLBF5 Efficiency & Cross-Market S2 Audit | `VALIDATED` | matched_games: 2370 | 2026-12-23 |
 | **[EXP-094](registry.json)** | 5 | mlbr v0.5.0 Multi-Venue Adapter & Live Batter Props (KXMLBHIT / KXMLBHR) Remaining-PA Survival & Ghost-Ask Microstructure Audit | `VALIDATED` | mlbr_version: 0.5.0 | 2026-12-23 |
 | **[EXP-095](registry.json)** | 5 | Live In-Game KXMLBTOTAL & KXMLBF5TOTAL Remaining-Runs Survival, Quote-Lag Under-Reaction & S2 Portfolio Audit | `REJECTED` | n_games: 2370 | 2026-12-23 |
+| **[EXP-096](registry.json)** | 5 | Live In-Game KXMLBGAME (Moneyline) Win-Expectancy, Leverage & Starter-Hook Microstructure Audit | `REJECTED` | n_games_matched: 2361 | 2026-12-24 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

@@ -5062,5 +5062,46 @@
       "lab_script": "workbooks/lab91_live_totals_f5_microstructure.R",
       "lab_qmd": "site/workbooks/lab91_live_totals_f5_microstructure.qmd"
     }
+  },
+  {
+    "id": "EXP-096",
+    "title": "Live In-Game KXMLBGAME (Moneyline) Win-Expectancy, Leverage & Starter-Hook Microstructure Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "REJECTED",
+    "updated_at": "2026-12-24 07:22:06 UTC",
+    "summary": "Live KXMLBGAME (9.09M candles, 99.1% two-sided, 1c median spread) is semi-strong efficient (0/12 sleeves pass 5-fold OOF H1 ci_lo > 0 gate; w_live_ml = 0). Same-info-set Kalshi_Live_Mid (ECE 0.0132) beat WE_State_Model (+39.0 bps LL) and WE_Market_Blend (+7.9 bps LL). Under exact game-clustered Liang-Zeger sandwich SEs (n_clusters=1,253), zero live incremental predictors are significant (logit_we p=0.226, sp_hook_diff p=0.307, lead_change_delta p=0.434). WE_Market_Blend apparent +6.40% H2 ROI (n=128, CI [-9.46%, +21.23%], E=1.06) is a collinear market-minus-model extrapolation artifact with negative H1 OOF under 1.0x fee (-2.21%) and >=3c edge (-6.75%). P3_Combined_S2_Gated retains 100% of live cash in KXMLBKS (+$2,456, +5.89% ROI, Calmar 4.76).",
+    "hypotheses": [
+      "H1: Strictly causal H1-fitted Win-Expectancy model or live market-prior blend beats same-info-set Kalshi_Live_Mid on locked 2026 H2 Log-Loss.",
+      "H2: Live moneyline quotes exhibit exploitable scoring-swing overreaction/under-reaction or starter-hook lag surviving 20s delay + 0.5x Kalshi fees.",
+      "H3: Adding live KXMLBGAME under strict t=0 ordering and Kelly sizing improves S2 Calmar or triggers the causal H1 OOF abstention gate."
+    ],
+    "formulas": [],
+    "metrics": {
+      "n_games_matched": 2361,
+      "n_checkpoints": 37737,
+      "n_live_quotes": 35410,
+      "mismatches": 0,
+      "we_state_diff_ll_bps": 39.02,
+      "we_blend_diff_ll_bps": 7.93,
+      "sp_hook_diff_cluster_p": 0.3066,
+      "lead_change_cluster_p": 0.4341,
+      "we_state_both_roi_pct": -3.82,
+      "we_blend_both_roi_pct": 6.4,
+      "we_blend_h1_oof_ci_lo": -9.04,
+      "p1_kprop_net_pnl": 2455.5,
+      "p1_kprop_calmar": 4.76,
+      "p3_gated_net_pnl": 2455.5
+    },
+    "features": [],
+    "artifacts": {
+      "spec": "specs/96_live_moneyline_we_microstructure.md",
+      "script": "models/96_live_moneyline_we_microstructure.R",
+      "summary_json": "models/exp096_summary.json",
+      "study": "site/analyses/92_live_moneyline_we_microstructure.qmd",
+      "lab_script": "workbooks/lab92_live_moneyline_we_microstructure.R",
+      "lab_qmd": "site/workbooks/lab92_live_moneyline_we_microstructure.qmd",
+      "service": "ops/mlbr-live-l1-ticks.service"
+    }
   }
 ]

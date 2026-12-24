@@ -1,0 +1,149 @@
+---
+title: "Study 92: Live In-Game KXMLBGAME (Moneyline) Win-Expectancy, Leverage & Starter-Hook Microstructure Audit (EXP-096)"
+subtitle: "Completing the 2026 Tier-5 Market-Efficiency Map Across All Pre-Game & Live Kalshi MLB Markets"
+date: "2026-12-24"
+categories: [Tier 5, Prediction Markets, Live Microstructure, Moneyline, Win Expectancy, S2 Portfolio, EXP-096]
+---
+
+> [!IMPORTANT]
+> **Executive Verdict (`EXP-096` / `ADR-096`):** Live in-game **`KXMLBGAME` (Moneyline)** (`9.09M` candles, `99.1%` two-sided, `1¢` median spread, `71.3%` `<= 2¢` spread) is **semi-strong efficient (`ABSTAIN`, `w_live_ml = 0`)**. Across `2,361` matched regular-season `2026` games (`0` settlement mismatches, `37,737` half-inning checkpoints, `35,410` live `q0 → q20` quote pairs), same-information-set `Kalshi_Live_Mid` (`ECE = 0.0132`) beat both `WE_State_Model` (`+39.0 bps` Log-Loss) and `WE_Market_Blend` (`+7.9 bps`). Under game-clustered Liang-Zeger sandwich SEs, **zero** live incremental features are significant (`logit_we` $p = 0.226$, `sp_hook_diff` $p = 0.307$, `lead_change_delta` $p = 0.434$), and **0 of 12** executable `20s`-delay sleeves passed the 5-fold date-clustered OOF `H1` gate (`h1_oof_roi_ci_lo > 0`). **`P3_Combined_S2_Gated`** retains `100%` of `2027` live cash in `KXMLBKS` (`+$2,456`, `+5.89%` ROI `[+2.04%, +9.64%]`, `Calmar = 4.76`).
+
+---
+
+## 1. Literature Grounding & Completing the Tier-5 Market Map
+
+`EXP-096` closes out our full-population `2026` efficiency audit of every major pre-game and live Kalshi MLB market:
+- **Pre-Game Markets (`ADR-091`, `ADR-093`):** `KXMLBGAME`, `KXMLBTOTAL`, `KXMLBF5TOTAL`, and `KXMLBF5` are all semi-strong efficient (`w_pre = 0`).
+- **Live Markets (`ADR-090`, `ADR-094`, `ADR-095`):** Live `KXMLBKS` (`M4 T5_NO_Only`) is our validated live-cash engine (`+$2,456`, `+5.89%` ROI under strict `t = 0` Kelly sizing); live `KXMLBHIT`/`KXMLBHR` `NO_Only` are directionally positive (`+4.07%` / `+1.29%`) but thin (`2027` paper-track queue); live `KXMLBTOTAL` & `KXMLBF5TOTAL` are semi-strong efficient (`0/24` sleeves pass OOF H1 gate, `w_live_totals = 0`).
+- **Literature:** `[Yang 2021, 7deee7bafc6f6899]` (*A Two-Stage Bayesian Model for Predicting Winners in Major League Baseball*), `[Robbins 2023, cbb78fec754e0584]` (*Weak Form Efficiency in Sports Betting Markets*), `[Simon 2024, 7f7ca4540c1f819a]` (*Real-Time Betting Line Movement*), `[Hegarty 2024, 28d165a26112fee7]`, and `[Woodland 1994, fdb4c9bc2e25a5bc]`.
+
+---
+
+## 2. Data Universe, Causal State Space & `ADR-090`/`ADR-095` Contract
+
+- **Games & Checkpoints:** `2,361 / 2,429` completed `2026` regular-season games matched 1-to-1 to `KXMLBGAME` Home contracts (`0` settlement mismatches), yielding `37,737` completed half-inning checkpoints (`half_idx 1..16`, `H1 = 20,028`, locked `H2 = 17,709`).
+- **Same-Info-Set `q0 → q20` Quotes:** `q0` is the first valid two-sided candle closing at `t_chk <= ts_c <= t_chk + 180` (`ts_q0`), and `q20` is the first valid two-sided candle at `ts_q0 + 20 <= ts_c <= t_chk + 300`, restricted to liquid quotes (`spread0 <= 5¢`, `mid0 ∈ [0.05, 0.95]`) in both Gate 1 and Gate 2.
+- **Strict `t = 0` Ordering & Kelly Sizing (`ADR-090`, `ADR-095`):** All triggers (`ask0 + mlbr::mlbr_venue_fee("kalshi", ask0, fee_mult = 0.5)`), Gauss-Hermite epistemic shrinkage (`se = 0.020` live ML / `0.025` `KXMLBKS`), intraday ordering (`ts_sig = ts_q0`), and Kelly quantities (`Q_max = 25`, `5%` game cap) are frozen strictly at `t = 0`.
+
+---
+
+## 3. Gate 1: Calibration, Scoring-Swing & Leverage Diagnostics (Locked `2026 H2`)
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+library(arrow); library(dplyr); library(knitr)
+proc <- "/mnt/storage/Rprojects/mlbr/data/processed"
+sc <- read_parquet(file.path(proc, "exp096_live_ml_scoring.parquet"))
+sc |>
+  transmute(
+    Market = market, Model = model,
+    `H2 Quotes` = format(n_quotes_h2, big.mark = ","),
+    `Kalshi LL` = round(ll_kalshi_bench, 4),
+    `Model LL` = round(ll_model, 4),
+    `ΔLL (bps)` = sprintf("%+.1f [%+.1f, %+.1f]", diff_ll_bps, ci_lo_bps, ci_hi_bps),
+    `Kalshi ECE` = round(ece_kalshi, 4),
+    `Model ECE` = round(ece_model, 4)
+  ) |>
+  kable(caption = "Table 1: Locked 2026 H2 Calibration vs. Same-Info-Set Kalshi_Live_Mid (4,000-rep Game-Clustered Bootstrap)")
+```
+
+**Game-Clustered Blend Diagnostics (`n_clusters = 1,253` H1 games):** Although unconstrained MLE puts `logit_mid0 = +1.235` and `logit_we = -0.263`, exact game-clustered Liang-Zeger sandwich SEs confirm **zero** incremental predictors are statistically significant (`logit_we` $p = 0.226$, `sp_hook_diff` $+0.106$ with $p = 0.307$, `lead_change_delta` $+0.0087$ with $p = 0.434$, `is_high_lev` $p = 0.389$). Naive i.i.d. GLM SEs understated uncertainty by ~3–4× due to ~16 correlated half-innings per game.
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+sw <- read_parquet(file.path(proc, "exp096_swing_bias.parquet"))
+sw |>
+  transmute(
+    `Half-Inning Swing` = swing_bucket,
+    Quotes = format(n_quotes, big.mark = ","),
+    `Mid Bias t=0 (bps)` = round(mid_bias_bps, 1),
+    `Mid Bias t+20s (bps)` = round(mid_bias_20s_bps, 1),
+    `Exec Home Edge t+20s` = round(exec_home_edge_20s_bps, 1),
+    `Exec Away Edge t+20s` = round(exec_away_edge_20s_bps, 1),
+    `Spread (bps)` = round(mean_spread_bps, 1)
+  ) |>
+  kable(caption = "Table 2: Scoring-Swing Mid Bias vs. Unconditional Executable Home/Away Net Edge at t+20s (Locked 2026 H2)")
+```
+
+![Live KXMLBGAME: Scoring-Swing Mid Bias vs Executable Net Edge](../../models/fig_96_swing_bias.png)
+
+Across every scoring-swing bucket (`Away_2+` through `Home_2+`) and leverage regime (`Low`, `Mid`, `High`), unconditional executable taker edges at `t + 20s` remain deeply negative (`-89 bps` to `-211 bps`) after the `1.02¢` spread and `0.5×` Kalshi fee.
+
+---
+
+## 4. Gate 2: `20s`-Delay `1¢`/`2¢` IOC Executable Taker ROI (Locked `2026 H2`)
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+ex <- read_parquet(file.path(proc, "exp096_live_ml_exec_roi.parquet"))
+ex |>
+  filter(fee_mult == 0.5, slip_c == 1L) |>
+  transmute(
+    Model = model, Sleeve = sleeve,
+    `Edge >=` = paste0(edge_min_c, "c"),
+    Filled = n_filled,
+    `Fill %` = round(fill_rate_pct, 1),
+    `H2 ROI (%)` = sprintf("%+.2f%% [%+.2f, %+.2f]", roi_pct, roi_ci_lo, roi_ci_hi),
+    `Shafer E` = round(shafer_e, 3),
+    `H1 OOF ROI` = sprintf("%+.2f%% (lo %+.2f)", h1_oof_roi_pct, h1_oof_roi_ci_lo),
+    `H1 Gate` = ifelse(h1_gate_pass, "PASS", "ABSTAIN")
+  ) |>
+  kable(caption = "Table 3: Deduplicated 1st-Entry 20s-Delay 1c IOC Taker ROI (ADR-023 0.5x Fee, Canonical lambda_bet = 0.02 Shafer E-Values)")
+```
+
+![Live KXMLBGAME: 20s-Delay 1c IOC Taker ROI](../../models/fig_96_live_ml_roi.png)
+
+- `WE_State_Model` lost `-3.82%` (`[-10.56%, +3.11%]`, $E_T = 0.313$).
+- `WE_Market_Blend`'s apparent `+6.40%` H2 ROI (`n = 128`, `123` `Away_NO` / `5` `Home_YES`) is a **collinear market-minus-model extrapolation artifact** (`1.235 logit_mid0 - 0.263 logit_we`) with zero statistical support: 30+ pp wide 95% CI (`[-9.46%, +21.23%]`), flat Shafer martingale ($E_T \approx 1.06$), worse H2 Log-Loss (`+7.9 bps`), negative H1 OOF under `1.0×` fee (`-2.21%`) and `>= 3¢` edge (`-6.75%`), and **0 of 12** sleeves passing `h1_oof_roi_ci_lo > 0`.
+
+---
+
+## 5. Gate 3: `$10,000` Locked `2026 H2` `S2` Portfolio Integration
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+ps <- read_parquet(file.path(proc, "exp096_portfolio_summary.parquet"))
+ps |>
+  transmute(
+    Strategy = strategy, Trades = n_trades,
+    `KXMLBKS` = n_trades_k, `Live ML` = n_trades_ml,
+    `Staked ($)` = format(round(total_staked, 0), big.mark = ","),
+    `Net PnL ($)` = ifelse(net_pnl >= 0, paste0("+$", format(round(net_pnl, 0), big.mark = ",")),
+                           paste0("-$", format(round(abs(net_pnl), 0), big.mark = ","))),
+    `ROI (%)` = sprintf("%+.2f%% [%+.2f, %+.2f]", roi_pct, roi_ci_lo, roi_ci_hi),
+    `Max DD` = sprintf("%.2f%%", max_dd_pct),
+    Calmar = round(calmar, 2),
+    Sharpe = round(sharpe, 2)
+  ) |>
+  kable(caption = "Table 4: Locked 2026 H2 $10,000 Live S2 Portfolio (Strict t=0 Ordering & Kelly Sizing, Q_max=25, 20s Delay, 1c IOC)")
+```
+
+![Locked 2026 H2 $10,000 Live S2 Portfolio Equity Curves](../../models/fig_96_s2_ml_equity.png)
+
+---
+
+## 6. Independent Adversarial Audit & Guardrail Verification
+
+An independent read-only adversarial audit (`0 BLOCKING`, `2 MAJOR`, `5 MINOR`) verified zero temporal leakage and `ADR-021` compliance across all Gold Parquets, and resolved both major findings before final publication:
+1. Replaced naive non-clustered GLM Wald $p$-values with exact game-clustered Liang-Zeger sandwich SEs (`n_clusters = 1,253`), proving `sp_hook_diff` ($p = 0.307$) and `logit_we` ($p = 0.226$) are statistically indistinguishable from zero.
+2. Enforced `mid0 ∈ [0.05, 0.95]` in Gate 2 execution, sorted intraday `S2` orders strictly at `ts_sig = ts_q0`, and removed silent `tryCatch` error swallowing on `mlbr_clustered_evalue_test()`.
+
+---
+
+## 7. Production Decision (`ADR-096`) & Complete `2026` Tier-5 Efficiency Map
+
+1. **Declare Live `KXMLBGAME` Semi-Strong Efficient (`ABSTAIN`, `w_live_ml = 0`).**
+2. **Complete `2026` Tier-5 Allocation Map for `2027` Opening Day:**
+   - **Live Cash (`100%`):** `KXMLBKS` (`M4 T5_NO_Only`, `ADR-090`, `Q_max = 25`, `<= 2¢` IOC, strict `t = 0` Kelly sizing).
+   - **Prospective `2027` Paper-Track Queue (`w_live_cash = 0`):** `KXMLBHIT` & `KXMLBHR` `NO_Only` (`ADR-094`) plus narrow sub-second `EXP-092` logging across `KXMLBKS,KXMLBHIT,KXMLBHR,KXMLBF5TOTAL,KXMLBGAME` (`ops/mlbr-live-l1-ticks.service`).
+   - **Formally Gated (`ABSTAIN`, `w = 0`):** All 4 pre-game markets (`KXMLBGAME`, `KXMLBTOTAL`, `KXMLBF5TOTAL`, `KXMLBF5`), live `KXMLBTOTAL`, live `KXMLBF5TOTAL`, and live `KXMLBGAME`.
+
+*Companion Work-Along Lab:* [Lab 92: Live KXMLBGAME Moneyline Microstructure](../workbooks/lab92_live_moneyline_we_microstructure.qmd) (`workbooks/lab92_live_moneyline_we_microstructure.R`).
