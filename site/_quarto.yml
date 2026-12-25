@@ -251,6 +251,8 @@ website:
               href: workbooks/lab91_live_totals_f5_microstructure.qmd
             - text: "Lab 92: Live KXMLBGAME Moneyline Audit"
               href: workbooks/lab92_live_moneyline_we_microstructure.qmd
+            - text: "Lab 93: PitchNet-Bat Hawk-Eye Audit"
+              href: workbooks/lab93_pitchnet_bat_hawkeye.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -439,6 +441,8 @@ website:
               href: analyses/91_live_totals_f5_microstructure.qmd
             - text: "92. Live KXMLBGAME Moneyline Audit (EXP-096)"
               href: analyses/92_live_moneyline_we_microstructure.qmd
+            - text: "93. PitchNet-Bat Hawk-Eye Audit (EXP-097)"
+              href: analyses/93_pitchnet_bat_hawkeye.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

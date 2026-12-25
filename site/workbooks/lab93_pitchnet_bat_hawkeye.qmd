@@ -1,0 +1,33 @@
+---
+title: "Lab 93: PitchNet-Bat — Hawk-Eye Swing Tracking & Multi-Tier Projection Audit"
+subtitle: "Hands-On Companion Walkthrough to Study 93 (EXP-097)"
+date: "2026-12-25"
+categories: [Workbook, Tier-1, Tier-2, Tier-5, Hawk-Eye, PitchNet-Bat]
+---
+
+## Objective
+
+This runnable workbook walks through the four audited `EXP-097` (`PitchNet-Bat`) Gold Parquet tables (`data/processed/exp097_*.parquet`), verifying:
+
+1. **Gate 1 (Tier 1 Pitch-Level):** Locked `2026` whiff Log-Loss (`-183.0 bps`) and BIP `woba_value` RMSE (`-34.0 bps` pure kinematics, `-754.0 bps` with impact efficiency).
+2. **Gate 2 (Reliability & Harmonic Stabilization):** Odd/even-game `r_SB` and harmonic `N50` across all `19` Hawk-Eye, `PitchNet-Bat`, and traditional traits.
+3. **Gate 3 (Tier 2 Weighted Symmetric Ridge):** Locked `2025 → 2026` RMSE lift on `Hit%` (`-481 bps`), `BB%` (`-229 bps`), `K%` (`-48.7 / -211 bps`), `ISO`, and `wOBA`.
+4. **Gate 4 (Tier 5 Pre-Game 9-Man Lineup K-Resistance):** All `2,296` `2026 H2` starts (`-7.31 bps` `BF`-weighted starter `K%` RMSE lift over `L0_Marcel`; null on NegBin single-game strike rungs).
+
+## Run Locally
+
+```bash
+Rscript workbooks/lab93_pitchnet_bat_hawkeye.R
+```
+
+## Source Code
+
+```{r echo=TRUE, eval=FALSE, code=readLines("../../workbooks/lab93_pitchnet_bat_hawkeye.R")}
+```
+
+## Live Output Check
+
+```{r echo=FALSE}
+.libPaths(c("/mnt/storage/R/library", .libPaths()))
+source("../../workbooks/lab93_pitchnet_bat_hawkeye.R")
+```

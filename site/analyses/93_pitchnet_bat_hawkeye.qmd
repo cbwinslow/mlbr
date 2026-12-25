@@ -1,0 +1,121 @@
+---
+title: "Study 93: PitchNet-Bat — Batter-Centric Hawk-Eye Swing Tracking, Pitch Recognition & Multi-Tier Projection Audit (EXP-097)"
+subtitle: "Full-Population 2023–2026 3-Stage Batter Decomposition, Weighted Symmetric Ridge PECOTA-Bio Lift & Pre-Game 9-Man Opposing-Lineup K-Resistance"
+date: "2026-12-25"
+categories: [Q-CRISP, Tier-1, Tier-2, Tier-5, Hawk-Eye, Bat-Tracking, PitchNet-Bat, PECOTA-Bio]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+.libPaths(c("/mnt/storage/R/library", .libPaths()))
+library(mlbr)
+library(dplyr)
+library(knitr)
+library(arrow)
+library(jsonlite)
+library(plotly)
+
+repo <- normalizePath("../..", mustWork = TRUE)
+lake <- mlbr::default_lake()
+proc <- file.path(lake, "data", "processed")
+
+g1 <- arrow::read_parquet(file.path(proc, "exp097_pitch_level_eval.parquet"))
+g2 <- arrow::read_parquet(file.path(proc, "exp097_reliability_stabilization.parquet"))
+g3 <- arrow::read_parquet(file.path(proc, "exp097_tier2_projection_oos.parquet"))
+g4 <- arrow::read_parquet(file.path(proc, "exp097_tier5_lineup_k_bridge.parquet"))
+sm <- jsonlite::read_json(file.path(repo, "models", "exp097_summary.json"))
+
+fmt_ci <- function(d, lo, hi, digits = 1) {
+  sprintf(paste0("%+.", digits, "f [%+.", digits, "f, %+.", digits, "f]"), d, lo, hi)
+}
+```
+
+## 1. Executive Summary & Literature Grounding
+
+`EXP-097` (**`PitchNet-Bat`**) builds and audits a full-population batter-centric 3-stage swing-tracking and pitch-recognition model across **`r format(sm$n_pitches_2023_2026, big.mark = ",")`** inner-joined regular-season pitches (`2023–2026`) and **`r format(sm$n_he_swings_2023_2026, big.mark = ",")`** Hawk-Eye tracked swings, conditioning explicitly on pitcher-only `PitchNet v2.1` expectations (`v_statcast_pitchnet_v21`).
+
+- **Literature Grounding (`/srv/kb`):** Pitch-level swing-decision optimization builds on `[Zhan 2025, f9271aca6dcfd741]` (*Strategic Swinging Model*), `[Huang 2020, d4db0a3b6d4073d6]`, and `[Olubayode 2025, 0685b88130babb9e]`; kinematic bat-path vs. exit-velocity modeling builds on `[Bannister 2024, 85aa08600ee79d2e]`; Empirical Bayes variance-component shrinkage and outer chronological holdouts follow `[Efron 1975, bdad99f7328c6d07]`, `[Gu 2016, eb7f0f472f11ce30]`, `[Pericchi 2026, 11ff9a5f9a7d4eb1]`, and `[Cawley 2010, db01ac8fabef3064]`.
+- **Headline Audited Verdict (`ADR-097`, `N_BOOT = 4,000`):**
+  - **Gate 1 (Tier 1 Pitch-Level, Locked `2026`):** **PASS.** Adding Hawk-Eye swing kinematics cuts conditional whiff Log-Loss by **`-183.0 bps`** (`[-190.0, -176.0] bps`, `n = 329,659` swings) over pitcher-only `PitchNet v2.1`. Pure pre-impact/impact kinematics cut BIP `woba_value` RMSE by **`-34.0 bps`** (`[-39.4, -28.9] bps`, `n = 114,907`), rising to **`-754.0 bps`** with Hawk-Eye contact efficiency (`squared_up` / `blast` / `sq_ratio`).
+  - **Gate 2 (Reliability & Stabilization):** **PASS.** All `PitchNet-Bat` traits stabilize dramatically faster (`r_SB = 0.910–0.994`, harmonic `N50 = 4.6–166` swings/pitches) than traditional `K%` (`0.883`), `BB%` (`0.753`), `xwOBA` (`0.646`), `ISO` (`0.617`), `Hit%` (`0.417`), and `wOBA` (`0.366`, `746 PA`).
+  - **Gate 3 (Tier 2 `2025 → 2026` Weighted Symmetric Ridge):** **PASS (Component-Routed Promotion).** On an apples-to-apples denominator-weighted symmetric Ridge playing field (`M0`, `M1`, `M2`), `M2_PitchNet_Bat` beats **both** `M1_PECOTA_Bio_v3` and `M0_PECOTA_Base` decisively on **`Hit%`** (**`-481 bps`** vs `M1`, **`-397 bps`** vs `M0`) and **`BB%`** (**`-229 bps`** vs both), delivers directional lift on **`K%`** (**`-48.7 bps`** vs `M1`, **`-211 bps`** vs `M0`), and degrades **0 of 5** targets (`ci_lo <= 0` on `ISO` and `wOBA`).
+  - **Gate 4 (Tier 5 Pre-Game 9-Man Starting Lineup K-Resistance, `n = 2,296` `2026 H2` Starts):** **PASS on Starter `K%` / Honest NULL on Single-Game Pre-Game K-Strikes.** Strictly pre-game 9-man `L1_PitchNetBat_OppK` beats `L0_Marcel_OppK` on `BF`-weighted starter `K%` RMSE by **`-7.31 bps`** (`[-14.0, -0.72] bps`, `ci_hi < 0`) with zero post-outcome `bf >= 9` censoring, while Negative Binomial (`theta = 33.80`) single-game pre-game `4–7 K` strike Log-Loss is statistically null (`-1.00 bps [-5.09, +3.01]`).
+
+## 2. Data Architecture & 3-Stage Mathematical Formulation
+
+We join `v_statcast`, `v_statcast_features`, `v_statcast_biomechanics`, and `v_statcast_pitchnet_v21` on immutable composite keys `(game_pk, at_bat_number, pitch_number)` (`2023–2026`, `game_type = 'R'`, `2,850,590` pitches — `0.4%` inner-join drop vs. raw `2,861,903` where `PitchNet v2.1` scores are absent):
+
+1. **Stage 1 — Swing Decision Run Value (`SD+`):** Strictly prior-season (`< y`) expected run-value models $\widehat{\text{RV}}_{\text{swing}}$ and $\widehat{\text{RV}}_{\text{take}}$ yield pitch-level decision value $\text{SD\_RV}_i = (S_i - \text{pn21\_p\_swing}_i)\cdot(\widehat{\text{RV}}_{\text{swing},i} - \widehat{\text{RV}}_{\text{take},i})$, plus PitchNet-residualized chase (`o_chase_resid`) and zone-swing (`z_swing_resid`) discipline.
+2. **Stage 2 — Contact & Vertical Bat-Pitch Plane Alignment (`Bat2Ball+`):** Vertical plane mismatch $\Delta\theta_{\text{plane}} = |\text{attack\_angle} + \text{vaa}|$ ($0^\circ$ = exact co-planar match between upward bat travel and downward pitch approach angle) plus PitchNet-residualized contact skill $C_i^{\text{resid}} = (1 - \text{is\_whiff}_i) - (1 - \hat{p}_{\text{whiff}|S,i})$.
+3. **Stage 3 — Hawk-Eye Contact Damage (`BatPower_HE+`):** Prior-season (`< y`) polynomial + plane-alignment model predicting BIP `woba_value` purely from swing kinematics (zero `EV/LA`), paired with year-prior (`y - 1`) harmonic-mean Empirical Bayes shrinkage (`Efron 1975`).
+
+## 3. Gate 1 — Tier 1 Locked `2026` Pitch-Level Mechanistic Lift
+
+```{r gate1-table}
+g1 |>
+  transmute(
+    Gate = gate,
+    Candidate = candidate,
+    `Locked 2026 N` = format(n_obs, big.mark = ","),
+    `Base Loss` = round(metric_base, 4),
+    `Cand Loss` = round(metric_cand, 4),
+    `Delta (bps) [95% CI]` = fmt_ci(delta_bps, ci_lo_bps, ci_hi_bps, 1)
+  ) |>
+  kable(align = "llrrrr")
+```
+
+## 4. Gate 2 — Split-Half Reliability ($r_{SB}$) & Harmonic Stabilization ($N_{50}$)
+
+```{r fig1-reliability}
+readRDS(file.path(repo, "models", "fig_97_reliability_stabilization.rds"))$plotly
+```
+
+> **Interpretive Note (`M3` Audit Resolution):** `bat_power_he` achieves `r_SB = 0.992` (`N50 = 6.3 swings`) because it is a deterministic function of repeatable swing kinematics (`bat_speed`, `attack_angle`, `swing_length`), whereas single-ball contact-damage predictability (`B1_HawkEye_Kinematics`) reduces BIP `woba_value` RMSE by `-34.0 bps` ($R^2 \approx 0.7\%$ vs. `-2,480 bps` for post-impact `EV/LA`). Conversely, `2026` `wOBA` `r_SB = 0.366` (`N50 = 746 PA`) reflects range restriction among `PA >= 250` qualifiers.
+
+## 5. Gate 3 — Tier 2 Locked `2025 → 2026` Weighted Symmetric Ridge Lift
+
+All three models (`M0_PECOTA_Base`, `M1_PECOTA_Bio_v3`, `M2_PitchNet_Bat`) are fit with **identical denominator-weighted symmetric Ridge regularization** (`cv.glmnet`, `alpha = 0`, 5-fold CV strictly inside `2024 → 2025`, `penalty.factor = 0` only on the Marcel prior) and evaluated with denominator-weighted player-clustered bootstrap (`N_BOOT = 4,000`).
+
+```{r fig2-tier2}
+readRDS(file.path(repo, "models", "fig_97_tier2_oos_lift.rds"))$plotly
+```
+
+```{r gate3-table}
+g3 |>
+  transmute(
+    Target = target,
+    Comparison = comparison,
+    `Base RMSE` = round(metric_base, 4),
+    `Cand RMSE` = round(metric_cand, 4),
+    `Delta (bps) [95% CI]` = fmt_ci(delta_bps, ci_lo_bps, ci_hi_bps, 1),
+    `P(Improve)` = sprintf("%.1f%%", 100 * p_improve)
+  ) |>
+  kable(align = "llrrrr")
+```
+
+## 6. Gate 4 — Tier 5 Pre-Game 9-Man Starting Lineup K-Resistance (`2026 H2`)
+
+```{r fig3-plane-lineup}
+readRDS(file.path(repo, "models", "fig_97_bat_plane_and_lineup_k.rds"))$plotly
+```
+
+```{r gate4-table}
+g4 |>
+  transmute(
+    Bridge = bridge,
+    Comparison = comparison,
+    `H2 Obs` = format(n_obs, big.mark = ","),
+    `Base` = round(metric_base, 4),
+    `Cand` = round(metric_cand, 4),
+    `Delta (bps) [95% CI]` = fmt_ci(delta_bps, ci_lo_bps, ci_hi_bps, 2),
+    `P(Improve)` = sprintf("%.1f%%", 100 * p_improve)
+  ) |>
+  kable(align = "llrrrrr")
+```
+
+## 7. Macro 5-Tier Cross-Impact, Production Routing & Reproducibility
+
+- **Tier 1 (Telemetry):** `PlaneAlign+` (`|attack_angle + vaa|`) and `SD_RV` add genuine pitch-level whiff (`-183 bps`) and contact-damage (`-34 bps` / `-754 bps`) explanatory power beyond pitcher-only `PitchNet v2.1`.
+- **Tier 2 (`PECOTA-Bio` Component Routing — `ADR-097`):** Route **`M2_PitchNet_Bat`** into `PECOTA-Bio` for contact and plate-discipline targets (**`Hit%` `-481 bps`**, **`BB%` `-229 bps`**, **`K%` `-48.7 / -211 bps`**), while retaining **`M1_PECOTA_Bio_v3`** for **`ISO`** (`-189 bps` vs `M0`) and **`wOBA`**.
+- **Tier 4 (`C99` Matchups) & Tier 5 (`KXMLBKS` / `KXMLBHIT`):** Upgrade `mlbr::lineup_pocket_k_features()` `bat_seed` inputs to `L1_PitchNetBat_K` (`-7.31 bps [-14.0, -0.72]` pre-game opposing-lineup K-rate lift on all `2,296` `2026 H2` starts) and use `M2_PitchNet_Bat` `Hit%` (`-481 bps`) to sharpen `2027` `KXMLBHIT` paper-tracking priors.
+- **Reproduce:** `Rscript models/97_pitchnet_bat_hawkeye.R --full` and companion runnable workbook [`Lab 93`](../workbooks/lab93_pitchnet_bat_hawkeye.qmd).

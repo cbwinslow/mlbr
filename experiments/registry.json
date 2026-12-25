@@ -1214,6 +1214,29 @@
     ]
   },
   {
+    "id": "EXP-097",
+    "title": "PitchNet-Bat: Batter-Centric Hawk-Eye Swing Tracking, Pitch Recognition & Multi-Tier Projection Audit",
+    "tier": 2,
+    "tier_name": "Level 2: Player Projections",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-25 22:16:19 UTC",
+    "summary": "Full-pop 2023-2026 (2.85M pitches, 1.12M Hawk-Eye swings) 3-stage batter decomposition. Gate 1: -183 bps whiff LL, -34 bps pure kinematic BIP RMSE (-754 bps w/ impact). Gate 2: r_SB=0.910-0.994. Gate 3 (weighted symmetric Ridge): Hit% -481 bps vs M1 (-397 vs M0), BB% -229 bps vs both, K% -48.7/-211 bps, 0 targets degraded -> component-routed Tier-2 promotion (ADR-097). Gate 4 (pre-game 9-man lineup, all 2,296 2026 H2 starts): -7.31 bps [-14.0, -0.72] starter K% RMSE lift vs Marcel; NegBin single-game K-strike LL null (-1.00 bps).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "gate1_whiff_ll_bps": -183,
+      "gate1_bip_kin_rmse_bps": -34,
+      "gate1_bip_impact_rmse_bps": -754,
+      "gate3_hit_vs_m1_bps": -481,
+      "gate3_bb_vs_m1_bps": -229,
+      "gate3_k_vs_m0_bps": -211,
+      "gate4_lineup_k_vs_marcel_bps": -7.31,
+      "gate4_nb_strike_ll_bps": -1
+    },
+    "features": [],
+    "artifacts": ["specs/97_pitchnet_bat_hawkeye.md", "models/97_pitchnet_bat_hawkeye.R", "data/processed/exp097_batter_traits_2024_2026.parquet", "site/analyses/93_pitchnet_bat_hawkeye.qmd", "workbooks/lab93_pitchnet_bat_hawkeye.R"]
+  },
+  {
     "id": "EXP-006-BALLPARK-FACTORS",
     "title": "Empirical Multi-Year Regressed Ballpark Factors & Handedness Asymmetry",
     "tier": 3,
