@@ -19,8 +19,10 @@ ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/live_kprop_paper_trader
   --cap 0.005 \
   --max-daily-risk 0.25 \
   --slippage-c 1 \
+  --max-contracts 25 \
   --poll-sec 30 \
   --pitchnet-shadow \
+  --pitchnet-bat-seed \
   --out-dir data/paper_trading
 # Do NOT restart on RuntimeMaxSec timeout; run_live_paper_daemon() handles transient HTTP retries internally.
 Restart=no
