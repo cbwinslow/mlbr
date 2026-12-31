@@ -1052,6 +1052,12 @@ window.Quarto = {
  <span class="menu-text">Lab 94: PECOTA-Bio v4 &amp; Polymarket 2027 Futures</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Lab 95: PitchNet v2.2 Pitcher x Batter Matchup</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1633,6 +1639,12 @@ window.Quarto = {
  <span class="menu-text">94. PECOTA-Bio v4 &amp; Polymarket 2027 Futures (EXP-098)</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../analyses/95_pitchnet_v22_pitcher_batter_matchup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">95. PitchNet v2.2 Pitcher x Batter Matchup (EXP-099)</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1702,6 +1714,7 @@ window.Quarto = {
   <li><a href="#exp-068-pitchnet-v2.1-discrete-4-class-bip-softmax-ev-priors-native-c99-gamesimulator-v2" id="toc-exp-068-pitchnet-v2.1-discrete-4-class-bip-softmax-ev-priors-native-c99-gamesimulator-v2" class="nav-link" data-scroll-target="#exp-068-pitchnet-v2.1-discrete-4-class-bip-softmax-ev-priors-native-c99-gamesimulator-v2">EXP-068: PitchNet v2.1 (Discrete 4-Class BIP Softmax + EV Priors) &amp; Native C99 GameSimulator v2</a></li>
   <li><a href="#exp-080-sequencing-entropy-plus-counterfactual-pitch-sequencing-information-theory-run-value-sequencing-entropy-sequencing-iq" id="toc-exp-080-sequencing-entropy-plus-counterfactual-pitch-sequencing-information-theory-run-value-sequencing-entropy-sequencing-iq" class="nav-link" data-scroll-target="#exp-080-sequencing-entropy-plus-counterfactual-pitch-sequencing-information-theory-run-value-sequencing-entropy-sequencing-iq">EXP-080-SEQUENCING-ENTROPY-PLUS: Counterfactual Pitch Sequencing &amp; Information-Theory Run Value (Sequencing Entropy+ &amp; Sequencing IQ+)</a></li>
   <li><a href="#exp-083-ssw-non-magnus-physics-seam-shifted-wake-ssw-non-magnus-physics-residuals-across-4.52m-hawk-eye-pitches" id="toc-exp-083-ssw-non-magnus-physics-seam-shifted-wake-ssw-non-magnus-physics-residuals-across-4.52m-hawk-eye-pitches" class="nav-link" data-scroll-target="#exp-083-ssw-non-magnus-physics-seam-shifted-wake-ssw-non-magnus-physics-residuals-across-4.52m-hawk-eye-pitches">EXP-083-SSW-NON-MAGNUS-PHYSICS: Seam-Shifted Wake (SSW) Non-Magnus Physics Residuals Across 4.52M Hawk-Eye Pitches</a></li>
+  <li><a href="#exp-099-pitchnet-v2.2-joint-pitcher-x-batter-bilinear-matchup-model-live-2026-h2-kxmlbks-bridge" id="toc-exp-099-pitchnet-v2.2-joint-pitcher-x-batter-bilinear-matchup-model-live-2026-h2-kxmlbks-bridge" class="nav-link" data-scroll-target="#exp-099-pitchnet-v2.2-joint-pitcher-x-batter-bilinear-matchup-model-live-2026-h2-kxmlbks-bridge">EXP-099: PitchNet v2.2: Joint Pitcher x Batter Bilinear Matchup Model &amp; Live 2026 H2 KXMLBKS Bridge</a></li>
   <li><a href="#exp-004-player-projections-chronological-true-talent-player-projections-marcel-delta-method-aging-tier-1-physics-priors" id="toc-exp-004-player-projections-chronological-true-talent-player-projections-marcel-delta-method-aging-tier-1-physics-priors" class="nav-link" data-scroll-target="#exp-004-player-projections-chronological-true-talent-player-projections-marcel-delta-method-aging-tier-1-physics-priors">EXP-004-PLAYER-PROJECTIONS: Chronological True-Talent Player Projections: Marcel, Delta-Method Aging &amp; Tier 1 Physics Priors</a></li>
   <li><a href="#exp-007-pecota-zips-ensemble-pecota-k-nn-similarity-comps-zips-archetype-multi-year-aging-defensebaserunning-eda-5-paradigm-consensus-ensemble" id="toc-exp-007-pecota-zips-ensemble-pecota-k-nn-similarity-comps-zips-archetype-multi-year-aging-defensebaserunning-eda-5-paradigm-consensus-ensemble" class="nav-link" data-scroll-target="#exp-007-pecota-zips-ensemble-pecota-k-nn-similarity-comps-zips-archetype-multi-year-aging-defensebaserunning-eda-5-paradigm-consensus-ensemble">EXP-007-PECOTA-ZIPS-ENSEMBLE: PECOTA k-NN Similarity Comps, ZiPS Archetype Multi-Year Aging, Defense/Baserunning EDA &amp; 5-Paradigm Consensus Ensemble</a></li>
   <li><a href="#exp-024-spray-angle-park-wall-xhr-batted-ball-spray-angle-pull-air-ballpark-wall-geometry-xhr-physics" id="toc-exp-024-spray-angle-park-wall-xhr-batted-ball-spray-angle-pull-air-ballpark-wall-geometry-xhr-physics" class="nav-link" data-scroll-target="#exp-024-spray-angle-park-wall-xhr-batted-ball-spray-angle-pull-air-ballpark-wall-geometry-xhr-physics">EXP-024-SPRAY-ANGLE-PARK-WALL-XHR: Batted-Ball Spray-Angle, Pull-Air% &amp; Ballpark Wall-Geometry xHR Physics</a></li>
@@ -3074,6 +3087,66 @@ ssw_non_magnus_in: 12 * sqrt(pfx_x^2 + pfx_z^2) * sin(radians(ssw_deg))</code></
 <hr>
 </section>
 </section>
+<section id="exp-099-pitchnet-v2.2-joint-pitcher-x-batter-bilinear-matchup-model-live-2026-h2-kxmlbks-bridge" class="level3">
+<h3 class="anchored" data-anchor-id="exp-099-pitchnet-v2.2-joint-pitcher-x-batter-bilinear-matchup-model-live-2026-h2-kxmlbks-bridge">EXP-099: PitchNet v2.2: Joint Pitcher x Batter Bilinear Matchup Model &amp; Live 2026 H2 KXMLBKS Bridge</h3>
+<p><strong>Tier:</strong> Level 1: Pitch Physics &amp; Quality | <strong>Status:</strong> <span class="badge bg-success" style="padding:3px 6px; border-radius:3px;">VALIDATED</span> | <strong>Updated:</strong> <code>2026-12-31</code></p>
+<blockquote class="blockquote">
+<p>Full-pop 2025-&gt;2026 (1.42M pitches, 714k locked 2026, 90.2% prior-BT match) Kiraly (2017) bilinear matchup model (uncorrupted conditional PN21, strict true BIP type==X, hierarchical marginality). Selective Tier-1/4 promotion (ADR-099): T1_Swing -52.7 bps vs M0 (-10.0 vs M1), T2_Whiff -58.1 bps (-5.68 vs M1), T4_K_2Strikes -25.5 bps (-6.03 vs M1); honest nulls on T3_CS (+0.83 bps) &amp; true T5_BIP_wOBA (-1.69 bps [-3.63, +0.15]). Gate 3 (ADR-090 20s delay q0-&gt;q20, strict t=0 sizing, Q_max=25): S1 PitchNet-Bat seed -2.05 bps LL (+$2,582), S2 in-game PN22 null (+5.16 bps vs S1, +$2,511) -&gt; keep M4 lean in Tier 5.</p>
+</blockquote>
+<section id="empirical-validation-metrics-12" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-12">Empirical Validation Metrics</h4>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>gate1_swing_vs_m0_bps</code></td>
+<td style="text-align: left;"><strong>-52.7</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>gate1_swing_vs_m1_bps</code></td>
+<td style="text-align: left;"><strong>-10</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>gate1_whiff_vs_m0_bps</code></td>
+<td style="text-align: left;"><strong>-58.1</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>gate1_whiff_vs_m1_bps</code></td>
+<td style="text-align: left;"><strong>-5.68</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>gate1_k2_vs_m0_bps</code></td>
+<td style="text-align: left;"><strong>-25.5</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>gate1_k2_vs_m1_bps</code></td>
+<td style="text-align: left;"><strong>-6.03</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>gate1_bip_vs_m0_bps</code></td>
+<td style="text-align: left;"><strong>-1.69</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>gate3_s1_ll_vs_s0_bps</code></td>
+<td style="text-align: left;"><strong>-2.05</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>gate3_s2_ll_vs_s1_bps</code></td>
+<td style="text-align: left;"><strong>5.16</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="artifacts-research-links-12" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-12">Artifacts &amp; Research Links</h4>
+<hr>
+</section>
+</section>
 <section id="exp-004-player-projections-chronological-true-talent-player-projections-marcel-delta-method-aging-tier-1-physics-priors" class="level3">
 <h3 class="anchored" data-anchor-id="exp-004-player-projections-chronological-true-talent-player-projections-marcel-delta-method-aging-tier-1-physics-priors">EXP-004-PLAYER-PROJECTIONS: Chronological True-Talent Player Projections: Marcel, Delta-Method Aging &amp; Tier 1 Physics Priors</h3>
 <p><strong>Tier:</strong> Level 2: Player Projections | <strong>Status:</strong> <span class="badge bg-success" style="padding:3px 6px; border-radius:3px;">VALIDATED</span> | <strong>Updated:</strong> <code>2026-11-20</code></p>
@@ -3091,8 +3164,8 @@ pulled_air_pct: mean(LA &gt;= 10 &amp; ((stand=='R' &amp; spray &lt; -15 deg) | 
 zone_chase_selectivity: Z-Swing% - O-Swing% (SEAGER-inspired box-zone proxy)
 uncertainty_se: sqrt(sigma_skill^2 + sigma_noise^2 / exposure)</code></pre>
 </section>
-<section id="empirical-validation-metrics-12" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-12">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-13" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-13">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3248,8 +3321,8 @@ uncertainty_se: sqrt(sigma_skill^2 + sigma_noise^2 / exposure)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-12" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-12">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-13" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-13">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/04_player_projections_marcel_aging.md</code></li>
 <li><strong>script</strong>: <code>models/04_player_projections_marcel_aging.R</code></li>
@@ -3276,8 +3349,8 @@ pecota_gaussian_w: w_j = exp(-0.5 * (d_{ij} / tau)^2), top k = 50 comps with sea
 zips_4yr_weights: 8/5/4/3 recency weighting + archetype midpoint Delta-Method spline aging
 convex_meta_stack: M5 = sum_m w_m * M_m, w_m &gt;= 0, sum(w_m) = 1 (fit strictly on &lt;= T - 1)</code></pre>
 </section>
-<section id="empirical-validation-metrics-13" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-13">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-14" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-14">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3349,8 +3422,8 @@ convex_meta_stack: M5 = sum_m w_m * M_m, w_m &gt;= 0, sum(w_m) = 1 (fit strictly
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-13" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-13">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-14" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-14">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/07_pecota_zips_ensemble.md</code></li>
 <li><strong>script</strong>: <code>models/07_pecota_zips_ensemble.R</code></li>
@@ -3368,8 +3441,8 @@ convex_meta_stack: M5 = sum_m w_m * M_m, w_m &gt;= 0, sum(w_m) = 1 (fit strictly
 <blockquote class="blockquote">
 <p>Matched 100.0% of 900,589 regular-season Statcast batted balls (2018-2025) to exact season-specific ballpark fence geometry (LF/LCF/CF/RCF/RF) and altitude. Trained a 4-model chronological XGBoost xHR ladder (2018-2023 Train / 2024 Val -&gt; Locked 2025 OOS, n=124,395 BIP, 5,616 HRs). Adding horizontal spray angle + exact continuous wall distance at spray angle &amp; elevation (M3) slashed locked 2025 Log-Loss 0.06129 -&gt; 0.03891 (-0.02238), Brier 0.01917 -&gt; 0.01199 (-0.00718), and lifted ROC AUC 0.98532 -&gt; 0.99452 vs standard EV+LA (M0), while also strictly beating scalar park-factor xHR (M2 LL 0.03930, AUC 0.99438). Across 196 qualified batters (2024-&gt;2025), Pull-Air% is highly stable (r=0.734) and 2024 spray-aware xHR/BIP predicts 2025 actual HR/BIP at r=0.734 vs 0.715 for raw HR/BIP.</p>
 </blockquote>
-<section id="empirical-validation-metrics-14" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-14">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-15" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-15">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3421,8 +3494,8 @@ convex_meta_stack: M5 = sum_m w_m * M_m, w_m &gt;= 0, sum(w_m) = 1 (fit strictly
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-14" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-14">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-15" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-15">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -3437,8 +3510,8 @@ convex_meta_stack: M5 = sum_m w_m * M_m, w_m &gt;= 0, sum(w_m) = 1 (fit strictly
 <pre><code>pitchnet_plus: PitchNet_CSW+ = 100 + 10 * (mean(pn_p_csw) - mu_qual) / sd_qual
 causal_online_logit: delta_t(N0) = logit((sum_{d&lt;t} Y_d + N0*p0)/(sum_{d&lt;t} n_d + N0)) - logit((sum_{d&lt;t} P_d + N0*p0)/(sum_{d&lt;t} n_d + N0))</code></pre>
 </section>
-<section id="empirical-validation-metrics-15" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-15">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-16" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-16">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3486,8 +3559,8 @@ causal_online_logit: delta_t(N0) = logit((sum_{d&lt;t} Y_d + N0*p0)/(sum_{d&lt;t
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-15" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-15">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-16" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-16">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -3504,8 +3577,8 @@ bat_pn_csw_avoid_plus: 100 + 10 * z(-mean(pn_csw_surprise))
 bat_pq_faced_plus: 100 + 10 * z(mean(pn_p_csw))
 m1_level2_marcel_pn: y_hat = b0 + b1 * y_marcel_543 + gamma^T * z_pitchnet_lag1</code></pre>
 </section>
-<section id="empirical-validation-metrics-16" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-16">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-17" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-17">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3569,8 +3642,8 @@ m1_level2_marcel_pn: y_hat = b0 + b1 * y_marcel_543 + gamma^T * z_pitchnet_lag1<
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-16" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-16">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-17" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-17">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/SPEC-58-batter-pitchnet-plus-and-level2-projections.md</code></li>
 <li><strong>script</strong>: <code>models/58_batter_pitchnet_plus_and_level2_projections.R</code></li>
@@ -3594,8 +3667,8 @@ m1_level2_marcel_pn: y_hat = b0 + b1 * y_marcel_543 + gamma^T * z_pitchnet_lag1<
 <pre><code>m2_unified_ridge: beta_hat = (Z^T Z + lambda I)^(-1) Z^T (y - y_bar)
 m3_convex_ensemble: y_hat_M3 = w * y_hat_M1 + (1 - w) * y_hat_M2, w in {0, 0.25, 0.5, 0.75, 1}</code></pre>
 </section>
-<section id="empirical-validation-metrics-17" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-17">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-18" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-18">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3647,8 +3720,8 @@ m3_convex_ensemble: y_hat_M3 = w * y_hat_M1 + (1 - w) * y_hat_M2, w in {0, 0.25,
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-17" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-17">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-18" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-18">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/SPEC-60-unified-level2-multimodal-ensemble-and-2027-projections.md</code></li>
 <li><strong>script</strong>: <code>models/60_unified_level2_multimodal_ensemble.R</code></li>
@@ -3674,8 +3747,8 @@ m3_convex_ensemble: y_hat_M3 = w * y_hat_M1 + (1 - w) * y_hat_M2, w in {0, 0.25,
 hitter_cliff: Y_cliff = I(PA_{t+1} &lt;= 0.50*PA_t OR (PA_{t+1} &gt; 0.50*PA_t AND wOBA_{t+1} - wOBA_t &lt;= -0.0390))
 marcel_prior: Marcel = (5*N_t*r_t + 4*N_{t-1}*r_{t-1} + 3*N_{t-2}*r_{t-2} + 1000*r_lg) / (5*N_t + 4*N_{t-1} + 3*N_{t-2} + 1000)</code></pre>
 </section>
-<section id="empirical-validation-metrics-18" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-18">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-19" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-19">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3787,8 +3860,8 @@ marcel_prior: Marcel = (5*N_t*r_t + 4*N_{t-1}*r_{t-1} + 3*N_{t-2}*r_{t-2} + 1000
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-18" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-18">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-19" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-19">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/77_pecota_bio_aging_cliffs.md</code></li>
 <li><strong>script</strong>: <code>models/77_pecota_bio_aging_cliffs.R</code></li>
@@ -3815,8 +3888,8 @@ marcel_prior: Marcel = (5*N_t*r_t + 4*N_{t-1}*r_{t-1} + 3*N_{t-2}*r_{t-2} + 1000
 <pre><code>competing_risks: State in {S0: Healthy Stable, S1: Workload_{t+1}&lt;=0.50*Workload_t, S2: Workload_{t+1}&gt;0.50*Workload_t &amp; dRate&lt;=-SD_train}
 pitch_mix_jsd: JSD(H1 || H2) = 0.5*KL(H1 || M) + 0.5*KL(H2 || M), M = 0.5*(H1+H2)</code></pre>
 </section>
-<section id="empirical-validation-metrics-19" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-19">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-20" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-20">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3904,8 +3977,8 @@ pitch_mix_jsd: JSD(H1 || H2) = 0.5*KL(H1 || M) + 0.5*KL(H2 || M), M = 0.5*(H1+H2
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-19" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-19">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-20" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-20">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/78_pecota_bio_v2_competing_risks.md</code></li>
 <li><strong>script</strong>: <code>models/78_pecota_bio_v2_competing_risks.R</code></li>
@@ -3932,8 +4005,8 @@ pitch_mix_jsd: JSD(H1 || H2) = 0.5*KL(H1 || M) + 0.5*KL(H2 || M), M = 0.5*(H1+H2
 <pre><code>sqrt_vst_unbiased: y_hat = max(mu_hat, 0)^2 + sum(e^2) / df_residual
 log_duan_smearing: y_hat = exp(mu_hat) * mean(exp(e))</code></pre>
 </section>
-<section id="empirical-validation-metrics-20" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-20">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-21" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-21">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4009,8 +4082,8 @@ log_duan_smearing: y_hat = exp(mu_hat) * mean(exp(e))</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-20" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-20">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-21" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-21">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/88_sqrt_fip_and_latency_execution.md</code></li>
 <li><strong>script</strong>: <code>models/88_sqrt_fip_and_latency_execution.R</code></li>
@@ -4036,8 +4109,8 @@ log_duan_smearing: y_hat = exp(mu_hat) * mean(exp(e))</code></pre>
 <pre><code>emp_crps: mean(|w_s - y|) - sum((2i - n - 1) * w_(i)) / n^2
 d_iso_bt: iso_hat_M1(bat_speed, swing_length, blast_rate) - iso_hat_M0</code></pre>
 </section>
-<section id="empirical-validation-metrics-21" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-21">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-22" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-22">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4089,8 +4162,8 @@ d_iso_bt: iso_hat_M1(bat_speed, swing_length, blast_rate) - iso_hat_M0</code></p
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-21" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-21">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-22" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-22">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -4100,8 +4173,8 @@ d_iso_bt: iso_hat_M1(bat_speed, swing_length, blast_rate) - iso_hat_M0</code></p
 <blockquote class="blockquote">
 <p>Full-pop 2023-2026 (2.85M pitches, 1.12M Hawk-Eye swings) 3-stage batter decomposition. Gate 1: -183 bps whiff LL, -34 bps pure kinematic BIP RMSE (-754 bps w/ impact). Gate 2: r_SB=0.910-0.994. Gate 3 (weighted symmetric Ridge): Hit% -481 bps vs M1 (-397 vs M0), BB% -229 bps vs both, K% -48.7/-211 bps, 0 targets degraded -&gt; component-routed Tier-2 promotion (ADR-097). Gate 4 (pre-game 9-man lineup, all 2,296 2026 H2 starts): -7.31 bps [-14.0, -0.72] starter K% RMSE lift vs Marcel; NegBin single-game K-strike LL null (-1.00 bps).</p>
 </blockquote>
-<section id="empirical-validation-metrics-22" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-22">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-23" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-23">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4145,8 +4218,8 @@ d_iso_bt: iso_hat_M1(bat_speed, swing_length, blast_rate) - iso_hat_M0</code></p
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-22" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-22">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-23" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-23">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -4163,8 +4236,8 @@ park_factor_30_teams: (30.0 * ratio) / (29.0 + ratio) * 100.0
 empirical_bayes_smoothing: (cnt + 2.0 * prior_rate) / (denom + 2.0)
 three_year_shrinkage: 100.0 + (w_val - 100.0) * (tot_denom / (tot_denom + M))</code></pre>
 </section>
-<section id="empirical-validation-metrics-23" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-23">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-24" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-24">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4204,8 +4277,8 @@ three_year_shrinkage: 100.0 + (w_val - 100.0) * (tot_denom / (tot_denom + M))</c
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-23" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-23">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-24" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-24">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/06_ballpark_factors.md</code></li>
 <li><strong>script</strong>: <code>models/06_ballpark_factors_empirical.R</code></li>
@@ -4228,8 +4301,8 @@ three_year_shrinkage: 100.0 + (w_val - 100.0) * (tot_denom / (tot_denom + M))</c
 pythagenpat_exponent: gamma = ((RS + RA) / G)^0.287
 log5_hfa_game_prob: Log5(p_home, p_away) combined with neutral HFA = 0.535</code></pre>
 </section>
-<section id="empirical-validation-metrics-24" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-24">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-25" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-25">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4277,8 +4350,8 @@ log5_hfa_game_prob: Log5(p_home, p_away) combined with neutral HFA = 0.535</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-24" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-24">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-25" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-25">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/08_team_baseruns_pythagenpat.md</code></li>
 <li><strong>script</strong>: <code>models/08_team_baseruns_pythagenpat.R</code></li>
@@ -4302,8 +4375,8 @@ log5_hfa_game_prob: Log5(p_home, p_away) combined with neutral HFA = 0.535</code
 umpire_eb: Delta_R_u = (n_u / (n_u + 80)) * mean_park_adj_resid_u
 catcher_framing: CSAA = sum(is_called_strike - p_cs_exp(x, z_norm, stand)); FramingRuns = 0.125 * CSAA</code></pre>
 </section>
-<section id="empirical-validation-metrics-25" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-25">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-26" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-26">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4343,8 +4416,8 @@ catcher_framing: CSAA = sum(is_called_strike - p_cs_exp(x, z_norm, stand)); Fram
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-25" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-25">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-26" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-26">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/12_weather_umpire_catcher_framing.md</code></li>
 <li><strong>script</strong>: <code>models/12_weather_umpire_catcher_framing.R</code></li>
@@ -4370,8 +4443,8 @@ catcher_framing: CSAA = sum(is_called_strike - p_cs_exp(x, z_norm, stand)); Fram
 bp_load_3d: P_3d(c, t) = sum_{d in [t-3, t-1]} reliever_pitches(c, d)
 bp_fatigue_adj: Delta_R_bp = b_3d * (P_3d - mean_3d)/100 + b_1d * (P_1d - mean_1d)/100</code></pre>
 </section>
-<section id="empirical-validation-metrics-26" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-26">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-27" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-27">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4411,8 +4484,8 @@ bp_fatigue_adj: Delta_R_bp = b_3d * (P_3d - mean_3d)/100 + b_1d * (P_1d - mean_1
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-26" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-26">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-27" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-27">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/13_pitcher_stamina_bullpen_fatigue.md</code></li>
 <li><strong>script</strong>: <code>models/13_pitcher_stamina_bullpen_fatigue.R</code></li>
@@ -4438,8 +4511,8 @@ bp_fatigue_adj: Delta_R_bp = b_3d * (P_3d - mean_3d)/100 + b_1d * (P_1d - mean_1
 haversine_miles: d = 2 * 3958.8 * asin(sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlon/2)^2))
 circadian_shift: Delta_TZ = round((lon_t - lon_{t-1}) / 15.0) hours</code></pre>
 </section>
-<section id="empirical-validation-metrics-27" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-27">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-28" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-28">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4507,8 +4580,8 @@ circadian_shift: Delta_TZ = round((lon_t - lon_{t-1}) / 15.0) hours</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-27" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-27">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-28" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-28">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/22_rest_il_recovery_travel_jetlag.md</code></li>
 <li><strong>script</strong>: <code>models/22_rest_il_recovery_travel_jetlag.R</code></li>
@@ -4534,8 +4607,8 @@ circadian_shift: Delta_TZ = round((lon_t - lon_{t-1}) / 15.0) hours</code></pre>
 <pre><code>csaa_eb: sum_csaa_prior / (n_prior + 300) using strictly prior-year zone_mu
 haversine_km: 2 * 6371 * asin(sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlon/2)^2))</code></pre>
 </section>
-<section id="empirical-validation-metrics-28" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-28">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-29" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-29">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4591,8 +4664,8 @@ haversine_km: 2 * 6371 * asin(sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlon/
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-28" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-28">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-29" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-29">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/82_moneyline_context_v2.md</code></li>
 <li><strong>script</strong>: <code>models/82_moneyline_context_v2.R</code></li>
@@ -4618,8 +4691,8 @@ haversine_km: 2 * 6371 * asin(sqrt(sin(dlat/2)^2 + cos(lat1)*cos(lat2)*sin(dlon/
 bp_lev_load_v3: BPLoad(t,d) = (1/100)*sum_{k=1..3} r_k*(P_low + 1.5*P_hi), r=(1.0,0.60,0.35)
 circadian_east_v3: EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) [Song 2017]</code></pre>
 </section>
-<section id="empirical-validation-metrics-29" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-29">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-30" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-30">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4699,8 +4772,8 @@ circadian_east_v3: EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-29" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-29">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-30" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-30">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/85_ridge_moneyline_v3.md</code></li>
 <li><strong>script</strong>: <code>models/85_ridge_moneyline_v3.R</code></li>
@@ -4721,8 +4794,8 @@ circadian_east_v3: EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) 
 <blockquote class="blockquote">
 <p>mlbr::feature_screen() added 297 candidates one at a time to the EXP-062 sp GLM (41 features): 198 transforms (centered square/cube, log, signed log, logit, 3-df natural spline; parameters fit on the training fold), 91 centered pairwise interactions of 14 key features, and 8 derived baseball forms (Log5 logit differences, Pythagorean run-matchup logits, SP FIP log ratio, season progress, run environment). Rolling origin: screen 2012-2022, confirm 2023-2024; 2025 (locked fold) untouched. Result: 0/297 pass BH q&lt;0.05 (min q 0.9999); best screen delta -2.01 bps (wpct_diff x season_progress), which reverses on confirm (+1.91 bps). Only 41/297 improve at all on screen, 12 on both screen and confirm, none materially. Conclusion: the moneyline GLM is already linear-saturated on these inputs; nonlinear reshaping of existing columns adds nothing within power (EXP-062 MDE ~10 bps). Gains must come from new information. Scaling (_mn/_z/_rz) cannot change an unregularized GLM (unit-tested invariance); feature_scale_expanding() provides causal scaled columns for penalized/distance/NN models.</p>
 </blockquote>
-<section id="empirical-validation-metrics-30" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-30">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-31" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-31">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4758,8 +4831,8 @@ circadian_east_v3: EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-30" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-30">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-31" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-31">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/audit_feature_screen_moneyline.R</code></li>
 <li><strong>tool</strong>: <code>pkg/mlbr/R/feature_screen.R</code></li>
@@ -4783,8 +4856,8 @@ circadian_east_v3: EastJetLag(t,d) = sum_{k=0..2} 0.55^(gap_k)*max(delta_TZ, 0) 
 markov_absorption: P(runs = 0..12) via exact 24 base-out transition tensor propagation
 extra_innings_tie: P(Home Win | Tie) = P(H &gt; A | ghost_2B) / (P(H &gt; A) + P(A &gt; H))</code></pre>
 </section>
-<section id="empirical-validation-metrics-31" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-31">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-32" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-32">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4832,8 +4905,8 @@ extra_innings_tie: P(Home Win | Tie) = P(H &gt; A | ghost_2B) / (P(H &gt; A) + P
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-31" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-31">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-32" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-32">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/09_game_monte_carlo_simulator.md</code></li>
 <li><strong>script</strong>: <code>models/09_game_monte_carlo_simulator.R</code></li>
@@ -4851,8 +4924,8 @@ extra_innings_tie: P(Home Win | Tie) = P(H &gt; A | ghost_2B) / (P(H &gt; A) + P
 <blockquote class="blockquote">
 <p>Built a strictly leak-free 2015-2023 empirical RE24 base Win Expectancy &amp; Tango Leverage Index (LI) matrix (10080 states, 1,615,077 plays, mean |Delta WE| = 0.0354) and trained a dynamic Bayesian log-odds live win-probability engine on 2024 (188,937 plays, 2429 games) validated OOS on locked 2025 (189,311 plays, 2430 games). Optimal 2024 profile-MLE prior-decay exponent gamma* = 0.15 (f_rem^gamma * logit(p_m6_ml)). On locked 2025 plays, winning M2 Bayesian Decayed-Prior cut Brier 0.15592 -&gt; 0.15503 (-0.00089), Log-Loss 0.46438 -&gt; 0.46283 (-0.00155), and lifted ROC AUC 0.85109 -&gt; 0.85351 vs Static RE24 WE (M0), outperforming both M1 Flat Prior (Brier 0.15506, Log-Loss 0.46295) and M3 Full Context (Brier 0.15530).</p>
 </blockquote>
-<section id="empirical-validation-metrics-32" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-32">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-33" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-33">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4908,8 +4981,8 @@ extra_innings_tie: P(Home Win | Tie) = P(H &gt; A | ghost_2B) / (P(H &gt; A) + P
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-32" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-32">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-33" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-33">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -4924,8 +4997,8 @@ extra_innings_tie: P(Home Win | Tie) = P(H &gt; A | ghost_2B) / (P(H &gt; A) + P
 <pre><code>w2_no_prior: logit(P(Over 8.5)) = b0 + b1*pf_runs_c + b2*weather_runs_adj + b3*ump_rpg_eb + b4*lineup_woba_sum + b5*lineup_k_sum + b6*rpg_sum_inf
 w3_eb_drift: delta_t = logit((sum_{d&lt;t} y + N0*p_bar)/(n_{&lt;t}+N0)) - logit((sum_{d&lt;t} p_hat + N0*p_bar)/(n_{&lt;t}+N0)), N0 = 500</code></pre>
 </section>
-<section id="empirical-validation-metrics-33" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-33">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-34" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-34">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4997,8 +5070,8 @@ w3_eb_drift: delta_t = logit((sum_{d&lt;t} y + N0*p_bar)/(n_{&lt;t}+N0)) - logit
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-33" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-33">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-34" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-34">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/36_totals_intercept_shrinkage_pooled_oos.md</code></li>
 <li><strong>script</strong>: <code>models/36_totals_intercept_shrinkage_pooled_oos.R</code></li>
@@ -5021,8 +5094,8 @@ w3_eb_drift: delta_t = logit((sum_{d&lt;t} y + N0*p_bar)/(n_{&lt;t}+N0)) - logit
 <h4 class="anchored" data-anchor-id="verified-formulas-28">Verified Formulas</h4>
 <pre><code>w0_pure_drift: logit(p_drift) = logit(p_W0) + logit((sum_{d&lt;t} y + N0*p_bar)/(n_{&lt;t}+N0)) - logit((sum_{d&lt;t} p_W0 + N0*p_bar)/(n_{&lt;t}+N0)), N0 = 500</code></pre>
 </section>
-<section id="empirical-validation-metrics-34" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-34">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-35" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-35">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5098,8 +5171,8 @@ w3_eb_drift: delta_t = logit((sum_{d&lt;t} y + N0*p_bar)/(n_{&lt;t}+N0)) - logit
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-34" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-34">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-35" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-35">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/37_totals_pure_online_eb_drift.md</code></li>
 <li><strong>script</strong>: <code>models/37_totals_pure_online_eb_drift.R</code></li>
@@ -5125,8 +5198,8 @@ team_eb: wpct_eb = (prior_w + 20*0.5)/(prior_g + 20)
 sp_shrink: fip_shrunk = (FIP*IP + lgFIP*55)/(IP + 55)
 elo: p = 1/(1 + 10^(-(elo_home + 24 - elo_away)/400)); elo += 4*(y - p)</code></pre>
 </section>
-<section id="empirical-validation-metrics-35" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-35">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-36" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-36">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5194,8 +5267,8 @@ elo: p = 1/(1 + 10^(-(elo_home + 24 - elo_away)/400)); elo += 4*(y - p)</code></
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-35" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-35">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-36" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-36">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>materializer</strong>: <code>R/materialize_game_spine_history.R</code></li>
 <li><strong>spine</strong>: <code>data/features/game_spine_history/</code></li>
@@ -5227,8 +5300,8 @@ sp_form_season: form_ra_season = (sum(RA season-to-date) + 4*4.5) / (starts + 4)
 rest_days: clamp(days since prior start, 1, 15); default 5
 bullpen_load: relief BF and arms used in prior 3 calendar days</code></pre>
 </section>
-<section id="empirical-validation-metrics-36" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-36">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-37" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-37">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5304,8 +5377,8 @@ bullpen_load: relief BF and arms used in prior 3 calendar days</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-36" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-36">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-37" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-37">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>materializer</strong>: <code>R/materialize_game_spine_form.R</code></li>
 <li><strong>features</strong>: <code>data/features/game_spine_form/</code></li>
@@ -5337,8 +5410,8 @@ bullpen_load: relief BF and arms used in prior 3 calendar days</code></pre>
 pitcher_woba: pitchers batting shrink to mu=0.160 with K=100
 platoon_share: share of 9 starters with handedness edge; switch/unknown = 1 / 0.5</code></pre>
 </section>
-<section id="empirical-validation-metrics-37" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-37">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-38" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-38">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5414,8 +5487,8 @@ platoon_share: share of 9 starters with handedness edge; switch/unknown = 1 / 0.
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-37" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-37">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-38" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-38">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>materializer</strong>: <code>R/materialize_game_spine_lineup.R</code></li>
 <li><strong>features</strong>: <code>data/features/game_spine_lineup/</code></li>
@@ -5448,8 +5521,8 @@ split_adj: (woba_split_raw*PA_split + 100*overall_shrunk) / (PA_split + 100)
 split_delta: mean split-adjusted wOBA of confirmed nine minus EXP-063 overall lineup wOBA
 rel_lineup: lineup wOBA minus team's expanding prior-games mean lineup wOBA this season</code></pre>
 </section>
-<section id="empirical-validation-metrics-38" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-38">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-39" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-39">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5533,8 +5606,8 @@ rel_lineup: lineup wOBA minus team's expanding prior-games mean lineup wOBA this
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-38" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-38">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-39" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-39">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>materializer</strong>: <code>R/materialize_game_spine_splits.R</code></li>
 <li><strong>features</strong>: <code>data/features/game_spine_splits/</code></li>
@@ -5560,8 +5633,8 @@ rel_lineup: lineup wOBA minus team's expanding prior-games mean lineup wOBA this
 <blockquote class="blockquote">
 <p>Validated 5-layer unified mlbr::GameSimulator + mlbr_simulate_slate() across all 2,429 locked 2026 games (4,858 starts, 3.64M simulated games). A4 beat A0 by -99.5 bps ML LL (P&lt;0=1.0000), lifted ML AUC 0.5396-&gt;0.5730 and Cal Slope 0.416-&gt;0.682, and achieved SP K RMSE 2.2575 / Over 5.5 K AUC 0.7034 (ADR-065).</p>
 </blockquote>
-<section id="empirical-validation-metrics-39" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-39">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-40" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-40">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5621,8 +5694,8 @@ rel_lineup: lineup wOBA minus team's expanding prior-games mean lineup wOBA this
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-39" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-39">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-40" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-40">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/66_unified_monte_carlo_game_validation.R</code></li>
 <li><strong>study</strong>: <code>site/analyses/66_unified_monte_carlo_game_validation.qmd</code></li>
@@ -5642,8 +5715,8 @@ rel_lineup: lineup wOBA minus team's expanding prior-games mean lineup wOBA this
 <pre><code>oaa_def_factor: clip(1.0 - 0.0008 * (0.55 * OAA_3yr_weighted), 0.96, 1.04)
 hybrid_logit_stack: plogis(w_mc * qlogis(p_mc_hfa) + (1 - w_mc) * qlogis(p_macro))</code></pre>
 </section>
-<section id="empirical-validation-metrics-40" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-40">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-41" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-41">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5687,8 +5760,8 @@ hybrid_logit_stack: plogis(w_mc * qlogis(p_mc_hfa) + (1 - w_mc) * qlogis(p_macro
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-40" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-40">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-41" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-41">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/69_pitchnet_v21_gold_and_orthogonal_defense.R</code></li>
 <li><strong>figures</strong>: <code>models/69_exp069_figures.R</code></li>
@@ -5711,8 +5784,8 @@ hybrid_logit_stack: plogis(w_mc * qlogis(p_mc_hfa) + (1 - w_mc) * qlogis(p_macro
 <pre><code>temp_calibration: plogis(alpha_2025 + beta_temp_2025 * qlogis(p_mc))
 stack_2025: plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis(p_macro))</code></pre>
 </section>
-<section id="empirical-validation-metrics-41" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-41">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-42" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-42">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5756,8 +5829,8 @@ stack_2025: plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-41" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-41">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-42" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-42">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/70_ols_pn21_temp_calibration_and_kalshi.R</code></li>
 <li><strong>figures</strong>: <code>models/70_exp070_figures.R</code></li>
@@ -5780,8 +5853,8 @@ stack_2025: plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis
 <h4 class="anchored" data-anchor-id="verified-formulas-35">Verified Formulas</h4>
 <pre><code></code></pre>
 </section>
-<section id="empirical-validation-metrics-42" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-42">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-43" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-43">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5849,8 +5922,8 @@ stack_2025: plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-42" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-42">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-43" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-43">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -5866,8 +5939,8 @@ stack_2025: plogis(alpha_2025 + w_mc_2025 * qlogis(p_mc) + w_macro_2025 * qlogis
 mid_hook: logit(P_mid) = -10.3066 + 0.08260*P_eff - 0.07936*inn + 0.2372*R_sp + 1.4941*I(reached)
 p_eff: P_eff = cum_pitches + 3.90 * (22.5 - sp_mean_bf)</code></pre>
 </section>
-<section id="empirical-validation-metrics-43" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-43">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-44" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-44">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -5951,8 +6024,8 @@ p_eff: P_eff = cum_pitches + 3.90 * (22.5 - sp_mean_bf)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-43" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-43">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-44" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-44">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/79_sim_v4_pitch_count_hook_engine.md</code></li>
 <li><strong>c_source</strong>: <code>pkg/mlbr/src/game_sim.c</code></li>
@@ -5980,8 +6053,8 @@ p_eff: P_eff = cum_pitches + 3.90 * (22.5 - sp_mean_bf)</code></pre>
 <pre><code>venn_abers_interval: p_0(x)=g_0(s(x)), p_1(x)=g_1(s(x)) via PAVA; p_VA=p_1/(1-p_0+p_1)
 conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt - eps; else ABSTAIN</code></pre>
 </section>
-<section id="empirical-validation-metrics-44" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-44">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-45" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-45">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6065,8 +6138,8 @@ conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-44" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-44">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-45" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-45">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/84_venn_abers_conformal_calibration.md</code></li>
 <li><strong>script</strong>: <code>models/84_venn_abers_conformal_calibration.R</code></li>
@@ -6091,8 +6164,8 @@ conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt 
 <h4 class="anchored" data-anchor-id="verified-formulas-38">Verified Formulas</h4>
 <pre><code>slot_rule: slot advances on every PA except pa_event_type ~ ^(caught_stealing|pickoff|stolen_base|wild_pitch|passed_ball|balk|other_advance|defensive_indiff); each missing at_bat_index inside one (inning, half) adds one PA</code></pre>
 </section>
-<section id="empirical-validation-metrics-45" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-45">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-46" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-46">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6136,8 +6209,8 @@ conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-45" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-45">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-46" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-46">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/audit_lineup_slot_fix_m4.R</code></li>
 <li><strong>data</strong>: <code>data/gold/audit_lineup_slot_fix_m4_features.parquet, data/gold/audit_lineup_slot_fix_m4_ablation.parquet, data/gold/audit_lineup_slot_fix_m4_replay.parquet</code></li>
@@ -6151,8 +6224,8 @@ conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt 
 <blockquote class="blockquote">
 <p>2026 regular-season live checkpoints (21,229 SP x inning 1-5, 100% matched to PitchNet 2026 test-split checkpoints). Month rolling origin: screen May-Jul, confirm Aug-Sep.&nbsp;Single-stage screens (mlbr::feature_screen): hook (binomial, 137 candidates) 0 pass BH but pitch-count curvature leads (sq -22.5 bps screen / -27.6 confirm, q 0.072); k_rem (Poisson, 167 candidates) 24 pass, 19 confirmed, led by ns3(pitches_so_far) -40.3/-32.6 and pitch_count_over_85 -34.6/-31.0. End-to-end refit of the published M4 (fit_live_hook_survival(extra_terms=)) per month, paired per-row deltas: I((pitches_so_far-60)^2): k_rem NB NLL -12.0 bps [-19.4,-4.6] screen, -8.9 [-17.7,-0.1] confirm; hook log loss -22.5 [-36.8,-8.2] / -27.6 [-46.9,-8.2]. Hinge at 85 helps hook only (-14.7/-19.0; k_rem ~0, already captured via stage-1 outputs). PitchNet whiff residual: k_rem -16.2 [-28.2,-4.2] screen, -6.5 [-19.0,+5.9] confirm, hook 0: not confirmed. CIs treat checkpoints as independent (5 per pitcher-game), so they are somewhat narrow. Not promoted: the live trader still runs M4 without extra terms; promotion needs a locked replay PnL gate (EXP-053 harness).</p>
 </blockquote>
-<section id="empirical-validation-metrics-46" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-46">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-47" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-47">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6196,8 +6269,8 @@ conformal_abstention: Trade YES iff p_0 &gt; p_mkt + eps; NO iff p_1 &lt; p_mkt 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-46" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-46">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-47" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-47">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/audit_feature_screen_kprop.R</code></li>
 <li><strong>candidates</strong>: <code>data/processed/feature_screen_kprop_candidates.parquet</code></li>
@@ -6221,8 +6294,8 @@ fractional_kelly: f* = min(f_max, c * max(0, (p * (O - 1) - (1 - p)) / (O - 1)))
 closing_line_val: CLV = (O_entry / O_close) - 1
 market_overround: nu = sum(q_i_mid) - 1</code></pre>
 </section>
-<section id="empirical-validation-metrics-47" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-47">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-48" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-48">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6298,8 +6371,8 @@ market_overround: nu = sum(q_i_mid) - 1</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-47" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-47">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-48" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-48">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/10_market_edge_prediction_valuation.md</code></li>
 <li><strong>script</strong>: <code>models/10_market_edge_prediction_valuation.R</code></li>
@@ -6325,8 +6398,8 @@ market_overround: nu = sum(q_i_mid) - 1</code></pre>
 unified_totals: T_hat = g0 + g1*T_EXP009 + g2*Delta_R_weather + g3*Delta_R_ump + g4*Total_BP_fatigue
 exact_bracket: 50,000 MC seasons: AL/NL Seeds 1-2 Byes -&gt; Bo3 WC -&gt; Bo5 DS -&gt; Bo7 LCS -&gt; Bo7 WS (Log5 + HFA)</code></pre>
 </section>
-<section id="empirical-validation-metrics-48" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-48">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-49" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-49">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6378,8 +6451,8 @@ exact_bracket: 50,000 MC seasons: AL/NL Seeds 1-2 Byes -&gt; Bo3 WC -&gt; Bo5 DS
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-48" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-48">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-49" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-49">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/14_unified_pro_game_f5_totals_bracket.md</code></li>
 <li><strong>script</strong>: <code>models/14_unified_pro_game_f5_totals_bracket.R</code></li>
@@ -6405,8 +6478,8 @@ exact_bracket: 50,000 MC seasons: AL/NL Seeds 1-2 Byes -&gt; Bo3 WC -&gt; Bo5 DS
 poisson_kprop: log(lambda) = b0 + b1*log(EB_SP_K * EB_BF_GS) + b2*OppLineupK% + b3*IVB_slot + b4*PF_SO + b5*UmpK + b6*CSAA
 over_5_5_prob: P(SO &gt;= 6) = 1 - ppois(5, lambda)</code></pre>
 </section>
-<section id="empirical-validation-metrics-49" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-49">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-50" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-50">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6450,8 +6523,8 @@ over_5_5_prob: P(SO &gt;= 6) = 1 - ppois(5, lambda)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-49" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-49">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-50" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-50">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/15_daily_lineups_platoon_k_props.md</code></li>
 <li><strong>script</strong>: <code>models/15_daily_lineups_platoon_k_props.R</code></li>
@@ -6477,8 +6550,8 @@ over_5_5_prob: P(SO &gt;= 6) = 1 - ppois(5, lambda)</code></pre>
 state_csw30d: CSW_30d(p, t) = (sum_{t-30..t-1} CSW + 150*0.290) / (sum P + 150)
 tail_prob: P(SO &gt; k + 0.5) = 1 - pnbinom(k, size = theta, mu = mu_i)</code></pre>
 </section>
-<section id="empirical-validation-metrics-50" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-50">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-51" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-51">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6538,8 +6611,8 @@ tail_prob: P(SO &gt; k + 0.5) = 1 - pnbinom(k, size = theta, mu = mu_i)</code></
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-50" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-50">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-51" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-51">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/16_dynamic_statespace_negbin_k_props.md</code></li>
 <li><strong>silver_dir</strong>: <code>data/features/statcast_biomechanics/</code></li>
@@ -6564,8 +6637,8 @@ tail_prob: P(SO &gt; k + 0.5) = 1 - pnbinom(k, size = theta, mu = mu_i)</code></
 <pre><code>hr_prop_logit: logit(P(HR&gt;=1)) = b0 + b1*EB_ISO + b2*EB_HR + b3*BatSpeed + b4*Blast + b5*Slot + b6*Platoon + b7*PF_HR_hand + b8*Temp + b9*WindOut + b10*OppSP_HR
 tb2_prop_logit: logit(P(TB&gt;=2)) = g0 + g1*EB_SLG + g2*EB_ISO + g3*BatSpeed + g4*Blast + g5*Slot + g6*Platoon + g7*PF_Runs + g8*PF_HR_hand + g9*Temp + g10*WindOut + g11*OppSP_HR</code></pre>
 </section>
-<section id="empirical-validation-metrics-51" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-51">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-52" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-52">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6613,8 +6686,8 @@ tb2_prop_logit: logit(P(TB&gt;=2)) = g0 + g1*EB_SLG + g2*EB_ISO + g3*BatSpeed + 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-51" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-51">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-52" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-52">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/17_batter_hr_total_bases_props.md</code></li>
 <li><strong>script</strong>: <code>models/17_batter_hr_total_bases_props.R</code></li>
@@ -6640,8 +6713,8 @@ gauss_plackett: C_Gauss(u, v; rho) = u*v + integral_0^rho phi_2(Phi^-1(u), Phi^-
 clayton_pos: C_Cl(u, v; theta) = (u^(-theta) + v^(-theta) - 1)^(-1/theta)
 clayton_neg90: C_90(u, v; theta) = v - C_Cl(1 - u, v; theta)</code></pre>
 </section>
-<section id="empirical-validation-metrics-52" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-52">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-53" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-53">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6741,8 +6814,8 @@ clayton_neg90: C_90(u, v; theta) = v - C_Cl(1 - u, v; theta)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-52" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-52">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-53" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-53">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/18_sgp_correlation_copula_pricing.md</code></li>
 <li><strong>script</strong>: <code>models/18_sgp_correlation_copula_pricing.R</code></li>
@@ -6768,8 +6841,8 @@ clayton_neg90: C_90(u, v; theta) = v - C_Cl(1 - u, v; theta)</code></pre>
 multinom_tb: P(TB = k | x) = exp(gamma_k'x) / sum_m exp(gamma_m'x), P(TB &gt;= k) = sum_{m&gt;=k} P(TB = m)
 exp_halflife: w(dt; H) = 2^(-dt / H), dt = DATEDIFF('day', prev_date, game_date) in [1, 90]</code></pre>
 </section>
-<section id="empirical-validation-metrics-53" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-53">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-54" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-54">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6853,8 +6926,8 @@ exp_halflife: w(dt; H) = 2^(-dt / H), dt = DATEDIFF('day', prev_date, game_date)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-53" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-53">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-54" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-54">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/19_ordered_tb_exp_decay_statespace.md</code></li>
 <li><strong>script</strong>: <code>models/19_ordered_tb_exp_decay_statespace.R</code></li>
@@ -6879,8 +6952,8 @@ exp_halflife: w(dt; H) = 2^(-dt / H), dt = DATEDIFF('day', prev_date, game_date)
 <pre><code>dyn_bf_gs: BF_GS_H(p, t) = (sum_{d&lt;t} 2^(-dt/H)*BF_{p,d} + 4*eb_bf_gs) / (sum 2^(-dt/H) + 4)
 mv_kelly: max_{f in [0, 0.05]^m} f'mu - (1/(2c)) f'Sigma f, Sigma_{jk} = O_j*O_k*(C_Gauss(p_j,p_k; s_j*s_k*rho_{jk}) - p_j*p_k)</code></pre>
 </section>
-<section id="empirical-validation-metrics-54" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-54">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-55" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-55">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -6944,8 +7017,8 @@ mv_kelly: max_{f in [0, 0.05]^m} f'mu - (1/(2c)) f'Sigma f, Sigma_{jk} = O_j*O_k
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-54" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-54">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-55" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-55">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/20_dynamic_workload_multivariate_kelly.md</code></li>
 <li><strong>script</strong>: <code>models/20_dynamic_workload_multivariate_kelly.R</code></li>
@@ -6973,8 +7046,8 @@ kalshi_taker_fee: ceiling(100 * M * 0.07 * C * P * (1 - P)) / 100, M = 0.5
 yes_edge: p - yes_ask - fee(yes_ask)
 no_edge: (1 - p) - (1 - yes_bid) - fee(1 - yes_bid)</code></pre>
 </section>
-<section id="empirical-validation-metrics-55" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-55">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-56" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-56">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7042,8 +7115,8 @@ no_edge: (1 - p) - (1 - yes_bid) - fee(1 - yes_bid)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-55" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-55">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-56" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-56">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/25_market_benchmark_2026.md</code></li>
 <li><strong>gate_script</strong>: <code>models/25_market_benchmark_gate.R</code></li>
@@ -7067,8 +7140,8 @@ no_edge: (1 - p) - (1 - yes_bid) - fee(1 - yes_bid)</code></pre>
 <pre><code>causal_team_rd: RD_H(c,t) = sum_{d&lt;t} 2^(-(t-d)/H)*(RS-RA) / (sum_{d&lt;t} 2^(-(t-d)/H) + 20)
 leash_kprop_v2: log(mu) ~ log(prior_exp_so) + log(dyn_bf) + opp_lineup_k + sp_ivb_slot + pf_so + ump_k_eb + cat_csaa_1k + dyn_csw + dyn_k + is_il_1..3 + is_opener_prior + rest</code></pre>
 </section>
-<section id="empirical-validation-metrics-56" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-56">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-57" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-57">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7140,8 +7213,8 @@ leash_kprop_v2: log(mu) ~ log(prior_exp_so) + log(dyn_bf) + opp_lineup_k + sp_iv
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-56" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-56">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-57" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-57">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/26_dynamic_inseason_team_kprop_v2.md</code></li>
 <li><strong>script</strong>: <code>models/26_dynamic_inseason_team_kprop_v2.R</code></li>
@@ -7162,8 +7235,8 @@ leash_kprop_v2: log(mu) ~ log(prior_exp_so) + log(dyn_bf) + opp_lineup_k + sp_iv
 <pre><code>kalshi_maker_fee: fee_maker = ceil(100 * r * 0.5 * 0.07 * C * P * (1 - P)) / 100 (r=0.25 KXMLBGAME, r=0.0 KXMLBKS)
 breakeven_prob: p* = P + fee(P, C) / C</code></pre>
 </section>
-<section id="empirical-validation-metrics-57" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-57">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-58" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-58">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7207,8 +7280,8 @@ breakeven_prob: p* = P + fee(P, C) / C</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-57" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-57">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-58" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-58">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/27_maker_taker_execution_slate_v2.md</code></li>
 <li><strong>script</strong>: <code>models/27_maker_taker_execution_slate_v2.R</code></li>
@@ -7230,8 +7303,8 @@ breakeven_prob: p* = P + fee(P, C) / C</code></pre>
 <pre><code>peak_to_trough_dd: DD_t = 100 * (E_t - max_{s&lt;=t} E_s) / max_{s&lt;=t} E_s
 markout_net_pnl: PnL_maker = C * (y_side - q_side - fee_maker - alpha_AS)</code></pre>
 </section>
-<section id="empirical-validation-metrics-58" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-58">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-59" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-59">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7283,8 +7356,8 @@ markout_net_pnl: PnL_maker = C * (y_side - q_side - fee_maker - alpha_AS)</code>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-58" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-58">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-59" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-59">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/28_paper_trading_settlement_markout.md</code></li>
 <li><strong>script</strong>: <code>models/28_paper_trading_settlement_markout.R</code></li>
@@ -7306,8 +7379,8 @@ markout_net_pnl: PnL_maker = C * (y_side - q_side - fee_maker - alpha_AS)</code>
 <pre><code>ladder_survival: P(SO &gt;= k) = 1 - F_NegBin(k - 1; mu_i, theta_i), k in {4..9}
 hetero_theta: log(theta_i) = g0 + g1*(log(mu_i) - mu_0) + g2*I_IL1 + g3*I_Opener</code></pre>
 </section>
-<section id="empirical-validation-metrics-59" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-59">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-60" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-60">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7367,8 +7440,8 @@ hetero_theta: log(theta_i) = g0 + g1*(log(mu_i) - mu_0) + g2*I_IL1 + g3*I_Opener
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-59" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-59">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-60" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-60">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/29_kprop_ladder_hetero_dispersion.md</code></li>
 <li><strong>script</strong>: <code>models/29_kprop_ladder_hetero_dispersion.R</code></li>
@@ -7389,8 +7462,8 @@ hetero_theta: log(theta_i) = g0 + g1*(log(mu_i) - mu_0) + g2*I_IL1 + g3*I_Opener
 <pre><code>online_drift: delta_t = log((sum_{d&lt;t} y_i + N0*mu_bar_2024) / (sum_{d&lt;t} mu_i + N0*mu_bar_2024)); mu_tilde = mu * exp(delta_t)
 nested_cov: Cov(I(SO&gt;=k_a), I(SO&gt;=k_b)) = P(SO&gt;=max(k_a,k_b)) * (1 - P(SO&gt;=min(k_a,k_b)))</code></pre>
 </section>
-<section id="empirical-validation-metrics-60" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-60">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-61" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-61">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7474,8 +7547,8 @@ nested_cov: Cov(I(SO&gt;=k_a), I(SO&gt;=k_b)) = P(SO&gt;=max(k_a,k_b)) * (1 - P(
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-60" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-60">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-61" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-61">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/30_kprop_ladder_portfolio_drift.md</code></li>
 <li><strong>script</strong>: <code>models/30_kprop_ladder_portfolio_drift.R</code></li>
@@ -7495,8 +7568,8 @@ nested_cov: Cov(I(SO&gt;=k_a), I(SO&gt;=k_b)) = P(SO&gt;=max(k_a,k_b)) * (1 - P(
 <h4 class="anchored" data-anchor-id="verified-formulas-53">Verified Formulas</h4>
 <pre><code>guardrail_state: NORMAL (1.0x) -&gt; THROTTLED (0.5x if dd_{t-1} &lt;= soft_dd; exit if dd_{t-1} &gt;= recovery) -&gt; HALTED (0.0x if dd_{t-1} &lt;= hard_dd)</code></pre>
 </section>
-<section id="empirical-validation-metrics-61" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-61">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-62" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-62">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7540,8 +7613,8 @@ nested_cov: Cov(I(SO&gt;=k_a), I(SO&gt;=k_b)) = P(SO&gt;=max(k_a,k_b)) * (1 - P(
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-61" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-61">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-62" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-62">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/31_drawdown_guardrails_live_settlement.md</code></li>
 <li><strong>script</strong>: <code>models/31_drawdown_guardrails_live_settlement.R</code></li>
@@ -7562,8 +7635,8 @@ nested_cov: Cov(I(SO&gt;=k_a), I(SO&gt;=k_b)) = P(SO&gt;=max(k_a,k_b)) * (1 - P(
 <pre><code>pull_air: I(launch_angle &gt;= 10 &amp; ((R &amp; spray &lt; -15) | (L &amp; spray &gt; 15)))
 decay_90: w(dt) = exp(-ln(2) * dt / 90), strictly d.gdate &lt; s.gdate</code></pre>
 </section>
-<section id="empirical-validation-metrics-62" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-62">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-63" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-63">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7619,8 +7692,8 @@ decay_90: w(dt) = exp(-ln(2) * dt / 90), strictly d.gdate &lt; s.gdate</code></p
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-62" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-62">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-63" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-63">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/32_batter_props_v2_pullair_battrack.md</code></li>
 <li><strong>script</strong>: <code>models/32_batter_props_v2_pullair_battrack.R</code></li>
@@ -7641,8 +7714,8 @@ decay_90: w(dt) = exp(-ln(2) * dt / 90), strictly d.gdate &lt; s.gdate</code></p
 <pre><code>sklar_gaussian_copula: P(Y1=1, Y2=1) = Phi_2(Phi^-1(p1_v23), Phi^-1(p2_v23); rho_2024)
 joint_4cell_nll: NLL_4 = -(1/N) * sum_{a,b in {0,1}} I(Y1=a, Y2=b) * log(P_{ab})</code></pre>
 </section>
-<section id="empirical-validation-metrics-63" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-63">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-64" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-64">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -7698,8 +7771,8 @@ joint_4cell_nll: NLL_4 = -(1/N) * sum_{a,b in {0,1}} I(Y1=a, Y2=b) * log(P_{ab})
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-63" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-63">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-64" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-64">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/33_unified_slate_v31_sgp_copula_v2.md</code></li>
 <li><strong>script</strong>: <code>models/33_unified_slate_v31_sgp_copula_v2.R</code></li>
@@ -7722,8 +7795,8 @@ joint_4cell_nll: NLL_4 = -(1/N) * sum_{a,b in {0,1}} I(Y1=a, Y2=b) * log(P_{ab})
 <pre><code>f5_v2_logit: logit(P(F5_Home)) = offset(logit(p_m6_f5)) + beta_rd * rd_diff_inf + beta_lu * lineup_woba_diff
 sgp1_matched: P(ML=1, F5=1) = Phi_2(Phi^-1(p_m7b_v2), Phi^-1(p_f5_v2); rho_2024 = +0.839)</code></pre>
 </section>
-<section id="empirical-validation-metrics-64" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-64">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-65" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-65">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -7811,8 +7884,8 @@ sgp1_matched: P(ML=1, F5=1) = Phi_2(Phi^-1(p_m7b_v2), Phi^-1(p_f5_v2); rho_2024 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-64" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-64">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-65" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-65">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/34_f5_totals_v2_sgp1_resolution.md</code></li>
 <li><strong>script</strong>: <code>models/34_f5_totals_v2_sgp1_resolution.R</code></li>
@@ -7837,8 +7910,8 @@ exp_total_t2: T1 features + rpg_sum_inf (strictly prior same-season dates, EB N0
 logit_over85: logit(P(total_runs &gt;= 9)) = a + b * exp_total_&lt;spec&gt;
 promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</code></pre>
 </section>
-<section id="empirical-validation-metrics-65" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-65">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-66" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-66">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -8070,8 +8143,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-65" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-65">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-66" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-66">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/35_totals_multiseason_stability.md</code></li>
 <li><strong>script</strong>: <code>models/35_totals_multiseason_stability.R</code></li>
@@ -8097,8 +8170,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 <h4 class="anchored" data-anchor-id="verified-formulas-58">Verified Formulas</h4>
 <pre><code>v3_kprop_2026: mu_tilde = mu_2024 * exp(delta_t), log(theta_i) = 4.709 + 2.775*(log(mu_i)-bar_l) - 1.565*I(Opener)</code></pre>
 </section>
-<section id="empirical-validation-metrics-66" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-66">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-67" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-67">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8174,8 +8247,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-66" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-66">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-67" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-67">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/38_kprop_v3_real_price_kalshi_2026.md</code></li>
 <li><strong>script</strong>: <code>models/38_kprop_v3_real_price_kalshi_2026.R</code></li>
@@ -8197,8 +8270,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 <h4 class="anchored" data-anchor-id="verified-formulas-59">Verified Formulas</h4>
 <pre><code>ml_v2_2026: logit(P(HomeWin)) = b0 + b1*lp_m3 + b2*lp_m4 + b3*sp_ivb_slot_diff + b4*bp_fatigue_adv_home + b5*rd_diff_inf</code></pre>
 </section>
-<section id="empirical-validation-metrics-67" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-67">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-68" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-68">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8278,8 +8351,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-67" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-67">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-68" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-68">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/39_ml_v2_real_price_kalshi_2026.md</code></li>
 <li><strong>script</strong>: <code>models/39_ml_v2_real_price_kalshi_2026.R</code></li>
@@ -8301,8 +8374,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 <h4 class="anchored" data-anchor-id="verified-formulas-60">Verified Formulas</h4>
 <pre><code>v4_kprop: log(mu) = M6 + b_p*log(prev_pitches_ema) + b_il*I(days_rest&gt;=15) + b_sr*I(days_rest&lt;=4) + b_csw*roll_csw_30d</code></pre>
 </section>
-<section id="empirical-validation-metrics-68" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-68">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-69" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-69">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8378,8 +8451,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-68" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-68">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-69" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-69">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/40_kprop_v4_live_leash_rolling_refit_2026.md</code></li>
 <li><strong>script</strong>: <code>models/40_kprop_v4_live_leash_rolling_refit_2026.R</code></li>
@@ -8401,8 +8474,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 <h4 class="anchored" data-anchor-id="verified-formulas-61">Verified Formulas</h4>
 <pre><code>clv: CLV_i = side_i * (q_close - q_h) in cents</code></pre>
 </section>
-<section id="empirical-validation-metrics-69" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-69">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-70" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-70">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8442,8 +8515,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-69" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-69">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-70" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-70">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/41_kalshi_opening_vs_closing_clv_2026.md</code></li>
 <li><strong>script</strong>: <code>models/41_kalshi_opening_vs_closing_clv_2026.R</code></li>
@@ -8466,8 +8539,8 @@ promotion_gate: promote = AC1 AND AC2 AND mlbr::gate_promotion(...)$promote</cod
 strict_fill_no: MAX(yes_bid_high) &gt;= (1 - L_no) OR MAX(price_high) &gt; (1 - L_no) for ts in (ts_entry, t0-30m]
 adverse_selection: AS_gap_mid = mean(CLV_mid | filled) - mean(CLV_mid | unfilled)</code></pre>
 </section>
-<section id="empirical-validation-metrics-70" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-70">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-71" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-71">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8519,8 +8592,8 @@ adverse_selection: AS_gap_mid = mean(CLV_mid | filled) - mean(CLV_mid | unfilled
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-70" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-70">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-71" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-71">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/42_kalshi_morning_open_fill_rate_tape_2026.md</code></li>
 <li><strong>script</strong>: <code>models/42_kalshi_morning_open_fill_rate_tape_2026.R</code></li>
@@ -8542,8 +8615,8 @@ adverse_selection: AS_gap_mid = mean(CLV_mid | filled) - mean(CLV_mid | unfilled
 <pre><code>dp_lineup: 100 * (p_postlineup - p_prelineup) with assert_pit_causal(3.0) excluding umpire
 repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </section>
-<section id="empirical-validation-metrics-71" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-71">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-72" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-72">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8591,8 +8664,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-71" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-71">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-72" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-72">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/43_kalshi_lineup_drop_repricing_audit_2026.md</code></li>
 <li><strong>script</strong>: <code>models/43_kalshi_lineup_drop_repricing_audit_2026.R</code></li>
@@ -8614,8 +8687,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <h4 class="anchored" data-anchor-id="verified-formulas-64">Verified Formulas</h4>
 <pre><code>drift: mu_t1 = mu_t0 * exp(log((cy + 500*mu_bar)/(cm + 500*mu_bar)))</code></pre>
 </section>
-<section id="empirical-validation-metrics-72" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-72">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-73" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-73">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8663,8 +8736,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-72" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-72">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-73" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-73">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/44_kalshi_totals_2026_efficiency_and_drift_audit.md</code></li>
 <li><strong>script</strong>: <code>models/44_kalshi_totals_2026_efficiency_and_drift_audit.R</code></li>
@@ -8682,8 +8755,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Strict post-event (ts_entry &gt;= ts_chk + 60s) live KXMLBKS audit on 2026 Test: dLL(KB-Base)=-17.41bps [-34.80,-1.08]; dLL(KB-Mkt)=+27.69bps; LP beta_5m=+0.085; best STRICT/TAKER ROI=+0.99% (CLV=-1.60c, n=20779)</p>
 </blockquote>
-<section id="empirical-validation-metrics-73" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-73">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-74" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-74">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8727,8 +8800,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-73" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-73">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-74" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-74">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/45_kalshi_live_ingame_kprop_telemetry_2026.md</code></li>
 <li><strong>adr</strong>: <code>ADR-043</code></li>
@@ -8746,8 +8819,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Live_Surv_KB_v2 Test dLL(v2-KB_v1)=-7.43bps [-26.51,+13.25], dLL(v2-Mkt)=+20.26bps, Hook BSS=0.061; best taker policy T5_TightSpread_6c: +3.98% [+0.89%,+7.07%] (n=8465)</p>
 </blockquote>
-<section id="empirical-validation-metrics-74" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-74">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-75" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-75">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8795,8 +8868,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-74" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-74">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-75" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-75">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/46_kalshi_live_hook_survival_and_taker_filters_2026.md</code></li>
 <li><strong>adr</strong>: <code>ADR-044</code></li>
@@ -8814,8 +8887,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>I=1:5 Test Hook BSS=0.2300, dLL(v2-Base)=-41.89bps [-68.54,-14.52]; Deduped T5_TightSpread_6c Test +0c=+6.16% [+2.22%,+9.90%], +1c=+4.17% [+0.30%,+7.84%], OOF Dev=+7.06%; 0.02x Kelly +220.1% (MaxDD -17.8%), 0.25x Kelly MaxDD -73.5% (AC3 sizing gate failed)</p>
 </blockquote>
-<section id="empirical-validation-metrics-75" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-75">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-76" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-76">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8887,8 +8960,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-75" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-75">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-76" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-76">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/47_kalshi_live_taker_capacity_slippage_and_inn1to5_2026.md</code></li>
 <li><strong>adr</strong>: <code>ADR-045</code></li>
@@ -8907,8 +8980,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Locked Test dLL(Phys_KB - Base): KXMLBHR -5.8bps, KXMLBTB +3.9bps, KXMLBHIT -3.7bps (AC1=FALSE, AC2=FALSE, AC3=FALSE)</p>
 </blockquote>
-<section id="empirical-validation-metrics-76" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-76">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-77" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-77">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -8948,8 +9021,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-76" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-76">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-77" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-77">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/48_kalshi_2026_batter_props_weather_and_battrack_intent.md</code></li>
 <li><strong>adr</strong>: <code>ADR-046</code></li>
@@ -8967,8 +9040,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>ABS 0.25-ft boundary compression confirmed (AC1=TRUE: 0-2 bias -19.7pp -&gt; -15.0pp, p=1.56e-6). Live transfer REJECTED (AC2=FALSE, AC3=FALSE): KXMLBHA/KXMLBERA have 32c-33c uncrossable spreads; KXMLBF5TOTAL Locked Test has 1c spreads and is live-efficient (+0.53% at +0c, -1.22% at +1c).</p>
 </blockquote>
-<section id="empirical-validation-metrics-77" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-77">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-78" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-78">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9000,8 +9073,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-77" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-77">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-78" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-78">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9011,8 +9084,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Causal Statcast whiff_post (z=+6.36) + ABS CSOE ablation (AC1=TRUE, M3 promoted) + full-H2 production paper-trader replay (AC2=TRUE).</p>
 </blockquote>
-<section id="empirical-validation-metrics-78" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-78">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-79" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-79">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9052,8 +9125,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-78" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-78">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-79" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-79">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9063,8 +9136,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Audited 58,330 untapped 2026 live run-scoring markets (KXMLBINNINGTOTAL 17c med spread FAIL; KXMLBINNINGWIN 11c FAIL; KXMLBTEAMTOTAL 4c PASS). On H2 Locked Test (80,249 live KXMLBTEAMTOTAL quotes, 1,142 games), NegBin remaining-runs model trails Kalshi midpoint (Delta LogLoss +0.00077) and fails AC3 across all taker tiers (T5 +1c ROI -0.17% [-5.75%, +5.10%]). Promoted whiff_post + predict_live_hook_survival() in pkg/mlbr Release #7 and depth capping in R/live_kprop_paper_trader.R (ADR-049).</p>
 </blockquote>
-<section id="empirical-validation-metrics-79" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-79">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-80" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-80">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9104,8 +9177,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-79" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-79">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-80" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-80">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9115,8 +9188,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Strictly causal 2025-seeded next3_k_prior achieves z=+3.87 (p=0.00011), cuts H2 KXMLBKS LogLoss by -0.00131 (N=50,710 quotes, 1,158 games), and lifts T5_NO_Only +1c ROI by +0.50 pp (+11.06% -&gt; +11.56%). Passive maker 3-min resting orders suffer -4.5 to -16.6 pp adverse selection across every tier (KXMLBTEAMTOTAL Inn4-6 NO loses -1.47%; KXMLBKS StrictCross drops to 9.36% fill &amp; +6.44% ROI FAIL). Active taker execution dominates. Shipped R/settle_live_paper_ledger.R (23/23 PASS) + ops settlement timer (ADR-050).</p>
 </blockquote>
-<section id="empirical-validation-metrics-80" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-80">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-81" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-81">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9156,8 +9229,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-80" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-80">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-81" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-81">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9167,8 +9240,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <blockquote class="blockquote">
 <p>Validated pkg/mlbr Release #8 (lineup_pocket_k_features + next3_k_prior). Unsplit M4 (z=+8.06, Delta LL=-0.00116 vs M2) beats platoon-split M5 (Delta LL=-0.00097). Across 107 active H2 days (50,710 quotes), all 16/16 replay configs pass AC2 at +1c and +2c slippage; M4 cuts T5_NO_Only MaxDD from -19.9% to -15.1% (Calmar 12.5-&gt;16.5, $34,884, +12.5% ROI) and T6_NO_Only MaxDD to -7.79% (Calmar 23.1, +18.5% ROI). 10,000-path 3-day block-bootstrap shows P(Profit)=99.94% and P(MaxDD&lt;=-25%)=1.43% for T5_NO_Only, calibrating -12% WARN / -25% HALT circuit breakers in R/report_paper_trading.R (ADR-051).</p>
 </blockquote>
-<section id="empirical-validation-metrics-81" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-81">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-82" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-82">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9216,8 +9289,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-81" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-81">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-82" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-82">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9232,8 +9305,8 @@ repricing_lag: sign(dp_lineup) * 100 * (q_close - q_h)</code></pre>
 <pre><code>z_trait: (trait_2025 - mu_H1) / sd_H1 (0.0 for rookies/missing)
 stage2_nb_ext: update(fit_k_rem, ~ . + stuff_z + location_z + seq_z + entropy_z + stamina_z)</code></pre>
 </section>
-<section id="empirical-validation-metrics-82" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-82">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-83" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-83">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9281,8 +9354,8 @@ stage2_nb_ext: update(fit_k_rem, ~ . + stuff_z + location_z + seq_z + entropy_z 
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-82" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-82">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-83" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-83">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9297,8 +9370,8 @@ stage2_nb_ext: update(fit_k_rem, ~ . + stuff_z + location_z + seq_z + entropy_z 
 <pre><code>pitchnet_gru: h_t = LayerNorm(GRU(x_t, h_{t-1}) + MLP(x_t)) strictly causal over pitcher-game outing 1..t
 csw_composite: P(CSW) = P(swing)*P(whiff|swing) + (1 - P(swing))*P(called_strike|take)</code></pre>
 </section>
-<section id="empirical-validation-metrics-83" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-83">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-84" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-84">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9354,8 +9427,8 @@ csw_composite: P(CSW) = P(swing)*P(whiff|swing) + (1 - P(swing))*P(called_strike
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-83" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-83">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-84" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-84">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9370,8 +9443,8 @@ csw_composite: P(CSW) = P(swing)*P(whiff|swing) + (1 - P(swing))*P(called_strike
 <pre><code>sep_cal_inning: mu_rem_cal = max(mu_rem * exp(shift_inning), 0.05) for month &gt;= 9 (Inning 4: -3.62%, Inning 5: -6.14%)
 pitchnet_prob_blend: p_blend = (1 - w) * p_M4 + w * p_PitchNet (H1 OOF w* = 0.85)</code></pre>
 </section>
-<section id="empirical-validation-metrics-84" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-84">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-85" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-85">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9407,8 +9480,8 @@ pitchnet_prob_blend: p_blend = (1 - w) * p_M4 + w * p_PitchNet (H1 OOF w* = 0.85
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-84" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-84">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-85" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-85">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -9423,8 +9496,8 @@ pitchnet_prob_blend: p_blend = (1 - w) * p_M4 + w * p_PitchNet (H1 OOF w* = 0.85
 <pre><code>k5_blend: 0.50 * p_M4 + 0.50 * p_Unified_PN21_C99
 calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc) * qlogis(p_macro))</code></pre>
 </section>
-<section id="empirical-validation-metrics-85" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-85">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-86" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-86">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9472,8 +9545,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-85" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-85">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-86" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-86">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/71_pitchnet_v21_live_kxmlbks_and_c_gamesim_benchmark.R</code></li>
 <li><strong>figures</strong>: <code>models/71_exp071_figures.R</code></li>
@@ -9491,8 +9564,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 <blockquote class="blockquote">
 <p>Production stress audit of K5_Blend50_Frozen across all 50,710 locked H2 2026 live KXMLBKS quotes: survives 3c adverse slippage at +15.54% ROI (+$14,565, -9.96% Max DD vs M4 +10.12% / -16.23%), stays profitable in every H2 month (Jul +22.44%, Aug +18.89%, Sep+ +10.96%), and stays positive across all liquidity filters (min_vol_20m&gt;=10: +15.41% ROI, -5.83% DD; &gt;=50: +7.24%; &gt;=100: +4.30%). Monthly rolling refit cut LL -1.08 bps (0.42531-&gt;0.42520) but lowered 1c ROI -1.00 pp (+15.82% vs +16.81%), confirming Frozen H1 K5_Blend50_Frozen as production default via R/live_kprop_paper_trader.R –unified-v21 (ADR-071). Hardened C99 game_sim.c with full SEXP guards and S7 simplex parity.</p>
 </blockquote>
-<section id="empirical-validation-metrics-86" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-86">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-87" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-87">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9544,8 +9617,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-86" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-86">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-87" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-87">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/72_k5_slippage_rolling_refit_and_liquidity_stress.R</code></li>
 <li><strong>figures</strong>: <code>models/72_exp072_figures.R</code></li>
@@ -9569,8 +9642,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 <h4 class="anchored" data-anchor-id="verified-formulas-69">Verified Formulas</h4>
 <pre><code>csw: p_swing * p_whiff + (1 - p_swing) * p_cs</code></pre>
 </section>
-<section id="empirical-validation-metrics-87" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-87">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-88" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-88">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -9630,8 +9703,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-87" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-87">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-88" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-88">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/74_exp074_csw_marginal_refit.R</code></li>
 <li><strong>test</strong>: <code>tests/test_unified_v21_csw.R</code></li>
@@ -9649,8 +9722,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 <h4 class="anchored" data-anchor-id="verified-formulas-70">Verified Formulas</h4>
 <pre><code>wh_prior: (sum(pn21_p_whiff) over pitches in earlier-date games + 150 * 0.389) / (n_pitches + 150); pn21_p_whiff is P(whiff given swing), not a whiff count</code></pre>
 </section>
-<section id="empirical-validation-metrics-88" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-88">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-89" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-89">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -9734,8 +9807,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-88" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-88">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-89" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-89">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/75_exp075_whiff_prior_refit.R</code></li>
 <li><strong>test</strong>: <code>tests/test_unified_v21_csw.R</code></li>
@@ -9754,8 +9827,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 <h4 class="anchored" data-anchor-id="verified-formulas-71">Verified Formulas</h4>
 <pre><code>hook_quad_term: extra_terms = "I((pitches_so_far - 60)^2)" added to Stage 1a (hook), Stage 1b (rem_bf), and Stage 2 (k_rem) in mlbr::fit_live_hook_survival()</code></pre>
 </section>
-<section id="empirical-validation-metrics-89" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-89">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-90" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-90">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -9879,8 +9952,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-89" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-89">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-90" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-90">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>script</strong>: <code>models/76_exp076_hook_quadratic_gate.R</code></li>
 <li><strong>figure</strong>: <code>models/exp076_hook_quadratic_logloss.png</code></li>
@@ -9902,8 +9975,8 @@ calibrate_sim: plogis(w_mc * (hfa_logit + beta_temp * qlogis(p_mc)) + (1 - w_mc)
 excess_shift_bps: 10000 * E[dp_mkt - dp_Bayes | b]
 no_markout: mid_t - mid_{t+h} (and mid_t - y_out at settlement)</code></pre>
 </section>
-<section id="empirical-validation-metrics-90" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-90">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-91" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-91">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -9979,8 +10052,8 @@ no_markout: mid_t - mid_{t+h} (and mid_t - y_out at settlement)</code></pre>
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-90" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-90">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-91" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-91">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/81_hot_arm_market_microstructure.md</code></li>
 <li><strong>script</strong>: <code>models/81_hot_arm_market_microstructure.R</code></li>
@@ -10004,8 +10077,8 @@ no_markout: mid_t - mid_{t+h} (and mid_t - y_out at settlement)</code></pre>
 <pre><code>start_clustered_shafer: M_c = 1 + f * mean_{i in c}((y_i - c_eff_i)/c_eff_i), E_clus = prod_c M_c (f=0.02)
 taker_net_cost: c_eff = (1 - yes_bid) + 0.01 + min(0.07*p*(1-p), 0.02)</code></pre>
 </section>
-<section id="empirical-validation-metrics-91" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-91">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-92" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-92">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10093,8 +10166,8 @@ taker_net_cost: c_eff = (1 - yes_bid) + 0.01 + min(0.07*p*(1-p), 0.02)</code></p
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-91" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-91">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-92" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-92">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/86_live_kxmlbks_cvap_execution.md</code></li>
 <li><strong>script</strong>: <code>models/86_live_kxmlbks_cvap_execution.R</code></li>
@@ -10121,8 +10194,8 @@ taker_net_cost: c_eff = (1 - yes_bid) + 0.01 + min(0.07*p*(1-p), 0.02)</code></p
 epistemic_quad: 5-point Gauss-Hermite quadrature shrinkage (epistemic_se = 0.025)
 game_clustered_shafer: mlbr_clustered_evalue_test(..., cluster_id = game_pk, lambda_bet = 0.05)</code></pre>
 </section>
-<section id="empirical-validation-metrics-92" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-92">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-93" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-93">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10190,8 +10263,8 @@ game_clustered_shafer: mlbr_clustered_evalue_test(..., cluster_id = game_pk, lam
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-92" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-92">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-93" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-93">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/87_unified_5tier_portfolio.md</code></li>
 <li><strong>script</strong>: <code>models/87_unified_5tier_portfolio.R</code></li>
@@ -10217,8 +10290,8 @@ game_clustered_shafer: mlbr_clustered_evalue_test(..., cluster_id = game_pk, lam
 <pre><code>s2_quadrature_shrink: edge^2 / (edge^2 + epistemic_se^2)
 kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code></pre>
 </section>
-<section id="empirical-validation-metrics-93" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-93">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-94" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-94">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10262,8 +10335,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-93" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-93">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-94" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-94">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -10273,8 +10346,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Audited real 2026 Kalshi KXMLBGAME pre-game efficiency (n_H1=1,253, n_H2=1,108, 0 mismatches), signed same-game KXMLBKS coupling (r=-0.0694 [-0.126,-0.015]), and $10k causal S2 portfolios. KXMLBGAME is semi-strong efficient vs Sim-v4 (Kalshi Close LL 0.6714 vs Sim-v4 0.6821, +109 bps; -8.96% ROI, -161 bps CLV). ADR-091 mandates causal H1 Market-Efficiency Gate (P3_Combined_S2_Gated Calmar 11.42 vs P2_Combined_Naive 7.74).</p>
 </blockquote>
-<section id="empirical-validation-metrics-94" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-94">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-95" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-95">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10322,8 +10395,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-94" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-94">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-95" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-95">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/91_cross_market_s2_portfolio.md</code></li>
 <li><strong>script</strong>: <code>models/91_cross_market_s2_portfolio.R</code></li>
@@ -10340,8 +10413,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Built decoupled multi-venue adapter (R/market_adapter.R, 21/21 unit tests) for Kalshi/Polymarket/Betfair/Pinnacle and audited 52,628 real 2026 Kalshi pre-game Totals &amp; F5 contracts across 2,370 games (0 primary mismatches). All 3 markets are semi-strong efficient vs Sim-v4 (Open_T60m ROI -0.63% to -5.66%, CLV -153 to -183 bps, OOF H1 Gate = FALSE). Confirmed strong physical coupling with live KXMLBKS_NO (Total r=+0.129, F5 Total r=+0.134, venue-signed F5 r=-0.151). Causal S2_Gated portfolio preserved 100% of live KXMLBKS performance (+$3,165, +8.20% ROI, Calmar 7.27 vs Naive 4.79).</p>
 </blockquote>
-<section id="empirical-validation-metrics-95" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-95">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-96" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-96">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10405,8 +10478,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-95" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-95">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-96" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-96">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -10416,8 +10489,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Promoted 7 venue-agnostic adapter primitives into pkg/mlbr v0.5.0 (0/0/0 R CMD check) and audited 220,664 live post-PA starting-batter checkpoints (84,660 KXMLBHIT, 136,004 KXMLBHR; 92,090 locked H2 quotes). 2-stage Remaining-PA Survival beat Kalshi_Live_Mid by -287 bps (KXMLBHIT) and -223 bps (KXMLBHR), exposing that KXMLBHIT +1,331 bps 0-for-4 mid bias is a ghost-ask illusion (mean_bid0=0.045 &lt; actual 0.093) whereas KXMLBHR 0-for-4 has +94 bps real executable bid bias. Deduplicated 20s-delay 1c IOC NO_Only returned +4.07% (KXMLBHIT, n=433, [-4.58%, +12.79%], E=1.19) and +1.29% (KXMLBHR, n=385, E=1.10); strict OOF H1 CI-lower gate preserved 100% of KXMLBKS Calmar (6.16) and queued both for 2027 paper-tracking.</p>
 </blockquote>
-<section id="empirical-validation-metrics-96" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-96">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-97" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-97">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10481,8 +10554,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-96" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-96">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-97" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-97">Artifacts &amp; Research Links</h4>
 <hr>
 </section>
 </section>
@@ -10492,8 +10565,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Live KXMLBTOTAL (14.25M candles, 1c spread) and KXMLBF5TOTAL (5.95M candles, 4c spread) are semi-strong efficient for broad half-inning 20s-delay IOC execution (0/24 sleeves pass 5-fold OOF H1 ci_lo &gt; 0 gate; w_live_totals = 0). Same-info-set Kalshi_Live_Mid (ECE 0.0049/0.0041) beat NB_State_Survival (+109.8/+55.2 bps LL) and NB_Market_Blend (+15.5/+21.4 bps). Refuting Simon (2024) overreaction, quotes under-react after 2+-run half-innings (-101 to -118 bps Total; -270 to -285 bps F5 Total, leaving +77.1 bps unconditional Over edge at t+20s on F5). Under strict t=0 Kelly sizing, P3_Combined_S2_Gated preserved 100% of live KXMLBKS performance (+$2,456, +5.89% ROI [+2.05%, +9.73%], Calmar 4.76) while avoiding -$831 naive mixing bleed (Calmar 2.59, -45.6%).</p>
 </blockquote>
-<section id="empirical-validation-metrics-97" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-97">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-98" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-98">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10569,8 +10642,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-97" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-97">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-98" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-98">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/95_live_totals_f5_microstructure.md</code></li>
 <li><strong>script</strong>: <code>models/95_live_totals_f5_microstructure.R</code></li>
@@ -10588,8 +10661,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Live KXMLBGAME (9.09M candles, 99.1% two-sided, 1c median spread) is semi-strong efficient (0/12 sleeves pass 5-fold OOF H1 ci_lo &gt; 0 gate; w_live_ml = 0). Same-info-set Kalshi_Live_Mid (ECE 0.0132) beat WE_State_Model (+39.0 bps LL) and WE_Market_Blend (+7.9 bps LL). Under exact game-clustered Liang-Zeger sandwich SEs (n_clusters=1,253), zero live incremental predictors are significant (logit_we p=0.226, sp_hook_diff p=0.307, lead_change_delta p=0.434). WE_Market_Blend apparent +6.40% H2 ROI (n=128, CI [-9.46%, +21.23%], E=1.06) is a collinear market-minus-model extrapolation artifact with negative H1 OOF under 1.0x fee (-2.21%) and &gt;=3c edge (-6.75%). P3_Combined_S2_Gated retains 100% of live cash in KXMLBKS (+$2,456, +5.89% ROI, Calmar 4.76).</p>
 </blockquote>
-<section id="empirical-validation-metrics-98" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-98">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-99" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-99">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10657,8 +10730,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-98" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-98">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-99" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-99">Artifacts &amp; Research Links</h4>
 <ul>
 <li><strong>spec</strong>: <code>specs/96_live_moneyline_we_microstructure.md</code></li>
 <li><strong>script</strong>: <code>models/96_live_moneyline_we_microstructure.R</code></li>
@@ -10677,8 +10750,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 <blockquote class="blockquote">
 <p>Audited PECOTA-Bio v4 (ADR-097 PitchNet-Bat Hit%/BB% deltas) + 10,000-season 2027 bracket (sd~8.5W, LAD 18.2% WS) vs live keyless Polymarket 2027 WS &amp; Pennant CLOB orderbooks. Gate 1 (2026 30-team CRPS): honest NULL (+0.073W, p_improve=0.085). Gate 3 (active CLOB books only): WS_Champion 29/30 active, +1.85 overround, 7.6c med spread, $6.64 med L1 depth, max PV carry-adj EV +5.5 bps, FLB beta=1.47 (p_vs_1=0.166); Advance_to_WS 8/30 active, 29.0c spread; 0/60 pass -&gt; ABSTAIN off-season futures (ADR-098).</p>
 </blockquote>
-<section id="empirical-validation-metrics-99" class="level4">
-<h4 class="anchored" data-anchor-id="empirical-validation-metrics-99">Empirical Validation Metrics</h4>
+<section id="empirical-validation-metrics-100" class="level4">
+<h4 class="anchored" data-anchor-id="empirical-validation-metrics-100">Empirical Validation Metrics</h4>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -10718,8 +10791,8 @@ kalshi_fee_adr023: mlbr::kalshi_taker_fee(px, contracts, multiplier = 0.5)</code
 </tbody>
 </table>
 </section>
-<section id="artifacts-research-links-99" class="level4">
-<h4 class="anchored" data-anchor-id="artifacts-research-links-99">Artifacts &amp; Research Links</h4>
+<section id="artifacts-research-links-100" class="level4">
+<h4 class="anchored" data-anchor-id="artifacts-research-links-100">Artifacts &amp; Research Links</h4>
 <hr>
 <hr>
 </section>
