@@ -255,6 +255,8 @@ website:
               href: workbooks/lab93_pitchnet_bat_hawkeye.qmd
             - text: "Lab 94: PECOTA-Bio v4 & Polymarket 2027 Futures"
               href: workbooks/lab94_pecota_bio_v4_polymarket_futures.qmd
+            - text: "Lab 95: PitchNet v2.2 Pitcher x Batter Matchup"
+              href: workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -447,6 +449,8 @@ website:
               href: analyses/93_pitchnet_bat_hawkeye.qmd
             - text: "94. PECOTA-Bio v4 & Polymarket 2027 Futures (EXP-098)"
               href: analyses/94_pecota_bio_v4_polymarket_futures.qmd
+            - text: "95. PitchNet v2.2 Pitcher x Batter Matchup (EXP-099)"
+              href: analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

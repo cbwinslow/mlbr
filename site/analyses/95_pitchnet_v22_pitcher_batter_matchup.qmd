@@ -1,0 +1,98 @@
+---
+title: "Study 95: PitchNet v2.2 — Joint Pitcher × Batter Bilinear Matchup Model & Live KXMLBKS Bridge (EXP-099)"
+subtitle: "Full-Population 2025–2026 Multi-Task Pitch Lift, Mechanistic Interaction Surfaces & ADR-090 20s-Delay KXMLBKS Audit"
+date: "2026-12-31"
+categories: [Q-CRISP, Tier-1, Tier-4, Tier-5, PitchNet, PitchNet-Bat, Matchups, KXMLBKS]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(mlbr)
+library(dplyr)
+library(knitr)
+library(arrow)
+library(jsonlite)
+library(plotly)
+
+repo <- normalizePath("../..", mustWork = TRUE)
+lake <- mlbr::default_lake()
+proc <- file.path(lake, "data", "processed")
+
+g1 <- arrow::read_parquet(file.path(proc, "exp099_pitch_level_multitask.parquet"))
+g2 <- arrow::read_parquet(file.path(proc, "exp099_interaction_surfaces.parquet"))
+g3 <- arrow::read_parquet(file.path(proc, "exp099_live_kxmlbks_bridge.parquet"))
+sm <- jsonlite::read_json(file.path(repo, "models", "exp099_summary.json"))
+
+fmt_ci <- function(d, lo, hi, digits = 1) {
+  sprintf(paste0("%+.", digits, "f [%+.", digits, "f, %+.", digits, "f]"), d, lo, hi)
+}
+```
+
+## 1. Executive Summary & Literature Grounding (`/srv/kb`)
+
+`EXP-099` (**`PitchNet v2.2`**) builds and audits a full-population **`1,423,791`-pitch** (`709,718` `2025` train → `714,073` locked `2026` test; `90.2%` strictly prior-season `PitchNet-Bat` match) joint **Pitcher × Batter Matchup Model** grounded in `[Király 2017, 62954ab098c2997e]`'s bilinear paired-competition formulation:
+
+$$L_{ij} = \langle \lambda^{(ij)}, X_{ij}\rangle + \langle \beta^{(i)}, X_i\rangle + \langle \gamma^{(j)}, X_j\rangle + \alpha, \qquad \ell(\theta_i, \theta_j \mid Y_{ij}) = Y_{ij}\log(p_{ij}) + (1 - Y_{ij})\log(1 - p_{ij})$$
+
+- **Supporting Literature (`/srv/kb`):** `[Zhan 2025, f9271aca6dcfd741]` (swing-decision optimization), `[Brill 2024, 32cf2a883fccbe21]` (empirical Bayes variance components), `[Holý 2026, 4fa288e9e3040efe]` (score-driven logistic ratings), `[Soto-Valero 2016, 0105ef23b0d35a3c]`, and `[Sievert 2014, d2e71ad7f595bcd8]`.
+- **Headline Audited Verdict (`ADR-099`, `N_BOOT = 4,000`, `game_pk`-Clustered, Uncorrupted Conditional `PN21` & True BIP `type == 'X'`):**
+  - **Gate 1 (Tier 1 Multi-Task Pitch Lift — Selective 3-of-5 Task Promotion):**
+    - **`T1_Swing` (`714,073` pitches):** **PASS** — **`-52.7 bps`** vs pitcher-only `M0_PN21` (`[-55.8, -49.5]`) and **`-10.0 bps`** bilinear interaction lift vs `M1_Additive` (`[-11.2, -8.81]`).
+    - **`T2_Whiff_Given_Swing` (`338,735` swings):** **PASS** — **`-58.1 bps`** vs `M0` (`[-61.8, -54.5]`) and **`-5.68 bps`** vs `M1` (`[-6.87, -4.51]`).
+    - **`T4_K_Given_2Strikes` (`213,010` 2-strike pitches):** **PASS** — **`-25.5 bps`** vs `M0` (`[-28.7, -22.4]`) and **`-6.03 bps`** vs `M1` (`[-7.50, -4.57]`).
+    - **`T3_CS_Given_Take` (`375,338` takes) & `T5_BIP_wOBA` (`123,382` true BIPs):** **Honest NULL / Keep `PitchNet v2.1`** (`+0.83 bps` on `T3` — umpire-driven called strikes are invariant to batter swing traits; `-1.69 bps [-3.63, +0.15]` on `T5` true BIP wOBA).
+  - **Gate 3 (Tier 5 Live `2026 H2` `KXMLBKS` Bridge, `ADR-090` `20s` Delay, Strict `t = 0` Sizing, `Q_max = 25`):** **Honest NULL for In-Game `pn22_*` Terms (`+5.16 bps [-7.26, +17.99]` direct `S2 vs S1` ablation).** `S0_M4_Baseline` (`+$2,648`, `1,553` `20s`-filled orders) and `S1_M4_PitchNetBat_Seed` (`-2.05 bps [-5.64, +1.41]` Log-Loss, `+$2,582`) confirm `M4` already absorbs in-game whiff/CSW signal without adding collinear `pn22_k_cum`/`pn22_wh_cum` Stage-2 terms.
+
+## 2. Gate 1 — Locked `2026` Multi-Task Pitch Lift (`M0` vs `M1` vs `M2`)
+
+```{r fig1-multitask}
+readRDS(file.path(repo, "models", "fig_99_multitask_pitch_lift.rds"))$plotly
+```
+
+```{r gate1-table}
+g1 |>
+  filter(comparison != "M1_Additive_vs_M0_PN21") |>
+  transmute(
+    Task = task,
+    Comparison = comparison,
+    `Locked 2026 N` = format(n_obs, big.mark = ","),
+    `Base Loss` = round(metric_base, 4),
+    `Cand Loss` = round(metric_cand, 4),
+    `Delta (bps) [95% CI]` = fmt_ci(delta_bps, ci_lo_bps, ci_hi_bps, 2)
+  ) |>
+  kable(align = "llrrrr")
+```
+
+## 3. Gate 2 — Locked `2026` Pitcher × Batter Bilinear Interaction Surfaces
+
+```{r fig2-surfaces}
+readRDS(file.path(repo, "models", "fig_99_interaction_surfaces.rds"))$plotly
+```
+
+## 4. Gate 3 — Tier 5 Live `2026 H2` `KXMLBKS` Bridge (`20s` Delay, Strict `t = 0` Sizing)
+
+```{r fig3-kxmlbks}
+readRDS(file.path(repo, "models", "fig_99_kxmlbks_v22_bridge.rds"))$plotly
+```
+
+```{r gate3-table}
+g3 |>
+  transmute(
+    Model = model,
+    `20s Quotes` = format(n_quotes_20s, big.mark = ","),
+    `Log-Loss` = round(logloss, 4),
+    `LL vs S0 (bps)` = ifelse(is.na(ll_vs_s0_bps), "—", fmt_ci(ll_vs_s0_bps, ll_ci_lo_bps, ll_ci_hi_bps, 2)),
+    `20s Fills` = n_orders_20s,
+    `Net PnL` = sprintf("$%+.0f", net_pnl_usd),
+    `ROI` = sprintf("%+.2f%%", 100 * roi),
+    `Calmar` = round(calmar, 2),
+    `Shafer E` = round(shafer_e_clus, 2)
+  ) |>
+  kable(align = "lrrrrrrrc")
+```
+
+## 5. Macro 5-Tier Cross-Impact, `ADR-099` Decision & Reproducibility
+
+- **Tier 1 & Tier 4 (`C99` Matchups — Selective Promotion):** Promote `PitchNet v2.2` bilinear interaction heads (`M2`) for **`T1_Swing` (`-52.7 bps`)**, **`T2_Whiff` (`-58.1 bps`)**, and **`T4_K_2Strikes` (`-25.5 bps`)**, while keeping **`PitchNet v2.1`** for **`T3_CS`** and **`T5_BIP_wOBA`**.
+- **Tier 5 (`KXMLBKS` Live Execution):** Keep `M4` lean in Stage 2 (do NOT add collinear in-game `pn22_k_cum`/`pn22_wh_cum` terms); continue using `ADR-097` `--pitchnet-bat-seed` (`-2.05 bps` directional Log-Loss lift) with `Q_max = 25` and `<= 2¢` IOC (`ADR-090`).
+- **Reproduce:** `Rscript models/99_pitchnet_v22_pitcher_batter_matchup.R --full` and companion runnable workbook [`Lab 95`](../workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.qmd).

@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-12-31
 > **Canonical Workspace:** `/mnt/storage/Rprojects/mlbr` (homelab `cbwdellr720` — never clone on Windows `cbwwin`)
-> **Branch / Sync:** `main` ahead of `origin/main` (local commits ready to push once SSH key unlocked) | `pkg/mlbr v0.5.1` (`0/0/0` `R CMD check`) | **94/94** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity | **Linear:** `P-CLO-6`
+> **Branch / Sync:** `main` synced with `origin/main` & `gh-pages` live | `pkg/mlbr v0.5.1` (`0/0/0` `R CMD check`) | **95/95** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity | **Linear:** `P-CLO-6`
 
 ---
 
@@ -23,7 +23,7 @@ When starting a new session or resuming after `/compact`, read these in order be
 
 | Tier | Production Stack | Key Verified Artifacts & ADRs |
 | :--- | :--- | :--- |
-| **Tier 1 (Atomic Telemetry)** | `PitchNet v2.1` + **`PitchNet-Bat` (`EXP-097`)** (`SD+`, `Bat2Ball+`, `|attack_angle + vaa|`, `BatPower_HE+`) + `ssw_resid_in` + `Sequencing Entropy+` | `v_statcast_features`, `v_statcast_biomechanics`, `data/processed/exp097_batter_traits_2024_2026.parquet`, `ADR-079`, `ADR-082`, `ADR-097` |
+| **Tier 1 (Atomic Telemetry)** | `PitchNet v2.1` + **`PitchNet-Bat` (`EXP-097`)** + **`PitchNet v2.2` Bilinear Matchup Heads (`EXP-099`, `T1`/`T2`/`T4`)** + `ssw_resid_in` + `Sequencing Entropy+` | `v_statcast_features`, `v_statcast_biomechanics`, `data/processed/exp097_batter_traits_2024_2026.parquet`, `data/processed/exp099_pitch_level_multitask.parquet`, `ADR-079`, `ADR-082`, `ADR-097`, `ADR-099` |
 | **Tier 2 (Player Projections)** | **`PECOTA-Bio v3 + PitchNet-Bat Component Routing`** (`mlbr_vst_fit(..., method="sqrt")` + `M2_PitchNet_Bat` for `Hit%`/`BB%`/`K%` + `M1_Bio_v3` for `ISO`/`wOBA`) | `EXP-088` (`ADR-086`), `EXP-089` (`ADR-089`), `EXP-097` (`ADR-097`), `data/processed/exp089_pecota_bio_v3_2027_players.parquet` |
 | **Tier 3 (Team & Context)** | `ADR-068` Orthogonal Statcast OAA + 3-yr Park Factors + `(game_date, game_pk)` traded-player attribution | `EXP-089` (`ADR-089`), locked `2026` 30-team proper **CRPS** `5.45 → 5.28 W` |
 | **Tier 4 (Game & Season Sim)** | `C99 GameSimulator v4.0` + TempCal (`ADR-069`) + 12-team MLB Playoff Bracket (`10,000` seasons, preseason true-talent SD `~8.5 W`, `ADR-098`) | `EXP-089`, `EXP-098` (`LAD 93.0 W / 18.2% WS`, `SEA 86.9 W / 8.3% WS`, `MIL 86.3 W / 6.9% WS`) |

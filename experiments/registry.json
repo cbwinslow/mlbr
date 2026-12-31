@@ -619,6 +619,30 @@
     }
   },
   {
+    "id": "EXP-099",
+    "title": "PitchNet v2.2: Joint Pitcher x Batter Bilinear Matchup Model & Live 2026 H2 KXMLBKS Bridge",
+    "tier": 1,
+    "tier_name": "Level 1: Pitch Physics & Quality",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-31 06:36:28 UTC",
+    "summary": "Full-pop 2025->2026 (1.42M pitches, 714k locked 2026, 90.2% prior-BT match) Kiraly (2017) bilinear matchup model (uncorrupted conditional PN21, strict true BIP type==X, hierarchical marginality). Selective Tier-1/4 promotion (ADR-099): T1_Swing -52.7 bps vs M0 (-10.0 vs M1), T2_Whiff -58.1 bps (-5.68 vs M1), T4_K_2Strikes -25.5 bps (-6.03 vs M1); honest nulls on T3_CS (+0.83 bps) & true T5_BIP_wOBA (-1.69 bps [-3.63, +0.15]). Gate 3 (ADR-090 20s delay q0->q20, strict t=0 sizing, Q_max=25): S1 PitchNet-Bat seed -2.05 bps LL (+$2,582), S2 in-game PN22 null (+5.16 bps vs S1, +$2,511) -> keep M4 lean in Tier 5.",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "gate1_swing_vs_m0_bps": -52.7,
+      "gate1_swing_vs_m1_bps": -10,
+      "gate1_whiff_vs_m0_bps": -58.1,
+      "gate1_whiff_vs_m1_bps": -5.68,
+      "gate1_k2_vs_m0_bps": -25.5,
+      "gate1_k2_vs_m1_bps": -6.03,
+      "gate1_bip_vs_m0_bps": -1.69,
+      "gate3_s1_ll_vs_s0_bps": -2.05,
+      "gate3_s2_ll_vs_s1_bps": 5.16
+    },
+    "features": [],
+    "artifacts": ["specs/99_pitchnet_v22_pitcher_batter_matchup.md", "models/99_pitchnet_v22_pitcher_batter_matchup.R", "data/processed/exp099_pitch_level_multitask.parquet", "data/processed/exp099_live_kxmlbks_bridge.parquet", "site/analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd", "workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R"]
+  },
+  {
     "id": "EXP-004-PLAYER-PROJECTIONS",
     "title": "Chronological True-Talent Player Projections: Marcel, Delta-Method Aging & Tier 1 Physics Priors",
     "tier": 2,
@@ -5153,6 +5177,13 @@
       "gate3_n_pass": 0
     },
     "features": [],
-    "artifacts": ["specs/98_pecota_bio_v4_polymarket_futures.md", "models/98_pecota_bio_v4_polymarket_futures.R", "data/processed/exp098_2027_teams_bracket_v4.parquet", "data/processed/exp098_polymarket_2027_futures_audit.parquet", "site/analyses/94_pecota_bio_v4_polymarket_futures.qmd", "workbooks/lab94_pecota_bio_v4_polymarket_futures.R"]
+    "artifacts": [
+      "specs/98_pecota_bio_v4_polymarket_futures.md",
+      "models/98_pecota_bio_v4_polymarket_futures.R",
+      "data/processed/exp098_2027_teams_bracket_v4.parquet",
+      "data/processed/exp098_polymarket_2027_futures_audit.parquet",
+      "site/analyses/94_pecota_bio_v4_polymarket_futures.qmd",
+      "workbooks/lab94_pecota_bio_v4_polymarket_futures.R"
+    ]
   }
 ]

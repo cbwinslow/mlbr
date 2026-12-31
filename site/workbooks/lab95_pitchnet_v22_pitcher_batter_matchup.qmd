@@ -1,0 +1,31 @@
+---
+title: "Lab 95: PitchNet v2.2 — Joint Pitcher × Batter Matchup Model & Live KXMLBKS Bridge"
+subtitle: "Hands-On Companion Walkthrough to Study 95 (EXP-099)"
+date: "2026-12-31"
+categories: [Workbook, Tier-1, Tier-4, Tier-5, PitchNet, Matchups, KXMLBKS]
+---
+
+## Objective
+
+This runnable workbook walks through the three audited `EXP-099` (`PitchNet v2.2`) Gold Parquet tables (`data/processed/exp099_*.parquet`), verifying:
+
+1. **Gate 1 (Tier 1 Multi-Task Pitch Lift):** Selective promotion of `PitchNet v2.2` bilinear interaction heads on `T1_Swing` (`-52.7 bps`), `T2_Whiff` (`-58.1 bps`), and `T4_K_2Strikes` (`-25.5 bps`), with honest nulls on `T3_CS` and true `T5_BIP_wOBA`.
+2. **Gate 2 (Mechanistic Interaction Surfaces):** `Zone × Prior Chase` and `Pitch Whiff × Prior Bat2Ball+` quintile surfaces on locked `2026` pitches.
+3. **Gate 3 (Tier 5 Live `2026 H2` `KXMLBKS` Bridge):** Strict `ADR-090` `20s`-delay `q0 → q20` replay with `t = 0` Kelly sizing and `Q_max = 25`.
+
+## Run Locally
+
+```bash
+Rscript workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R
+```
+
+## Source Code
+
+```{r echo=TRUE, eval=FALSE, code=readLines("../../workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R")}
+```
+
+## Live Output Check
+
+```{r echo=FALSE}
+source("../../workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R")
+```
