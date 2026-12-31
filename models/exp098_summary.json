@@ -1,0 +1,121 @@
+{
+  "experiment_id": "EXP-098",
+  "mode": "full",
+  "snapshot_date": "2026-12-31",
+  "n_boot": 4000,
+  "n_seasons": 10000,
+  "carry_10m_pct": 3.542,
+  "pv_1": 0.965795,
+  "elapsed_sec": 27.58,
+  "gate1_2026_team_crps": [
+    {
+      "metric": "CRPS_2026_Wins",
+      "n_obs": 30,
+      "n_clusters": 30,
+      "metric_base": 5.08616,
+      "metric_cand": 5.15908,
+      "delta_bps": 729.203439,
+      "ci_lo_bps": -296.038531,
+      "ci_hi_bps": 1827.946374,
+      "p_improve": 0.08525,
+      "delta_wins": 0.07292,
+      "delta_pct": 1.433701
+    },
+    {
+      "metric": "RMSE_2026_Wins",
+      "n_obs": 30,
+      "n_clusters": 30,
+      "metric_base": 8.872425,
+      "metric_cand": 8.996084,
+      "delta_bps": 139.375529,
+      "ci_lo_bps": -44.873244,
+      "ci_hi_bps": 332.757288,
+      "p_improve": 0.07025,
+      "delta_wins": 0.12366,
+      "delta_pct": 1.393755
+    }
+  ],
+  "gate2_top5_ws_v4": [
+    {
+      "team": "LAD",
+      "mean_wins_v4": 92.97083,
+      "sd_wins_v4": 8.438367,
+      "p_playoffs_v4": 0.8594,
+      "p_pennant_v4": 0.2862,
+      "p_ws_v4": 0.1819,
+      "delta_wins_v4": -0.721428
+    },
+    {
+      "team": "SEA",
+      "mean_wins_v4": 86.928284,
+      "sd_wins_v4": 8.507846,
+      "p_playoffs_v4": 0.6762,
+      "p_pennant_v4": 0.1631,
+      "p_ws_v4": 0.0834,
+      "delta_wins_v4": 0.064391
+    },
+    {
+      "team": "MIL",
+      "mean_wins_v4": 86.261695,
+      "sd_wins_v4": 8.503904,
+      "p_playoffs_v4": 0.6259,
+      "p_pennant_v4": 0.1228,
+      "p_ws_v4": 0.0685,
+      "delta_wins_v4": -0.714601
+    },
+    {
+      "team": "NYY",
+      "mean_wins_v4": 85.280021,
+      "sd_wins_v4": 8.412466,
+      "p_playoffs_v4": 0.6073,
+      "p_pennant_v4": 0.1306,
+      "p_ws_v4": 0.0635,
+      "delta_wins_v4": -0.108112
+    },
+    {
+      "team": "PHI",
+      "mean_wins_v4": 85.659379,
+      "sd_wins_v4": 8.573954,
+      "p_playoffs_v4": 0.5914,
+      "p_pennant_v4": 0.1076,
+      "p_ws_v4": 0.0603,
+      "delta_wins_v4": -0.517883
+    }
+  ],
+  "gate3_polymarket_microstructure": [
+    {
+      "market_group": "Advance_to_WS_2027",
+      "n_teams": 30,
+      "n_two_sided_books": 8,
+      "ask_overround": 1.681,
+      "bid_underround": 1.36,
+      "med_spread": 0.29,
+      "mean_spread": 0.380125,
+      "med_ask_depth_usd": 8.91,
+      "tot_ask_depth_usd": 150.5408,
+      "bregman_kl_nats": -0.278023,
+      "n_gate3_pass": 0,
+      "max_net_ev_bps": 1071.95171
+    },
+    {
+      "market_group": "WS_Champion_2027",
+      "n_teams": 30,
+      "n_two_sided_books": 29,
+      "ask_overround": 1.852,
+      "bid_underround": 0.34,
+      "med_spread": 0.076,
+      "mean_spread": 0.075586,
+      "med_ask_depth_usd": 6.64,
+      "tot_ask_depth_usd": 1116.75862,
+      "bregman_kl_nats": 0.160672,
+      "n_gate3_pass": 0,
+      "max_net_ev_bps": 5.472837
+    }
+  ],
+  "gate3_ws_flb_test_vs_1": {
+    "beta": 1.469995,
+    "se": 0.330351,
+    "t_vs_1": 1.422715,
+    "p_val_vs_1": 0.166271
+  }
+}

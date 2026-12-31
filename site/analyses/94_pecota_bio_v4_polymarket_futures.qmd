@@ -1,0 +1,113 @@
+---
+title: "Study 94: PECOTA-Bio v4 Component-Routed Refresh & Live Polymarket 2027 World Series Futures Audit (EXP-098)"
+subtitle: "Bregman Profit Decomposition, Multi-Outcome Kelly Carry Hurdles & Off-Season CLOB Microstructure"
+date: "2026-12-31"
+categories: [Q-CRISP, Tier-2, Tier-4, Tier-5, PECOTA-Bio, Polymarket, Multi-Venue, Futures]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(mlbr)
+library(dplyr)
+library(knitr)
+library(arrow)
+library(jsonlite)
+library(plotly)
+
+repo <- normalizePath("../..", mustWork = TRUE)
+lake <- mlbr::default_lake()
+proc <- file.path(lake, "data", "processed")
+
+g1 <- arrow::read_parquet(file.path(proc, "exp098_2026_team_crps_v4.parquet"))
+g2 <- arrow::read_parquet(file.path(proc, "exp098_2027_teams_bracket_v4.parquet"))
+g3 <- arrow::read_parquet(file.path(proc, "exp098_polymarket_2027_futures_audit.parquet"))
+sm <- jsonlite::read_json(file.path(repo, "models", "exp098_summary.json"))
+```
+
+## 1. Executive Summary & Literature Grounding (`/srv/kb`)
+
+`EXP-098` integrates `EXP-097`'s component-routed `PitchNet-Bat` batter projections (`ADR-097`) into **`PECOTA-Bio v4`**, simulates **`10,000`** full `2027` MLB regular seasons and 12-team playoff brackets with preseason true-talent uncertainty (`sd ~ 8.5 W`), and conducts `mlbr`'s first **live international multi-venue futures audit** against keyless **Polymarket `2027` World Series Champion & Pennant CLOB orderbooks** (`R/ingest/venue_adapters.R`, snapshot date `r sm$snapshot_date`).
+
+- **Extracted `/srv/kb` Formulas & Literature:**
+  - **Bregman Profit Decomposition (`[Gu 2026, 6b0c660ba853b306]`):**
+    $$\pi(\mathbf{s}^*, \mathbf{p}^*) = \underbrace{S(\mathbf{p}; \mathbf{p}^*) - S(\mathbf{q}; \mathbf{p}^*)}_{\text{score gap}} + \underbrace{D_G(\mathbf{q}, \mathbf{p})}_{\text{Bregman divergence}} - \underbrace{L_\rho(\mathbf{s}^*)}_{\text{liquidity / spread friction}}$$
+  - **Multi-Outcome Mutually Exclusive Kelly (`[Beuoy 2026, 6aa6b28e0f2e8e13]`):**
+    $$f_i = p_i - \frac{1 - p_i}{o_i}, \qquad w'_i = \frac{p_i}{m_i} \sum_{j=1}^n m_j w_j \quad \left(\sum_{i=1}^n m_i = 1\right)$$
+  - **Calibration vs. Accuracy & Favorite-Longshot Bias:** `[Walsh 2024, b46fb72415837aac]` proves calibration-driven selection dominates accuracy-driven selection; `[Hegarty 2024, 28d165a26112fee7]` and `[Robbins 2023, cbb78fec754e0584]` formalize $H_0: \beta = 1$ favorite-longshot bias tests; `[Deng 2025, 84a3687ac9552aa8]` grounds league-adjusted swing discipline.
+- **Headline Audited Verdict (`ADR-098`, `N_BOOT = 4,000`, `N_SIM = 10,000`):**
+  - **Gate 1 (Locked `2026` 30-Team Orthogonal `v4` Delta):** **Honest NULL (`+0.073 W` CRPS / `+1.39%` RMSE, both 95% CIs crossing zero).** Player-level `PitchNet-Bat` lift (`Hit% -481 bps`, `BB% -229 bps` in `EXP-097`) is real across `n = 340` batters, but `n = 30` team-season win totals are dominated by pitching/injury variance.
+  - **Gate 2 (`2027` `10,000`-Season Playoff Bracket, `sd ~ 8.5 W`):** `LAD` leads (`93.0 W`, `85.9%` playoffs, `28.6%` pennant, `18.2%` WS), followed by `SEA` (`86.9 W`, `8.34%` WS), `MIL` (`86.3 W`, `6.85%` WS), `NYY` (`85.3 W`, `6.35%` WS), and `PHI` (`85.7 W`, `6.03%` WS).
+  - **Gate 3 (Live Polymarket `2027` CLOB Microstructure — `ABSTAIN`, `w_poly_futures = 0`):** **0 of 60** contracts clear the pre-registered allocation gate (`PV Net EV > +200 bps`, `L1 depth >= $250`, `spread <= 5c`). On `WS_Champion_2027` (`29/30` active two-sided CLOB books), median spread is **`7.6¢`**, ask overround is **`+1.85`** (`285%` total ask sum), median L1 depth is **`$6.64`**, and maximum present-value carry-adjusted Net EV is only **`+5.5 bps`** (`PV_1 = 0.9658` for `3.54%` 10-month carry). On `Advance_to_WS_2027`, only **`8/30`** teams have active two-sided CLOB books (`med_spread = 29.0¢`). Favorite-longshot bias logit test vs. $H_0: \beta = 1$ yields $\hat{\beta} = 1.470$ ($p = 0.166$, not statistically significant).
+
+## 2. Gate 1 — Locked `2026` 30-Team Orthogonal `v4` CRPS Check
+
+```{r gate1-table}
+g1 |>
+  transmute(
+    Metric = metric,
+    `Base (2025 Regressed)` = round(metric_base, 3),
+    `Cand (+v4 Delta)` = round(metric_cand, 3),
+    `Delta (Wins)` = sprintf("%+.3f", delta_wins),
+    `Delta (%)` = sprintf("%+.2f%%", delta_pct),
+    `P(Improve)` = sprintf("%.1f%%", 100 * p_improve)
+  ) |>
+  kable(align = "lrrrrr")
+```
+
+## 3. Gate 2 — `2027` `PECOTA-Bio v4` 10,000-Season Playoff Bracket
+
+```{r fig3-team-shifts}
+readRDS(file.path(repo, "models", "fig_98_pecota_v4_vs_v3_team_shifts.rds"))$plotly
+```
+
+```{r gate2-table}
+g2 |>
+  slice_head(n = 12L) |>
+  transmute(
+    Team = team, Division = division,
+    `v3 Wins` = round(mean_wins_v3, 1),
+    `v4 - v3` = sprintf("%+.2f", delta_wins_v4),
+    `v4 Wins` = round(mean_wins_v4, 1),
+    `SD` = round(sd_wins_v4, 1),
+    `Playoffs` = sprintf("%.1f%%", 100 * p_playoffs_v4),
+    `Pennant` = sprintf("%.1f%%", 100 * p_pennant_v4),
+    `WS` = sprintf("%.2f%%", 100 * p_ws_v4)
+  ) |>
+  kable(align = "llrrrrrrr")
+```
+
+## 4. Gate 3 — Live Polymarket `2027` World Series vs. `PECOTA-Bio v4`
+
+```{r fig1-ws-scatter}
+readRDS(file.path(repo, "models", "fig_98_2027_ws_model_vs_polymarket.rds"))$plotly
+```
+
+## 5. Bregman Friction & Present-Value Carry-Adjusted Net EV (`[Gu 2026]`)
+
+```{r fig2-bregman-ev}
+readRDS(file.path(repo, "models", "fig_98_polymarket_spread_and_bregman_friction.rds"))$plotly
+```
+
+## 6. Live CLOB Microstructure Diagnostics (Strict Active Books Only)
+
+```{r gate3-micro}
+ms <- bind_rows(lapply(sm$gate3_polymarket_microstructure, as_tibble))
+ms |>
+  transmute(
+    `Market Group` = market_group,
+    `Active 2-Sided Books` = sprintf("%d / %d", n_two_sided_books, n_teams),
+    `Ask Overround` = sprintf("%+.2f", ask_overround),
+    `Med Spread` = sprintf("%.1fc", 100 * med_spread),
+    `Med L1 Ask Depth` = sprintf("$%.2f", med_ask_depth_usd),
+    `Total L1 Ask Depth` = sprintf("$%.0f", tot_ask_depth_usd),
+    `Max PV Net EV` = sprintf("%+.0f bps", max_net_ev_bps),
+    `Gate 3 Pass` = n_gate3_pass
+  ) |>
+  kable(align = "lrrrrrrr")
+```
+
+## 7. Macro 5-Tier Cross-Impact, `ADR-098` Decision & Reproducibility
+
+- **Tier 2 / Tier 4:** Keep `ADR-097` component-routed `PitchNet-Bat` for player-level `Hit%`, `BB%`, and `K%` (`EXP-097`) and inflate preseason team-win simulation dispersion to `~8.5 W` (`sqrt(sd_binom^2 + 5.8^2)`), eliminating binomial-only favorite overconfidence.
+- **Tier 5 (`ADR-098` — `ABSTAIN` on Off-Season Polymarket Futures):** Empirical confirmation of `[Gu 2026]`'s Bregman Profit Decomposition — off-season `7.6¢–29.0¢` CLOB spreads + `$6.64` median L1 depth + `3.54%` 10-month collateral carry leave `0/60` actionable futures contracts in December `2026`. Re-run `Rscript models/98_pecota_bio_v4_polymarket_futures.R --full` in late March `2027` (`CLO-338`) once Opening Day rosters and market-maker liquidity arrive.
+- **Reproduce:** `Rscript models/98_pecota_bio_v4_polymarket_futures.R --full` and companion runnable workbook [`Lab 94`](../workbooks/lab94_pecota_bio_v4_polymarket_futures.qmd).

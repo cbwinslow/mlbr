@@ -1234,7 +1234,13 @@
       "gate4_nb_strike_ll_bps": -1
     },
     "features": [],
-    "artifacts": ["specs/97_pitchnet_bat_hawkeye.md", "models/97_pitchnet_bat_hawkeye.R", "data/processed/exp097_batter_traits_2024_2026.parquet", "site/analyses/93_pitchnet_bat_hawkeye.qmd", "workbooks/lab93_pitchnet_bat_hawkeye.R"]
+    "artifacts": [
+      "specs/97_pitchnet_bat_hawkeye.md",
+      "models/97_pitchnet_bat_hawkeye.R",
+      "data/processed/exp097_batter_traits_2024_2026.parquet",
+      "site/analyses/93_pitchnet_bat_hawkeye.qmd",
+      "workbooks/lab93_pitchnet_bat_hawkeye.R"
+    ]
   },
   {
     "id": "EXP-006-BALLPARK-FACTORS",
@@ -5126,5 +5132,27 @@
       "lab_qmd": "site/workbooks/lab92_live_moneyline_we_microstructure.qmd",
       "service": "ops/mlbr-live-l1-ticks.service"
     }
+  },
+  {
+    "id": "EXP-098",
+    "title": "PECOTA-Bio v4 Preseason True-Talent Uncertainty & Live Polymarket 2027 World Series Futures Audit",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2026-12-31 02:09:02 UTC",
+    "summary": "Audited PECOTA-Bio v4 (ADR-097 PitchNet-Bat Hit%/BB% deltas) + 10,000-season 2027 bracket (sd~8.5W, LAD 18.2% WS) vs live keyless Polymarket 2027 WS & Pennant CLOB orderbooks. Gate 1 (2026 30-team CRPS): honest NULL (+0.073W, p_improve=0.085). Gate 3 (active CLOB books only): WS_Champion 29/30 active, +1.85 overround, 7.6c med spread, $6.64 med L1 depth, max PV carry-adj EV +5.5 bps, FLB beta=1.47 (p_vs_1=0.166); Advance_to_WS 8/30 active, 29.0c spread; 0/60 pass -> ABSTAIN off-season futures (ADR-098).",
+    "hypotheses": [],
+    "formulas": [],
+    "metrics": {
+      "gate1_crps_delta_wins": 0.0729,
+      "gate2_lad_ws_prob": 0.1819,
+      "gate3_ws_med_spread_c": 7.6,
+      "gate3_ws_ask_overround": 1.852,
+      "gate3_ws_max_pv_ev_bps": 5.47,
+      "gate3_ws_flb_p_vs_1": 0.1663,
+      "gate3_n_pass": 0
+    },
+    "features": [],
+    "artifacts": ["specs/98_pecota_bio_v4_polymarket_futures.md", "models/98_pecota_bio_v4_polymarket_futures.R", "data/processed/exp098_2027_teams_bracket_v4.parquet", "data/processed/exp098_polymarket_2027_futures_audit.parquet", "site/analyses/94_pecota_bio_v4_polymarket_futures.qmd", "workbooks/lab94_pecota_bio_v4_polymarket_futures.R"]
   }
 ]

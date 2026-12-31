@@ -103,6 +103,7 @@ This curated registry catalogs all verified mathematical models, empirical formu
 | **[EXP-094](registry.json)** | 5 | mlbr v0.5.0 Multi-Venue Adapter & Live Batter Props (KXMLBHIT / KXMLBHR) Remaining-PA Survival & Ghost-Ask Microstructure Audit | `VALIDATED` | mlbr_version: 0.5.0 | 2026-12-23 |
 | **[EXP-095](registry.json)** | 5 | Live In-Game KXMLBTOTAL & KXMLBF5TOTAL Remaining-Runs Survival, Quote-Lag Under-Reaction & S2 Portfolio Audit | `REJECTED` | n_games: 2370 | 2026-12-23 |
 | **[EXP-096](registry.json)** | 5 | Live In-Game KXMLBGAME (Moneyline) Win-Expectancy, Leverage & Starter-Hook Microstructure Audit | `REJECTED` | n_games_matched: 2361 | 2026-12-24 |
+| **[EXP-098](registry.json)** | 5 | PECOTA-Bio v4 Preseason True-Talent Uncertainty & Live Polymarket 2027 World Series Futures Audit | `VALIDATED` | gate1_crps_delta_wins: 0.0729 | 2026-12-31 |
 
 ---
 *Maintained by mlbr::lake_log_experiment()*

@@ -1,0 +1,31 @@
+---
+title: "Lab 94: PECOTA-Bio v4 & Live Polymarket 2027 World Series Futures Audit"
+subtitle: "Hands-On Companion Walkthrough to Study 94 (EXP-098)"
+date: "2026-12-31"
+categories: [Workbook, Tier-2, Tier-4, Tier-5, PECOTA-Bio, Polymarket, Multi-Venue]
+---
+
+## Objective
+
+This runnable workbook inspects the three audited `EXP-098` Gold Parquet tables (`data/processed/exp098_*.parquet`), verifying:
+
+1. **Gate 1 (Locked `2026` 30-Team CRPS):** Honest NULL check of orthogonal `ADR-097` `v4` offensive shifts on `n = 30` team win totals.
+2. **Gate 2 (`2027` `10,000`-Season Playoff Bracket):** `PECOTA-Bio v4` win expectations with preseason true-talent SD (`~8.5 W`) and exact simplex conservation (`sum(p_ws_v4) = 1.0`).
+3. **Gate 3 (Live Polymarket `2027` CLOB Audit):** Strict active two-sided CLOB diagnostics, present-value `10`-month carry-adjusted EV (`PV_1 = 0.9658`), and `ADR-021` non-invertible Gold export compliance.
+
+## Run Locally
+
+```bash
+Rscript workbooks/lab94_pecota_bio_v4_polymarket_futures.R
+```
+
+## Source Code
+
+```{r echo=TRUE, eval=FALSE, code=readLines("../../workbooks/lab94_pecota_bio_v4_polymarket_futures.R")}
+```
+
+## Live Output Check
+
+```{r echo=FALSE}
+source("../../workbooks/lab94_pecota_bio_v4_polymarket_futures.R")
+```
