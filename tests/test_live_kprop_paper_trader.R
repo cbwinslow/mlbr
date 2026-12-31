@@ -988,3 +988,49 @@ test_that("ADR-090 live depth guardrail defaults --max-contracts to 25 and enfor
   expect_error(parse_cli_args(c("--mode", "live", "--max-contracts", "51")), "ADR-090 LIVE DEPTH GUARDRAIL VIOLATION")
   expect_no_error(parse_cli_args(c("--mode", "replay", "--max-contracts", "100")))
 })
+
+test_that("ADR-097 --pitchnet-bat-seed parses cleanly and loads valid batter K-resistance priors", {
+  cfg_off <- parse_cli_args(c("--mode", "live"))
+  expect_false(cfg_off$pitchnet_bat_seed)
+  cfg_on <- parse_cli_args(c("--mode", "live", "--pitchnet-bat-seed"))
+  expect_true(cfg_on$pitchnet_bat_seed)
+
+  p_traits <- file.path(mlbr::default_lake(), "data/processed/exp097_batter_traits_2024_2026.parquet")
+  skip_if_not(file.exists(p_traits), "needs EXP-097 batter traits parquet")
+  bs <- load_pitchnet_bat_batter_seed(mlbr::default_lake(), season = 2026L)
+  expect_true(all(c("batter_id", "pa_seed", "k_seed") %in% names(bs)))
+  expect_gt(nrow(bs), 400L)
+  k_rate_eff <- bs$k_seed / bs$pa_seed
+  expect_true(all(is.finite(k_rate_eff) & k_rate_eff >= 0.05 & k_rate_eff <= 0.55))
+})
+
+test_that("ADR-085 Shafer martingale kill-switch halts sustained negative-edge daily PnL", {
+  rpt_env <- new.env(parent = globalenv())
+  sys.source(file.path(if (file.exists("R/report_paper_trading.R")) "." else "..", "R/report_paper_trading.R"), envir = rpt_env)
+
+  # 19 consecutive -90% ROI days with small stakes (drawdown stays above -25% halt, but Shafer kill_E = 1.18^19 = 23.2 >= 20)
+  d_bad <- tibble(
+    game_date = seq.Date(as.Date("2027-04-01"), by = "day", length.out = 19L),
+    n_orders = rep(4L, 19L),
+    n_settled = rep(4L, 19L),
+    settled_stake = rep(50.0, 19L),
+    settled_pnl_usd = rep(-45.0, 19L)
+  )
+  h_bad <- rpt_env$compute_paper_health(d_bad, bankroll_init = 10000.0)
+  expect_lt(h_bad$shafer_e_val, 1.0)
+  expect_gte(h_bad$shafer_kill_e, 20.0)
+  expect_equal(h_bad$circuit_status, "HALT")
+
+  # Healthy positive-edge streak stays OK with shafer_e_val > 1 and shafer_kill_e < 1
+  d_good <- tibble(
+    game_date = seq.Date(as.Date("2027-04-01"), by = "day", length.out = 15L),
+    n_orders = rep(5L, 15L),
+    n_settled = rep(5L, 15L),
+    settled_stake = rep(200.0, 15L),
+    settled_pnl_usd = rep(20.0, 15L)
+  )
+  h_good <- rpt_env$compute_paper_health(d_good, bankroll_init = 10000.0)
+  expect_gt(h_good$shafer_e_val, 1.0)
+  expect_lt(h_good$shafer_kill_e, 1.0)
+  expect_equal(h_good$circuit_status, "OK")
+})

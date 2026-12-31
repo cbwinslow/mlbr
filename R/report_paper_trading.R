@@ -17,7 +17,8 @@ compute_paper_health <- function(daily_df,
                                  bankroll_init = 10000.0,
                                  dd_warn = -0.12,
                                  dd_halt = -0.25,
-                                 dd5_warn = -0.08) {
+                                 dd5_warn = -0.08,
+                                 e_kill_halt = 20.0) {
   req <- c("game_date", "n_orders", "n_settled", "settled_stake", "settled_pnl_usd")
   miss <- setdiff(req, names(daily_df))
   if (length(miss) > 0L) {
@@ -36,6 +37,7 @@ compute_paper_health <- function(daily_df,
       max_dd = 0.0, cur_dd = 0.0, cur_5d_dd = 0.0, worst_5d_dd = 0.0,
       ann_sharpe = NA_real_, avg_depth_cap_rate = NA_real_,
       avg_logloss = NA_real_, avg_brier = NA_real_, avg_pn_shadow_coverage = NA_real_,
+      shafer_e_val = 1.0, shafer_kill_e = 1.0,
       circuit_status = "NO_DATA"
     ))
   }
@@ -65,7 +67,13 @@ compute_paper_health <- function(daily_df,
     mean(d$daily_ret) / sd(d$daily_ret) * sqrt(180.0)
   } else NA_real_
 
-  status <- if (cur_dd <= dd_halt || max_dd <= dd_halt) {
+  # ADR-085 anytime-valid daily-clustered Shafer e-value (positive edge lambda=0.02;
+  # negative-edge kill-switch lambda=0.20, Ville's inequality alpha=0.05 at E_kill >= 20)
+  day_roi <- pmin(pmax(d$settled_pnl_usd / pmax(d$settled_stake, 1e-9), -1.0), 5.0)
+  shafer_e_val  <- exp(sum(log(pmax(1.0 + 0.02 * day_roi, 1e-12))))
+  shafer_kill_e <- exp(sum(log(pmax(1.0 - 0.20 * day_roi, 1e-12))))
+
+  status <- if (cur_dd <= dd_halt || max_dd <= dd_halt || (n_d >= 10L && shafer_kill_e >= e_kill_halt)) {
     "HALT"
   } else if (cur_dd <= dd_warn || cur_5d <= dd5_warn) {
     "WARN"
@@ -101,6 +109,8 @@ compute_paper_health <- function(daily_df,
     avg_logloss            = avg_ll,
     avg_brier              = avg_br,
     avg_pn_shadow_coverage = avg_pn,
+    shafer_e_val           = shafer_e_val,
+    shafer_kill_e          = shafer_kill_e,
     circuit_status         = status
   )
 }

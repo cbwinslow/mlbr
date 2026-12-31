@@ -375,3 +375,127 @@ mlbr_multiclass_brier <- function(y, prob_mat) {
   p_true <- prob_mat[cbind(seq_along(y), col_idx)]
   mean(rowSums(prob_mat^2) - 2 * p_true + 1)
 }
+
+#' Denominator-Weighted Cluster-Resampled Bootstrap Delta (RMSE or Mean Loss)
+#'
+#' Computes the difference between candidate and baseline losses (`cand - base`)
+#' in basis points using multinomial cluster resampling (`n_boot` replicates),
+#' supporting exact observation weighting (e.g., `PA`, `AB`, `BF`) so evaluation
+#' matches weighted training losses (`ADR-097`).
+#'
+#' @param loss_base Numeric vector of baseline per-observation losses (squared
+#'   errors when `mode = "rmse"`, or linear/log-loss values when `mode = "mean"`).
+#' @param loss_cand Numeric vector of candidate per-observation losses.
+#' @param cluster_id Vector of cluster identifiers (e.g., `game_pk` or `batter_id`).
+#' @param weights Optional positive numeric vector of observation weights; defaults
+#'   to uniform weights `1.0`.
+#' @param mode Character scalar: `"rmse"` (relative bps `10000 * (rc - rb) / rb`)
+#'   or `"mean"` (absolute bps `10000 * (mc - mb)`).
+#' @param n_boot Integer number of cluster-bootstrap replicates (default `4000L`).
+#' @param seed Integer RNG seed for reproducibility.
+#' @return A 1-row `tibble` with `n_obs`, `n_clusters`, `metric_base`,
+#'   `metric_cand`, `delta_bps`, `ci_lo_bps`, `ci_hi_bps`, and `p_improve`.
+#' @export
+mlbr_boot_metric_delta <- function(loss_base, loss_cand, cluster_id,
+                                   weights = NULL,
+                                   mode = c("rmse", "mean"),
+                                   n_boot = 4000L, seed = 42L) {
+  mode <- match.arg(mode)
+  if (length(loss_base) != length(loss_cand) || length(loss_base) != length(cluster_id)) {
+    stop("mlbr_boot_metric_delta(): `loss_base`, `loss_cand`, and `cluster_id` must have equal length.", call. = FALSE)
+  }
+  if (is.null(weights)) weights <- rep(1.0, length(loss_base))
+  if (length(weights) != length(loss_base)) {
+    stop("mlbr_boot_metric_delta(): `weights` must match length of `loss_base`.", call. = FALSE)
+  }
+  ok <- is.finite(loss_base) & is.finite(loss_cand) & is.finite(weights) & weights > 0 & !is.na(cluster_id)
+  if (!any(ok)) {
+    stop("mlbr_boot_metric_delta(): no valid finite observations with positive weight.", call. = FALSE)
+  }
+  lb <- as.numeric(loss_base[ok])
+  lc <- as.numeric(loss_cand[ok])
+  w_obs <- as.numeric(weights[ok])
+  cl <- as.character(cluster_id[ok])
+
+  idx_by_cl <- split(seq_along(lb), cl)
+  n_cl  <- length(idx_by_cl)
+  cl_sb <- vapply(idx_by_cl, function(ix) sum(w_obs[ix] * lb[ix]), numeric(1))
+  cl_sc <- vapply(idx_by_cl, function(ix) sum(w_obs[ix] * lc[ix]), numeric(1))
+  cl_w  <- vapply(idx_by_cl, function(ix) sum(w_obs[ix]), numeric(1))
+
+  eval_fn <- if (mode == "rmse") function(s, tw) sqrt(s / tw) else function(s, tw) s / tw
+  val_b <- eval_fn(sum(cl_sb), sum(cl_w))
+  val_c <- eval_fn(sum(cl_sc), sum(cl_w))
+  delta_bps <- if (mode == "rmse") 10000 * (val_c - val_b) / val_b else 10000 * (val_c - val_b)
+
+  set.seed(as.integer(seed))
+  draws <- numeric(as.integer(n_boot))
+  prob_cl <- rep(1 / n_cl, n_cl)
+  for (b in seq_len(as.integer(n_boot))) {
+    w <- as.integer(stats::rmultinom(1L, size = n_cl, prob = prob_cl))
+    tw <- sum(w * cl_w)
+    vb <- eval_fn(sum(w * cl_sb), tw)
+    vc <- eval_fn(sum(w * cl_sc), tw)
+    draws[b] <- if (mode == "rmse") 10000 * (vc - vb) / vb else 10000 * (vc - vb)
+  }
+  tibble::tibble(
+    n_obs       = length(lb),
+    n_clusters  = n_cl,
+    metric_base = val_b,
+    metric_cand = val_c,
+    delta_bps   = delta_bps,
+    ci_lo_bps   = unname(stats::quantile(draws, 0.025)),
+    ci_hi_bps   = unname(stats::quantile(draws, 0.975)),
+    p_improve   = mean(draws < 0)
+  )
+}
+
+#' Symmetric Weighted Ridge Regression with Unpenalized Anchor Prior
+#'
+#' Fits a `glmnet::cv.glmnet` Ridge model (`alpha = 0`) with `penalty.factor = 0`
+#' exclusively on `anchor_col` (e.g., Marcel prior) and uniform L2 shrinkage on
+#' all covariates in `cov_cols`, preventing asymmetric OLS-vs-Ridge overfitting
+#' when benchmarking feature sets (`ADR-097`).
+#'
+#' @param df_tr Training data frame.
+#' @param df_te Test/scoring data frame.
+#' @param y_col Name of numeric response column in `df_tr`.
+#' @param anchor_col Name of unpenalized anchor/prior column in `df_tr` and `df_te`.
+#' @param w_col Name of positive weight column in `df_tr` (or `NULL` for uniform).
+#' @param cov_cols Character vector of covariate column names to shrink via L2.
+#' @param nfolds Integer number of CV folds (default `5L`).
+#' @param s Lambda selection rule passed to `predict.cv.glmnet` (`"lambda.min"` or `"lambda.1se"`).
+#' @param seed Integer RNG seed for CV fold assignment.
+#' @return A list with elements `cv` (`cv.glmnet` object) and `pred_te` (numeric vector).
+#' @export
+mlbr_fit_sym_ridge <- function(df_tr, df_te, y_col, anchor_col, w_col = NULL,
+                               cov_cols, nfolds = 5L, s = "lambda.min", seed = 42L) {
+  if (!requireNamespace("glmnet", quietly = TRUE)) {
+    stop("mlbr_fit_sym_ridge(): package `glmnet` is required.", call. = FALSE)
+  }
+  req_tr <- c(y_col, anchor_col, cov_cols, if (!is.null(w_col)) w_col)
+  req_te <- c(anchor_col, cov_cols)
+  miss_tr <- setdiff(req_tr, names(df_tr))
+  miss_te <- setdiff(req_te, names(df_te))
+  if (length(miss_tr) > 0L) stop("mlbr_fit_sym_ridge(): missing training cols: ", paste(miss_tr, collapse = ", "), call. = FALSE)
+  if (length(miss_te) > 0L) stop("mlbr_fit_sym_ridge(): missing test cols: ", paste(miss_te, collapse = ", "), call. = FALSE)
+
+  X_tr <- as.matrix(df_tr[, c(anchor_col, cov_cols), drop = FALSE])
+  X_te <- as.matrix(df_te[, c(anchor_col, cov_cols), drop = FALSE])
+  y_tr <- as.numeric(df_tr[[y_col]])
+  w_tr <- if (is.null(w_col)) rep(1.0, nrow(df_tr)) else as.numeric(df_tr[[w_col]])
+  if (any(!is.finite(X_tr)) || any(!is.finite(y_tr)) || any(!is.finite(w_tr)) || any(w_tr <= 0)) {
+    stop("mlbr_fit_sym_ridge(): training matrix, response, and weights must be finite (weights > 0).", call. = FALSE)
+  }
+  if (any(!is.finite(X_te))) {
+    stop("mlbr_fit_sym_ridge(): test matrix contains non-finite values.", call. = FALSE)
+  }
+  pf <- c(0, rep(1, length(cov_cols)))
+  set.seed(as.integer(seed))
+  cv <- glmnet::cv.glmnet(X_tr, y_tr, alpha = 0, nfolds = as.integer(nfolds),
+                          weights = w_tr, penalty.factor = pf)
+  list(
+    cv = cv,
+    pred_te = as.numeric(stats::predict(cv, newx = X_te, s = s))
+  )
+}

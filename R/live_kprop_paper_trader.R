@@ -48,7 +48,8 @@ parse_cli_args <- function(args) {
     ignore_circuit_breaker = FALSE,
     september_cal          = FALSE,
     pitchnet_shadow        = FALSE,
-    unified_v21            = FALSE
+    unified_v21            = FALSE,
+    pitchnet_bat_seed      = FALSE
   )
   i <- 1L
   while (i <= length(args)) {
@@ -71,6 +72,7 @@ parse_cli_args <- function(args) {
     else if (a == "--september-cal")          { cfg$september_cal <- TRUE; i <- i + 1L }
     else if (a == "--pitchnet-shadow")        { cfg$pitchnet_shadow <- TRUE; i <- i + 1L }
     else if (a == "--unified-v21")            { cfg$unified_v21 <- TRUE; i <- i + 1L }
+    else if (a == "--pitchnet-bat-seed")      { cfg$pitchnet_bat_seed <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
@@ -390,6 +392,29 @@ load_prior_season_batter_seed <- function(lake, season = 2025L) {  # default kep
   )) |> as_tibble()
 }
 
+# ADR-097 PitchNet-Bat batter K-resistance seed (exp097_batter_traits_2024_2026.parquet)
+load_pitchnet_bat_batter_seed <- function(lake, season = 2025L) {
+  p <- file.path(lake, "data/processed/exp097_batter_traits_2024_2026.parquet")
+  if (!file.exists(p)) {
+    message("PitchNet-Bat traits Parquet not found; falling back to raw prior-season Statcast batter seed.")
+    return(load_prior_season_batter_seed(lake, season))
+  }
+  d <- arrow::read_parquet(p) |>
+    filter(as.integer(game_year) == as.integer(season), !is.na(batter_id), n_pa > 0L)
+  if (nrow(d) == 0L) {
+    message(sprintf("No PitchNet-Bat rows for season %d; falling back to raw prior-season batter seed.", as.integer(season)))
+    return(load_prior_season_batter_seed(lake, season))
+  }
+  d |>
+    transmute(
+      batter_id = as.integer(batter_id),
+      pa_seed   = as.integer(pmax(n_pa, 1L)),
+      k_adj     = pmin(pmax(k_rate - 0.18 * coalesce(b2b_resid_eb, 0.0) + 0.10 * coalesce(o_chase_resid_eb, 0.0), 0.05), 0.55),
+      k_seed    = k_adj * pa_seed
+    ) |>
+    select(batter_id, pa_seed, k_seed)
+}
+
 # Spring training, exhibition and All-Star games are never traded or checked.
 NON_COMPETITIVE_GAME_TYPES <- c("S", "E", "A")
 
@@ -627,7 +652,11 @@ run_historical_replay <- function(cfg, lake = mlbr::default_lake()) {
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
   bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
-  bat_seed <- load_prior_season_batter_seed(lake, seasons$seed_season)
+  bat_seed <- if (isTRUE(cfg$pitchnet_bat_seed)) {
+    load_pitchnet_bat_batter_seed(lake, seasons$seed_season)
+  } else {
+    load_prior_season_batter_seed(lake, seasons$seed_season)
+  }
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
@@ -959,8 +988,9 @@ check_paper_circuit_breaker <- function(out_dir,
     dd_halt       = dd_halt,
     dd5_warn      = dd5_warn
   )
-  reason <- sprintf("circuit_status=%s | cur_dd=%.2f%% | cur_5d_dd=%.2f%% | bankroll=$%.2f",
-                    h$circuit_status[1L], 100 * h$cur_dd[1L], 100 * h$cur_5d_dd[1L], h$end_bankroll[1L])
+  reason <- sprintf("circuit_status=%s | cur_dd=%.2f%% | cur_5d_dd=%.2f%% | shafer_E=%.2f | kill_E=%.2f | bankroll=$%.2f",
+                    h$circuit_status[1L], 100 * h$cur_dd[1L], 100 * h$cur_5d_dd[1L],
+                    h$shafer_e_val[1L], h$shafer_kill_e[1L], h$end_bankroll[1L])
   list(status = as.character(h$circuit_status[1L]), reason = reason, health = h)
 }
 
@@ -1454,7 +1484,11 @@ run_live_paper_daemon <- function(cfg,
     summarise(sp_mlbam = as.integer(first(pitcher_id)), .groups = "drop")
 
   bp_feat <- mlbr::bullpen_workload_features(live_ts, sched)
-  bat_seed <- load_prior_season_batter_seed(lake, seasons$seed_season)
+  bat_seed <- if (isTRUE(cfg$pitchnet_bat_seed)) {
+    load_pitchnet_bat_batter_seed(lake, seasons$seed_season)
+  } else {
+    load_prior_season_batter_seed(lake, seasons$seed_season)
+  }
   pkt_feat <- mlbr::lineup_pocket_k_features(live_ts, batter_seed_df = bat_seed, innings = 1:5)
   chk_bio <- mlbr::pitch_biomech_fatigue_features(live_ts, sp_keys_df = sp_keys, innings = 1:5) |>
     mutate(game_date = as.Date(game_date), sp_mlbam = as.integer(sp_mlbam),
