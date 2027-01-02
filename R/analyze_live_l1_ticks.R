@@ -170,6 +170,37 @@ extract_pitcher_surname_token <- function(name_vec) {
   }, character(1L))
 }
 
+format_kalshi_date_token_from_date <- function(date_vec) {
+  months_en <- c("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+  d <- suppressWarnings(as.Date(date_vec))
+  out <- rep("", length(d))
+  ok <- !is.na(d)
+  if (any(ok)) {
+    lt <- as.POSIXlt(d[ok])
+    yr2 <- sprintf("%02d", (lt$year + 1900L) %% 100L)
+    mo3 <- months_en[lt$mon + 1L]
+    dy2 <- sprintf("%02d", lt$mday)
+    out[ok] <- paste0(yr2, mo3, dy2)
+  }
+  out
+}
+
+format_kalshi_et_date_token <- function(epoch_ms_vec) {
+  months_en <- c("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+  nums <- suppressWarnings(as.numeric(epoch_ms_vec))
+  out <- rep("", length(nums))
+  ok <- is.finite(nums)
+  if (any(ok)) {
+    ts <- as.POSIXct(nums[ok] / 1000.0, origin = "1970-01-01", tz = "UTC")
+    lt <- as.POSIXlt(ts, tz = "America/New_York")
+    yr2 <- sprintf("%02d", (lt$year + 1900L) %% 100L)
+    mo3 <- months_en[lt$mon + 1L]
+    dy2 <- sprintf("%02d", lt$mday)
+    out[ok] <- paste0(yr2, mo3, dy2)
+  }
+  out
+}
+
 compute_repricing_latency <- function(pitches_df,
                                       kalshi_df,
                                       series_filter = "KXMLBKS",
@@ -191,24 +222,34 @@ compute_repricing_latency <- function(pitches_df,
   k_sub <- kalshi_df |>
     filter(toupper(as.character(series)) == toupper(series_filter)) |>
     mutate(
-      ts_ms     = as.numeric(recv_ts_utc_ms),
-      mid       = 0.5 * (as.numeric(yes_bid) + as.numeric(yes_ask)),
+      ts_ms     = suppressWarnings(as.numeric(recv_ts_utc_ms)),
+      mid       = 0.5 * (suppressWarnings(as.numeric(yes_bid)) + suppressWarnings(as.numeric(yes_ask))),
       ticker_up = toupper(as.character(ticker))
     ) |>
     filter(is.finite(ts_ms), is.finite(mid)) |>
     arrange(ticker, ts_ms)
 
   ev <- pitches_df |>
-    filter(as.logical(is_strikeout_event) == TRUE, is.finite(as.numeric(pitch_end_epoch_ms))) |>
+    filter(as.logical(is_strikeout_event) == TRUE, is.finite(suppressWarnings(as.numeric(pitch_end_epoch_ms)))) |>
     mutate(
-      t0_ms   = as.numeric(pitch_end_epoch_ms),
-      surname = extract_pitcher_surname_token(pitcher_name)
+      t0_ms      = suppressWarnings(as.numeric(pitch_end_epoch_ms)),
+      surname    = extract_pitcher_surname_token(pitcher_name),
+      dt_tok     = format_kalshi_et_date_token(t0_ms),
+      dt_prev    = format_kalshi_et_date_token(t0_ms - 86400000.0),
+      et_hour    = as.POSIXlt(as.POSIXct(t0_ms / 1000.0, origin = "1970-01-01", tz = "UTC"), tz = "America/New_York")$hour
     )
+  ev$game_dt_tok <- if ("game_date" %in% names(ev)) {
+    format_kalshi_date_token_from_date(ev$game_date)
+  } else {
+    rep("", nrow(ev))
+  }
 
   if (nrow(k_sub) == 0L || nrow(ev) == 0L) return(empty_res)
 
-  # Scope strictly to the event pitcher's tickers (preventing cross-game noise contamination)
-  # and anchor baseline m0 strictly at or before t0 (last tick in [t0 - pre_window_ms, t0]).
+  # Scope strictly to the event pitcher's tickers on the event's ET game date
+  # (preferring MLB game_date when present, with prior-day ET fallback for post-midnight
+  # 00:00-05:59 ET West Coast / extra-inning pitches) and anchor baseline m0
+  # strictly at or before t0 (last tick in [t0 - pre_window_ms, t0]).
   lags <- numeric(0L)
   n_matched <- 0L
   t_win_ms <- as.numeric(window_sec) * 1000.0
@@ -219,8 +260,20 @@ compute_repricing_latency <- function(pitches_df,
   for (i in seq_len(nrow(ev))) {
     sn <- ev$surname[i]
     if (!nzchar(sn)) next
-    # Match surname token bounded by '-' in Kalshi ticker (e.g. KXMLBKS-27FEB201305BOSNYY-COLE-5)
-    tkr_hits <- all_tkr_names[grepl(paste0("-", sn, "(-|$)"), all_tkr_names)]
+    cand_dates <- if (nzchar(ev$game_dt_tok[i])) {
+      ev$game_dt_tok[i]
+    } else if (!is.na(ev$et_hour[i]) && ev$et_hour[i] < 6L) {
+      unique(c(ev$dt_tok[i], ev$dt_prev[i]))
+    } else {
+      ev$dt_tok[i]
+    }
+    cand_dates <- cand_dates[nzchar(cand_dates)]
+    if (length(cand_dates) == 0L) next
+
+    date_match <- Reduce(`|`, lapply(cand_dates, function(d) grepl(paste0("-", d), all_tkr_names, fixed = TRUE)))
+    tkr_hits <- all_tkr_names[
+      date_match & grepl(paste0("-", sn, "(-|$)"), all_tkr_names)
+    ]
     if (length(tkr_hits) == 0L) next
     n_matched <- n_matched + 1L
 

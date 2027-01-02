@@ -630,6 +630,192 @@ summarize_live_venues <- function(series = c("KXMLBKS", "KXMLBOUTS", "KXMLBHIT",
 }
 
 # ------------------------------------------------------------------------------
+# 4b. Demo Fill Reconciliation (EXP-107) & EXP-092 Spring Training Gate (EXP-108)
+# ------------------------------------------------------------------------------
+
+summarize_demo_reconciliation <- function(paper_dir,
+                                          filename = "demo_fill_reconciliation.parquet") {
+  p <- file.path(paper_dir, filename)
+  if (!file.exists(p)) {
+    return(tibble(
+      status                   = "NO_DATA",
+      n_orders                 = 0L,
+      total_requested          = 0L,
+      total_filled             = 0L,
+      fill_rate                = NA_real_,
+      mean_slippage_vs_limit_c = NA_real_,
+      n_anomalies              = 0L,
+      latest_reconciled_utc    = NA_character_
+    ))
+  }
+  df <- tryCatch(arrow::read_parquet(p), error = function(e) e)
+  if (inherits(df, "error")) {
+    return(tibble(
+      status                   = "WARN",
+      n_orders                 = 0L,
+      total_requested          = 0L,
+      total_filled             = 0L,
+      fill_rate                = NA_real_,
+      mean_slippage_vs_limit_c = NA_real_,
+      n_anomalies              = 0L,
+      latest_reconciled_utc    = paste0("READ_ERROR: ", scrub_secrets(conditionMessage(df)))
+    ))
+  }
+  req <- c("requested_count", "venue_filled_count", "slippage_vs_limit_cents", "anomaly_flag")
+  miss <- setdiff(req, names(df))
+  if (length(miss) > 0L) {
+    stop(sprintf("demo_fill_reconciliation.parquet missing required columns: %s", paste(miss, collapse = ", ")), call. = FALSE)
+  }
+  if (nrow(df) == 0L) {
+    return(tibble(
+      status                   = "NO_DATA",
+      n_orders                 = 0L,
+      total_requested          = 0L,
+      total_filled             = 0L,
+      fill_rate                = NA_real_,
+      mean_slippage_vs_limit_c = NA_real_,
+      n_anomalies              = 0L,
+      latest_reconciled_utc    = NA_character_
+    ))
+  }
+  req_cnt <- suppressWarnings(as.numeric(df$requested_count))
+  fil_cnt <- suppressWarnings(as.numeric(df$venue_filled_count))
+  tot_req <- sum(req_cnt[is.finite(req_cnt)])
+  tot_fil <- sum(fil_cnt[is.finite(fil_cnt)])
+  slip <- suppressWarnings(as.numeric(df$slippage_vs_limit_cents))
+  ok_slip <- is.finite(slip) & is.finite(fil_cnt) & fil_cnt > 0
+  w_slip <- if (any(ok_slip)) {
+    sum(slip[ok_slip] * fil_cnt[ok_slip]) / sum(fil_cnt[ok_slip])
+  } else {
+    NA_real_
+  }
+  # Fail-closed: NA anomaly_flag counts as an anomaly
+  anom_flags <- suppressWarnings(as.logical(df$anomaly_flag))
+  n_anom <- as.integer(sum(is.na(anom_flags) | anom_flags))
+  latest_utc <- if ("reconciled_utc" %in% names(df)) {
+    vals <- as.character(df$reconciled_utc)
+    vals <- vals[!is.na(vals) & nzchar(vals)]
+    if (length(vals) > 0L) max(vals) else NA_character_
+  } else {
+    NA_character_
+  }
+  tibble(
+    status                   = if (n_anom > 0L) "WARN" else "OK",
+    n_orders                 = as.integer(nrow(df)),
+    total_requested          = as.integer(round(tot_req)),
+    total_filled             = as.integer(round(tot_fil)),
+    fill_rate                = if (tot_req > 0) tot_fil / tot_req else NA_real_,
+    mean_slippage_vs_limit_c = w_slip,
+    n_anomalies              = n_anom,
+    latest_reconciled_utc    = latest_utc
+  )
+}
+
+summarize_exp092_gate <- function(paper_dir,
+                                  filename = "exp092_gate_report_latest.json") {
+  p <- file.path(paper_dir, filename)
+  if (!file.exists(p)) {
+    return(tibble(
+      status                  = "NO_DATA",
+      verdict                 = "NO_DATA",
+      generated_at_utc        = NA_character_,
+      reasons                 = NA_character_,
+      n_pitches               = 0L,
+      p90_feed_lag_sec        = NA_real_,
+      kxmlbks_med_spread_c    = NA_real_,
+      kxmlbks_pct_depth_ge_25 = NA_real_,
+      p50_reprice_lag_sec     = NA_real_
+    ))
+  }
+  rep <- tryCatch(jsonlite::fromJSON(p, simplifyVector = TRUE), error = function(e) e)
+  if (inherits(rep, "error")) {
+    return(tibble(
+      status                  = "WARN",
+      verdict                 = "CORRUPT_JSON",
+      generated_at_utc        = NA_character_,
+      reasons                 = scrub_secrets(conditionMessage(rep)),
+      n_pitches               = 0L,
+      p90_feed_lag_sec        = NA_real_,
+      kxmlbks_med_spread_c    = NA_real_,
+      kxmlbks_pct_depth_ge_25 = NA_real_,
+      p50_reprice_lag_sec     = NA_real_
+    ))
+  }
+  if (!is.list(rep) || is.data.frame(rep) || is.null(rep$verdict) ||
+      !is.character(rep$verdict) || length(rep$verdict) != 1L || is.na(rep$verdict)) {
+    stop("exp092_gate_report_latest.json missing valid scalar 'verdict'.", call. = FALSE)
+  }
+  verdict <- toupper(trimws(rep$verdict))
+  if (!nzchar(verdict)) {
+    stop("exp092_gate_report_latest.json missing valid scalar 'verdict'.", call. = FALSE)
+  }
+  st <- if (identical(verdict, "LIVE_READY")) {
+    "OK"
+  } else if (identical(verdict, "INSUFFICIENT_DATA")) {
+    "NO_DATA"
+  } else {
+    "WARN"
+  }
+
+  extract_scalar <- function(obj, key) {
+    if (is.null(obj)) return(NULL)
+    if (is.data.frame(obj)) {
+      if (nrow(obj) > 0L && key %in% names(obj)) return(obj[[key]][1L])
+      return(NULL)
+    }
+    if (is.list(obj) && !is.null(names(obj)) && key %in% names(obj)) {
+      return(obj[[key]][[1L]])
+    }
+    NULL
+  }
+
+  pl <- rep$pitch_lag
+  n_pitches_val <- suppressWarnings(as.integer(extract_scalar(pl, "n_pitches") %||% 0L))
+  n_pitches <- if (is.na(n_pitches_val)) 0L else n_pitches_val
+  p90_lag <- suppressWarnings(as.numeric(extract_scalar(pl, "p90_feed_lag_sec") %||% NA_real_))
+
+  ks <- rep$kalshi_series
+  med_spr <- NA_real_; d25 <- NA_real_
+  if (is.data.frame(ks) && nrow(ks) > 0L && "series" %in% names(ks)) {
+    kks <- ks[toupper(as.character(ks$series)) == "KXMLBKS", , drop = FALSE]
+    if (nrow(kks) > 0L) {
+      if ("med_spread_c" %in% names(kks)) med_spr <- suppressWarnings(as.numeric(kks$med_spread_c[1L]))
+      if ("pct_depth_ge_25" %in% names(kks)) d25 <- suppressWarnings(as.numeric(kks$pct_depth_ge_25[1L]))
+    }
+  } else if (is.list(ks) && length(ks) > 0L) {
+    items <- if (!is.null(names(ks)) && "series" %in% names(ks)) list(ks) else ks
+    for (it in items) {
+      if (is.list(it) && identical(toupper(as.character(it$series %||% "")), "KXMLBKS")) {
+        med_spr <- suppressWarnings(as.numeric(it$med_spread_c %||% NA_real_))
+        d25     <- suppressWarnings(as.numeric(it$pct_depth_ge_25 %||% NA_real_))
+        break
+      }
+    }
+  }
+
+  rp <- rep$repricing
+  p50_rep <- suppressWarnings(as.numeric(extract_scalar(rp, "p50_reprice_lag_sec") %||% NA_real_))
+
+  reasons_str <- if (is.null(rep$reasons) || length(rep$reasons) == 0L || all(is.na(rep$reasons))) {
+    NA_character_
+  } else {
+    scrub_secrets(paste(as.character(rep$reasons[!is.na(rep$reasons)]), collapse = "; "))
+  }
+
+  tibble(
+    status                  = st,
+    verdict                 = verdict,
+    generated_at_utc        = as.character(rep$generated_at_utc %||% NA_character_)[1L],
+    reasons                 = reasons_str,
+    n_pitches               = n_pitches,
+    p90_feed_lag_sec        = p90_lag,
+    kxmlbks_med_spread_c    = med_spr,
+    kxmlbks_pct_depth_ge_25 = d25,
+    p50_reprice_lag_sec     = p50_rep
+  )
+}
+
+# ------------------------------------------------------------------------------
 # 5. Unified Digest Builder & Formatter
 # ------------------------------------------------------------------------------
 
@@ -649,12 +835,15 @@ build_daily_ops_digest <- function(cfg,
     if (grepl("^(/|[A-Za-z]:)", p)) p else file.path(lake_root, p)
   }
 
-  paper_tbl      <- summarize_paper_trader_ops(resolve_dir(cfg$paper_dir))
+  paper_dir_abs  <- resolve_dir(cfg$paper_dir)
+  paper_tbl      <- summarize_paper_trader_ops(paper_dir_abs)
   paper_outs_tbl <- summarize_paper_trader_ops(
-    resolve_dir(cfg$paper_dir),
+    paper_dir_abs,
     settle_filename = "live_outs_daily_settlement.parquet",
     ledger_prefix   = "live_outs_paper_ledger_"
   )
+  demo_recon_tbl <- summarize_demo_reconciliation(paper_dir_abs)
+  exp092_tbl     <- summarize_exp092_gate(paper_dir_abs)
   ticks_tbl  <- summarize_l1_tick_health(resolve_dir(cfg$ticks_dir),
                                          now_utc = now_utc,
                                          poll_sec = cfg$poll_sec,
@@ -669,6 +858,8 @@ build_daily_ops_digest <- function(cfg,
               identical(paper_outs_tbl$status[1L], "HALT") || isTRUE(paper_outs_tbl$shafer_kill_halt[1L])
   has_warn <- identical(paper_tbl$status[1L], "WARN") ||
               identical(paper_outs_tbl$status[1L], "WARN") ||
+              identical(demo_recon_tbl$status[1L], "WARN") ||
+              identical(exp092_tbl$status[1L], "WARN") ||
               identical(ticks_tbl$status[1L], "WARN") ||
               any(bronze_tbl$status %in% c("WARN", "MISSING")) ||
               any(venues_tbl$status == "ERROR")
@@ -679,6 +870,8 @@ build_daily_ops_digest <- function(cfg,
     "WARN"
   } else if (identical(paper_tbl$status[1L], "NO_DATA") &&
              identical(paper_outs_tbl$status[1L], "NO_DATA") &&
+             identical(demo_recon_tbl$status[1L], "NO_DATA") &&
+             identical(exp092_tbl$status[1L], "NO_DATA") &&
              identical(ticks_tbl$status[1L], "NO_DATA")) {
     "OK_OFFSEASON"
   } else {
@@ -686,15 +879,17 @@ build_daily_ops_digest <- function(cfg,
   }
 
   list(
-    generated_at_utc  = format(as.POSIXct(now_utc, tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    target_date       = format(cfg$date, "%Y-%m-%d"),
-    season            = as.integer(cfg$season),
-    overall_status    = overall,
-    paper_trader      = paper_tbl,
-    paper_trader_outs = paper_outs_tbl,
-    l1_ticks          = ticks_tbl,
-    bronze_snapshots  = bronze_tbl,
-    live_venues       = venues_tbl
+    generated_at_utc    = format(as.POSIXct(now_utc, tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+    target_date         = format(cfg$date, "%Y-%m-%d"),
+    season              = as.integer(cfg$season),
+    overall_status      = overall,
+    paper_trader        = paper_tbl,
+    paper_trader_outs   = paper_outs_tbl,
+    demo_reconciliation = demo_recon_tbl,
+    exp092_gate         = exp092_tbl,
+    l1_ticks            = ticks_tbl,
+    bronze_snapshots    = bronze_tbl,
+    live_venues         = venues_tbl
   )
 }
 
@@ -796,6 +991,45 @@ format_daily_ops_digest_md <- function(digest) {
       md_cell(vn$note[i])
     ))
   }
+  md_code <- function(x, fallback = "NONE") {
+    s <- fmt_str(x, fallback)
+    s <- gsub("[\r\n`]+", " ", s)
+    trimws(s)
+  }
+  dr <- digest$demo_reconciliation
+  eg <- digest$exp092_gate
+  has_dr <- !is.null(dr) && is.data.frame(dr) && nrow(dr) > 0L
+  has_eg <- !is.null(eg) && is.data.frame(eg) && nrow(eg) > 0L
+  if (has_dr || has_eg) {
+    lines <- c(
+      lines, "",
+      "## 5. Demo Fill Reconciliation (EXP-107) & EXP-092 Spring Training Gate (EXP-108)"
+    )
+  }
+  if (has_dr) {
+    lines <- c(
+      lines,
+      sprintf("- **Demo Reconciliation:** `%s` | Orders `%d` | Filled `%d/%d` (`%s`) | Slippage vs Limit `%s` | Anomalies `%d` (last: `%s`)",
+              md_code(dr$status), dr$n_orders, dr$total_filled, dr$total_requested,
+              fmt_num(dr$fill_rate * 100, 1, "%"),
+              fmt_num(dr$mean_slippage_vs_limit_c, 2, "c"),
+              dr$n_anomalies, md_code(dr$latest_reconciled_utc))
+    )
+  }
+  if (has_eg) {
+    lines <- c(
+      lines,
+      sprintf("- **EXP-092 Go/No-Go Gate:** `%s` (status `%s`, generated `%s`) | Pitches `%d` | P90 Lag `%s`s | KXMLBKS Spread `%s` | Depth>=25 `%s` | P50 Reprice `%s`s",
+              md_code(eg$verdict), md_code(eg$status), md_code(eg$generated_at_utc),
+              eg$n_pitches, fmt_num(eg$p90_feed_lag_sec, 2),
+              fmt_num(eg$kxmlbks_med_spread_c, 2, "c"),
+              fmt_num(eg$kxmlbks_pct_depth_ge_25 * 100, 1, "%"),
+              fmt_num(eg$p50_reprice_lag_sec, 2))
+    )
+    if (!is.na(eg$reasons) && nzchar(eg$reasons)) {
+      lines <- c(lines, sprintf("  - Gate Detail: %s", md_cell(eg$reasons)))
+    }
+  }
   paste(lines, collapse = "\n")
 }
 
@@ -835,12 +1069,15 @@ run_daily_ops_digest <- function(args = commandArgs(trailingOnly = TRUE),
   alert_res <- if (should_alert) {
     pt  <- digest$paper_trader
     pto <- digest$paper_trader_outs
+    dr  <- digest$demo_reconciliation
+    eg  <- digest$exp092_gate
     tk  <- digest$l1_ticks
     br_bad <- digest$bronze_snapshots$dataset[digest$bronze_snapshots$status %in% c("WARN", "MISSING")]
     msg_lines <- c(
       sprintf("Date: %s | Season: %d | Overall: %s", digest$target_date, digest$season, digest$overall_status),
       sprintf("KXMLBKS: %s (PnL $%.2f, kill_E=%.2f)", pt$status, pt$cum_pnl_usd, pt$shafer_kill_e),
       sprintf("KXMLBOUTS: %s (PnL $%.2f, kill_E=%.2f)", pto$status, pto$cum_pnl_usd, pto$shafer_kill_e),
+      sprintf("Demo Recon: %s (anomalies=%d) | EXP-092 Gate: %s", dr$status, dr$n_anomalies, eg$verdict),
       sprintf("L1 Ticks: %s | Bronze issues: %s", tk$status, if (length(br_bad) > 0L) paste(br_bad, collapse = ",") else "none")
     )
     res_a <- tryCatch(

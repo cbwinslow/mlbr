@@ -289,3 +289,156 @@ test_that("run_daily_ops_digest writes valid JSON & Markdown atomically in off-s
   expect_equal(res_h$digest$paper_trader_outs$shafer_norm, "payout")
   expect_equal(res_h$digest$overall_status, "HALT")
 })
+
+test_that("summarize_demo_reconciliation and summarize_exp092_gate integrate into daily digest status & markdown", {
+  lake <- tempfile("mlbr_ops_107_108_")
+  pdir <- file.path(lake, "data/paper_trading")
+  dir.create(pdir, recursive = TRUE)
+  dir.create(file.path(lake, "data/raw/mlbmeta/roster_snapshots/season=2027"), recursive = TRUE)
+  dir.create(file.path(lake, "data/raw/mlbmeta/schedule_snapshots/season=2027"), recursive = TRUE)
+  arrow::write_parquet(tibble(player_id = 1L), file.path(lake, "data/raw/mlbmeta/roster_snapshots/season=2027/snapshot_date=2027-02-20.parquet"))
+  arrow::write_parquet(tibble(game_pk = 1L),   file.path(lake, "data/raw/mlbmeta/schedule_snapshots/season=2027/snapshot_date=2027-02-20.parquet"))
+
+  # Missing files -> NO_DATA
+  expect_equal(summarize_demo_reconciliation(pdir)$status, "NO_DATA")
+  expect_equal(summarize_exp092_gate(pdir)$status, "NO_DATA")
+
+  # Clean Demo reconciliation + LIVE_READY gate -> overall OK
+  arrow::write_parquet(tibble(
+    requested_count         = c(10L, 15L),
+    venue_filled_count      = c(10L, 15L),
+    slippage_vs_limit_cents = c(-1.0, 0.0),
+    anomaly_flag            = c(FALSE, FALSE),
+    reconciled_utc          = c("2027-02-20T23:00:00Z", "2027-02-20T23:05:00Z")
+  ), file.path(pdir, "demo_fill_reconciliation.parquet"))
+
+  writeLines(jsonlite::toJSON(list(
+    generated_at_utc = "2027-02-20T23:10:00Z",
+    verdict          = "LIVE_READY",
+    reasons          = "All EXP-092 gates passed.",
+    pitch_lag        = tibble(n_pitches = 600L, p90_feed_lag_sec = 4.2),
+    kalshi_series    = tibble(series = "KXMLBKS", med_spread_c = 3.0, pct_depth_ge_25 = 0.85),
+    repricing        = tibble(p50_reprice_lag_sec = 3.5)
+  ), auto_unbox = TRUE), file.path(pdir, "exp092_gate_report_latest.json"))
+
+  res_ok <- run_daily_ops_digest(
+    args = c("--date", "2027-02-20", "--skip-live-venues", "--no-alert"),
+    lake_root = lake,
+    now_utc = as.POSIXct("2027-02-20 23:15:00", tz = "UTC")
+  )
+  expect_equal(res_ok$digest$demo_reconciliation$status, "OK")
+  expect_equal(res_ok$digest$demo_reconciliation$fill_rate, 1.0)
+  expect_equal(res_ok$digest$demo_reconciliation$mean_slippage_vs_limit_c, -0.4, tolerance = 1e-9)
+  expect_equal(res_ok$digest$exp092_gate$status, "OK")
+  expect_equal(res_ok$digest$exp092_gate$verdict, "LIVE_READY")
+  expect_equal(res_ok$digest$overall_status, "OK")
+  expect_match(res_ok$markdown, "Demo Fill Reconciliation")
+  expect_match(res_ok$markdown, "LIVE_READY")
+
+  # Anomaly in Demo reconciliation escalates overall_status to WARN
+  arrow::write_parquet(tibble(
+    requested_count         = c(10L),
+    venue_filled_count      = c(10L),
+    slippage_vs_limit_cents = c(2.0),
+    anomaly_flag            = c(TRUE),
+    reconciled_utc          = c("2027-02-20T23:20:00Z")
+  ), file.path(pdir, "demo_fill_reconciliation.parquet"))
+  res_w1 <- run_daily_ops_digest(
+    args = c("--date", "2027-02-20", "--skip-live-venues", "--no-alert"),
+    lake_root = lake,
+    now_utc = as.POSIXct("2027-02-20 23:25:00", tz = "UTC")
+  )
+  expect_equal(res_w1$digest$demo_reconciliation$status, "WARN")
+  expect_equal(res_w1$digest$demo_reconciliation$n_anomalies, 1L)
+  expect_equal(res_w1$digest$overall_status, "WARN")
+
+  # Reset Demo recon to clean, set EXP-092 gate to HOLD_LATENCY -> WARN
+  arrow::write_parquet(tibble(
+    requested_count = 10L, venue_filled_count = 10L,
+    slippage_vs_limit_cents = 0.0, anomaly_flag = FALSE
+  ), file.path(pdir, "demo_fill_reconciliation.parquet"))
+  writeLines(jsonlite::toJSON(list(
+    generated_at_utc = "2027-02-20T23:30:00Z",
+    verdict          = "HOLD_LATENCY",
+    reasons          = "P90 lag > 20s"
+  ), auto_unbox = TRUE), file.path(pdir, "exp092_gate_report_latest.json"))
+  res_w2 <- run_daily_ops_digest(
+    args = c("--date", "2027-02-20", "--skip-live-venues", "--no-alert"),
+    lake_root = lake,
+    now_utc = as.POSIXct("2027-02-20 23:35:00", tz = "UTC")
+  )
+  expect_equal(res_w2$digest$exp092_gate$status, "WARN")
+  expect_equal(res_w2$digest$overall_status, "WARN")
+
+  # Schema drift in demo_fill_reconciliation.parquet fails fast
+  arrow::write_parquet(tibble(requested_count = 10L), file.path(pdir, "demo_fill_reconciliation.parquet"))
+  expect_error(summarize_demo_reconciliation(pdir), "missing required columns")
+
+  # 0-row Parquet -> NO_DATA; NA anomaly_flag -> fail-closed WARN; corrupt Parquet -> WARN (non-fatal)
+  arrow::write_parquet(tibble(
+    requested_count = integer(), venue_filled_count = integer(),
+    slippage_vs_limit_cents = numeric(), anomaly_flag = logical()
+  ), file.path(pdir, "demo_fill_reconciliation.parquet"))
+  expect_equal(summarize_demo_reconciliation(pdir)$status, "NO_DATA")
+
+  arrow::write_parquet(tibble(
+    requested_count = 0L, venue_filled_count = NA_integer_,
+    slippage_vs_limit_cents = NA_real_, anomaly_flag = NA
+  ), file.path(pdir, "demo_fill_reconciliation.parquet"))
+  r_na_anom <- summarize_demo_reconciliation(pdir)
+  expect_equal(r_na_anom$status, "WARN")
+  expect_equal(r_na_anom$n_anomalies, 1L)
+
+  writeLines("not a valid parquet", file.path(pdir, "demo_fill_reconciliation.parquet"))
+  expect_equal(summarize_demo_reconciliation(pdir)$status, "WARN")
+
+  # EXP-092 gate: corrupt JSON -> WARN; whitespace/array verdict -> error; named-list JSON + secret scrubbing
+  writeLines("{not valid json", file.path(pdir, "exp092_gate_report_latest.json"))
+  expect_equal(summarize_exp092_gate(pdir)$status, "WARN")
+
+  writeLines('{"verdict": "   "}', file.path(pdir, "exp092_gate_report_latest.json"))
+  expect_error(summarize_exp092_gate(pdir), "valid scalar")
+
+  writeLines('[{"verdict": "LIVE_READY"}]', file.path(pdir, "exp092_gate_report_latest.json"))
+  expect_error(summarize_exp092_gate(pdir), "valid scalar")
+
+  writeLines(jsonlite::toJSON(list(
+    generated_at_utc = "2027-02-20T23:40:00Z",
+    verdict          = "HOLD_CLOCK",
+    reasons          = c("Clock skew", "token=SECRET_TOK_999"),
+    pitch_lag        = list(n_pitches = 550L, p90_feed_lag_sec = 3.1),
+    kalshi_series    = list(list(series = "KXMLBKS", med_spread_c = 2.5, pct_depth_ge_25 = 0.90)),
+    repricing        = list(p50_reprice_lag_sec = 2.8)
+  ), auto_unbox = TRUE), file.path(pdir, "exp092_gate_report_latest.json"))
+  eg_list <- summarize_exp092_gate(pdir)
+  expect_equal(eg_list$status, "WARN")
+  expect_equal(eg_list$n_pitches, 550L)
+  expect_equal(eg_list$kxmlbks_med_spread_c, 2.5)
+  expect_equal(eg_list$p50_reprice_lag_sec, 2.8)
+  expect_false(grepl("SECRET_TOK_999", eg_list$reasons, fixed = TRUE))
+  expect_match(eg_list$reasons, "Clock skew; token=\\[REDACTED\\]")
+
+  # Verify alert dispatch fires on WARN and includes Demo Recon + EXP-092 Gate line
+  sent_payload <- NULL
+  mock_alert_post <- function(url, headers, body, timeout_sec = 10) {
+    sent_payload <<- list(url = url, body = body)
+    list(ok = TRUE, status_code = 200L, body = "ok")
+  }
+  unlink(file.path(pdir, "demo_fill_reconciliation.parquet"))
+  res_alert <- run_daily_ops_digest(
+    args            = c("--date", "2027-02-20", "--skip-live-venues"),
+    lake_root       = lake,
+    now_utc         = as.POSIXct("2027-02-20 23:45:00", tz = "UTC"),
+    webhook_url     = "https://ntfy.sh/mlbr_test_topic",
+    alert_http_post = mock_alert_post
+  )
+  expect_equal(res_alert$alert$status, "SENT")
+  expect_match(sent_payload$body, "Demo Recon: NO_DATA \\(anomalies=0\\) \\| EXP-092 Gate: HOLD_CLOCK")
+
+  # Section 5 heading renders even when demo_reconciliation is NULL
+  d_only_eg <- res_alert$digest
+  d_only_eg$demo_reconciliation <- NULL
+  md_eg <- format_daily_ops_digest_md(d_only_eg)
+  expect_match(md_eg, "## 5\\. Demo Fill Reconciliation")
+  expect_match(md_eg, "HOLD_CLOCK")
+})

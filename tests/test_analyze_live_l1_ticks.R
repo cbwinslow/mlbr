@@ -63,7 +63,14 @@ test_that("analyze_live_l1_ticks handles full denominators, pitcher-scoped repri
       yes_bid = c(rep(0.48, 3L), rep(0.55, 17L)), # moves at +1s (unrelated pitcher!)
       yes_ask = c(rep(0.52, 3L), rep(0.59, 17L))
     )
-  k_df <- bind_rows(k_cole, k_sale)
+  # Same pitcher (Cole) on a DIFFERENT game date (27FEB25) moving at +1s must NOT contaminate 27FEB20!
+  k_cole_other_date <- k_cole |>
+    mutate(
+      ticker  = "KXMLBKS-27FEB251305BOSNYY-COLE-5",
+      yes_bid = c(rep(0.48, 3L), rep(0.56, 17L)),
+      yes_ask = c(rep(0.52, 3L), rep(0.60, 17L))
+    )
+  k_df <- bind_rows(k_cole, k_sale, k_cole_other_date)
 
   p_df <- tibble(
     first_seen_ts_utc_ms = t0_ms + seq(4000, 23000, by = 1000),
@@ -88,13 +95,13 @@ test_that("analyze_live_l1_ticks handles full denominators, pitcher-scoped repri
 
   # One-sided NA book on 60% of ticks must count as 0 depth -> HOLD_DEPTH (no NA survivorship bias!)
   k_na_book <- k_df
-  k_na_book$yes_ask_size[1:24] <- NA_real_
+  k_na_book$yes_ask_size[seq_len(ceiling(0.60 * nrow(k_na_book)))] <- NA_real_
   arrow::write_parquet(k_na_book, file.path(kdir, "k1.parquet"))
   expect_equal(analyze_live_l1_ticks(lake_root = lake, min_pitches = 10L, min_ticks = 10L)$verdict, "HOLD_DEPTH")
 
   # Unverified NA NTP on 20% of ticks must count as FALSE -> HOLD_CLOCK
   k_na_ntp <- k_df
-  k_na_ntp$ntp_synced[1:8] <- NA
+  k_na_ntp$ntp_synced[seq_len(ceiling(0.20 * nrow(k_na_ntp)))] <- NA
   arrow::write_parquet(k_na_ntp, file.path(kdir, "k1.parquet"))
   expect_equal(analyze_live_l1_ticks(lake_root = lake, min_pitches = 10L, min_ticks = 10L)$verdict, "HOLD_CLOCK")
 
@@ -108,4 +115,38 @@ test_that("analyze_live_l1_ticks handles full denominators, pitcher-scoped repri
   p_slow <- p_df; p_slow$feed_lag_sec <- rep(25.0, 20L)
   arrow::write_parquet(p_slow, file.path(pdir, "p1.parquet"))
   expect_equal(analyze_live_l1_ticks(lake_root = lake, min_pitches = 10L, min_ticks = 10L)$verdict, "HOLD_LATENCY")
+})
+
+test_that("format_kalshi_et_date_token and post-midnight West Coast game matching work across UTC/ET midnight", {
+  # 2027-04-16 04:15:00 UTC is 2027-04-16 00:15:00 EDT (post-midnight ET for a 2027-04-15 22:10 EDT West Coast game)
+  t_post_mid <- as.numeric(as.POSIXct("2027-04-16 04:15:00", tz = "UTC")) * 1000.0
+  # 2027-04-16 02:30:00 UTC is 2027-04-15 22:30:00 EDT (UTC date rolled, ET still Apr 15)
+  t_late_et  <- as.numeric(as.POSIXct("2027-04-16 02:30:00", tz = "UTC")) * 1000.0
+  expect_equal(format_kalshi_et_date_token(c(t_late_et, t_post_mid, NA_real_, Inf, NaN)),
+               c("27APR15", "27APR16", "", "", ""))
+  expect_equal(format_kalshi_et_date_token(numeric(0)), character(0))
+
+  k_west <- tibble(
+    recv_ts_utc_ms = t_post_mid + c(-2000, 0, 3000, 5000),
+    series         = rep("KXMLBKS", 4L),
+    ticker         = rep("KXMLBKS-27APR152210SDPLAD-SNELL-6", 4L),
+    yes_bid        = c(0.48, 0.48, 0.52, 0.52),
+    yes_ask        = c(0.52, 0.52, 0.56, 0.56)
+  )
+  # Case A: game_date column present (2027-04-15) -> matches -27APR15 at +3.0s
+  p_with_gd <- tibble(
+    game_date          = "2027-04-15",
+    pitcher_name       = "Blake Snell",
+    pitch_end_epoch_ms = t_post_mid,
+    is_strikeout_event = TRUE
+  )
+  rep_a <- compute_repricing_latency(p_with_gd, k_west, series_filter = "KXMLBKS")
+  expect_equal(rep_a$n_matched_events, 1L)
+  expect_equal(rep_a$p50_reprice_lag_sec, 3.0, tolerance = 1e-9)
+
+  # Case B: game_date absent, post-midnight ET (00:15 EDT < 06:00) -> prior-day fallback still matches -27APR15!
+  p_no_gd <- p_with_gd |> select(-game_date)
+  rep_b <- compute_repricing_latency(p_no_gd, k_west, series_filter = "KXMLBKS")
+  expect_equal(rep_b$n_matched_events, 1L)
+  expect_equal(rep_b$p50_reprice_lag_sec, 3.0, tolerance = 1e-9)
 })
