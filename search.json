@@ -19594,5 +19594,161 @@
       "Student Work-Along Labs",
       "Lab 96: Live 2027 Offseason Roster Refresh"
     ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html",
+    "href": "analyses/97_pitcher_outs_prop_engine.html",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "",
+    "text": "In EXP-047 through EXP-099, the mlbr live KXMLBKS (Pitcher Strikeouts) engine proved that coupling end-of-inning manager hook hazard with pitch-level biomechanical fatigue and bullpen workload produces durable, risk-adjusted taker alpha (+$3,157 in 2026 H2 M4 T5_NO_Only, MaxDD -3.32%). A natural Tier-5 expansion is Kalshi Pro Baseball Outs Recorded (KXMLBOUTS), where the managerial hook IS the entire random variable rather than an upper bound on strikeout rate.\nOur discrete-time hurdle survival formulation is grounded in four peer-reviewed and quantitative references from the local Knowledge Base (/srv/kb):\n\nPitch-Level Arm Fatigue ([Burris 2018, 94b7b64d527d0532]): Treats every thrown pitch as a cumulative fatigue toxin driving fastball velocity decay (dv_ff, dv_ff_in_game) and release-point drift (drel_drift), which managers monitor closely when deciding whether to send a starter out for the next frame.\nDiscrete-Time Survival & Proper Scoring ([Kvamme 2019, 8e47b943cd5e3db0]): Establishes discrete-time hazard modeling and strictly proper Brier/Log-Loss evaluation over censored/step-function event times.\nLongitudinal Landmarking Survival ([Lee 2019, be88ab75a5e2c56b]): Formalizes dynamic landmarking predictions updated at sequential checkpoints (\\(I \\in \\{1, 2, 3, 4, 5\\}\\)) as new pitch-count, score-state, and fatigue covariates arrive.\nCross-Contract Jump-Diffusion Covariance ([Dalen 2025, 96fcab04d395d703]): Characterizes cross-contract covariance \\(\\beta_{i \\leftarrow j}\\) across correlated binary prediction markets, motivating our joint portfolio audit of KXMLBOUTS alongside KXMLBKS.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#research-motivation-literature-grounding",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#research-motivation-literature-grounding",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "",
+    "text": "In EXP-047 through EXP-099, the mlbr live KXMLBKS (Pitcher Strikeouts) engine proved that coupling end-of-inning manager hook hazard with pitch-level biomechanical fatigue and bullpen workload produces durable, risk-adjusted taker alpha (+$3,157 in 2026 H2 M4 T5_NO_Only, MaxDD -3.32%). A natural Tier-5 expansion is Kalshi Pro Baseball Outs Recorded (KXMLBOUTS), where the managerial hook IS the entire random variable rather than an upper bound on strikeout rate.\nOur discrete-time hurdle survival formulation is grounded in four peer-reviewed and quantitative references from the local Knowledge Base (/srv/kb):\n\nPitch-Level Arm Fatigue ([Burris 2018, 94b7b64d527d0532]): Treats every thrown pitch as a cumulative fatigue toxin driving fastball velocity decay (dv_ff, dv_ff_in_game) and release-point drift (drel_drift), which managers monitor closely when deciding whether to send a starter out for the next frame.\nDiscrete-Time Survival & Proper Scoring ([Kvamme 2019, 8e47b943cd5e3db0]): Establishes discrete-time hazard modeling and strictly proper Brier/Log-Loss evaluation over censored/step-function event times.\nLongitudinal Landmarking Survival ([Lee 2019, be88ab75a5e2c56b]): Formalizes dynamic landmarking predictions updated at sequential checkpoints (\\(I \\in \\{1, 2, 3, 4, 5\\}\\)) as new pitch-count, score-state, and fatigue covariates arrive.\nCross-Contract Jump-Diffusion Covariance ([Dalen 2025, 96fcab04d395d703]): Characterizes cross-contract covariance \\(\\beta_{i \\leftarrow j}\\) across correlated binary prediction markets, motivating our joint portfolio audit of KXMLBOUTS alongside KXMLBKS.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#data-temporal-split-microstructure-audit",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#data-temporal-split-microstructure-audit",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "2. Data, Temporal Split & Microstructure Audit",
+    "text": "2. Data, Temporal Split & Microstructure Audit\n\nLive Pitch Telemetry (2026): data/raw/mlbmeta/live_pitch_timestamps/season=2026/ partitioned strictly chronologically into H1 Training (game_date &lt; 2026-07-01: 11,303 end-of-inning checkpoints across 2,543 starts) and Locked H2 OOS Test (game_date &gt;= 2026-07-01: 10,227 checkpoints across 2,348 starts). Zero KXMLBOUTS market data enters H1 training.\nKalshi KXMLBOUTS Market & Candle Archive: 2,327 settled 2026 H2 contracts (1,260 MLB games, 0.5x quadratic taker fee per ADR-023, balanced 49.89% YES settlement rate) and 754,539 minute-level candles (730,081 clean two-sided quotes).\nDeterministic Settlement Integrity Check: Starter outs computed as \\(\\sum_I (\\max(\\text{outs\\_after}) - \\min(\\text{outs\\_before}))\\) matched Kalshi settled y_out on 99.96% (9,385 / 9,389) of matched checkpoint-strike pairs.\nLive Microstructure Reality Check: While overall pre-game + live KXMLBOUTS candles show a 1¢ median spread, live in-game end-of-inning checkpoints (n = 6,134 open quotes across 1,118 games) exhibit a 40.0¢ median spread, restricting liquid Tier T5 (spread &lt;= 6¢) executions to 210 orders (163 games).",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#mathematical-architecture-discrete-hurdle-survival",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#mathematical-architecture-discrete-hurdle-survival",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "3. Mathematical Architecture (Discrete Hurdle Survival)",
+    "text": "3. Mathematical Architecture (Discrete Hurdle Survival)\nBecause managers overwhelmingly pull starters between innings, remaining outs \\(O_{\\text{rem}} = O_{\\text{final}} - O_{\\text{obs}}(I)\\) exhibits a sharp point mass at \\(0\\) and discrete clustering at multiples of \\(3\\):\n\\[P(O_{\\text{final}} \\ge S \\mid X_t) = \\begin{cases} 1, & S \\le O_{\\text{obs}}(I) \\\\ (1 - \\hat{p}_{\\text{hook,next}}(X_t)) \\cdot \\hat{P}(O_{\\text{rem}} \\ge S - O_{\\text{obs}}(I) \\mid \\text{returns}, X_t), & S &gt; O_{\\text{obs}}(I) \\end{cases}\\]\n\nStage 1 (p_hook_next): Logistic between-inning hook hazard trained on H1 with 5-fold date-grouped cross-fitting (H2 Brier = 0.0433 vs base rate 0.068), incorporating pitch count, inning interaction, pitches_per_out, current-inning stress, Statcast biomechanical deltas (dv_ff, dv_ff_in_game, dext_ff, drel_drift), bullpen 3d/7d workload, and strictly causal prior outs/start (dyn_outs_mu, computed over all starts including &lt; 1.0 IP early blowups to eliminate survivorship bias).\nStage 2 (M2_Hook_Hurdle_Discrete vs M3_Hook_Spline_GAM): Fitted on 190,854 H1 returning (checkpoint × r) pairs (\\(r \\in \\{1, \\dots, 18\\}\\)) with inning-boundary indicators (rem_inns, r_mod3) and natural-spline pitch-count cliff interactions (ns(r, 4) * ns(pitches_so_far, 4)).\nZero-Leakage Model & Rule Selection: M3_Hook_Spline_GAM beat M2 strictly on H1 5-fold date-grouped CV Log-Loss (0.25457 vs 0.25697), and T5_all (symmetric two-sided taker) was pre-registered in specs/102_pitcher_outs_prop_engine.md prior to H2 evaluation.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#locked-2026-h2-proper-scoring-calibration",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#locked-2026-h2-proper-scoring-calibration",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "4. Locked 2026 H2 Proper Scoring & Calibration",
+    "text": "4. Locked 2026 H2 Proper Scoring & Calibration\n\n\n\n\nTable 1\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nModel\nQuotes\nGames\nLogLoss\nBrier\nECE\nDelta LL (bps)\n95% Cluster CI (bps)\n\n\n\n\nM0_Market\n6134\n1118\n0.6469\n0.2281\n0.0505\n0.0\n[0.0, 0.0]\n\n\nM1_Naive_Normal\n6134\n1118\n0.7226\n0.2623\n0.0882\n757.6\n[610.0, 910.7]\n\n\nM2_Hook_Hurdle_Discrete\n6134\n1118\n0.6285\n0.2157\n0.0471\n-183.4\n[-384.6, 24.6]\n\n\nM3_Hook_Spline_GAM\n6134\n1118\n0.6272\n0.2153\n0.0505\n-197.1\n[-395.7, 13.6]\n\n\n\n\n\n\n\n\n\nKey Finding: The naive non-hook baseline (M1_Naive_Normal) is crushed by the market (+758 bps worse Log-Loss, p &lt; 0.001). By contrast, M3_Hook_Spline_GAM beats M0_Market by -197 bps Log-Loss (0.627 vs 0.647) and -130 bps Brier (0.215 vs 0.228) across 6,134 live H2 quotes (95% game-clustered CI [-396, +14] bps).\n\n\n\n\nEXP-102 KXMLBOUTS Live Survival Calibration",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#tier-5-execution-replay-latency-stress-cross-prop-hedge",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#tier-5-execution-replay-latency-stress-cross-prop-hedge",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "5. Tier-5 Execution Replay, Latency Stress & Cross-Prop Hedge",
+    "text": "5. Tier-5 Execution Replay, Latency Stress & Cross-Prop Hedge\nAll execution replays enforce ADR-023 (0.5x exact order-level fee), ADR-086 (+1¢/+2¢ IOC), ADR-090 (Q_max = 25, strict t = 0 0.02x Kelly / 0.50% cap / 25% daily risk), a two-stage q0 → q60 execution latency stress test, and payout-normalized game-clustered Shafer martingales (\\(Z_g = \\text{pnl}_g / \\sum \\text{contracts}_g \\in [-1, 1]\\) so \\(1 \\pm \\lambda Z_g &gt; 0\\) strictly with zero clamping per ADR-085).\n\n\n\n\nTable 2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nModel\nQuote\nTier\nSide\nSlip\nOrders\nNet PnL ($)\nROI\n95% CI\nMaxDD\nCalmar\nE_pos\nE_kill\n\n\n\n\nM3_Hook_Spline_GAM\nq0_live\nT5\nall\n1\n210\n232.9\n+10.28%\n[-4.0%, +25.4%]\n-1.08%\n2.16\n1.32\n0.156\n\n\nM3_Hook_Spline_GAM\nq0_live\nT5\nno_only\n1\n48\n42.2\n+6.19%\n[-19.0%, +28.9%]\n-0.58%\n0.73\n1.09\n0.566\n\n\nM3_Hook_Spline_GAM\nq0_live\nT5\nyes_only\n1\n162\n190.7\n+12.04%\n[-7.9%, +32.1%]\n-1.08%\n1.76\n1.19\n0.287\n\n\nM3_Hook_Spline_GAM\nq0_live\nT5\nall\n2\n196\n197.3\n+9.17%\n[-6.7%, +25.8%]\n-1.10%\n1.79\n1.29\n0.178\n\n\nM3_Hook_Spline_GAM\nq0_live\nT5\nno_only\n2\n42\n45.3\n+7.49%\n[-17.8%, +34.9%]\n-0.48%\n0.94\n1.12\n0.515\n\n\nM3_Hook_Spline_GAM\nq0_live\nT6\nall\n1\n114\n303.2\n+27.64%\n[+3.2%, +52.6%]\n-0.34%\n8.90\n1.42\n0.161\n\n\nM3_Hook_Spline_GAM\nq0_live\nT6\nno_only\n1\n21\n10.6\n+3.65%\n[-28.5%, +34.8%]\n-0.38%\n0.28\n1.02\n0.857\n\n\nM3_Hook_Spline_GAM\nq0_to_q60_exec\nT5\nall\n1\n189\n142.8\n+6.64%\n[-8.9%, +22.6%]\n-1.29%\n1.11\n1.19\n0.252\n\n\nM3_Hook_Spline_GAM\nq0_to_q60_exec\nT5\nno_only\n1\n44\n31.9\n+4.97%\n[-17.1%, +28.4%]\n-0.58%\n0.55\n1.11\n0.547\n\n\nM2_Hook_Hurdle_Discrete\nq0_live\nT5\nall\n1\n207\n158.8\n+7.25%\n[-9.2%, +24.9%]\n-1.01%\n1.57\n1.17\n0.254\n\n\nM2_Hook_Hurdle_Discrete\nq0_live\nT5\nno_only\n1\n51\n11.5\n+1.62%\n[-24.0%, +26.8%]\n-0.94%\n0.12\n1.02\n0.697\n\n\nM1_Naive_Normal\nq0_live\nT5\nall\n1\n249\n90.4\n+5.37%\n[-17.6%, +29.8%]\n-1.97%\n0.46\n0.91\n0.636\n\n\n\n\n\n\n\n\n\n\n\nEXP-102 KXMLBOUTS Strategy Grid ROI & 95% CI\n\n\n\nCross-Prop Diversification vs. KXMLBKS ([Dalen 2025])\nOn 97 overlapping 2026 H2 games, KXMLBOUTS M3 T5_all (+$233, MaxDD -1.08%) is slightly negatively correlated with KXMLBKS M4 T5_NO_Only (+$3,157, MaxDD -3.32%): Game PnL corr = -0.057, Game ROI corr = -0.040, lifting combined H2 paper PnL to +$3,390 (MaxDD -3.58%). Mechanistically, KXMLBOUTS derives most of its edge on YES outs (+12.0% ROI) when efficient starters survive deep into games, naturally hedging KXMLBKS NO strikeout exposure when a starter is not hooked early.\n\n\n\nEXP-102 Cross-Prop Portfolio Equity",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#independent-adversarial-audit-risks",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#independent-adversarial-audit-risks",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "6. Independent Adversarial Audit & Risks",
+    "text": "6. Independent Adversarial Audit & Risks\nAn independent read-only adversarial audit flagged 2 BLOCKING, 2 MAJOR, and 3 MINOR issues — all resolved and re-verified before publication: - Replaced stake-normalized clamped g_roi with exact payout-normalized \\(Z_g = \\text{pnl}_g / \\sum \\text{contracts}_g \\in [-1, 1]\\) for mathematically valid ADR-085 Shafer martingales (E_pos = 1.32, E_kill = 0.156). - Eliminated H2 selection leakage by choosing M3 vs M2 strictly on H1 5-fold CV and pre-registering T5_all. - Upgraded q60 stress testing to a true two-stage q0 → q60 execution replay (+$143, +6.64% ROI retained after a 60-second fill delay), moved side filtering ahead of deduplication, and removed &lt; 1.0 IP survivorship bias from dyn_outs_mu.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "analyses/97_pitcher_outs_prop_engine.html#honest-promotion-gate-verdict-adr-102",
+    "href": "analyses/97_pitcher_outs_prop_engine.html#honest-promotion-gate-verdict-adr-102",
+    "title": "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)",
+    "section": "7. Honest Promotion Gate Verdict (ADR-102)",
+    "text": "7. Honest Promotion Gate Verdict (ADR-102)\n\nVerdict: PAPER_TRACK_2027 (w_kxmlbouts_live_cash = 0 for Opening Day; 100% live cash remains in KXMLBKS).\nRationale: M3_Hook_Spline_GAM delivers strong point-estimate alpha (-197 bps Log-Loss, +10.3% T5_all ROI, +27.6% T6_all ROI with strictly positive 95% CI [+3.2%, +52.6%], +6.64% under 60s delay) and near-zero correlation (-0.057) with KXMLBKS, but thin live in-game liquidity (40¢ median spread, n = 210 T5 orders) leaves the primary T5_all 95% CI ([-4.0%, +25.4%]) and E_pos = 1.32 below our strict PROMOTE_LIVE bar (E_pos &gt;= 2.0 and CI lower bound &gt; 0).\nOperational Action: KXMLBOUTS is now wired into ops/mlbr-live-l1-ticks.service and R/daily_ops_digest.R to capture sub-second 2027 Spring Training & Opening Day L1 depth and re-test promotion once n &gt;= 400 live paper orders accumulate.",
+    "crumbs": [
+      "Home",
+      "Q-CRISP Research Series",
+      "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab97_pitcher_outs_prop_engine.html",
+    "href": "workbooks/lab97_pitcher_outs_prop_engine.html",
+    "title": "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "section": "",
+    "text": "This companion lab walks through the audited Gold outputs of Study 97 (EXP-102) — comparing naive non-hook survival (M1) against our hook-coupled spline GAM (M3), inspecting the two-stage q0 → q60 latency stress grid, and verifying the payout-normalized ADR-085 Shafer martingale bound.\nRun the standalone script directly from the mlbr root:\nRscript workbooks/lab97_pitcher_outs_prop_engine.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab97_pitcher_outs_prop_engine.html#objective",
+    "href": "workbooks/lab97_pitcher_outs_prop_engine.html#objective",
+    "title": "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "section": "",
+    "text": "This companion lab walks through the audited Gold outputs of Study 97 (EXP-102) — comparing naive non-hook survival (M1) against our hook-coupled spline GAM (M3), inspecting the two-stage q0 → q60 latency stress grid, and verifying the payout-normalized ADR-085 Shafer martingale bound.\nRun the standalone script directly from the mlbr root:\nRscript workbooks/lab97_pitcher_outs_prop_engine.R",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab97_pitcher_outs_prop_engine.html#load-audit-locked-2026-h2-proper-scoring",
+    "href": "workbooks/lab97_pitcher_outs_prop_engine.html#load-audit-locked-2026-h2-proper-scoring",
+    "title": "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "section": "1. Load & Audit Locked 2026 H2 Proper Scoring",
+    "text": "1. Load & Audit Locked 2026 H2 Proper Scoring\n\n\nCode\nlibrary(arrow)\nlibrary(dplyr)\n\nlake &lt;- mlbr::default_lake()\nmodel_eval &lt;- arrow::read_parquet(file.path(lake, \"data/processed/exp102_kxmlbouts_model_eval.parquet\"))\nmodel_eval",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab97_pitcher_outs_prop_engine.html#inspect-execution-grid-two-stage-q0-q60-latency-decay",
+    "href": "workbooks/lab97_pitcher_outs_prop_engine.html#inspect-execution-grid-two-stage-q0-q60-latency-decay",
+    "title": "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "section": "2. Inspect Execution Grid & Two-Stage q0 → q60 Latency Decay",
+    "text": "2. Inspect Execution Grid & Two-Stage q0 → q60 Latency Decay\n\n\nCode\nstrategy_grid &lt;- arrow::read_parquet(file.path(lake, \"data/processed/exp102_kxmlbouts_strategy_grid.parquet\"))\nstrategy_grid |&gt;\n  select(model, quote, tier, side, slippage_c, n_orders, net_pnl_usd, roi, roi_ci_lo, roi_ci_hi, shafer_e_pos, shafer_e_kill)",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+    ]
+  },
+  {
+    "objectID": "workbooks/lab97_pitcher_outs_prop_engine.html#reload-saved-dark-cyber-calibration-object-.rds",
+    "href": "workbooks/lab97_pitcher_outs_prop_engine.html#reload-saved-dark-cyber-calibration-object-.rds",
+    "title": "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "section": "3. Reload Saved Dark Cyber Calibration Object (.rds)",
+    "text": "3. Reload Saved Dark Cyber Calibration Object (.rds)\n\n\nCode\np_cal &lt;- readRDS(file.path(lake, \"models/fig_102_outs_survival_calibration.rds\"))\np_cal",
+    "crumbs": [
+      "Home",
+      "Student Work-Along Labs",
+      "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+    ]
   }
 ]
