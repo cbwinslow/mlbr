@@ -2,7 +2,7 @@
 Description=MLBR Live KXMLBOUTS Read-Only Paper-Trading Polling Daemon (ADR-102 PAPER_TRACK_2027)
 After=network-online.target
 Wants=network-online.target
-# Note: Do NOT attach OnFailure= here because RuntimeMaxSec=46800 sets result=timeout every night at 05:30 UTC.
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=simple
@@ -22,6 +22,7 @@ ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/live_outs_paper_trader.
   --slippage-c 1 \
   --max-contracts 25 \
   --poll-sec 30 \
+  --max-runtime-sec 45000 \
   --out-dir data/paper_trading
 Restart=no
 # 13h window (16:30 UTC -> 05:30 UTC / 1:30 AM EDT) covers full East & West Coast slates.

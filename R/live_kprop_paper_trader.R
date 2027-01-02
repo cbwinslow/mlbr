@@ -42,6 +42,8 @@ parse_cli_args <- function(args) {
     dry_run        = TRUE,
     once           = FALSE,
     poll_sec       = 30.0,
+    max_runtime_sec = NA_real_,
+    exec_mode      = "paper",
     live_date      = format(Sys.Date(), "%Y-%m-%d"),
     side                   = "all",
     out_dir                = "data/paper_trading",
@@ -75,6 +77,14 @@ parse_cli_args <- function(args) {
     else if (a == "--pitchnet-bat-seed")      { cfg$pitchnet_bat_seed <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- as.numeric(val); i <- i + 2L }
+    else if (a == "--max-runtime-sec"){
+      parsed_rt <- suppressWarnings(as.numeric(val))
+      if (is.na(val) || !nzchar(val) || is.na(parsed_rt) || !is.finite(parsed_rt) || parsed_rt <= 0) {
+        stop("Invalid --max-runtime-sec: must be a positive finite number.", call. = FALSE)
+      }
+      cfg$max_runtime_sec <- parsed_rt; i <- i + 2L
+    }
+    else if (a == "--exec-mode")      { cfg$exec_mode <- tolower(val); i <- i + 2L }
     else if (a == "--date")           { cfg$live_date <- val; i <- i + 2L }
     else if (a == "--side")           { cfg$side <- tolower(val); i <- i + 2L }
     else { stop(sprintf("Unknown CLI argument: %s", a), call. = FALSE) }
@@ -124,11 +134,25 @@ validate_trader_config <- function(cfg) {
     stop("ADR-021 GUARDRAIL VIOLATION: --out-dir must be a relative path outside data/gold and site.", call. = FALSE)
   }
   if (is.null(cfg$poll_sec))  cfg$poll_sec  <- 30.0
+  if (is.null(cfg$max_runtime_sec)) cfg$max_runtime_sec <- NA_real_
+  if (is.null(cfg$exec_mode)) cfg$exec_mode <- "paper"
   if (is.null(cfg$side))      cfg$side      <- "all"
   if (is.null(cfg$live_date)) cfg$live_date <- format(Sys.Date(), "%Y-%m-%d")
   if (is.null(cfg$once))      cfg$once      <- FALSE
   if (is.na(cfg$poll_sec) || cfg$poll_sec < 10 || cfg$poll_sec > 300) {
     stop("Invalid --poll-sec: must be in [10, 300].", call. = FALSE)
+  }
+  if (!is.na(cfg$max_runtime_sec) && (!is.finite(cfg$max_runtime_sec) || cfg$max_runtime_sec <= 0)) {
+    stop("Invalid --max-runtime-sec: must be a positive finite number.", call. = FALSE)
+  }
+  if (identical(cfg$exec_mode, "live")) {
+    stop("ADR-092 GUARDRAIL VIOLATION: --exec-mode live is blocked in paper trader until Spring Training 2027 latency gate passes (use 'paper', 'dry-run', or 'demo').", call. = FALSE)
+  }
+  if (!(cfg$exec_mode %in% c("paper", "dry-run", "demo"))) {
+    stop("Invalid --exec-mode: must be 'paper', 'dry-run', or 'demo'.", call. = FALSE)
+  }
+  if (isTRUE(cfg$ignore_circuit_breaker) && !identical(cfg$exec_mode, "paper")) {
+    stop("ADR-085 GUARDRAIL VIOLATION: --ignore-circuit-breaker is forbidden when --exec-mode != 'paper'.", call. = FALSE)
   }
   if (!(cfg$side %in% c("all", "no_only"))) {
     stop("Invalid --side: must be 'all' or 'no_only'.", call. = FALSE)
@@ -1086,6 +1110,96 @@ fetch_kalshi_open_kprop_markets <- function(series_ticker = "KXMLBKS",
   bind_rows(rows) |> filter(!is.na(strike), !is.na(yes_bid), !is.na(yes_ask))
 }
 
+#' Optionally route sized KXMLBKS orders to python/execution/ (dry-run or Kalshi Demo Sandbox)
+dispatch_kprop_orders_to_adapter <- function(orders_df,
+                                             cfg,
+                                             lake = mlbr::default_lake(),
+                                             cb_health = NULL,
+                                             cum_stake_before = 0.0,
+                                             submit_fn = NULL) {
+  exec_mode <- tolower(cfg$exec_mode %||% "paper")
+  if (exec_mode == "paper" || is.null(orders_df) || nrow(orders_df) == 0L) {
+    return(orders_df)
+  }
+  if (!(exec_mode %in% c("dry-run", "demo"))) {
+    stop(sprintf("Unsupported exec_mode '%s' in dispatch_kprop_orders_to_adapter().", exec_mode), call. = FALSE)
+  }
+
+  if (is.null(submit_fn)) {
+    bridge_path <- if (file.exists("R/execution_bridge.R")) {
+      "R/execution_bridge.R"
+    } else if (file.exists("../R/execution_bridge.R")) {
+      "../R/execution_bridge.R"
+    } else {
+      file.path(lake, "R/execution_bridge.R")
+    }
+    bridge_env <- new.env(parent = globalenv())
+    sys.source(bridge_path, envir = bridge_env)
+    build_fn  <- bridge_env$build_kalshi_order_intent
+    submit_fn <- function(intent) {
+      bridge_env$submit_kalshi_order_intent(intent, mode = exec_mode, lake_root = lake)
+    }
+  } else {
+    build_fn <- function(...) list(...)
+  }
+
+  sod_b <- if (is.null(cfg$sod_bankroll)) cfg$bankroll_init else cfg$sod_bankroll
+  kill_e <- if (!is.null(cb_health) && "shafer_kill_e" %in% names(cb_health)) as.numeric(cb_health$shafer_kill_e[1L]) else 1.0
+  n_days <- if (!is.null(cb_health) && "n_days" %in% names(cb_health)) as.integer(cb_health$n_days[1L]) else 0L
+  cb_st  <- if (!is.null(cb_health) && "circuit_status" %in% names(cb_health)) as.character(cb_health$circuit_status[1L]) else "OK"
+  if (!is.finite(kill_e)) kill_e <- 1.0
+  if (is.na(n_days)) n_days <- 0L
+  if (is.na(cb_st) || !nzchar(cb_st)) cb_st <- "OK"
+
+  orders_df$exec_mode     <- exec_mode
+  orders_df$exec_status   <- NA_character_
+  orders_df$exec_order_id <- NA_character_
+
+  running_stake <- as.numeric(cum_stake_before %||% 0.0)
+  max_slip_c <- min(2L, max(0L, as.integer(round(as.numeric(cfg$slippage_c %||% 1.0)))))
+  for (j in seq_len(nrow(orders_df))) {
+    side_j <- toupper(as.character(orders_df$side[j]))
+    raw_q <- if (side_j == "YES") as.numeric(orders_df$yes_ask[j]) * 100.0
+             else (1.0 - as.numeric(orders_df$yes_bid[j])) * 100.0
+    best_q <- max(1L, min(99L, as.integer(round(raw_q))))
+    raw_lim <- as.integer(round(as.numeric(orders_df$p_eff_side[j]) * 100.0))
+    lim_p  <- max(best_q, min(99L, best_q + max_slip_c, raw_lim))
+    cid    <- sprintf("kxmlbks-%d-%d-i%d-%s",
+                      as.integer(orders_df$game_pk[j]),
+                      as.integer(orders_df$sp_mlbam[j]),
+                      as.integer(orders_df$inning[j]),
+                      tolower(side_j))
+    res_j <- tryCatch({
+      intent <- build_fn(
+        client_order_id     = cid,
+        series_ticker       = "KXMLBKS",
+        ticker              = as.character(orders_df$ticker[j]),
+        side                = side_j,
+        count               = as.integer(orders_df$contracts[j]),
+        limit_price_cents   = lim_p,
+        best_quote_cents    = best_q,
+        expected_fee_usd    = as.numeric(orders_df$order_fee[j]),
+        sod_bankroll_usd    = as.numeric(sod_b),
+        cum_daily_stake_usd = running_stake,
+        shafer_kill_e       = kill_e,
+        n_settled_days      = n_days,
+        circuit_status      = cb_st
+      )
+      submit_fn(intent)
+    }, error = function(e) {
+      warning(sprintf("Execution adapter (%s) rejected/failed order %s: %s",
+                      exec_mode, cid, conditionMessage(e)), call. = FALSE)
+      list(status = "ERROR", order_id = NA_character_)
+    })
+    orders_df$exec_status[j]   <- as.character(res_j$status %||% "UNKNOWN")
+    orders_df$exec_order_id[j] <- as.character(res_j$order_id %||% NA_character_)
+    if (!identical(orders_df$exec_status[j], "ERROR")) {
+      running_stake <- running_stake + as.numeric(orders_df$stake_usd[j])
+    }
+  }
+  orders_df
+}
+
 # Execute one strictly read-only, deduplicated, freshness-guarded live poll cycle
 run_live_paper_poll_cycle <- function(cfg,
                                       fit_obj,
@@ -1105,7 +1219,8 @@ run_live_paper_poll_cycle <- function(cfg,
                                       sp_pn21_prior_df = NULL,
                                       c99_k_df = NULL,
                                       pitchnet_v21_scorer = mlbr::score_live_pitchnet_v21_checkpoints,
-                                      batter_priors_path = NULL) {
+                                      batter_priors_path = NULL,
+                                      lake = mlbr::default_lake()) {
   d_today <- as.Date(game_date)
   sched <- fetch_mlb_live_schedule(d_today, http_get = http_get)
   live_games <- sched |> filter(abstract_state == "Live", !(game_type %in% NON_COMPETITIVE_GAME_TYPES))
@@ -1121,7 +1236,11 @@ run_live_paper_poll_cycle <- function(cfg,
   } else character()
   seen_keys <- unique(c(seen_file_keys, ledger_keys))
   cum_stake_today <- if (nrow(existing_ledger) > 0L && "stake_usd" %in% names(existing_ledger)) {
-    sum(existing_ledger$stake_usd[as.Date(existing_ledger$game_date) == d_today], na.rm = TRUE)
+    ok_rows <- as.Date(existing_ledger$game_date) == d_today
+    if ("exec_status" %in% names(existing_ledger)) {
+      ok_rows <- ok_rows & (is.na(existing_ledger$exec_status) | existing_ledger$exec_status != "ERROR")
+    }
+    sum(existing_ledger$stake_usd[ok_rows], na.rm = TRUE)
   } else 0.0
 
   # Fix #4: Log warning on per-game feed fetch failure (never silently swallow)
@@ -1399,7 +1518,16 @@ run_live_paper_poll_cycle <- function(cfg,
   new_ord <- sized$orders |>
     filter(contracts > 0L) |>
     mutate(logged_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-           paper_only = TRUE)
+           paper_only = tolower(cfg$exec_mode %||% "paper") %in% c("paper", "dry-run"))
+
+  if (nrow(new_ord) > 0L && !identical(tolower(cfg$exec_mode %||% "paper"), "paper")) {
+    new_ord <- dispatch_kprop_orders_to_adapter(
+      new_ord, cfg,
+      lake = lake,
+      cb_health = cfg$cb_health,
+      cum_stake_before = cum_stake_today
+    )
+  }
 
   if (nrow(new_ord) > 0L) {
     dir.create(dirname(ledger_path), recursive = TRUE, showWarnings = FALSE)
@@ -1450,9 +1578,12 @@ run_live_paper_daemon <- function(cfg,
                                   http_get = default_http_get,
                                   pitchnet_scorer = mlbr::score_live_pitchnet_checkpoints,
                                   pitchnet_v21_scorer = mlbr::score_live_pitchnet_v21_checkpoints) {
+  t_daemon_start <- proc.time()[["elapsed"]]
   d_today <- as.Date(cfg$live_date)
+  cb_health_init <- NULL
   if (!isTRUE(cfg$ignore_circuit_breaker)) {
     cb <- check_paper_circuit_breaker(resolve_paper_out_dir(lake, cfg$out_dir), bankroll_init = cfg$bankroll_init, lake = if (nzchar(lake)) lake else mlbr::default_lake())
+    cb_health_init <- cb$health
     if (identical(cb$status, "HALT")) {
       cat(sprintf("[%s] CIRCUIT BREAKER HALT: %s — refusing to poll or log new paper orders.\n",
                   format(Sys.time(), "%H:%M:%S"), cb$reason))
@@ -1463,6 +1594,7 @@ run_live_paper_daemon <- function(cfg,
                   format(Sys.time(), "%H:%M:%S"), cb$reason))
     }
   }
+  cfg$cb_health <- cb_health_init
   cfg$sod_bankroll <- resolve_sod_bankroll(resolve_paper_out_dir(lake, cfg$out_dir), cfg$bankroll_init, d_today)
   cat(sprintf("Start-of-day paper bankroll: $%.2f\n", cfg$sod_bankroll))
   cat(sprintf("=== LIVE KXMLBKS PAPER DAEMON [Date=%s | Tier=%s | Side=%s | Once=%s | Poll=%ds | DRY-RUN ONLY] ===\n",
@@ -1622,7 +1754,7 @@ run_live_paper_daemon <- function(cfg,
                                 seen_path = seen_path, pitchnet_scorer = pitchnet_scorer,
                                 fit_obj_u21 = fit_obj_u21, sp_pn21_prior_df = sp_pn21_prior_latest,
                                 c99_k_df = c99_k_today, pitchnet_v21_scorer = pitchnet_v21_scorer,
-                                batter_priors_path = batter_priors_csv),
+                                batter_priors_path = batter_priors_csv, lake = lake),
       error = function(e) {
         warning(sprintf("[%s] Transient poll cycle error (will retry): %s",
                         format(Sys.time(), "%H:%M:%S"), conditionMessage(e)), call. = FALSE)
@@ -1632,7 +1764,19 @@ run_live_paper_daemon <- function(cfg,
     cat(sprintf("[%s] Poll status=%s | live_games=%d | new_paper_orders=%d\n",
                 format(Sys.time(), "%H:%M:%S"), res$status, res$n_live_games, res$n_new_orders))
     if (isTRUE(cfg$once)) return(invisible(res))
-    Sys.sleep(cfg$poll_sec)
+    if (!is.null(cfg$max_runtime_sec) && !is.na(cfg$max_runtime_sec)) {
+      elapsed_sec <- proc.time()[["elapsed"]] - t_daemon_start
+      rem_sec <- cfg$max_runtime_sec - elapsed_sec
+      if (rem_sec <= 0.0) {
+        cat(sprintf("[%s] End-of-slate clean exit (elapsed=%.0fs >= max_runtime_sec=%.0fs).\n",
+                    format(Sys.time(), "%H:%M:%S"), elapsed_sec, cfg$max_runtime_sec))
+        return(invisible(list(status = "SLATE_COMPLETE_EXIT", n_live_games = res$n_live_games,
+                              n_new_orders = 0L, orders = tibble())))
+      }
+      Sys.sleep(min(cfg$poll_sec, rem_sec))
+    } else {
+      Sys.sleep(cfg$poll_sec)
+    }
   }
 }
 

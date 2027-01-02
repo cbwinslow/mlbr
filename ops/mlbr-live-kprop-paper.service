@@ -2,7 +2,7 @@
 Description=MLBR Live KXMLBKS Read-Only Paper-Trading Polling Daemon (Dry-Run Only)
 After=network-online.target
 Wants=network-online.target
-# Note: Do NOT attach OnFailure= here because RuntimeMaxSec=46800 sets result=timeout every night at 05:30 UTC.
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=simple
@@ -22,6 +22,7 @@ ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/live_kprop_paper_trader
   --slippage-c 1 \
   --max-contracts 25 \
   --poll-sec 30 \
+  --max-runtime-sec 45000 \
   --pitchnet-shadow \
   --pitchnet-bat-seed \
   --out-dir data/paper_trading

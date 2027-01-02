@@ -23,7 +23,12 @@ test_that("parse_outs_cli_args enforces ADR-045, ADR-086, ADR-090, ADR-102, and 
   expect_error(parse_outs_cli_args(c("--out-dir", "site/leaks")), "ADR-021")
   expect_error(parse_outs_cli_args(c("--out-dir", "../escape")), "ADR-021")
   expect_error(parse_outs_cli_args(c("--side", "bad_side")), "Invalid --side")
+  expect_error(parse_outs_cli_args(c("--max-runtime-sec", "-5")), "--max-runtime-sec")
+  expect_error(parse_outs_cli_args(c("--max-runtime-sec", "45000s")), "--max-runtime-sec")
   expect_error(parse_outs_cli_args(c("--unknown")), "Unknown CLI argument")
+
+  cfg_rt <- parse_outs_cli_args(c("--mode", "live", "--dry-run", "--max-runtime-sec", "45000"))
+  expect_equal(cfg_rt$max_runtime_sec, 45000)
 
   cfg_live_bad <- cfg
   cfg_live_bad$dry_run <- FALSE

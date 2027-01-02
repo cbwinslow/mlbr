@@ -66,6 +66,7 @@ parse_outs_cli_args <- function(args) {
     dry_run                = TRUE,
     once                   = FALSE,
     poll_sec               = 30.0,
+    max_runtime_sec        = NA_real_,
     live_date              = format(Sys.Date(), "%Y-%m-%d"),
     out_dir                = "data/paper_trading",
     ignore_circuit_breaker = FALSE
@@ -91,6 +92,14 @@ parse_outs_cli_args <- function(args) {
     else if (a == "--bankroll")       { cfg$bankroll_init <- suppressWarnings(as.numeric(require_val(a, i))); i <- i + 2L }
     else if (a == "--out-dir")        { cfg$out_dir <- require_val(a, i); i <- i + 2L }
     else if (a == "--poll-sec")       { cfg$poll_sec <- suppressWarnings(as.numeric(require_val(a, i))); i <- i + 2L }
+    else if (a == "--max-runtime-sec"){
+      raw_rt <- require_val(a, i)
+      parsed_rt <- suppressWarnings(as.numeric(raw_rt))
+      if (is.na(parsed_rt) || !is.finite(parsed_rt) || parsed_rt <= 0) {
+        stop("Invalid --max-runtime-sec: must be a positive finite number.", call. = FALSE)
+      }
+      cfg$max_runtime_sec <- parsed_rt; i <- i + 2L
+    }
     else if (a == "--date")           { cfg$live_date <- require_val(a, i); i <- i + 2L }
     else if (a == "--dry-run")        { cfg$dry_run <- TRUE; i <- i + 1L }
     else if (a == "--once")           { cfg$once <- TRUE; i <- i + 1L }
@@ -136,6 +145,10 @@ validate_outs_trader_config <- function(cfg) {
   }
   if (is.na(cfg$poll_sec) || cfg$poll_sec < 10 || cfg$poll_sec > 300) {
     stop("Invalid --poll-sec: must be in [10, 300].", call. = FALSE)
+  }
+  if (is.null(cfg$max_runtime_sec)) cfg$max_runtime_sec <- NA_real_
+  if (!is.na(cfg$max_runtime_sec) && (!is.finite(cfg$max_runtime_sec) || cfg$max_runtime_sec <= 0)) {
+    stop("Invalid --max-runtime-sec: must be a positive finite number.", call. = FALSE)
   }
   if (is.na(cfg$out_dir) || !nzchar(cfg$out_dir) ||
       grepl("^(/|[A-Za-z]:)", cfg$out_dir) ||
@@ -859,6 +872,7 @@ run_live_outs_poll_cycle <- function(cfg,
 run_live_outs_paper_daemon <- function(cfg,
                                        lake = mlbr::default_lake(),
                                        http_get = default_http_get) {
+  t_daemon_start <- proc.time()[["elapsed"]]
   d_today <- as.Date(cfg$live_date)
   out_dir_full <- resolve_outs_safe_out_dir(lake, cfg$out_dir)
 
@@ -932,7 +946,19 @@ run_live_outs_paper_daemon <- function(cfg,
     cat(sprintf("[%s] KXMLBOUTS Poll status=%s | live_games=%d | new_paper_orders=%d\n",
                 format(Sys.time(), "%H:%M:%S"), res$status, res$n_live_games, res$n_new_orders))
     if (isTRUE(cfg$once)) return(invisible(res))
-    Sys.sleep(cfg$poll_sec)
+    if (!is.null(cfg$max_runtime_sec) && !is.na(cfg$max_runtime_sec)) {
+      elapsed_sec <- proc.time()[["elapsed"]] - t_daemon_start
+      rem_sec <- cfg$max_runtime_sec - elapsed_sec
+      if (rem_sec <= 0.0) {
+        cat(sprintf("[%s] KXMLBOUTS end-of-slate clean exit (elapsed=%.0fs >= max_runtime_sec=%.0fs).\n",
+                    format(Sys.time(), "%H:%M:%S"), elapsed_sec, cfg$max_runtime_sec))
+        return(invisible(list(status = "SLATE_COMPLETE_EXIT", n_live_games = res$n_live_games,
+                              n_new_orders = 0L, orders = tibble())))
+      }
+      Sys.sleep(min(cfg$poll_sec, rem_sec))
+    } else {
+      Sys.sleep(cfg$poll_sec)
+    }
   }
 }
 
