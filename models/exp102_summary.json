@@ -1,0 +1,113 @@
+{
+  "experiment_id": "EXP-102",
+  "title": "Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+  "generated_at_utc": "2027-01-02T03:38:50Z",
+  "h1_train_rows": 11303,
+  "h2_test_rows": 10227,
+  "settlement_match_rate": 0.9996,
+  "stage1_hook_brier_h2": 0.0433,
+  "h2_open_quotes_q0": 6134,
+  "h2_open_quotes_q60": 6174,
+  "median_spread_cents": 40,
+  "best_model": "M3_Hook_Spline_GAM",
+  "primary_strategy": "T5_all",
+  "gate_decision": "PAPER_TRACK_2027",
+  "model_eval": [
+    {
+      "model": "M0_Market",
+      "n_quotes": 6134,
+      "n_games": 1118,
+      "logloss": 0.6469,
+      "brier": 0.2281,
+      "ece": 0.0505,
+      "delta_ll_vs_m": 0,
+      "ci_lo_ll": 0,
+      "ci_hi_ll": 0,
+      "p_improve_ll": 0.5
+    },
+    {
+      "model": "M1_Naive_Normal",
+      "n_quotes": 6134,
+      "n_games": 1118,
+      "logloss": 0.7226,
+      "brier": 0.2623,
+      "ece": 0.0882,
+      "delta_ll_vs_m": 0.0758,
+      "ci_lo_ll": 0.061,
+      "ci_hi_ll": 0.0911,
+      "p_improve_ll": 0
+    },
+    {
+      "model": "M2_Hook_Hurdle_Discrete",
+      "n_quotes": 6134,
+      "n_games": 1118,
+      "logloss": 0.6285,
+      "brier": 0.2157,
+      "ece": 0.0471,
+      "delta_ll_vs_m": -0.0183,
+      "ci_lo_ll": -0.0385,
+      "ci_hi_ll": 0.0025,
+      "p_improve_ll": 0.961
+    },
+    {
+      "model": "M3_Hook_Spline_GAM",
+      "n_quotes": 6134,
+      "n_games": 1118,
+      "logloss": 0.6272,
+      "brier": 0.2153,
+      "ece": 0.0505,
+      "delta_ll_vs_m": -0.0197,
+      "ci_lo_ll": -0.0396,
+      "ci_hi_ll": 0.0014,
+      "p_improve_ll": 0.967
+    }
+  ],
+  "primary_q0_1c": [
+    {
+      "model": "M3_Hook_Spline_GAM",
+      "quote": "q0_live",
+      "tier": "T5",
+      "side": "all",
+      "slippage_c": 1,
+      "n_orders": 210,
+      "n_games": 163,
+      "stake_usd": 2267.05,
+      "net_pnl_usd": 232.95,
+      "roi": 0.1028,
+      "roi_ci_lo": -0.0397,
+      "roi_ci_hi": 0.2544,
+      "max_dd": -0.0108,
+      "calmar": 2.1636,
+      "shafer_e_pos": 1.3157,
+      "shafer_e_kill": 0.1558
+    }
+  ],
+  "primary_q60_1c": [
+    {
+      "model": "M3_Hook_Spline_GAM",
+      "quote": "q0_to_q60_exec",
+      "tier": "T5",
+      "side": "all",
+      "slippage_c": 1,
+      "n_orders": 189,
+      "n_games": 149,
+      "stake_usd": 2150.17,
+      "net_pnl_usd": 142.83,
+      "roi": 0.0664,
+      "roi_ci_lo": -0.0889,
+      "roi_ci_hi": 0.2258,
+      "max_dd": -0.0129,
+      "calmar": 1.1096,
+      "shafer_e_pos": 1.1852,
+      "shafer_e_kill": 0.2516
+    }
+  ],
+  "cross_prop_overlap_games": 97,
+  "cross_prop_pnl_corr": -0.0566,
+  "cross_prop_roi_corr": -0.0398,
+  "ks_h2_pnl_usd": 3157.22,
+  "outs_h2_pnl_usd": 232.95,
+  "comb_h2_pnl_usd": 3390.17,
+  "comb_h2_max_dd": -0.0358,
+  "runtime_sec": 292.8
+}

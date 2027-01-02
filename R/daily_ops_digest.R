@@ -70,7 +70,7 @@ parse_digest_args <- function(args) {
     season           = default_mlb_season(today_et),
     paper_dir        = "data/paper_trading",
     ticks_dir        = "data/raw/markets_history/kalshi/live_l1_ticks",
-    series           = c("KXMLBKS", "KXMLBHIT", "KXMLBHR", "KXMLBF5TOTAL", "KXMLBGAME"),
+    series           = c("KXMLBKS", "KXMLBOUTS", "KXMLBHIT", "KXMLBHR", "KXMLBF5TOTAL", "KXMLBGAME"),
     poll_sec         = 1.0,
     stale_hours      = 24.0,
     skip_live_venues = FALSE,

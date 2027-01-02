@@ -5237,5 +5237,51 @@
       "site/analyses/94_pecota_bio_v4_polymarket_futures.qmd",
       "workbooks/lab94_pecota_bio_v4_polymarket_futures.R"
     ]
+  },
+  {
+    "id": "EXP-102",
+    "title": "Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine",
+    "tier": 5,
+    "tier_name": "Level 5: Betting Markets & Staking",
+    "status": "VALIDATED",
+    "updated_at": "2027-01-02 03:40:12 UTC",
+    "summary": "Discrete hurdle survival (M3_Hook_Spline_GAM, selected strictly via H1 5-fold CV) evaluated OOS on 6,134 locked 2026 H2 KXMLBOUTS live quotes (99.96% settlement match). Beats M0_Market by -197 bps Log-Loss (0.627 vs 0.647, Brier 0.215 vs 0.228); earns +10.3% ROI (+$233, n=210, MaxDD -1.08%, E_pos=1.32, E_kill=0.156) on pre-registered T5_all (+1c IOC, Q_max=25), retains +6.64% ROI (+$143) under two-stage q0->q60 60s delay, earns +27.6% ROI (95% CI [+3.2%, +52.6%], Calmar 8.90) on T6_all, and shows -0.057 game PnL correlation vs KXMLBKS M4 (+$3,390 combined). Queued PAPER_TRACK_2027 in 6-series L1 tick logger.",
+    "hypotheses": [
+      "H1: Hook-coupled discrete hurdle survival (M3_Hook_Spline_GAM) beats naive non-hook normal survival (M1) and M0_Market on locked 2026 H2 KXMLBOUTS Log-Loss",
+      "H2: Pre-registered T5_all (+1c IOC, Q_max=25, 0.5x fee) retains positive net ROI under two-stage q0->q60 latency delay",
+      "H3: KXMLBOUTS live returns diversify KXMLBKS M4 T5_NO_Only with low/negative game-level correlation"
+    ],
+    "formulas": ["P(O_final >= S | X_t) = (1 - p_hook_next(X_t)) * P(O_rem >= S - O_obs | returns, X_t)", "Z_g = pnl_g / sum(contracts_g) in [-1, 1]; E_pos = prod(1 + 0.05 * Z_g); E_kill = prod(1 - 0.20 * Z_g)"],
+    "metrics": {
+      "h2_open_quotes": 6134,
+      "settlement_match_rate": 0.9996,
+      "m3_logloss": 0.627,
+      "m0_market_logloss": 0.6467,
+      "delta_ll_bps": -197,
+      "t5_all_1c_orders": 210,
+      "t5_all_1c_pnl_usd": 233,
+      "t5_all_1c_roi": 0.103,
+      "t5_all_q60_roi": 0.0664,
+      "t6_all_1c_roi": 0.276,
+      "t6_all_calmar": 8.9,
+      "shafer_e_pos": 1.32,
+      "shafer_e_kill": 0.156,
+      "cross_prop_pnl_corr": -0.057,
+      "gate_decision": "PAPER_TRACK_2027"
+    },
+    "features": [
+      "pitches_so_far",
+      "pitches_per_out",
+      "dv_ff",
+      "dv_ff_in_game",
+      "drel_drift",
+      "bp_pitches_3d",
+      "bp_pitches_7d",
+      "dyn_outs_mu",
+      "p_hook_next",
+      "rem_inns",
+      "r_mod3"
+    ],
+    "artifacts": ["specs/102_pitcher_outs_prop_engine.md", "models/102_pitcher_outs_prop_engine.R", "models/exp102_summary.json", "data/processed/exp102_kxmlbouts_model_eval.parquet", "data/processed/exp102_kxmlbouts_strategy_grid.parquet", "site/analyses/97_pitcher_outs_prop_engine.qmd", "workbooks/lab97_pitcher_outs_prop_engine.R", "site/workbooks/lab97_pitcher_outs_prop_engine.qmd"]
   }
 ]

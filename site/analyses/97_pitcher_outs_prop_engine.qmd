@@ -1,0 +1,116 @@
+---
+title: "97. Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine (EXP-102)"
+subtitle: "Discrete-Time Hurdle Survival, Two-Stage Execution Latency, and Cross-Prop Hedge Diversification"
+date: "2027-01-02"
+categories: [Tier-5, Live-Markets, Survival-Analysis, KXMLBOUTS, Q-CRISP]
+---
+
+## 1. Research Motivation & Literature Grounding
+
+In `EXP-047` through `EXP-099`, the `mlbr` live `KXMLBKS` (Pitcher Strikeouts) engine proved that coupling end-of-inning manager hook hazard with pitch-level biomechanical fatigue and bullpen workload produces durable, risk-adjusted taker alpha (`+$3,157` in `2026` H2 `M4 T5_NO_Only`, MaxDD `-3.32%`). A natural Tier-5 expansion is **Kalshi Pro Baseball Outs Recorded (`KXMLBOUTS`)**, where the **managerial hook IS the entire random variable** rather than an upper bound on strikeout rate.
+
+Our discrete-time hurdle survival formulation is grounded in four peer-reviewed and quantitative references from the local Knowledge Base (`/srv/kb`):
+
+- **Pitch-Level Arm Fatigue (`[Burris 2018, 94b7b64d527d0532]`):** Treats every thrown pitch as a cumulative fatigue toxin driving fastball velocity decay (`dv_ff`, `dv_ff_in_game`) and release-point drift (`drel_drift`), which managers monitor closely when deciding whether to send a starter out for the next frame.
+- **Discrete-Time Survival & Proper Scoring (`[Kvamme 2019, 8e47b943cd5e3db0]`):** Establishes discrete-time hazard modeling and strictly proper Brier/Log-Loss evaluation over censored/step-function event times.
+- **Longitudinal Landmarking Survival (`[Lee 2019, be88ab75a5e2c56b]`):** Formalizes dynamic landmarking predictions updated at sequential checkpoints ($I \in \{1, 2, 3, 4, 5\}$) as new pitch-count, score-state, and fatigue covariates arrive.
+- **Cross-Contract Jump-Diffusion Covariance (`[Dalen 2025, 96fcab04d395d703]`):** Characterizes cross-contract covariance $\beta_{i \leftarrow j}$ across correlated binary prediction markets, motivating our joint portfolio audit of `KXMLBOUTS` alongside `KXMLBKS`.
+
+---
+
+## 2. Data, Temporal Split & Microstructure Audit
+
+- **Live Pitch Telemetry (`2026`):** `data/raw/mlbmeta/live_pitch_timestamps/season=2026/` partitioned strictly chronologically into **H1 Training** (`game_date < 2026-07-01`: `11,303` end-of-inning checkpoints across `2,543` starts) and **Locked H2 OOS Test** (`game_date >= 2026-07-01`: `10,227` checkpoints across `2,348` starts). Zero `KXMLBOUTS` market data enters H1 training.
+- **Kalshi `KXMLBOUTS` Market & Candle Archive:** `2,327` settled `2026` H2 contracts (`1,260` MLB games, `0.5x` quadratic taker fee per `ADR-023`, balanced `49.89%` YES settlement rate) and `754,539` minute-level candles (`730,081` clean two-sided quotes).
+- **Deterministic Settlement Integrity Check:** Starter outs computed as $\sum_I (\max(\text{outs\_after}) - \min(\text{outs\_before}))$ matched Kalshi settled `y_out` on **`99.96%` (`9,385 / 9,389`)** of matched checkpoint-strike pairs.
+- **Live Microstructure Reality Check:** While overall pre-game + live `KXMLBOUTS` candles show a `1¢` median spread, **live in-game end-of-inning checkpoints (`n = 6,134` open quotes across `1,118` games)** exhibit a **`40.0¢` median spread**, restricting liquid Tier `T5` (`spread <= 6¢`) executions to `210` orders (`163` games).
+
+---
+
+## 3. Mathematical Architecture (Discrete Hurdle Survival)
+
+Because managers overwhelmingly pull starters **between innings**, remaining outs $O_{\text{rem}} = O_{\text{final}} - O_{\text{obs}}(I)$ exhibits a sharp point mass at $0$ and discrete clustering at multiples of $3$:
+
+$$P(O_{\text{final}} \ge S \mid X_t) = \begin{cases} 1, & S \le O_{\text{obs}}(I) \\ (1 - \hat{p}_{\text{hook,next}}(X_t)) \cdot \hat{P}(O_{\text{rem}} \ge S - O_{\text{obs}}(I) \mid \text{returns}, X_t), & S > O_{\text{obs}}(I) \end{cases}$$
+
+1. **Stage 1 (`p_hook_next`):** Logistic between-inning hook hazard trained on H1 with 5-fold date-grouped cross-fitting (`H2 Brier = 0.0433` vs base rate `0.068`), incorporating pitch count, inning interaction, `pitches_per_out`, current-inning stress, Statcast biomechanical deltas (`dv_ff`, `dv_ff_in_game`, `dext_ff`, `drel_drift`), bullpen 3d/7d workload, and strictly causal prior outs/start (`dyn_outs_mu`, computed over all starts including `< 1.0 IP` early blowups to eliminate survivorship bias).
+2. **Stage 2 (`M2_Hook_Hurdle_Discrete` vs `M3_Hook_Spline_GAM`):** Fitted on `190,854` H1 returning `(checkpoint × r)` pairs ($r \in \{1, \dots, 18\}$) with inning-boundary indicators (`rem_inns`, `r_mod3`) and natural-spline pitch-count cliff interactions (`ns(r, 4) * ns(pitches_so_far, 4)`).
+3. **Zero-Leakage Model & Rule Selection:** `M3_Hook_Spline_GAM` beat `M2` strictly on **H1 5-fold date-grouped CV Log-Loss** (`0.25457` vs `0.25697`), and **`T5_all`** (symmetric two-sided taker) was pre-registered in `specs/102_pitcher_outs_prop_engine.md` prior to H2 evaluation.
+
+---
+
+## 4. Locked `2026` H2 Proper Scoring & Calibration
+
+```{r}
+#| label: tbl-model-eval
+#| echo: false
+library(arrow); library(dplyr); library(knitr)
+ev <- arrow::read_parquet("../../data/processed/exp102_kxmlbouts_model_eval.parquet")
+ev |>
+  mutate(
+    logloss = round(logloss, 4),
+    brier   = round(brier, 4),
+    ece     = round(ece, 4),
+    delta_ll_bps = round(delta_ll_vs_m * 1e4, 1),
+    ci_bps  = sprintf("[%.1f, %.1f]", ci_lo_ll * 1e4, ci_hi_ll * 1e4)
+  ) |>
+  select(Model = model, Quotes = n_quotes, Games = n_games, LogLoss = logloss,
+         Brier = brier, ECE = ece, `Delta LL (bps)` = delta_ll_bps, `95% Cluster CI (bps)` = ci_bps) |>
+  kable()
+```
+
+- **Key Finding:** The naive non-hook baseline (`M1_Naive_Normal`) is crushed by the market (`+758 bps` worse Log-Loss, `p < 0.001`). By contrast, **`M3_Hook_Spline_GAM` beats `M0_Market` by `-197 bps` Log-Loss (`0.627` vs `0.647`) and `-130 bps` Brier (`0.215` vs `0.228`)** across `6,134` live H2 quotes (`95%` game-clustered CI `[-396, +14] bps`).
+
+![EXP-102 KXMLBOUTS Live Survival Calibration](../assets/fig_102_outs_survival_calibration.png)
+
+---
+
+## 5. Tier-5 Execution Replay, Latency Stress & Cross-Prop Hedge
+
+All execution replays enforce `ADR-023` (`0.5x` exact order-level fee), `ADR-086` (`+1¢`/`+2¢` IOC), `ADR-090` (`Q_max = 25`, strict `t = 0` `0.02x` Kelly / `0.50%` cap / `25%` daily risk), a **two-stage `q0 → q60` execution latency stress test**, and **payout-normalized game-clustered Shafer martingales** ($Z_g = \text{pnl}_g / \sum \text{contracts}_g \in [-1, 1]$ so $1 \pm \lambda Z_g > 0$ strictly with zero clamping per `ADR-085`).
+
+```{r}
+#| label: tbl-strategy-grid
+#| echo: false
+sg <- arrow::read_parquet("../../data/processed/exp102_kxmlbouts_strategy_grid.parquet")
+sg |>
+  mutate(
+    stake_usd   = round(stake_usd, 0),
+    net_pnl_usd = round(net_pnl_usd, 1),
+    roi_pct     = sprintf("%+.2f%%", roi * 100),
+    ci_pct      = sprintf("[%+.1f%%, %+.1f%%]", roi_ci_lo * 100, roi_ci_hi * 100),
+    max_dd_pct  = sprintf("%.2f%%", max_dd * 100),
+    calmar      = round(calmar, 2),
+    e_pos       = round(shafer_e_pos, 2),
+    e_kill      = round(shafer_e_kill, 3)
+  ) |>
+  select(Model = model, Quote = quote, Tier = tier, Side = side, Slip = slippage_c,
+         Orders = n_orders, `Net PnL ($)` = net_pnl_usd, ROI = roi_pct, `95% CI` = ci_pct,
+         MaxDD = max_dd_pct, Calmar = calmar, `E_pos` = e_pos, `E_kill` = e_kill) |>
+  kable()
+```
+
+![EXP-102 KXMLBOUTS Strategy Grid ROI & 95% CI](../assets/fig_102_kxmlbouts_equity_and_slippage.png)
+
+### Cross-Prop Diversification vs. `KXMLBKS` (`[Dalen 2025]`)
+
+On `97` overlapping `2026` H2 games, **`KXMLBOUTS M3 T5_all` (`+$233`, MaxDD `-1.08%`) is slightly negatively correlated with `KXMLBKS M4 T5_NO_Only` (`+$3,157`, MaxDD `-3.32%`)**: **`Game PnL corr = -0.057`**, **`Game ROI corr = -0.040`**, lifting combined H2 paper PnL to **`+$3,390`** (`MaxDD -3.58%`). Mechanistically, `KXMLBOUTS` derives most of its edge on `YES` outs (`+12.0%` ROI) when efficient starters survive deep into games, naturally hedging `KXMLBKS NO` strikeout exposure when a starter is not hooked early.
+
+![EXP-102 Cross-Prop Portfolio Equity](../assets/fig_102_outs_vs_ks_correlation.png)
+
+---
+
+## 6. Independent Adversarial Audit & Risks
+
+An independent read-only adversarial audit flagged `2 BLOCKING`, `2 MAJOR`, and `3 MINOR` issues — all resolved and re-verified before publication:
+- Replaced stake-normalized clamped `g_roi` with exact payout-normalized $Z_g = \text{pnl}_g / \sum \text{contracts}_g \in [-1, 1]$ for mathematically valid `ADR-085` Shafer martingales (`E_pos = 1.32`, `E_kill = 0.156`).
+- Eliminated H2 selection leakage by choosing `M3` vs `M2` strictly on H1 5-fold CV and pre-registering `T5_all`.
+- Upgraded `q60` stress testing to a true two-stage `q0 → q60` execution replay (`+$143`, `+6.64%` ROI retained after a 60-second fill delay), moved side filtering ahead of deduplication, and removed `< 1.0 IP` survivorship bias from `dyn_outs_mu`.
+
+---
+
+## 7. Honest Promotion Gate Verdict (`ADR-102`)
+
+- **Verdict:** **`PAPER_TRACK_2027`** (`w_kxmlbouts_live_cash = 0` for Opening Day; `100%` live cash remains in `KXMLBKS`).
+- **Rationale:** `M3_Hook_Spline_GAM` delivers strong point-estimate alpha (`-197 bps` Log-Loss, `+10.3%` `T5_all` ROI, `+27.6%` `T6_all` ROI with strictly positive 95% CI `[+3.2%, +52.6%]`, `+6.64%` under 60s delay) and near-zero correlation (`-0.057`) with `KXMLBKS`, but thin live in-game liquidity (`40¢` median spread, `n = 210` `T5` orders) leaves the primary `T5_all` 95% CI (`[-4.0%, +25.4%]`) and `E_pos = 1.32` below our strict `PROMOTE_LIVE` bar (`E_pos >= 2.0` and CI lower bound `> 0`).
+- **Operational Action:** `KXMLBOUTS` is now wired into `ops/mlbr-live-l1-ticks.service` and `R/daily_ops_digest.R` to capture sub-second `2027` Spring Training & Opening Day L1 depth and re-test promotion once `n >= 400` live paper orders accumulate.

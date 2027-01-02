@@ -6,7 +6,19 @@ These `systemd` user-unit templates run `R/live_kprop_paper_trader.R` in strictl
 - **Privacy Guard (`ADR-021`):** Writes ledgers exclusively to gitignored `data/paper_trading/`.
 - **Risk & Depth Guardrails:** `T5`, `NO_Only`, `0.02x` Kelly, `0.50%` per-checkpoint cap, `25%` causal intraday max-daily-risk, `+1c` default slippage with hard `<= 2c` live IOC cap & `<= 60s` latency budget (`ADR-086`), top-of-book `yes_bid_size_fp` / `yes_ask_size_fp` depth capping, and start-clustered Shafer martingale monitoring (`mlbr_clustered_evalue_test()`, `ADR-085`).
 
-## Optional Installation on `cbwdellr720` (User Service)
+## Reproducible Installation & Platform Support (Linux / WSL2 / macOS)
+
+All `systemd` user-unit templates live in this tracked `ops/` directory (including `mlbr-market-archive.{service,timer}`, `mlbr-roster-snapshot.{service,timer}`, `mlbr-daily-ops-digest.{service,timer}`, `mlbr-live-timestamps-ingest.{service,timer}`, `mlbr-live-kprop-settle.{service,timer}`, `mlbr-live-kprop-paper.{service,timer}`, and `mlbr-live-l1-ticks.service`) so any contributor can reproduce the exact same automation from git.
+
+- **Tier-1 Platform:** Linux (including Windows via **WSL2**). Install and enable timers with automatic checkout-path substitution via:
+  ```bash
+  bash ops/install_user_timers.sh --offseason   # Weekly roster snapshot + daily ops digest
+  bash ops/install_user_timers.sh --inseason    # Adds live timestamps ingest, settle, and paper trader
+  bash ops/install_user_timers.sh --dry-run     # Preview without modifying ~/.config/systemd/user/
+  ```
+- **Best-Effort Analytics Platform:** macOS (and native Windows R/Python) can run all R/Python analytics, DuckDB queries, and CLI scripts directly by setting `MLBR_LAKE_ROOT`; replace `systemd` timers with `launchd` or `cron` invoking the exact same `Rscript`/`python3` commands.
+
+## Optional Manual Installation on `cbwdellr720` (User Service)
 
 ```bash
 mkdir -p ~/.config/systemd/user

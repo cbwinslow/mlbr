@@ -259,6 +259,8 @@ website:
               href: workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.qmd
             - text: "Lab 96: Live 2027 Offseason Roster Refresh"
               href: workbooks/lab96_live_2027_roster_refresh.qmd
+            - text: "Lab 97: KXMLBOUTS Hook-Coupled Live Prop Engine"
+              href: workbooks/lab97_pitcher_outs_prop_engine.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -455,6 +457,8 @@ website:
               href: analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd
             - text: "96. Live 2027 Offseason Roster Refresh & Rescore (EXP-100)"
               href: analyses/96_live_2027_roster_refresh.qmd
+            - text: "97. KXMLBOUTS Hook-Coupled Live Prop Engine (EXP-102)"
+              href: analyses/97_pitcher_outs_prop_engine.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

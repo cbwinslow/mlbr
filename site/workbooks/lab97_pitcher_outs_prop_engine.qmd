@@ -1,0 +1,42 @@
+---
+title: "Lab 97: Pitcher Outs Recorded (KXMLBOUTS) Hook-Coupled Live Prop Engine"
+subtitle: "Hands-On Walkthrough of Discrete Hurdle Survival & Payout-Normalized Shafer Martingales (EXP-102)"
+date: "2027-01-02"
+categories: [Workbook, Tier-5, KXMLBOUTS, Survival-Analysis]
+---
+
+## Objective
+
+This companion lab walks through the audited Gold outputs of **Study 97 (`EXP-102`)** — comparing naive non-hook survival (`M1`) against our hook-coupled spline GAM (`M3`), inspecting the two-stage `q0 → q60` latency stress grid, and verifying the payout-normalized `ADR-085` Shafer martingale bound.
+
+Run the standalone script directly from the `mlbr` root:
+
+```bash
+Rscript workbooks/lab97_pitcher_outs_prop_engine.R
+```
+
+## 1. Load & Audit Locked `2026` H2 Proper Scoring
+
+```{r}
+library(arrow)
+library(dplyr)
+
+lake <- mlbr::default_lake()
+model_eval <- arrow::read_parquet(file.path(lake, "data/processed/exp102_kxmlbouts_model_eval.parquet"))
+model_eval
+```
+
+## 2. Inspect Execution Grid & Two-Stage `q0 → q60` Latency Decay
+
+```{r}
+strategy_grid <- arrow::read_parquet(file.path(lake, "data/processed/exp102_kxmlbouts_strategy_grid.parquet"))
+strategy_grid |>
+  select(model, quote, tier, side, slippage_c, n_orders, net_pnl_usd, roi, roi_ci_lo, roi_ci_hi, shafer_e_pos, shafer_e_kill)
+```
+
+## 3. Reload Saved Dark Cyber Calibration Object (`.rds`)
+
+```{r}
+p_cal <- readRDS(file.path(lake, "models/fig_102_outs_survival_calibration.rds"))
+p_cal
+```

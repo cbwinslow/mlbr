@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily mlbr Market & Lineup Snapshot Archiver (16:30 & 22:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 16:30:00
+OnCalendar=*-*-* 22:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

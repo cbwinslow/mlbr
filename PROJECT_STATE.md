@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2027-01-02
 > **Canonical Workspace:** `/mnt/storage/Rprojects/mlbr` (homelab `cbwdellr720` — never clone on Windows `cbwwin`)
-> **Branch / Sync:** `main` synced with `origin/main` & `gh-pages` live | `pkg/mlbr v0.5.1` (`0/0/0` `R CMD check`) | **96/96** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity | **Linear:** `P-CLO-6`
+> **Branch / Sync:** `main` synced with `origin/main` & `gh-pages` live | `pkg/mlbr v0.5.1` (`0/0/0` `R CMD check`) | **97/97** Q-CRISP Studies ↔ Work-Along Labs 1:1 parity | **Linear:** `P-CLO-6`
 
 ---
 

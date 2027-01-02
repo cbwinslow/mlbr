@@ -1,0 +1,8 @@
+[Unit]
+Description=mlbr Passive Daily MLB Lineup & Prediction Market Snapshot Archiver
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+ExecStart=/usr/bin/python3 /mnt/storage/Rprojects/mlbr/R/ingest/archive_market_snapshots.py --lake /mnt/storage/Rprojects/mlbr

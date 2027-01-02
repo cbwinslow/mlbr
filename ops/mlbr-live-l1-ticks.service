@@ -9,9 +9,9 @@ WorkingDirectory=/mnt/storage/Rprojects/mlbr
 Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
 Environment=TZ=America/New_York
 # Strictly read-only public REST endpoints; writes ZSTD Parquet to gitignored data/raw/markets_history/kalshi/live_l1_ticks/
-# Captures KXMLBKS (ADR-090 live cash) + KXMLBHIT/KXMLBHR/KXMLBF5TOTAL/KXMLBGAME (ADR-094/095/096 2027 paper-track queue)
+# Captures KXMLBKS (ADR-090 live cash) + KXMLBOUTS/KXMLBHIT/KXMLBHR/KXMLBF5TOTAL/KXMLBGAME (ADR-094/095/096/102 2027 paper-track queue)
 ExecStart=/usr/bin/python3 /mnt/storage/Rprojects/mlbr/R/ingest/log_live_l1_ticks.py \
-  --series KXMLBKS,KXMLBHIT,KXMLBHR,KXMLBF5TOTAL,KXMLBGAME \
+  --series KXMLBKS,KXMLBOUTS,KXMLBHIT,KXMLBHR,KXMLBF5TOTAL,KXMLBGAME \
   --poll-sec 1.0 \
   --flush-sec 30
 Restart=no
