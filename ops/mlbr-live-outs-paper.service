@@ -2,6 +2,7 @@
 Description=MLBR Live KXMLBOUTS Read-Only Paper-Trading Polling Daemon (ADR-102 PAPER_TRACK_2027)
 After=network-online.target
 Wants=network-online.target
+# Note: Do NOT attach OnFailure= here because RuntimeMaxSec=46800 sets result=timeout every night at 05:30 UTC.
 
 [Service]
 Type=simple

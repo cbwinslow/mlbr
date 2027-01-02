@@ -326,3 +326,48 @@ test_that("check_outs_circuit_breaker halts on payout-normalized Shafer E_kill >
   expect_equal(cb$health$shafer_norm, "payout")
   expect_gte(cb$health$shafer_kill_e, 20.0)
 })
+
+test_that("load_or_fit_outs_model caches daily M3 artifact, hits on identical fingerprint, and invalidates on change", {
+  out_dir <- tempfile("outs_cache_")
+  dir.create(out_dir, recursive = TRUE)
+  d_today <- as.Date("2027-04-10")
+  cache_path <- file.path(out_dir, "cache_m3_outs_2027-04-10.rds")
+
+  # Write a valid cached artifact matching fingerprint (live_date, max_game_date, n_rows, n_games, n_sched_rows, n_folds)
+  fake_live_ts <- tibble(game_pk = c(1L, 2L), game_date = as.Date(c("2027-04-08", "2027-04-09")))
+  fake_sched   <- tibble(game_pk = c(1L, 2L))
+  fp <- list(
+    live_date     = "2027-04-10",
+    max_game_date = "2027-04-09",
+    n_rows        = 2L,
+    n_games       = 2L,
+    n_sched_rows  = 2L,
+    n_folds       = 5L,
+    model_version = "M3_Hook_Spline_GAM_v1"
+  )
+  fake_obj <- list(
+    fingerprint     = fp,
+    fit_obj         = list(model_name = "M3_Hook_Spline_GAM", fit_hook = list(), fit_m3 = list(), n_train = 100L, n_ret = 1000L),
+    sp_prior_latest = tibble(sp_mlbam = 543037L, n_starts = 3L, dyn_outs_mu = 16.5)
+  )
+  saveRDS(fake_obj, cache_path)
+
+  # 1. Exact fingerprint -> cache hit (from_cache = TRUE)
+  hit <- load_or_fit_outs_model(fake_live_ts, fake_sched, d_today, out_dir, n_folds = 5L)
+  expect_true(hit$from_cache)
+  expect_equal(hit$fit_obj$n_train, 100L)
+  expect_equal(hit$sp_prior_latest$dyn_outs_mu[1], 16.5)
+
+  # 2. Schedule change invalidates fingerprint -> misses cache and enters build_outs_training_checkpoints()
+  expect_error(
+    load_or_fit_outs_model(fake_live_ts, bind_rows(fake_sched, tibble(game_pk = 3L)), d_today, out_dir, n_folds = 5L),
+    "inning"
+  )
+
+  # 3. Corrupt cache file must NOT crash in readRDS; falls through cleanly to build_outs_training_checkpoints()
+  writeLines("corrupt rds bytes", cache_path)
+  expect_error(
+    load_or_fit_outs_model(fake_live_ts, fake_sched, d_today, out_dir, n_folds = 5L),
+    "inning"
+  )
+})

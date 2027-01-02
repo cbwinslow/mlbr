@@ -2,6 +2,7 @@
 Description=MLBR Daily Live Pitch-Telemetry Ingest (read-only MLB StatsAPI)
 After=network-online.target
 Wants=network-online.target
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=oneshot

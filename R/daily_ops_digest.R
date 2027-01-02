@@ -62,6 +62,9 @@ if (!exists("compute_paper_health", mode = "function")) {
 if (!exists("fetch_polymarket_mlb_markets", mode = "function")) {
   source(resolve_repo_file("R/ingest/venue_adapters.R"), local = FALSE)
 }
+if (!exists("send_ops_alert", mode = "function")) {
+  source(resolve_repo_file("R/ops_alert.R"), local = FALSE)
+}
 
 parse_digest_args <- function(args) {
   today_et <- as.Date(format(Sys.time(), tz = "America/New_York", "%Y-%m-%d"))
@@ -74,6 +77,8 @@ parse_digest_args <- function(args) {
     poll_sec         = 1.0,
     stale_hours      = 24.0,
     skip_live_venues = FALSE,
+    alert_always     = FALSE,
+    no_alert         = FALSE,
     out_json         = NULL,
     out_md           = NULL
   )
@@ -112,6 +117,10 @@ parse_digest_args <- function(args) {
       cfg$stale_hours <- suppressWarnings(as.numeric(require_val(a, i))); i <- i + 2L
     } else if (a == "--skip-live-venues") {
       cfg$skip_live_venues <- TRUE; i <- i + 1L
+    } else if (a == "--alert-always") {
+      cfg$alert_always <- TRUE; i <- i + 1L
+    } else if (a == "--no-alert") {
+      cfg$no_alert <- TRUE; i <- i + 1L
     } else if (a == "--out-json") {
       cfg$out_json <- require_val(a, i); i <- i + 2L
     } else if (a == "--out-md") {
@@ -804,7 +813,9 @@ atomic_write_text <- function(text, path) {
 run_daily_ops_digest <- function(args = commandArgs(trailingOnly = TRUE),
                                  lake_root = NULL,
                                  now_utc = Sys.time(),
-                                 http_get = default_venue_http_get) {
+                                 http_get = default_venue_http_get,
+                                 webhook_url = Sys.getenv("MLBR_ALERT_WEBHOOK_URL", ""),
+                                 alert_http_post = default_alert_http_post) {
   cfg <- parse_digest_args(args)
   if (is.null(lake_root)) {
     lake_root <- if (nzchar(Sys.getenv("MLBR_LAKE_ROOT", ""))) {
@@ -817,6 +828,42 @@ run_daily_ops_digest <- function(args = commandArgs(trailingOnly = TRUE),
   out_md   <- validate_digest_out_path(cfg$out_md,   lake_root)
 
   digest <- build_daily_ops_digest(cfg, lake_root = lake_root, now_utc = now_utc, http_get = http_get)
+
+  should_alert <- !isTRUE(cfg$no_alert) && (
+    digest$overall_status %in% c("HALT", "WARN") || isTRUE(cfg$alert_always)
+  )
+  alert_res <- if (should_alert) {
+    pt  <- digest$paper_trader
+    pto <- digest$paper_trader_outs
+    tk  <- digest$l1_ticks
+    br_bad <- digest$bronze_snapshots$dataset[digest$bronze_snapshots$status %in% c("WARN", "MISSING")]
+    msg_lines <- c(
+      sprintf("Date: %s | Season: %d | Overall: %s", digest$target_date, digest$season, digest$overall_status),
+      sprintf("KXMLBKS: %s (PnL $%.2f, kill_E=%.2f)", pt$status, pt$cum_pnl_usd, pt$shafer_kill_e),
+      sprintf("KXMLBOUTS: %s (PnL $%.2f, kill_E=%.2f)", pto$status, pto$cum_pnl_usd, pto$shafer_kill_e),
+      sprintf("L1 Ticks: %s | Bronze issues: %s", tk$status, if (length(br_bad) > 0L) paste(br_bad, collapse = ",") else "none")
+    )
+    res_a <- tryCatch(
+      send_ops_alert(
+        severity    = if (digest$overall_status == "HALT") "HALT" else if (digest$overall_status == "WARN") "WARN" else "INFO",
+        title       = sprintf("Daily Ops Digest %s (%s)", digest$overall_status, digest$target_date),
+        message     = paste(msg_lines, collapse = "\n"),
+        webhook_url = webhook_url,
+        http_post   = alert_http_post
+      ),
+      error = function(e) {
+        list(status = "ERROR", format = "unknown", target = "", message = scrub_alert_text(conditionMessage(e)))
+      }
+    )
+    if (identical(res_a$status, "ERROR")) {
+      warning(sprintf("Daily ops alert failed (non-fatal): %s", res_a$message), call. = FALSE)
+    }
+    res_a
+  } else {
+    list(status = "NOT_TRIGGERED", format = "none", target = "", message = "Overall status does not require alert.")
+  }
+  digest$alert_status <- alert_res$status
+
   md_txt <- format_daily_ops_digest_md(digest)
 
   if (!is.null(out_json)) {
@@ -825,7 +872,7 @@ run_daily_ops_digest <- function(args = commandArgs(trailingOnly = TRUE),
   if (!is.null(out_md)) {
     atomic_write_text(md_txt, out_md)
   }
-  invisible(list(digest = digest, markdown = md_txt, out_json = out_json, out_md = out_md))
+  invisible(list(digest = digest, markdown = md_txt, alert = alert_res, out_json = out_json, out_md = out_md))
 }
 
 if (sys.nframe() == 0L) {

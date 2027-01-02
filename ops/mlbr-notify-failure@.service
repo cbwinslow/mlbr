@@ -1,0 +1,19 @@
+[Unit]
+Description=MLBR systemd Unit Failure Alert Notifier (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=R_LIBS_USER=/mnt/storage/R/library
+# Optional: put MLBR_ALERT_WEBHOOK_URL=... in ~/.config/mlbr/alerts.env (mode 0600, gitignored)
+EnvironmentFile=-%h/.config/mlbr/alerts.env
+TimeoutStartSec=30
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ops_alert.R \
+  --severity ERROR \
+  --title "systemd unit failed: %i" \
+  --message "MLBR systemd user service %i exited with failure on host %H. Inspect with: journalctl --user -u %i -n 50"
+StandardOutput=journal
+StandardError=journal

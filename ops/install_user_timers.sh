@@ -55,6 +55,22 @@ fi
 # Escape &, |, and \ for safe sed replacement
 ESCAPED_ROOT="$(printf '%s' "$REPO_ROOT" | sed -e 's/[\\&|]/\\&/g')"
 
+# Install OnFailure alert notifier template service (no timer)
+NOTIFY_SRC="$REPO_ROOT/ops/mlbr-notify-failure@.service"
+NOTIFY_DST="$SYSTEMD_DIR/mlbr-notify-failure@.service"
+if [[ ! -f "$NOTIFY_SRC" ]]; then
+  echo "ERROR: Missing tracked template $NOTIFY_SRC" >&2
+  exit 1
+fi
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  echo "[dry-run] install $NOTIFY_SRC -> $NOTIFY_DST (root=$REPO_ROOT)"
+else
+  tmp_dst="$(mktemp "${NOTIFY_DST}.tmp.XXXXXX")"
+  sed "s|/mnt/storage/Rprojects/mlbr|${ESCAPED_ROOT}|g" "$NOTIFY_SRC" > "$tmp_dst"
+  mv -f "$tmp_dst" "$NOTIFY_DST"
+  echo "[installed] $NOTIFY_DST"
+fi
+
 for unit in "${UNITS[@]}"; do
   for ext in service timer; do
     src="$REPO_ROOT/ops/${unit}.${ext}"

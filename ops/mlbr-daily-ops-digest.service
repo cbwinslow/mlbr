@@ -2,6 +2,7 @@
 Description=MLBR Unified Daily Ops Health & Multi-Venue Digest (Read-Only, EXP-101)
 After=network-online.target
 Wants=network-online.target
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=oneshot
@@ -9,6 +10,7 @@ WorkingDirectory=/mnt/storage/Rprojects/mlbr
 Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
 Environment=R_LIBS_USER=/mnt/storage/R/library
 Environment=TZ=America/New_York
+EnvironmentFile=-%h/.config/mlbr/alerts.env
 # Strictly read-only; writes ADR-021-guarded aggregate digest to gitignored data/paper_trading/
 ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/daily_ops_digest.R \
   --out-json data/paper_trading/daily_ops_digest_latest.json \

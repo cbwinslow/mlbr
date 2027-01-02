@@ -1,6 +1,7 @@
 [Unit]
 Description=mlbr Passive Daily MLB Lineup & Prediction Market Snapshot Archiver
 After=network-online.target
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=oneshot

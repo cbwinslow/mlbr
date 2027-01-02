@@ -419,6 +419,60 @@ fit_live_outs_model <- function(tr_chk, n_folds = 5L) {
   )
 }
 
+load_or_fit_outs_model <- function(live_ts, sched, d_today, out_dir_full, n_folds = 5L) {
+  d_str <- format(as.Date(d_today), "%Y-%m-%d")
+  gd_ok <- if (nrow(live_ts) > 0L && "game_date" %in% names(live_ts)) {
+    g <- as.Date(live_ts$game_date)
+    g[!is.na(g)]
+  } else as.Date(character())
+  max_gd <- if (length(gd_ok) > 0L) format(max(gd_ok), "%Y-%m-%d") else "none"
+  n_games <- if (nrow(live_ts) > 0L && "game_pk" %in% names(live_ts)) as.integer(dplyr::n_distinct(live_ts$game_pk)) else 0L
+  fp <- list(
+    live_date     = d_str,
+    max_game_date = max_gd,
+    n_rows        = as.integer(nrow(live_ts)),
+    n_games       = n_games,
+    n_sched_rows  = as.integer(nrow(sched)),
+    n_folds       = as.integer(n_folds),
+    model_version = "M3_Hook_Spline_GAM_v1"
+  )
+  cache_path <- file.path(out_dir_full, sprintf("cache_m3_outs_%s.rds", d_str))
+
+  if (file.exists(cache_path) && !nzchar(suppressWarnings(Sys.readlink(cache_path)))) {
+    cached <- tryCatch(readRDS(cache_path), error = function(e) NULL)
+    if (is.list(cached) && identical(cached$fingerprint, fp) &&
+        is.list(cached$fit_obj) && all(c("fit_hook", "fit_m3") %in% names(cached$fit_obj)) &&
+        is.data.frame(cached$sp_prior_latest) && all(c("sp_mlbam", "dyn_outs_mu") %in% names(cached$sp_prior_latest))) {
+      return(list(
+        fit_obj         = cached$fit_obj,
+        sp_prior_latest = cached$sp_prior_latest,
+        from_cache      = TRUE,
+        cache_path      = cache_path
+      ))
+    }
+  }
+
+  built <- build_outs_training_checkpoints(live_ts, sched)
+  fit_obj <- fit_live_outs_model(built$checkpoints, n_folds = n_folds)
+
+  dir.create(dirname(cache_path), recursive = TRUE, showWarnings = FALSE)
+  tmp_cache <- tempfile("cache_m3_tmp_", tmpdir = dirname(cache_path), fileext = ".rds")
+  tryCatch({
+    saveRDS(list(fingerprint = fp, fit_obj = fit_obj, sp_prior_latest = built$sp_prior_latest), tmp_cache)
+    if (!file.rename(tmp_cache, cache_path)) unlink(tmp_cache)
+  }, error = function(e) {
+    if (file.exists(tmp_cache)) unlink(tmp_cache)
+    warning(sprintf("Could not persist M3 model cache (%s): %s", cache_path, conditionMessage(e)), call. = FALSE)
+  })
+
+  list(
+    fit_obj         = fit_obj,
+    sp_prior_latest = built$sp_prior_latest,
+    from_cache      = FALSE,
+    cache_path      = cache_path
+  )
+}
+
 predict_live_outs_prob <- function(fit_obj, newdata_df) {
   if (is.null(newdata_df) || nrow(newdata_df) == 0L) {
     return(tibble(p_hook_next = numeric(), p_cond = numeric(), p_model = numeric()))
@@ -833,9 +887,11 @@ run_live_outs_paper_daemon <- function(cfg,
     filter(game_date < d_today)
   check_live_inputs(d_today, sched, live_ts, http_get = http_get)
 
-  built <- build_outs_training_checkpoints(live_ts, sched)
-  fit_obj <- fit_live_outs_model(built$checkpoints, n_folds = 5L)
-  cat(sprintf("Fitted %s on %d checkpoints (%d expanded returning rows).\n",
+  loaded <- load_or_fit_outs_model(live_ts, sched, d_today, out_dir_full, n_folds = 5L)
+  fit_obj <- loaded$fit_obj
+  sp_prior_latest <- loaded$sp_prior_latest
+  cat(sprintf("%s %s on %d checkpoints (%d expanded returning rows).\n",
+              if (isTRUE(loaded$from_cache)) "Loaded cached" else "Fitted",
               fit_obj$model_name, fit_obj$n_train, fit_obj$n_ret))
 
   today_sched <- sched |> filter(game_date == d_today)
@@ -863,7 +919,7 @@ run_live_outs_paper_daemon <- function(cfg,
   repeat {
     res <- tryCatch(
       run_live_outs_poll_cycle(
-        cfg, fit_obj, built$sp_prior_latest, bp_today, ledger_path,
+        cfg, fit_obj, sp_prior_latest, bp_today, ledger_path,
         game_date = d_today, http_get = http_get,
         hist_pitches_df = live_ts, seen_path = seen_path
       ),

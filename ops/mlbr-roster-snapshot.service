@@ -2,6 +2,7 @@
 Description=MLBR Weekly Bronze 40-Man Roster & Transactions Snapshot (Keyless Read-Only, EXP-100)
 After=network-online.target
 Wants=network-online.target
+OnFailure=mlbr-notify-failure@%n.service
 
 [Service]
 Type=oneshot
