@@ -1,0 +1,10 @@
+[Unit]
+Description=Run MLBR Weekly Bronze 40-Man Roster Snapshot (Mondays 09:35 UTC, before daily digest)
+
+[Timer]
+OnCalendar=Mon *-*-* 09:35:00 UTC
+Persistent=true
+Unit=mlbr-roster-snapshot.service
+
+[Install]
+WantedBy=timers.target

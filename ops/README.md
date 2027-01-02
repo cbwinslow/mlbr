@@ -66,5 +66,20 @@ In a feature worktree (`data/` is not checked out), run deploy from the canonica
 - `R/ingest/log_live_l1_ticks.py` (with template `ops/mlbr-live-l1-ticks.service`) polls public read-only Kalshi L1 top-of-book (`yes_bid`/`yes_ask`/`yes_bid_size_fp`/`yes_ask_size_fp`) and live MLB StatsAPI pitch-end timestamps at `1.0s` cadence (hard rate-limit floor `>= 0.5s`), logging NTP sync status, HTTP `Date` clock skew, and per-pitch empirical feed lag (`first_seen_ts - pitch_end_ts`) to gitignored `data/raw/markets_history/kalshi/live_l1_ticks/` (`ADR-001` ZSTD Parquet, `ADR-021` path-guarded).
 - Smoke-test without writing files:
   ```bash
-  python3 R/ingest/log_live_l1_ticks.py --series KXMLBKS --max-ticks 2 --dry-run
+  python3 R/ingest/log_live_l1_ticks.py --series KXMLBKS,KXMLBHIT,KXMLBHR,KXMLBF5TOTAL,KXMLBGAME --max-ticks 2 --dry-run
+  ```
+
+## Unified Daily Ops Health & Multi-Venue Digest (`EXP-101` / `CLO-370`)
+- `R/daily_ops_digest.R` (templates `ops/mlbr-daily-ops-digest.service` & `.timer`, `09:45 UTC` daily) summarizes:
+  1. Paper-trader settlement PnL, drawdowns (`cur_dd`, `cur_5d_dd`, `max_dd`, `worst_5d_dd`), and `ADR-085` anytime-valid Shafer martingale `E`-values (`shafer_kill_e >= 20` halt check).
+  2. Live L1 tick logger Parquet freshness, inter-poll gap/drop rate, NTP sync rate, and MLB pitch feed lag (`EXP-092`).
+  3. Bronze 40-man roster & schedule snapshot freshness (`EXP-100`).
+  4. Live multi-venue aggregate spreads across all 5 Kalshi series, Polymarket Gamma/CLOB, and Pinnacle/The Odds API (`${ODDS_API_KEY}` optional; redacted in all error telemetry).
+- Strictly `ADR-021` path-guarded (with symlink ancestor resolution): JSON/Markdown exports may only write inside gitignored `data/paper_trading/`.
+- Weekly Bronze 40-man roster snapshot templates (`ops/mlbr-roster-snapshot.service` & `.timer`) run Mondays at `09:35 UTC` (10 minutes before the daily digest) through Opening Day `2027`.
+- Manual rehearsal run:
+  ```bash
+  Rscript R/daily_ops_digest.R \
+    --out-json data/paper_trading/daily_ops_digest_latest.json \
+    --out-md   data/paper_trading/daily_ops_digest_latest.md
   ```

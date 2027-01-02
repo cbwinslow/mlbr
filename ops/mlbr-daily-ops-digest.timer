@@ -1,0 +1,10 @@
+[Unit]
+Description=Run MLBR Daily Ops Health Digest at 09:45 UTC (after settlement & ingest)
+
+[Timer]
+OnCalendar=*-*-* 09:45:00 UTC
+Persistent=true
+Unit=mlbr-daily-ops-digest.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=MLBR Weekly Bronze 40-Man Roster & Transactions Snapshot (Keyless Read-Only, EXP-100)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=R_LIBS_USER=/mnt/storage/R/library
+Environment=TZ=America/New_York
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/ingest/snapshot_rosters_daily.R
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=300
