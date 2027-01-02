@@ -8,7 +8,7 @@ These `systemd` user-unit templates run `R/live_kprop_paper_trader.R` in strictl
 
 ## Reproducible Installation & Platform Support (Linux / WSL2 / macOS)
 
-All `systemd` user-unit templates live in this tracked `ops/` directory (including `mlbr-market-archive.{service,timer}`, `mlbr-roster-snapshot.{service,timer}`, `mlbr-daily-ops-digest.{service,timer}`, `mlbr-live-timestamps-ingest.{service,timer}`, `mlbr-live-kprop-settle.{service,timer}`, `mlbr-live-kprop-paper.{service,timer}`, and `mlbr-live-l1-ticks.service`) so any contributor can reproduce the exact same automation from git.
+All `systemd` user-unit templates live in this tracked `ops/` directory (including `mlbr-market-archive.{service,timer}`, `mlbr-roster-snapshot.{service,timer}`, `mlbr-daily-ops-digest.{service,timer}`, `mlbr-live-timestamps-ingest.{service,timer}`, `mlbr-live-kprop-settle.{service,timer}`, `mlbr-live-kprop-paper.{service,timer}`, `mlbr-live-outs-paper.{service,timer}`, and `mlbr-live-l1-ticks.service`) so any contributor can reproduce the exact same automation from git.
 
 - **Tier-1 Platform:** Linux (including Windows via **WSL2**). Install and enable timers with automatic checkout-path substitution via:
   ```bash
@@ -32,7 +32,11 @@ systemctl --user list-timers mlbr-live-kprop-paper.timer
 
 ## Daily EOD Settlement Timer (Read-Only)
 
-`ops/mlbr-live-kprop-settle.service` & `.timer` run `R/settle_live_paper_ledger.R` daily at `09:00 UTC` (`5:00 AM EDT`) to settle completed `Final` games in `data/paper_trading/live_kprop_paper_ledger_*.parquet` and update `data/paper_trading/live_kprop_daily_settlement.parquet`.
+`ops/mlbr-live-kprop-settle.service` & `.timer` run `R/settle_live_paper_ledger.R` daily at `09:00 UTC` (`5:00 AM EDT`) to settle completed `Final` games in both `data/paper_trading/live_kprop_paper_ledger_*.parquet` (`KXMLBKS` -> `live_kprop_daily_settlement.parquet`) and `data/paper_trading/live_outs_paper_ledger_*.parquet` (`KXMLBOUTS` -> `live_outs_daily_settlement.parquet`), recording `settled_contracts` for payout-normalized `ADR-085`/`ADR-102` Shafer martingales.
+
+## Live `KXMLBOUTS` Read-Only Paper-Trading Daemon (`EXP-103` / `ADR-102`)
+
+`ops/mlbr-live-outs-paper.service` & `.timer` run `R/live_outs_paper_trader.R` (`M3_Hook_Spline_GAM`, `PAPER_TRACK_2027`, strictly `--dry-run`, `T5_all`, `Q_max = 25`, `<= 2c` IOC, `ADR-021` symlink-aware `data/paper_trading/` confinement) daily at `16:30 UTC`. Included automatically in `bash ops/install_user_timers.sh --inseason`.
 
 ```bash
 cp ops/mlbr-live-kprop-settle.service ~/.config/systemd/user/

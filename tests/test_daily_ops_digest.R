@@ -268,4 +268,24 @@ test_that("run_daily_ops_digest writes valid JSON & Markdown atomically in off-s
   expect_equal(parsed$overall_status, "OK_OFFSEASON")
   expect_match(res$markdown, "MLBR Daily Ops Health Digest")
   expect_match(res$markdown, "Cur 5d")
+  expect_match(res$markdown, "KXMLBOUTS")
+
+  # KXMLBOUTS HALT must escalate overall_status to HALT even when KXMLBKS is NO_DATA
+  outs_halt_df <- tibble(
+    game_date         = as.Date("2027-04-01") + 0:34,
+    n_orders          = rep(5L, 35L),
+    n_settled         = rep(5L, 35L),
+    settled_contracts = rep(100L, 35L),
+    settled_stake     = rep(50.0, 35L),
+    settled_pnl_usd   = rep(-50.0, 35L)
+  )
+  arrow::write_parquet(outs_halt_df, file.path(lake, "data/paper_trading/live_outs_daily_settlement.parquet"))
+  res_h <- run_daily_ops_digest(
+    args = c("--date", "2027-05-10", "--skip-live-venues"),
+    lake_root = lake,
+    now_utc = as.POSIXct("2027-05-10 12:00:00", tz = "UTC")
+  )
+  expect_equal(res_h$digest$paper_trader_outs$status, "HALT")
+  expect_equal(res_h$digest$paper_trader_outs$shafer_norm, "payout")
+  expect_equal(res_h$digest$overall_status, "HALT")
 })

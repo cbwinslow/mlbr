@@ -8,7 +8,7 @@ source(file.path(if (file.exists("R/settle_live_paper_ledger.R")) "." else "..",
 
 test_that("assert_safe_paper_dir blocks data/gold and site paths (ADR-021)", {
   expect_error(assert_safe_paper_dir("data/gold"), "ADR-021 VIOLATION")
-  expect_error(assert_safe_paper_dir("/mnt/storage/Rprojects/mlbr/site/figures"), "ADR-021 VIOLATION")
+  expect_error(assert_safe_paper_dir(file.path(tempdir(), "mlbr/site/figures")), "ADR-021 VIOLATION")
   expect_true(assert_safe_paper_dir("data/paper_trading"))
 })
 
@@ -194,4 +194,52 @@ test_that("a ledger without tickers keeps unplayed-game orders pending with a wa
   mock <- function(url) list(gameData = list(status = list(abstractGameState = "Final", detailedState = "Postponed")))
   expect_warning(res <- settle_paper_ledger(lp, http_get = mock), "no `ticker` column")
   expect_equal(res$n_pending, 1L)
+})
+
+test_that("settle_paper_ledger settles KXMLBOUTS ledgers via outs and inningsPitched fallback and records settled_contracts", {
+  expect_equal(parse_ip_to_outs("5.2"), 17L)
+  expect_equal(parse_ip_to_outs("6.0"), 18L)
+  expect_true(is.na(parse_ip_to_outs("5.3")))
+
+  d <- tempfile("outs_settle_"); dir.create(d, recursive = TRUE)
+  lp <- file.path(d, "live_outs_paper_ledger_2027-04-10.parquet")
+  sp <- file.path(d, "live_outs_daily_settlement.parquet")
+
+  # SP 801 has explicit outs=17 (strike 16.5 -> YES wins)
+  # SP 802 has only inningsPitched="4.1" -> 13 outs (strike 14.5 -> NO wins)
+  write_parquet(tibble(
+    game_pk   = c(6001L, 6001L),
+    game_date = rep(as.Date("2027-04-10"), 2L),
+    sp_mlbam  = c(801L, 802L),
+    strike    = c(16.5, 14.5),
+    side      = c("YES", "NO"),
+    contracts = c(10L, 12L),
+    stake_usd = c(5.0, 6.0),
+    prop_type = c("outs", "outs")
+  ), lp)
+
+  mock <- function(url) {
+    list(
+      gameData = list(status = list(abstractGameState = "Final", detailedState = "Final")),
+      liveData = list(boxscore = list(teams = list(
+        home = list(players = list(
+          ID801 = list(person = list(id = 801L), stats = list(pitching = list(strikeOuts = 6L, outs = 17L)))
+        )),
+        away = list(players = list(
+          ID802 = list(person = list(id = 802L), stats = list(pitching = list(strikeOuts = 3L, inningsPitched = "4.1")))
+        ))
+      )))
+    )
+  }
+
+  res <- settle_paper_ledger(lp, summary_path = sp, http_get = mock)
+  expect_equal(res$n_settled, 2L)
+  expect_equal(res$orders$actual_outs, c(17L, 13L))
+  expect_equal(res$orders$y_out, c(1L, 0L))
+  expect_equal(res$orders$won, c(TRUE, TRUE))
+  expect_equal(res$orders$pnl_usd, c(5.0, 6.0), tolerance = 1e-9)
+
+  sm <- read_parquet(sp)
+  expect_equal(sm$settled_contracts[1], 22L)
+  expect_equal(sm$settled_pnl_usd[1], 11.0, tolerance = 1e-9)
 })

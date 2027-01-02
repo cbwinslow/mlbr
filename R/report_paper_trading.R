@@ -37,9 +37,12 @@ compute_paper_health <- function(daily_df,
       max_dd = 0.0, cur_dd = 0.0, cur_5d_dd = 0.0, worst_5d_dd = 0.0,
       ann_sharpe = NA_real_, avg_depth_cap_rate = NA_real_,
       avg_logloss = NA_real_, avg_brier = NA_real_, avg_pn_shadow_coverage = NA_real_,
-      shafer_e_val = 1.0, shafer_kill_e = 1.0,
+      shafer_e_val = 1.0, shafer_kill_e = 1.0, shafer_norm = "none",
       circuit_status = "NO_DATA"
     ))
+  }
+  if (!all(is.finite(as.numeric(d$settled_pnl_usd)))) {
+    stop("daily_df contains non-finite settled_pnl_usd values on settled days.", call. = FALSE)
   }
 
   d <- d |>
@@ -67,11 +70,33 @@ compute_paper_health <- function(daily_df,
     mean(d$daily_ret) / sd(d$daily_ret) * sqrt(180.0)
   } else NA_real_
 
-  # ADR-085 anytime-valid daily-clustered Shafer e-value (positive edge lambda=0.02;
-  # negative-edge kill-switch lambda=0.20, Ville's inequality alpha=0.05 at E_kill >= 20)
-  day_roi <- pmin(pmax(d$settled_pnl_usd / pmax(d$settled_stake, 1e-9), -1.0), 5.0)
-  shafer_e_val  <- exp(sum(log(pmax(1.0 + 0.02 * day_roi, 1e-12))))
-  shafer_kill_e <- exp(sum(log(pmax(1.0 - 0.20 * day_roi, 1e-12))))
+  # ADR-085 / ADR-102 anytime-valid daily-clustered Shafer e-value:
+  # Positive-edge wealth process (lambda=0.02) and negative-edge kill-switch
+  # (lambda=0.20, Ville's inequality alpha=0.05 at E_kill >= 20).
+  # Normalize binary $1 contracts by max payout max(settled_contracts, settled_stake)
+  # so Z_d in [-1, 1] strictly with zero clamping (preserving E_H0[M_t] <= 1 even on
+  # low-priced underdog wins). Legacy tables lacking contract counts fall back to
+  # stake-bounded Z_d in [-1, 1].
+  has_settled_c <- "settled_contracts" %in% names(d) &&
+    all(is.finite(as.numeric(d$settled_contracts)) & as.numeric(d$settled_contracts) > 0)
+  has_total_c <- !has_settled_c && "total_contracts" %in% names(d) &&
+    all(is.finite(as.numeric(d$total_contracts)) & as.numeric(d$total_contracts) > 0) &&
+    (!("n_pending" %in% names(d)) || all(coalesce(as.integer(d$n_pending), 0L) == 0L))
+
+  if (has_settled_c) {
+    denom <- pmax(as.numeric(d$settled_contracts), as.numeric(d$settled_stake), 1e-9)
+    day_z <- pmin(pmax(as.numeric(d$settled_pnl_usd) / denom, -1.0), 1.0)
+    shafer_norm <- "payout"
+  } else if (has_total_c) {
+    denom <- pmax(as.numeric(d$total_contracts), as.numeric(d$settled_stake), 1e-9)
+    day_z <- pmin(pmax(as.numeric(d$settled_pnl_usd) / denom, -1.0), 1.0)
+    shafer_norm <- "payout"
+  } else {
+    day_z <- pmin(pmax(as.numeric(d$settled_pnl_usd) / pmax(as.numeric(d$settled_stake), 1e-9), -1.0), 1.0)
+    shafer_norm <- "stake_bounded"
+  }
+  shafer_e_val  <- exp(sum(log(1.0 + 0.02 * day_z)))
+  shafer_kill_e <- exp(sum(log(1.0 - 0.20 * day_z)))
 
   status <- if (cur_dd <= dd_halt || max_dd <= dd_halt || (n_d >= 10L && shafer_kill_e >= e_kill_halt)) {
     "HALT"
@@ -111,6 +136,7 @@ compute_paper_health <- function(daily_df,
     avg_pn_shadow_coverage = avg_pn,
     shafer_e_val           = shafer_e_val,
     shafer_kill_e          = shafer_kill_e,
+    shafer_norm            = shafer_norm,
     circuit_status         = status
   )
 }
@@ -124,7 +150,8 @@ if (sys.nframe() == 0L) {
     quit(save = "no", status = 0L)
   }
   h <- compute_paper_health(read_parquet(sum_path))
-  cat("=== MLBR LIVE KXMLBKS PAPER-TRADING HEALTH REPORT (LOCAL-ONLY) ===\n")
+  series_lbl <- if (grepl("outs", basename(sum_path), ignore.case = TRUE)) "KXMLBOUTS" else "KXMLBKS"
+  cat(sprintf("=== MLBR LIVE %s PAPER-TRADING HEALTH REPORT (LOCAL-ONLY) ===\n", series_lbl))
   cat(sprintf("Status: %s | Days: %d | Settled Orders: %d | Stake: $%.2f\n",
               h$circuit_status, h$n_days, h$n_settled_orders, h$total_stake_usd))
   cat(sprintf("Cum PnL: $%+.2f (ROI: %+.2f%%) | End Bankroll: $%.2f\n",
@@ -133,6 +160,8 @@ if (sys.nframe() == 0L) {
               h$cur_dd * 100, h$max_dd * 100, h$worst_5d_dd * 100,
               ifelse(is.na(h$ann_sharpe), "NA", sprintf("%.2f", h$ann_sharpe)),
               ifelse(is.na(h$avg_depth_cap_rate), "NA", sprintf("%.1f%%", h$avg_depth_cap_rate * 100))))
+  cat(sprintf("Shafer (%s): E_pos=%.3f | E_kill=%.3f (halt >= 20.0)\n",
+              h$shafer_norm, h$shafer_e_val, h$shafer_kill_e))
   cat(sprintf("Calibration: LogLoss=%s | Brier=%s | PitchNet Shadow Coverage=%s\n",
               ifelse(is.na(h$avg_logloss), "NA", sprintf("%.4f", h$avg_logloss)),
               ifelse(is.na(h$avg_brier), "NA", sprintf("%.4f", h$avg_brier)),

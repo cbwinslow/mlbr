@@ -44,6 +44,7 @@ if [[ "$MODE" == "inseason" ]]; then
     "mlbr-live-timestamps-ingest"
     "mlbr-live-kprop-settle"
     "mlbr-live-kprop-paper"
+    "mlbr-live-outs-paper"
   )
 fi
 

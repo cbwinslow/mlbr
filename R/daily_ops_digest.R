@@ -127,6 +127,10 @@ resolve_with_existing_ancestor <- function(path) {
   cur <- path
   tail_parts <- character(0L)
   while (!file.exists(cur) && dirname(cur) != cur) {
+    lnk <- suppressWarnings(Sys.readlink(cur))
+    if (!is.na(lnk) && nzchar(lnk)) {
+      stop(sprintf("ADR-021 VIOLATION: broken symlink in output path (%s -> %s)", cur, lnk), call. = FALSE)
+    }
     tail_parts <- c(basename(cur), tail_parts)
     cur <- dirname(cur)
   }
@@ -179,15 +183,18 @@ validate_digest_config <- function(cfg) {
 
 summarize_paper_trader_ops <- function(paper_dir,
                                        bankroll_init = 10000.0,
-                                       e_kill_halt = 20.0) {
-  settle_path <- file.path(paper_dir, "live_kprop_daily_settlement.parquet")
+                                       e_kill_halt = 20.0,
+                                       settle_filename = "live_kprop_daily_settlement.parquet",
+                                       ledger_prefix = "live_kprop_paper_ledger_") {
+  settle_path <- file.path(paper_dir, settle_filename)
+  led_pat <- paste0("^", ledger_prefix, "\\d{4}-\\d{2}-\\d{2}\\.parquet$")
   ledgers <- if (dir.exists(paper_dir)) {
-    sort(list.files(paper_dir, pattern = "^live_kprop_paper_ledger_\\d{4}-\\d{2}-\\d{2}\\.parquet$", full.names = TRUE))
+    sort(list.files(paper_dir, pattern = led_pat, full.names = TRUE))
   } else {
     character(0L)
   }
   latest_ledger_date <- if (length(ledgers) > 0L) {
-    sub("^live_kprop_paper_ledger_(\\d{4}-\\d{2}-\\d{2})\\.parquet$", "\\1", basename(tail(ledgers, 1L)))
+    sub(paste0("^", ledger_prefix, "(\\d{4}-\\d{2}-\\d{2})\\.parquet$"), "\\1", basename(tail(ledgers, 1L)))
   } else {
     NA_character_
   }
@@ -214,6 +221,7 @@ summarize_paper_trader_ops <- function(paper_dir,
       avg_pn_shadow_coverage = NA_real_,
       shafer_e_val           = 1.0,
       shafer_kill_e          = 1.0,
+      shafer_norm            = "none",
       shafer_kill_halt       = FALSE
     ))
   }
@@ -245,6 +253,7 @@ summarize_paper_trader_ops <- function(paper_dir,
     avg_pn_shadow_coverage = as.numeric(h$avg_pn_shadow_coverage),
     shafer_e_val           = as.numeric(h$shafer_e_val),
     shafer_kill_e          = as.numeric(h$shafer_kill_e),
+    shafer_norm            = as.character(h$shafer_norm %||% "unknown"),
     shafer_kill_halt       = isTRUE(h$n_days >= 10L && !is.na(h$shafer_kill_e) && h$shafer_kill_e >= e_kill_halt)
   )
 }
@@ -500,7 +509,7 @@ fetch_kalshi_public_series <- function(series_ticker,
   bind_rows(rows)
 }
 
-summarize_live_venues <- function(series = c("KXMLBKS", "KXMLBHIT", "KXMLBHR", "KXMLBF5TOTAL", "KXMLBGAME"),
+summarize_live_venues <- function(series = c("KXMLBKS", "KXMLBOUTS", "KXMLBHIT", "KXMLBHR", "KXMLBF5TOTAL", "KXMLBGAME"),
                                   skip_live_venues = FALSE,
                                   odds_api_key = Sys.getenv("ODDS_API_KEY", ""),
                                   http_get = default_venue_http_get) {
@@ -631,7 +640,12 @@ build_daily_ops_digest <- function(cfg,
     if (grepl("^(/|[A-Za-z]:)", p)) p else file.path(lake_root, p)
   }
 
-  paper_tbl  <- summarize_paper_trader_ops(resolve_dir(cfg$paper_dir))
+  paper_tbl      <- summarize_paper_trader_ops(resolve_dir(cfg$paper_dir))
+  paper_outs_tbl <- summarize_paper_trader_ops(
+    resolve_dir(cfg$paper_dir),
+    settle_filename = "live_outs_daily_settlement.parquet",
+    ledger_prefix   = "live_outs_paper_ledger_"
+  )
   ticks_tbl  <- summarize_l1_tick_health(resolve_dir(cfg$ticks_dir),
                                          now_utc = now_utc,
                                          poll_sec = cfg$poll_sec,
@@ -642,8 +656,10 @@ build_daily_ops_digest <- function(cfg,
                                       odds_api_key = odds_api_key,
                                       http_get = http_get)
 
-  has_halt <- identical(paper_tbl$status[1L], "HALT") || isTRUE(paper_tbl$shafer_kill_halt[1L])
+  has_halt <- identical(paper_tbl$status[1L], "HALT") || isTRUE(paper_tbl$shafer_kill_halt[1L]) ||
+              identical(paper_outs_tbl$status[1L], "HALT") || isTRUE(paper_outs_tbl$shafer_kill_halt[1L])
   has_warn <- identical(paper_tbl$status[1L], "WARN") ||
+              identical(paper_outs_tbl$status[1L], "WARN") ||
               identical(ticks_tbl$status[1L], "WARN") ||
               any(bronze_tbl$status %in% c("WARN", "MISSING")) ||
               any(venues_tbl$status == "ERROR")
@@ -652,29 +668,33 @@ build_daily_ops_digest <- function(cfg,
     "HALT"
   } else if (has_warn) {
     "WARN"
-  } else if (identical(paper_tbl$status[1L], "NO_DATA") && identical(ticks_tbl$status[1L], "NO_DATA")) {
+  } else if (identical(paper_tbl$status[1L], "NO_DATA") &&
+             identical(paper_outs_tbl$status[1L], "NO_DATA") &&
+             identical(ticks_tbl$status[1L], "NO_DATA")) {
     "OK_OFFSEASON"
   } else {
     "OK"
   }
 
   list(
-    generated_at_utc = format(as.POSIXct(now_utc, tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    target_date      = format(cfg$date, "%Y-%m-%d"),
-    season           = as.integer(cfg$season),
-    overall_status   = overall,
-    paper_trader     = paper_tbl,
-    l1_ticks         = ticks_tbl,
-    bronze_snapshots = bronze_tbl,
-    live_venues      = venues_tbl
+    generated_at_utc  = format(as.POSIXct(now_utc, tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+    target_date       = format(cfg$date, "%Y-%m-%d"),
+    season            = as.integer(cfg$season),
+    overall_status    = overall,
+    paper_trader      = paper_tbl,
+    paper_trader_outs = paper_outs_tbl,
+    l1_ticks          = ticks_tbl,
+    bronze_snapshots  = bronze_tbl,
+    live_venues       = venues_tbl
   )
 }
 
 format_daily_ops_digest_md <- function(digest) {
-  pt <- digest$paper_trader
-  tk <- digest$l1_ticks
-  br <- digest$bronze_snapshots
-  vn <- digest$live_venues
+  pt  <- digest$paper_trader
+  pto <- digest$paper_trader_outs
+  tk  <- digest$l1_ticks
+  br  <- digest$bronze_snapshots
+  vn  <- digest$live_venues
 
   fmt_num <- function(x, digits = 2, suffix = "") {
     if (is.null(x) || length(x) == 0L || is.na(x) || !is.finite(x)) return("NA")
@@ -707,8 +727,22 @@ format_daily_ops_digest_md <- function(digest) {
             fmt_num(pt$cur_dd * 100, 2, "%"), fmt_num(pt$cur_5d_dd * 100, 2, "%"),
             fmt_num(pt$max_dd * 100, 2, "%"), fmt_num(pt$worst_5d_dd * 100, 2, "%"),
             fmt_num(pt$ann_sharpe, 2)),
-    sprintf("- **ADR-085 Shafer E-Values:** `E_pos = %s` | `E_kill = %s` (halt >= 20.0)",
-            fmt_num(pt$shafer_e_val, 3), fmt_num(pt$shafer_kill_e, 3)),
+    sprintf("- **ADR-085/102 Shafer E-Values (`%s`):** `E_pos = %s` | `E_kill = %s` (halt >= 20.0)",
+            fmt_str(pt$shafer_norm, "none"), fmt_num(pt$shafer_e_val, 3), fmt_num(pt$shafer_kill_e, 3)),
+    "",
+    "### 1b. Live KXMLBOUTS Paper Trader (ADR-102 PAPER_TRACK_2027)",
+    sprintf("- **Circuit Status:** `%s` | **Shafer Kill Halt (`E_kill >= 20`):** `%s`",
+            pto$status, ifelse(isTRUE(pto$shafer_kill_halt), "TRIGGERED", "CLEAR")),
+    sprintf("- **Settled Days / Orders:** `%d` days / `%d` orders (`%d` ledger files, latest: `%s`)",
+            pto$n_days, pto$n_settled_orders, pto$n_ledger_files, fmt_str(pto$latest_ledger_date)),
+    sprintf("- **Cum PnL / ROI:** `$%s` (`%s`) | **End Bankroll:** `$%s`",
+            fmt_num(pto$cum_pnl_usd, 2), fmt_num(pto$cum_roi * 100, 2, "%"), fmt_num(pto$end_bankroll, 2)),
+    sprintf("- **Drawdowns:** Cur `%s` | Cur 5d `%s` | Max `%s` | Worst 5d `%s` | **Ann Sharpe:** `%s`",
+            fmt_num(pto$cur_dd * 100, 2, "%"), fmt_num(pto$cur_5d_dd * 100, 2, "%"),
+            fmt_num(pto$max_dd * 100, 2, "%"), fmt_num(pto$worst_5d_dd * 100, 2, "%"),
+            fmt_num(pto$ann_sharpe, 2)),
+    sprintf("- **ADR-085/102 Shafer E-Values (`%s`):** `E_pos = %s` | `E_kill = %s` (halt >= 20.0)",
+            fmt_str(pto$shafer_norm, "none"), fmt_num(pto$shafer_e_val, 3), fmt_num(pto$shafer_kill_e, 3)),
     "",
     "## 2. Sub-Second Live L1 Tick Logger (EXP-092)",
     sprintf("- **Status:** `%s` | **Latest Partition:** `%s` | **Latest Tick (UTC):** `%s` (`%s` hrs old)",

@@ -1,0 +1,32 @@
+[Unit]
+Description=MLBR Live KXMLBOUTS Read-Only Paper-Trading Polling Daemon (ADR-102 PAPER_TRACK_2027)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/mnt/storage/Rprojects/mlbr
+Environment=MLBR_LAKE_ROOT=/mnt/storage/Rprojects/mlbr
+Environment=R_LIBS_USER=/mnt/storage/R/library
+Environment=TZ=America/New_York
+# Strictly read-only dry-run mode (NEVER submits live orders; logs to gitignored data/paper_trading/)
+ExecStart=/usr/bin/Rscript /mnt/storage/Rprojects/mlbr/R/live_outs_paper_trader.R \
+  --mode live \
+  --dry-run \
+  --tier T5 \
+  --side all \
+  --kelly 0.02 \
+  --cap 0.005 \
+  --max-daily-risk 0.25 \
+  --slippage-c 1 \
+  --max-contracts 25 \
+  --poll-sec 30 \
+  --out-dir data/paper_trading
+Restart=no
+# 13h window (16:30 UTC -> 05:30 UTC / 1:30 AM EDT) covers full East & West Coast slates.
+RuntimeMaxSec=46800
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

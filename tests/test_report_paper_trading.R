@@ -70,3 +70,35 @@ test_that("compute_paper_health aggregates n_settled-weighted calibration and Pi
   cal_na$pn_shadow_coverage[1] <- NA_real_
   expect_equal(compute_paper_health(cal_na)$avg_pn_shadow_coverage, 0.80, tolerance = 1e-9)
 })
+
+test_that("compute_paper_health uses payout-normalized Shafer Z_d in [-1, 1] without collapsing on underdog wins", {
+  # Binary $1 contracts bought at 15c (25 contracts, stake $3.75, win pays +$21.25 -> +567% stake ROI)
+  # Old stake-normalized formula hit 1 - 0.20*5.0 = 0 -> clamped to 1e-12!
+  # Payout-normalized Z_d = 21.25 / 25 = +0.85 -> 1 - 0.20*0.85 = 0.83 strictly > 0.
+  dog_d <- tibble(
+    game_date         = as.Date("2027-04-01") + 0:1,
+    n_orders          = c(1L, 1L),
+    n_settled         = c(1L, 1L),
+    settled_contracts = c(25L, 25L),
+    settled_stake     = c(3.75, 12.50),
+    settled_pnl_usd   = c(21.25, -12.50)
+  )
+  h <- compute_paper_health(dog_d)
+  expect_equal(h$shafer_norm, "payout")
+  z1 <- 21.25 / 25.0
+  z2 <- -12.50 / 25.0
+  expect_equal(h$shafer_e_val, (1 + 0.02 * z1) * (1 + 0.02 * z2), tolerance = 1e-9)
+  expect_equal(h$shafer_kill_e, (1 - 0.20 * z1) * (1 - 0.20 * z2), tolerance = 1e-9)
+  expect_gt(h$shafer_kill_e, 0.5)
+
+  # Legacy table without contract counts falls back to stake_bounded [-1, 1] without collapsing
+  leg_d <- dog_d |> select(-settled_contracts)
+  h_leg <- compute_paper_health(leg_d)
+  expect_equal(h_leg$shafer_norm, "stake_bounded")
+  expect_equal(h_leg$shafer_kill_e, (1 - 0.20 * 1.0) * (1 - 0.20 * (-1.0)), tolerance = 1e-9)
+
+  # Non-finite settled_pnl_usd on a settled day must fail fast
+  bad_na <- dog_d
+  bad_na$settled_pnl_usd[2] <- NA_real_
+  expect_error(compute_paper_health(bad_na), "non-finite settled_pnl_usd")
+})
