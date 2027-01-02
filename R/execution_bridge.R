@@ -172,3 +172,31 @@ submit_kalshi_order_intent <- function(intent,
   }
   run_kalshi_adapter_cli(args, repo_root = repo_root, python_bin = python_bin)
 }
+
+reconcile_kalshi_order_fills <- function(order_ids,
+                                         mode = "demo",
+                                         lake_root = NULL,
+                                         repo_root = NULL,
+                                         base_url = NULL,
+                                         python_bin = "python3") {
+  mode_str <- tolower(assert_scalar_chr(mode, "mode"))
+  if (!(mode_str %in% c("dry-run", "demo", "live"))) {
+    stop(sprintf("Invalid mode '%s': must be 'dry-run', 'demo', or 'live'.", mode_str), call. = FALSE)
+  }
+  oids <- unique(trimws(as.character(order_ids)))
+  oids <- oids[!is.na(oids) & nzchar(oids)]
+  if (length(oids) == 0L) {
+    return(list(reconciliation = list()))
+  }
+  if (any(grepl("[^A-Za-z0-9._-]", oids))) {
+    stop("Invalid order_id: must contain only [A-Za-z0-9._-].", call. = FALSE)
+  }
+  args <- c("--mode", mode_str, "--action", "reconcile", "--order-ids", paste(oids, collapse = ","))
+  if (!is.null(lake_root) && nzchar(lake_root)) {
+    args <- c(args, "--lake-root", assert_scalar_chr(lake_root, "lake_root"))
+  }
+  if (!is.null(base_url) && nzchar(base_url)) {
+    args <- c(args, "--base-url", assert_scalar_chr(base_url, "base_url"))
+  }
+  run_kalshi_adapter_cli(args, repo_root = repo_root, python_bin = python_bin)
+}
