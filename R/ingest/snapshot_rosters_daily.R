@@ -126,8 +126,15 @@ default_fetch_mlb_transactions <- function(start_date, end_date) {
     format(as.Date(start_date)), format(as.Date(end_date))
   )
   res <- .fetch_json_retry(url)
-  if (is.null(res$transactions) || !is.data.frame(res$transactions)) {
+  if (!is.list(res) || !("transactions" %in% names(res))) {
+    stop(sprintf("MLB Stats API transactions payload missing 'transactions' key for %s..%s.",
+                 format(as.Date(start_date)), format(as.Date(end_date))), call. = FALSE)
+  }
+  if (length(res$transactions) == 0L) {
     return(data.frame())
+  }
+  if (!is.data.frame(res$transactions)) {
+    stop("MLB Stats API 'transactions' field is neither empty nor tabular.", call. = FALSE)
   }
   as.data.frame(res$transactions)
 }
@@ -146,7 +153,8 @@ default_fetch_mlb_transactions <- function(start_date, end_date) {
 
 .write_parquet_atomic <- function(df, path) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  tmp <- paste0(path, ".tmp")
+  tmp <- sprintf("%s.tmp.%d", path, Sys.getpid())
+  on.exit(if (file.exists(tmp)) unlink(tmp), add = TRUE)
   arrow::write_parquet(df, tmp, compression = "zstd")
   if (!file.rename(tmp, path)) stop(sprintf("Could not move %s into place.", tmp), call. = FALSE)
   invisible(path)
@@ -171,8 +179,12 @@ apply_roster_snapshot_to_projections <- function(proj_df, roster_df) {
       position_live = if ("position.abbreviation" %in% names(roster_df)) as.character(.data[["position.abbreviation"]]) else NA_character_,
       status_code_live = if ("status.code" %in% names(roster_df)) as.character(.data[["status.code"]]) else NA_character_
     ) %>%
-    filter(!is.na(player_id), !is.na(team_live), nzchar(team_live)) %>%
-    distinct(player_id, .keep_all = TRUE)
+    filter(!is.na(player_id), !is.na(team_live), nzchar(team_live))
+  if (anyDuplicated(rmap$player_id) > 0L) {
+    warning(sprintf("Roster snapshot contains %d duplicate person.id entries; keeping first occurrence.",
+                    sum(duplicated(rmap$player_id))), call. = FALSE)
+    rmap <- distinct(rmap, player_id, .keep_all = TRUE)
+  }
 
   out <- proj_df %>%
     mutate(

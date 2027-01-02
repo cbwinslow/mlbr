@@ -1,0 +1,130 @@
+---
+title: "Study 96: Live 2026–2027 Offseason 40-Man Roster & Transactions Refresh + PECOTA-Bio v4 Rescore (EXP-100)"
+subtitle: "Keyless MLB Stats API Bronze Snapshots, Calibrated WAR Conservation, CRN 10,000-Season Bracket & Polymarket CLOB Re-Audit"
+date: "2027-01-02"
+categories: [Q-CRISP, Tier-2, Tier-4, Tier-5, PECOTA-Bio, Rosters, Polymarket, Multi-Venue]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(mlbr)
+library(dplyr)
+library(knitr)
+library(arrow)
+library(jsonlite)
+library(plotly)
+
+repo <- normalizePath("../..", mustWork = TRUE)
+lake <- mlbr::default_lake()
+proc <- file.path(lake, "data", "processed")
+
+p_live <- arrow::read_parquet(file.path(proc, "exp100_2027_players_live_rosters.parquet"))
+b_live <- arrow::read_parquet(file.path(proc, "exp100_2027_teams_bracket_live.parquet"))
+pm_chk <- arrow::read_parquet(file.path(proc, "exp100_polymarket_2027_live_recheck.parquet"))
+sm     <- jsonlite::read_json(file.path(repo, "models", "exp100_summary.json"))
+
+top1 <- b_live |> arrange(desc(p_ws_moves)) |> slice_head(n = 1L)
+g_win <- b_live |> arrange(desc(delta_wins_moves)) |> slice_head(n = 1L)
+g_los <- b_live |> arrange(delta_wins_moves) |> slice_head(n = 1L)
+ws_m  <- dplyr::bind_rows(sm$gate3_polymarket_microstructure) |> filter(market_group == "WS_Champion_2027")
+```
+
+## 1. Executive Summary & Literature Grounding (`/srv/kb`)
+
+`EXP-100` bridges `mlbr`'s historical `2026` data lake to the live **`2027` MLB preseason**. Using our new keyless, append-only Bronze MLB Stats API snapshotter (`R/ingest/snapshot_rosters_daily.R`), we ingested all **`r sm$n_roster_players`** players across all **30 MLB 40-man rosters** and **`r sm$n_transactions`** winter transactions (`2026-11-01` through `r sm$roster_snapshot_date`), reassigned `PECOTA-Bio v3 + PitchNet-Bat` (`EXP-089`/`097`) player projections onto live rosters, re-simulated **`r format(sm$n_seasons, big.mark = ",")`** full `2027` MLB seasons and 12-team playoff brackets via Common Random Numbers (`CRN`), and re-audited live Polymarket `2027` World Series CLOB books (`r sm$polymarket_snapshot_date`).
+
+- **Extracted `/srv/kb` Formulas & Literature:**
+  - **Pythagorean Run-to-Win Scaling (`[Allen 2025, 7700880953cdf21d]`):** $\text{Win\%} = \frac{\text{RS}^2}{\text{RS}^2 + \text{RA}^2}$, grounding the linear $\approx 10$ runs/win marginal conversion around `.500`.
+  - **Counterfactual Roster Reassignment (`[Susmann 2026, df5b5b584c1bba2d]`):** Explicit separation of verified reassignments (`MOVED`) from unresolved offseason counterfactuals (`FREE_AGENT_OR_NON40`).
+  - **Phantom/Replacement-Level Regularization (`[Glickman 2026, 150fc4f033668a52]`):** Replacement-level backfill prevents unallocated winter roster slots from distorting league-wide win conservation.
+  - **Bregman Profit Decomposition (`[Gu 2026, 6b0c660ba853b306]`):** $\mathbf{s}_G(\mathbf{p}, \mathbf{q}) \cdot (\mathbf{p}^* - \mathbf{q}) = [S(\mathbf{p}; \mathbf{p}^*) - S(\mathbf{q}; \mathbf{p}^*)] + D_G(\mathbf{q}, \mathbf{p})$, governing whether roster-updated probabilities clear off-season CLOB spread + carry friction.
+- **Headline Audited Verdict (`ADR-100`, 12/12 Independent Adversarial Audit Fixes Applied):**
+  - **Gate 1 (Live 40-Man Roster Transfers & Zero-Sum Conservation):** **`r sm$n_movers`** verified 40-man movers reassigned (`sum(delta_wins_moves) = 0.000`) and **`r sm$n_fa_non40`** unsigned free agents / non-40 players tracked via an explicit replacement-level sensitivity bound (`fa_exposure_wins`). Biggest verified winter gainer: **`r g_win$team`** (`r sprintf("%+.2f W", g_win$delta_wins_moves)`); biggest verified winter loser: **`r g_los$team`** (`r sprintf("%+.2f W", g_los$delta_wins_moves)`).
+  - **Gate 2 (CRN `10,000`-Season `2027` Playoff Bracket, `sd ~ 8.5 W`):** **`r top1$team`** remains #1 (`r sprintf("%.1f W", top1$mean_wins_moves)`, `r sprintf("%.1f%%", 100 * top1$p_ws_moves)` WS, `r sprintf("%+.0f bps", top1$delta_ws_moves_bps)` vs `EXP-098`), while active winter buyers (`NYM`, `KC`, `TOR`, `TEX`, `MIN`) surge into contention.
+  - **Gate 3 (Live Polymarket `2027` CLOB Re-Audit — `ABSTAIN` Maintained, `w_poly_futures = 0`):** Even after live winter roster moves, **`0/60`** contracts clear the `ADR-098` allocation gate (`PV Net EV > +200 bps`, `L1 depth >= $250`, `spread <= 5¢`). On `WS_Champion_2027` (`30/30` active two-sided CLOB books), median spread is **`r sprintf("%.1f¢", 100 * ws_m$med_spread)`**, ask overround is **`r sprintf("+%.2f", ws_m$ask_overround)`**, median L1 ask depth is **`r sprintf("$%.2f", ws_m$med_ask_depth_usd)`**, Bregman KL is **`r sprintf("%.3f nats", ws_m$bregman_kl_nats)`**, and FLB logit test vs. $H_0: \beta = 1$ yields $\hat{\beta} = `r sprintf("%.3f", sm$gate3_ws_flb_test_vs_1$beta)`$ ($p = `r sprintf("%.3f", sm$gate3_ws_flb_test_vs_1$p_val_vs_1)`$).
+
+## 2. Gate 1 — Calibrated Offseason WAR Transfers & Free-Agent Exposure
+
+To prevent batter/pitcher scale bias and non-40 cup-of-coffee distortion (resolved during independent adversarial audit):
+
+- **Batters:** Convert per-AB `ISO` (`v3_stat`) to per-PA (`iso_pa = iso * (1 - bb)`), divide by `1 + f_3b` (`f_3b = 0.085`), and subtract `1.0 * non_hr_xbh` from total non-HR hits (`woba_lg ~ 0.320`, `woba_repl ~ 0.282`).
+- **Pitchers:** Role-tiered playing-time regression (`0.75 * BF + 0.25 * 550` for starters `>= 350` BF; `0.70 * BF + 0.30 * 180` for relievers `40..349` BF; no upward regression `< 40` BF) with calibrated replacement FIP (`fip_lg + 1.25` SP / `+0.90` RP) and blowout position-player pitching rows excluded.
+
+```{r top-movers}
+dplyr::bind_rows(sm$top_12_movers_by_war) |>
+  mutate(
+    v3_stat = round(v3_stat, 3),
+    war_proj = round(war_proj, 2)
+  ) |>
+  knitr::kable(caption = "Top 12 Verified 2026-2027 Offseason 40-Man Movers by Calibrated Projected WAR")
+```
+
+```{r fig1, fig.height=7.2}
+readRDS(file.path(repo, "models", "fig_100_offseason_win_shifts.rds"))$plotly
+```
+
+## 3. Gate 2 — CRN `10,000`-Season `2027` Playoff Bracket Rescore
+
+```{r bracket-table}
+b_live |>
+  arrange(desc(p_ws_moves)) |>
+  slice_head(n = 15L) |>
+  transmute(
+    Team = team, Div = division,
+    `EXP-098 W` = round(mean_wins_base, 1),
+    `Moves dW` = sprintf("%+.2f", delta_wins_moves),
+    `Live W` = round(mean_wins_moves, 1),
+    `Full40 W` = round(mean_wins_full40, 1),
+    `Playoffs %` = sprintf("%.1f%%", 100 * p_playoffs_moves),
+    `WS %` = sprintf("%.2f%%", 100 * p_ws_moves),
+    `WS d(bps)` = sprintf("%+.0f", delta_ws_moves_bps)
+  ) |>
+  knitr::kable(caption = "Top 15 2027 World Series Contenders (EXP-100 Live 40-Man Rosters, CRN 10,000 Seasons)")
+```
+
+```{r fig2, fig.height=6.2}
+readRDS(file.path(repo, "models", "fig_100_2027_ws_odds_shift.rds"))$plotly
+```
+
+## 4. Gate 3 — Live Polymarket `2027` CLOB Microstructure Re-Audit (`ADR-098` & `ADR-021`)
+
+```{r gate3-summary}
+dplyr::bind_rows(sm$gate3_polymarket_microstructure) |>
+  transmute(
+    Market = market_group,
+    `Active Books` = sprintf("%d/%d", n_two_sided_books, n_teams),
+    `Full Cov` = full_book_cov,
+    `Ask Overround` = ifelse(is.na(ask_overround), "NA (partial)", sprintf("%+.2f", ask_overround)),
+    `Med Spread` = sprintf("%.1fc", 100 * med_spread),
+    `Med L1 Depth` = sprintf("$%.2f", med_ask_depth_usd),
+    `Bregman KL` = ifelse(is.na(bregman_kl_nats), "NA (partial)", sprintf("%.3f nats", bregman_kl_nats)),
+    `Gate 3 Pass` = n_gate3_pass
+  ) |>
+  knitr::kable(caption = "Live Polymarket 2027 Active CLOB Microstructure Audit (Strict Active Two-Sided Books Only)")
+```
+
+```{r fig3, fig.height=6.0}
+readRDS(file.path(repo, "models", "fig_100_polymarket_live_recheck.rds"))$plotly
+```
+
+## 5. Independent Adversarial Audit & Resolution Log
+
+An independent read-only audit (`EXP-100 Adversarial Auditor`) identified **4 BLOCKING**, **4 MAJOR**, and **4 MINOR** defects, all **100% resolved and re-verified**:
+
+1. **B1 (Batter `woba_proj` Double-Counting):** Fixed per-AB `ISO` → per-PA conversion (`iso_r * (1 - bb_r)`), `f_3b = 0.085`, and exact `1.0 * non_hr_xbh` subtraction (`woba_lg: 0.3496 → 0.3203`).
+2. **B2 (Pitcher WAR Under-Valuation):** Replaced single reliever-contaminated `180` BF prior with role-tiered `vol_proj` (`550` BF SP / `180` BF RP) and calibrated `fip_repl` (`+1.25` SP / `+0.90` RP), restoring ace starter valuations (e.g., Tarik Skubal `2.04 → 3.14` WAR).
+3. **B3 & M2 (Negative KL on Partial `10/30` Book):** Enforced matching simplex renormalization and gated full-market KL/overround metrics on `full_book_cov == TRUE` (`stopifnot(bregman_kl_nats >= -1e-9)`).
+4. **B4 (`ADR-021` Non-Invertibility):** Removed `kelly_full`, `model_prob`, and `norm_mkt_prob` from per-team EV Gold exports and coarsened `best_net_ev_bin_bps` (`25`-bps bins) and `best_depth_bin_usd` (`$5` bins).
+5. **M1/M3/M4 & m1–m4:** Excluded blowout position-player pitching rows, counted movers by `n_distinct(player_id)`, added low-volume taper (`< 50` PA / `< 40` BF), added empty-API fail-fast guards, PID-suffixed atomic Parquet writes, duplicate `person.id` warnings, and transactions schema validation.
+
+## 6. Architectural Decision (`ADR-100`) & 5-Tier Macro Impact
+
+- **Tier 2 / Tier 4:** Adopt `R/ingest/snapshot_rosters_daily.R` as the canonical keyless offseason/in-season 40-man roster & transactions Bronze feed, paired with calibrated `S_Moves_Only` + `S_Live_40Man_Repl` sensitivity bounds.
+- **Tier 5:** Maintain `ABSTAIN` (`w_poly_futures = 0`) on off-season Polymarket `2027` MLB futures until Opening Day liquidity compresses spreads below `5¢` and L1 depth clears `$250`.
+
+## 7. Companion Runnable Workbook & Reproducibility
+
+- **Spec:** `specs/100_live_2027_roster_refresh.md`
+- **Model:** `models/100_live_2027_roster_refresh.R`
+- **Bronze Snapshotter:** `R/ingest/snapshot_rosters_daily.R` (`tests/test_snapshot_rosters_daily.R`)
+- **Work-Along Lab 96:** `workbooks/lab96_live_2027_roster_refresh.R` ([Interactive Lab 96 Walkthrough](../workbooks/lab96_live_2027_roster_refresh.qmd))

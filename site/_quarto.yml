@@ -257,6 +257,8 @@ website:
               href: workbooks/lab94_pecota_bio_v4_polymarket_futures.qmd
             - text: "Lab 95: PitchNet v2.2 Pitcher x Batter Matchup"
               href: workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.qmd
+            - text: "Lab 96: Live 2027 Offseason Roster Refresh"
+              href: workbooks/lab96_live_2027_roster_refresh.qmd
         - section: "Q-CRISP Research Series"
           contents:
             - text: "Knowledge Base & Registry"
@@ -451,6 +453,8 @@ website:
               href: analyses/94_pecota_bio_v4_polymarket_futures.qmd
             - text: "95. PitchNet v2.2 Pitcher x Batter Matchup (EXP-099)"
               href: analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd
+            - text: "96. Live 2027 Offseason Roster Refresh & Rescore (EXP-100)"
+              href: analyses/96_live_2027_roster_refresh.qmd
         - section: "Analyses Gallery"
           contents:
             - text: "Gallery Overview"

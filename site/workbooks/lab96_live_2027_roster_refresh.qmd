@@ -1,0 +1,31 @@
+---
+title: "Lab 96: Live 2026–2027 Offseason Roster Refresh & Bracket Rescore"
+subtitle: "Hands-On Companion Walkthrough to Study 96 (EXP-100)"
+date: "2027-01-02"
+categories: [Workbook, Tier-2, Tier-4, Tier-5, PECOTA-Bio, Rosters, Polymarket]
+---
+
+## Objective
+
+This runnable workbook inspects the three audited `EXP-100` Gold Parquet tables (`data/processed/exp100_*.parquet`), verifying:
+
+1. **Gate 1 (Live 40-Man Roster Reassignment & Zero-Sum Conservation):** Exact `30/30` MLB team matching from the keyless `2027-01-02` MLB Stats API snapshot (`R/ingest/snapshot_rosters_daily.R`), calibrated Batter wOBA / Starter-Reliever FIP WAR transfers, and exact zero-sum conservation across both `S_Moves_Only` and `S_Live_40Man_Repl`.
+2. **Gate 2 (CRN `10,000`-Season `2027` Playoff Bracket):** Common Random Numbers comparison of live-roster `2027` win totals and World Series odds vs. `EXP-098` (`sum(p_ws_moves) = 1.0`).
+3. **Gate 3 (Live Polymarket `2027` CLOB Re-Check):** Strict active two-sided CLOB microstructure audit with `ADR-021` non-invertible `25`-bps binned exports.
+
+## Run Locally
+
+```bash
+Rscript workbooks/lab96_live_2027_roster_refresh.R
+```
+
+## Source Code
+
+```{r echo=TRUE, eval=FALSE, code=readLines("../../workbooks/lab96_live_2027_roster_refresh.R")}
+```
+
+## Live Output Check
+
+```{r echo=FALSE}
+source("../../workbooks/lab96_live_2027_roster_refresh.R")
+```

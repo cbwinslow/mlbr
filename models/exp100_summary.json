@@ -1,0 +1,298 @@
+{
+  "experiment_id": "EXP-100",
+  "mode": "full",
+  "roster_snapshot_date": "2027-01-02",
+  "polymarket_snapshot_date": "2027-01-02",
+  "n_roster_players": 1192,
+  "n_transactions": 1073,
+  "n_movers": 116,
+  "n_fa_non40": 440,
+  "n_seasons": 10000,
+  "elapsed_sec": 37.95,
+  "top_12_movers_by_war": [
+    {
+      "role": "Pitcher",
+      "player_name": "Tarik Skubal",
+      "team_prev": "LAD",
+      "team": "NYM",
+      "volume_prev": 621,
+      "v3_stat": 3.399958,
+      "war_proj": 3.143476
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Trevor Rogers",
+      "team_prev": "BAL",
+      "team": "CHC",
+      "volume_prev": 700,
+      "v3_stat": 3.600651,
+      "war_proj": 3.104617
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Kevin Gausman",
+      "team_prev": "CHC",
+      "team": "DET",
+      "volume_prev": 752,
+      "v3_stat": 3.716066,
+      "war_proj": 3.07571
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Adrián Morejón",
+      "team_prev": "SD",
+      "team": "TOR",
+      "volume_prev": 353,
+      "v3_stat": 2.708431,
+      "war_proj": 2.823319
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Sonny Gray",
+      "team_prev": "BOS",
+      "team": "MIN",
+      "volume_prev": 685,
+      "v3_stat": 3.772867,
+      "war_proj": 2.758681
+    },
+    {
+      "role": "Batter",
+      "player_name": "Jake Bauers",
+      "team_prev": "MIL",
+      "team": "BOS",
+      "volume_prev": 578,
+      "v3_stat": 0.188546,
+      "war_proj": 2.597537
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Dustin May",
+      "team_prev": "MIL",
+      "team": "CWS",
+      "volume_prev": 624,
+      "v3_stat": 3.82644,
+      "war_proj": 2.480077
+    },
+    {
+      "role": "Batter",
+      "player_name": "Seiya Suzuki",
+      "team_prev": "CHC",
+      "team": "SD",
+      "volume_prev": 634,
+      "v3_stat": 0.180484,
+      "war_proj": 2.361237
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Bryce Miller",
+      "team_prev": "SEA",
+      "team": "KC",
+      "volume_prev": 485,
+      "v3_stat": 3.630906,
+      "war_proj": 2.309317
+    },
+    {
+      "role": "Batter",
+      "player_name": "Alec Bohm",
+      "team_prev": "PHI",
+      "team": "KC",
+      "volume_prev": 632,
+      "v3_stat": 0.142732,
+      "war_proj": 1.88097
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "Clay Holmes",
+      "team_prev": "CHC",
+      "team": "LAD",
+      "volume_prev": 419,
+      "v3_stat": 3.882538,
+      "war_proj": 1.784077
+    },
+    {
+      "role": "Pitcher",
+      "player_name": "David Peterson",
+      "team_prev": "CHC",
+      "team": "COL",
+      "volume_prev": 665,
+      "v3_stat": 4.328202,
+      "war_proj": 1.771397
+    }
+  ],
+  "top_5_ws_contenders": [
+    {
+      "team": "LAD",
+      "mean_wins_base": 93.077042,
+      "delta_wins_moves": -1.7862,
+      "mean_wins_moves": 91.292761,
+      "mean_wins_full40": 92.245767,
+      "p_playoffs_moves": 0.826,
+      "p_ws_base": 0.1884,
+      "p_ws_moves": 0.1586,
+      "delta_ws_moves_bps": -298
+    },
+    {
+      "team": "NYM",
+      "mean_wins_base": 82.391239,
+      "delta_wins_moves": 4.607098,
+      "mean_wins_moves": 86.998337,
+      "mean_wins_full40": 89.243035,
+      "p_playoffs_moves": 0.6532,
+      "p_ws_base": 0.0323,
+      "p_ws_moves": 0.0734,
+      "delta_ws_moves_bps": 411
+    },
+    {
+      "team": "NYY",
+      "mean_wins_base": 85.079589,
+      "delta_wins_moves": -0.197652,
+      "mean_wins_moves": 84.881937,
+      "mean_wins_full40": 84.09286,
+      "p_playoffs_moves": 0.5862,
+      "p_ws_base": 0.0626,
+      "p_ws_moves": 0.0624,
+      "delta_ws_moves_bps": -2
+    },
+    {
+      "team": "PHI",
+      "mean_wins_base": 85.741321,
+      "delta_wins_moves": 0.061025,
+      "mean_wins_moves": 85.802347,
+      "mean_wins_full40": 87.795882,
+      "p_playoffs_moves": 0.5966,
+      "p_ws_base": 0.0582,
+      "p_ws_moves": 0.0611,
+      "delta_ws_moves_bps": 29
+    },
+    {
+      "team": "MIN",
+      "mean_wins_base": 82.474412,
+      "delta_wins_moves": 3.281736,
+      "mean_wins_moves": 85.756148,
+      "mean_wins_full40": 82.805672,
+      "p_playoffs_moves": 0.5959,
+      "p_ws_base": 0.0345,
+      "p_ws_moves": 0.0597,
+      "delta_ws_moves_bps": 252
+    }
+  ],
+  "top_5_offseason_gainers": [
+    {
+      "team": "KC",
+      "n_in": 6,
+      "n_out": 3,
+      "delta_wins_moves": 4.988479,
+      "fa_exposure_wins": 0.316994,
+      "delta_ws_moves_bps": 346
+    },
+    {
+      "team": "NYM",
+      "n_in": 4,
+      "n_out": 2,
+      "delta_wins_moves": 4.607098,
+      "fa_exposure_wins": 2.244978,
+      "delta_ws_moves_bps": 411
+    },
+    {
+      "team": "COL",
+      "n_in": 6,
+      "n_out": 3,
+      "delta_wins_moves": 4.475399,
+      "fa_exposure_wins": 0.247088,
+      "delta_ws_moves_bps": 73
+    },
+    {
+      "team": "TOR",
+      "n_in": 3,
+      "n_out": 4,
+      "delta_wins_moves": 3.731043,
+      "fa_exposure_wins": -3.223223,
+      "delta_ws_moves_bps": 134
+    },
+    {
+      "team": "TEX",
+      "n_in": 4,
+      "n_out": 0,
+      "delta_wins_moves": 3.681873,
+      "fa_exposure_wins": -3.629154,
+      "delta_ws_moves_bps": 250
+    }
+  ],
+  "top_5_offseason_losers": [
+    {
+      "team": "CHC",
+      "n_in": 7,
+      "n_out": 9,
+      "delta_wins_moves": -9.757872,
+      "fa_exposure_wins": -3.067896,
+      "delta_ws_moves_bps": -184
+    },
+    {
+      "team": "MIL",
+      "n_in": 2,
+      "n_out": 6,
+      "delta_wins_moves": -5.71157,
+      "fa_exposure_wins": 2.654469,
+      "delta_ws_moves_bps": -432
+    },
+    {
+      "team": "AZ",
+      "n_in": 2,
+      "n_out": 5,
+      "delta_wins_moves": -4.440964,
+      "fa_exposure_wins": -2.996457,
+      "delta_ws_moves_bps": -251
+    },
+    {
+      "team": "TB",
+      "n_in": 3,
+      "n_out": 6,
+      "delta_wins_moves": -3.681391,
+      "fa_exposure_wins": 3.042817,
+      "delta_ws_moves_bps": -166
+    },
+    {
+      "team": "HOU",
+      "n_in": 2,
+      "n_out": 5,
+      "delta_wins_moves": -3.474214,
+      "fa_exposure_wins": 1.840753,
+      "delta_ws_moves_bps": -203
+    }
+  ],
+  "gate3_polymarket_microstructure": [
+    {
+      "market_group": "Advance_to_WS_2027",
+      "n_teams": 30,
+      "n_two_sided_books": 10,
+      "full_book_cov": false,
+      "med_spread": 0.4295,
+      "mean_spread": 0.4926,
+      "med_ask_depth_usd": 10.56,
+      "tot_ask_depth_usd": 216.1208,
+      "n_gate3_pass": 0,
+      "max_net_ev_bps": 1785.674044
+    },
+    {
+      "market_group": "WS_Champion_2027",
+      "n_teams": 30,
+      "n_two_sided_books": 30,
+      "full_book_cov": true,
+      "ask_overround": 1.867,
+      "bid_underround": 0.337,
+      "med_spread": 0.0765,
+      "mean_spread": 0.073467,
+      "med_ask_depth_usd": 10.8521,
+      "tot_ask_depth_usd": 1162.89982,
+      "bregman_kl_nats": 0.233168,
+      "n_gate3_pass": 0,
+      "max_net_ev_bps": 245.472837
+    }
+  ],
+  "gate3_ws_flb_test_vs_1": {
+    "beta": 0.809373,
+    "se": 0.275915,
+    "t_vs_1": -0.690891,
+    "p_val_vs_1": 0.495756
+  }
+}

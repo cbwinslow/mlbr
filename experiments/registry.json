@@ -640,7 +640,14 @@
       "gate3_s2_ll_vs_s1_bps": 5.16
     },
     "features": [],
-    "artifacts": ["specs/99_pitchnet_v22_pitcher_batter_matchup.md", "models/99_pitchnet_v22_pitcher_batter_matchup.R", "data/processed/exp099_pitch_level_multitask.parquet", "data/processed/exp099_live_kxmlbks_bridge.parquet", "site/analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd", "workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R"]
+    "artifacts": [
+      "specs/99_pitchnet_v22_pitcher_batter_matchup.md",
+      "models/99_pitchnet_v22_pitcher_batter_matchup.R",
+      "data/processed/exp099_pitch_level_multitask.parquet",
+      "data/processed/exp099_live_kxmlbks_bridge.parquet",
+      "site/analyses/95_pitchnet_v22_pitcher_batter_matchup.qmd",
+      "workbooks/lab95_pitchnet_v22_pitcher_batter_matchup.R"
+    ]
   },
   {
     "id": "EXP-004-PLAYER-PROJECTIONS",
@@ -2613,6 +2620,51 @@
       "gold_calibration": "data/processed/exp084_venn_abers_calibration_2026.parquet",
       "gold_reliability": "data/processed/exp084_venn_abers_reliability_bins.parquet",
       "gold_abstention": "data/processed/exp084_venn_abers_abstention_2026.parquet"
+    }
+  },
+  {
+    "id": "EXP-100",
+    "title": "Live 2026-2027 Offseason 40-Man Roster & Transactions Refresh + PECOTA-Bio v4 Rescore",
+    "tier": 4,
+    "tier_name": "Level 4: Game Simulation Engine",
+    "status": "VALIDATED",
+    "updated_at": "2027-01-02 01:12:18 UTC",
+    "summary": "Keyless MLB Stats API append-only Bronze snapshotter (R/ingest/snapshot_rosters_daily.R, 23/23 tests) ingested 1,192 40-man players across 30 MLB teams + 1,073 winter transactions (2026-11-01..2027-01-02). Reassigned 116 distinct verified movers (led by Tarik Skubal LAD->NYM +3.14 WAR, Trevor Rogers BAL->CHC +3.10 WAR, Kevin Gausman CHC->DET +3.08 WAR) and 440 unsigned FAs/non-40 players using calibrated Batter wOBA (woba_lg=0.3203) & role-tiered SP/RP FIP (+1.25/+0.90) WAR transfers across dual zero-sum scenarios (S_Moves_Only & S_Live_40Man_Repl). CRN 10,000-season bracket shifts KC (+4.99W), NYM (+4.61W, #2 WS contender at 87.0W), COL (+4.48W), TOR (+3.73W), TEX (+3.68W) up and CHC (-9.76W), MIL (-5.71W), AZ (-4.44W), TB (-3.68W), HOU (-3.47W), SEA (-3.09W) down. Live Polymarket 2027 WS CLOB re-audit (30/30 active, 7.65c med spread, +1.87 ask overround, $10 med L1 depth, FLB beta=0.809 p=0.496): 0/60 pass Gate 3 -> ABSTAIN maintained (ADR-100). Independent adversarial audit (4 BLOCKING, 4 MAJOR, 4 MINOR) 100% resolved.",
+    "hypotheses": [
+      "H1: Live 2027-01-02 40-man roster moves materially shift 2027 projected wins and World Series probabilities under exact zero-sum conservation.",
+      "H2: Off-season Polymarket 2027 WS CLOB spreads and L1 depth remain too illiquid to pass ADR-098 Gate 3 even after winter roster moves."
+    ],
+    "formulas": {
+      "batter_woba_pa": "iso_pa = iso*(1-bb); non_hr_xbh = max(iso_pa - 3*hr, 0)/(1+0.085); woba = 0.69*bb + 0.89*singles + 1.27*0.915*non_hr_xbh + 1.62*0.085*non_hr_xbh + 2.10*hr",
+      "pitcher_war": "war_pit = max(((fip_repl - fip_proj) * (vol_proj / 4.25)) / 90, -0.5), fip_repl = fip_lg + {1.25 SP, 0.90 RP}",
+      "zero_sum_moves": "sum_{t=1}^{30} delta_wins_moves_t = 0.000"
+    },
+    "metrics": {
+      "n_roster_players": 1192,
+      "n_transactions": 1073,
+      "n_distinct_movers": 116,
+      "n_fa_non40": 440,
+      "top_gainer": "KC (+4.99 W) / NYM (+4.61 W)",
+      "top_loser": "CHC (-9.76 W) / MIL (-5.71 W)",
+      "ws_clob_med_spread_c": 7.65,
+      "ws_clob_med_depth_usd": 10.02,
+      "gate3_pass_count": 0,
+      "flb_beta_vs_1": 0.809,
+      "flb_p_vs_1": 0.4958
+    },
+    "features": [
+      "roster_status",
+      "war_proj",
+      "delta_wins_moves",
+      "delta_wins_full40",
+      "fa_exposure_wins"
+    ],
+    "artifacts": {
+      "spec": "specs/100_live_2027_roster_refresh.md",
+      "script": "models/100_live_2027_roster_refresh.R",
+      "ingester": "R/ingest/snapshot_rosters_daily.R",
+      "study": "site/analyses/96_live_2027_roster_refresh.qmd",
+      "workbook": "workbooks/lab96_live_2027_roster_refresh.R"
     }
   },
   {
